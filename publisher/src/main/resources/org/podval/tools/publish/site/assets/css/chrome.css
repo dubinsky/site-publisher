@@ -664,6 +664,13 @@ html.wide .page-content > .wrapper {
     text-underline-offset: 0.15em;
 }
 
+.document-links a.source-link .icon-span,
+.page-meta a.source-link .icon-span {
+    font-size: 1em;
+    color: inherit;
+    padding-right: 0;
+}
+
 button.citation-copy {
     margin: 0;
     padding: 0.1em 0.5em;

@@ -4,7 +4,7 @@ import org.podval.metadata.{Language, Name, Term, TermCatalog}
 import org.podval.store.Selector
 import org.podval.tools.publish.markup.{DocumentHeader, Footnote, TeiMarkup}
 import org.podval.tools.publish.site.{Messages, PageErrorReporter, Seo}
-import org.podval.tools.publish.util.Date
+import org.podval.tools.publish.util.{Date, Icon}
 import org.podval.xml.{Xml, XmlAttribute, XmlElement}
 import org.podval.xml.dsl.{*, given}
 
@@ -318,7 +318,15 @@ object PageHeader:
 
   private def sourceLink(page: Page): Option[Xml.Element] =
     page.sourcePath.map(_.toString).flatMap(page.site.git.blobUrl).map: url =>
-      a(className := "source-link", href := url, titleAttr := Messages.text("meta.githubTip")(using page.site.languageSpec), "GitHub")
+      given Language.Spec = page.site.languageSpec
+      val tip: String = Messages.text("meta.githubTip")
+      a(
+        className := "source-link",
+        href := url,
+        titleAttr := tip,
+        aria("label") := tip,
+        Icon.brand("github").html(ariaHidden = true)
+      )
 
   private def copyButton(page: MarkupPage): Option[Xml.Element] =
     given Language.Spec = page.site.languageSpec
@@ -344,18 +352,25 @@ object PageHeader:
     else if sentence.nonEmpty then sentence
     else tail
 
-  /** Archival address, canonical URL, transcriber, and credit (license name, attribution party, or both). */
+  /** Archival address, canonical URL, transcriber, translator, and credit (license name, attribution party, or both). */
   private def citationLine(page: Page): String =
     given Language.Spec = page.site.languageSpec
-    val transcriber: Option[String] = page.doc.flatMap(_.documentHeader)
+    val header: Option[DocumentHeader] = page.doc.flatMap(_.documentHeader)
+    val transcriber: Option[String] = header
       .map(_.transcribers)
       .map(plainText)
       .filter(_.nonEmpty)
       .map(names => Messages.text("meta.transcriber", "names" -> names))
+    val translator: Option[String] = header
+      .map(_.translators)
+      .map(plainText)
+      .filter(_.nonEmpty)
+      .map(names => Messages.text("meta.translator", "names" -> names))
     val parts: Seq[String] = Seq(
       Option(addressLabel(page)).filter(_.nonEmpty),
       Some(Seo.canonical(page)),
       transcriber,
+      translator,
       creditClause(page)
     ).flatten
     if parts.isEmpty then "" else parts.mkString(". ") + "."

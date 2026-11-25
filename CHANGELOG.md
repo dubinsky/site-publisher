@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- A TEI document's copied citation names the translator after the transcriber and before the credit.
+  The source link shows the GitHub icon, keeps the blob URL, and uses the same tooltip as its accessible name.
 - `attribution` (`name`, `link`) is the party to credit.
   It is independent of `license`.
   The footer, the copied citation, and the stamped TEI `authority` use it when `license` is absent.

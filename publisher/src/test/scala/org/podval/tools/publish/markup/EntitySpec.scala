@@ -255,7 +255,9 @@ final class EntitySpec extends AnyFunSuite:
       assert(doc.contains("""title="Копировать ссылку""""), doc)
       assert(doc.contains("""title="Опубликованный TEI""""), doc)
       assert(!doc.contains(">Copy<"), doc)
-      assert(doc.contains("data-citation="), doc)
+      assert(doc.contains(
+        """data-citation="1 / документ 003. http://entity.test/col/003.html. Расшифровка: A. Перевод: Переводчик. CC BY 4.0, the Open Torah Project.""""
+      ), doc)
       assert(!doc.contains("Git hash"), doc)
       assert(!doc.contains("/blob/"), doc)
       assert(!doc.contains("""class="store-current""""), doc)

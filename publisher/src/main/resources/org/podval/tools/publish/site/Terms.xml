@@ -165,6 +165,10 @@
     <name lang="en">Transcription: {names}</name>
     <name lang="ru">Расшифровка: {names}</name>
   </term>
+  <term id="meta.translator">
+    <name lang="en">Translation: {names}</name>
+    <name lang="ru">Перевод: {names}</name>
+  </term>
   <term id="meta.gitHash">
     <name lang="en">Git hash {sha}.</name>
     <name lang="ru">Хеш git {sha}.</name>

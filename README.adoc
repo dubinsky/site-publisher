@@ -814,10 +814,13 @@ It is not the git file and it is not in the sitemap.
 The publication date is the build's HEAD commit time, omitted when the source directory is not in a git checkout.
 The document header links to that XML file.
 On the breadcrumb line, at the right, a TEI document also has the TEI link, the GitHub link, and a Cite button.
-Each of those has a tooltip: "Published TEI", "Source file on GitHub", and "Copy citation".
+The GitHub link shows the GitHub icon.
+The TEI link's tooltip is "Published TEI".
+The GitHub link's tooltip and accessible name are "Source file on GitHub".
+The Cite button's tooltip is "Copy citation".
 The citation is not shown.
-The button copies the archive path, the page's canonical URL, the transcriber (`Расшифровка`), and, when set, the
-license name and the attribution party.
+The button copies the archive path, the page's canonical URL, the transcriber (`Расшифровка`), the translator (`Перевод`)
+when one is named, and, when set, the license name and the attribution party.
 There is no access date.
 When the build has a HEAD commit, the copied text then says `Git hash` and the full SHA.
 When `origin` is a GitHub repository, it then gives the file URL, the same URL as the GitHub link.
@@ -825,6 +828,8 @@ The canonical URL is the same string as `<link rel="canonical">`: `url` from `_s
 A `url` with no scheme is not given one.
 Every authored page with a source file links to that file on GitHub (`https://github.com/owner/name/blob/<branch>/…`)
 when `origin` is a GitHub remote.
+The link shows the GitHub icon.
+The href is that blob URL, not GitHub's edit page.
 The link is the branch tip, not the commit the citation quotes.
 `git@github.com:owner/repo.git`, `ssh://git@github.com/owner/repo.git`, and
 `https://user:token@github.com/owner/repo.git` all become `https://github.com/owner/name`.

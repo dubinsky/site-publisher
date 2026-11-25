@@ -13,7 +13,7 @@ final class MessagesSpec extends AnyFunSuite:
     "format.transcription", "format.onePage", "format.chunked",
     "format.facsimileAlt", "format.facsimileTitle",
     "meta.published", "meta.updated", "meta.publishedTei", "meta.githubTip",
-    "meta.cite", "meta.citeTip", "meta.transcriber", "meta.gitHash",
+    "meta.cite", "meta.citeTip", "meta.transcriber", "meta.translator", "meta.gitHash",
     "doc.description", "doc.date", "doc.who", "doc.to", "doc.transcriber", "doc.translation",
     "collection.counts", "collection.missingEmpty", "collection.missingText", "collection.untranscribed",
     "pb.missing", "pb.missingNamed", "pb.missingEmpty", "pb.facsimile", "pb.facsimileNamed", "pb.scanFailed",
