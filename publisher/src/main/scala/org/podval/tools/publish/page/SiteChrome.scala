@@ -147,7 +147,7 @@ object SiteChrome:
             div(className := "footer-about",
               div(className := "footer-description", site.config.description),
               Feed.feedFooter,
-              site.config.license.map(footerLicense)
+              footerCredit(site.config)
             )
           )
         )
@@ -242,15 +242,20 @@ object SiteChrome:
   private def navGroup(cls: String, items: Seq[Xml.Element]): Option[Xml.Element] =
     Option.when(items.nonEmpty)(div(className := s"nav-group $cls", items))
 
-  private def footerLicense(license: Config.License): Xml.Element =
-    div(
-      className := "footer-license",
-      license.holder.map(holder =>
-        license.holderLink match
-          case Some(url) => a(href := url.trim, holder.trim)
-          case None => span(holder.trim)
-      ),
-      license.link match
-        case Some(url) => a(rel := "license", href := url.trim, license.name.trim)
-        case None => span(license.name.trim)
+  /** Attribution party, then the license name. Either may be absent. The row is omitted when both are. */
+  private def footerCredit(config: Config): Option[Xml.Element] =
+    val party: Option[Xml.Element] = config.attribution.map(attributionNode)
+    val license: Option[Xml.Element] = config.license.map(licenseNode)
+    Option.when(party.nonEmpty || license.nonEmpty)(
+      div(className := "footer-license", party, license)
     )
+
+  private def attributionNode(attribution: Config.Attribution): Xml.Element =
+    attribution.link match
+      case Some(url) => a(href := url.trim, attribution.name.trim)
+      case None => span(attribution.name.trim)
+
+  private def licenseNode(license: Config.License): Xml.Element =
+    license.link match
+      case Some(url) => a(rel := "license", href := url.trim, license.name.trim)
+      case None => span(license.name.trim)

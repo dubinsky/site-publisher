@@ -232,19 +232,28 @@ named-windows: true
 [#footer]
 === Footer
 
+`attribution` names the party to credit.
+`name` is required.
+`link` is optional.
+A blank field is an error.
+The footer, the copied citation, and the stamped TEI `authority` use it whether or not the site has a `license`.
+
 `license` is one record.
 `name` is required.
-`link`, `holder`, and `holder-link` are optional.
-A blank field is an error, and `holder-link` requires `holder`.
-An omitted `license` key leaves out the head link and the footer line.
+`link` is optional.
+A blank field is an error.
+An omitted `license` key leaves out the head link and the license name.
+The footer line is omitted only when both `attribution` and `license` are absent.
 A scalar `license` or a top-level `license-link` is rejected.
+`license.holder` is an unknown key.
 
 ----
+attribution:
+  name: the Open Torah Project
+  link: http://www.opentorah.org/
 license:
   name: CC BY 4.0
   link: http://creativecommons.org/licenses/by/4.0/
-  holder: the Open Torah Project
-  holder-link: http://www.opentorah.org/
 ----
 
 `description` stays plain text because it is also the Atom subtitle and the SEO fallback.
@@ -796,7 +805,8 @@ Each TEI document is also written as XML beside the HTML (`/rgia529/071.xml`, an
 translation).
 The file is generated.
 It is not the git file and it is not in the sitemap.
-`publicationStmt` uses the site `url` and the nested `license` (`name`, `link`, `holder`).
+`publicationStmt` uses the site `url` as `publisher`, `attribution` (`name`, `link`) as `authority`, and `license` (`name`,
+`link`) as `availability`.
 `sourceDesc` is the archive path, plus `facsimiles-url` when that is set.
 `langUsage` is that document's `xml:lang`.
 `calendarDesc` is `tei-default-calendar` when that is set.
@@ -806,8 +816,8 @@ The document header links to that XML file.
 On the breadcrumb line, at the right, a TEI document also has the TEI link, the GitHub link, and a Cite button.
 Each of those has a tooltip: "Published TEI", "Source file on GitHub", and "Copy citation".
 The citation is not shown.
-The button copies the archive path, the page's canonical URL, the transcriber (`Расшифровка`), and the license name and
-holder.
+The button copies the archive path, the page's canonical URL, the transcriber (`Расшифровка`), and, when set, the
+license name and the attribution party.
 There is no access date.
 When the build has a HEAD commit, the copied text then says `Git hash` and the full SHA.
 When `origin` is a GitHub repository, it then gives the file URL, the same URL as the GitHub link.
@@ -1258,7 +1268,7 @@ Redirects are followed.
 A status of 400 or higher, or a timeout or connection failure, is a broken link.
 The error text includes the status or the failure message.
 
-Footer social links, the license link, the holder link, and facsimile JPEGs are not checked.
+Footer social links, the license link, the attribution link, and facsimile JPEGs are not checked.
 Generation still finishes.
 The Errors page is the report, as for unresolved links.
 Timeouts are 5 seconds to connect and 10 seconds per request.

@@ -15,6 +15,7 @@ final class Config(
   val timezone: Option[String] = None,
   val lang: Option[String] = None,
   val favicon: Option[String] = None,
+  val attribution: Option[Config.Attribution] = None,
   val license: Option[Config.License] = None,
   val googleAnalytics: Option[String] = None,
   val paginatePosts: Option[Int] = None,
@@ -47,11 +48,15 @@ object Config:
     val excludePathPrefixes: List[String] = List.empty
   )
 
+  /** Party to name when crediting the site. Independent of `license`. */
+  final class Attribution(
+    val name: String,
+    val link: Option[String] = None
+  )
+
   final class License(
     val name: String,
-    val link: Option[String] = None,
-    val holder: Option[String] = None,
-    val holderLink: Option[String] = None
+    val link: Option[String] = None
   )
 
   private val schema: Schema[Config] = Schema.derived
@@ -62,7 +67,9 @@ object Config:
 
   def encodeToString(config: Config): String = codec.encodeToString(config)
 
-  /** Decode `_site_config.yml`. An unknown key, including under `social`, `graph`, `search`, or `license`, is an error. */
+  /** Decode `_site_config.yml`. An unknown key, including under `social`, `graph`, `search`, `attribution`, or
+    * `license`, is an error.
+    */
   def decode(input: String): Either[Throwable, Config] =
     try
       val yaml: Yaml = YamlReader.read(input)
@@ -70,18 +77,22 @@ object Config:
       if unknown.nonEmpty then Left(IllegalArgumentException(s"Unknown config keys: ${unknown.mkString(", ")}"))
       else
         val config: Config = codec.decodeValue(yaml)
-        licenseError(config) match
+        configError(config) match
           case Some(message) => Left(IllegalArgumentException(message))
           case None => Right(config)
     catch
       case error: Throwable if NonFatal(error) => Left(error)
 
   // Trim is checked here and applied at render. The YAML text is left as written.
+  private def configError(config: Config): Option[String] =
+    attributionError(config).orElse(licenseError(config))
+
+  private def attributionError(config: Config): Option[String] = config.attribution.flatMap: attribution =>
+    if attribution.name.trim.isEmpty then Some("attribution.name is blank")
+    else if attribution.link.exists(_.trim.isEmpty) then Some("attribution.link is blank")
+    else None
+
   private def licenseError(config: Config): Option[String] = config.license.flatMap: license =>
     if license.name.trim.isEmpty then Some("license.name is blank")
     else if license.link.exists(_.trim.isEmpty) then Some("license.link is blank")
-    else if license.holder.exists(_.trim.isEmpty) then Some("license.holder is blank")
-    else if license.holderLink.exists(_.trim.isEmpty) then Some("license.holder-link is blank")
-    else if license.holderLink.isDefined && license.holder.isEmpty then
-      Some("license.holder-link requires license.holder")
     else None

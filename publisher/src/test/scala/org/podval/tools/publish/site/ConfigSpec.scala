@@ -152,6 +152,19 @@ final class ConfigSpec extends AnyFunSuite:
 
   test("omitted license is none") {
     assert(decode(required).license.isEmpty)
+    assert(decode(required).attribution.isEmpty)
+  }
+
+  test("attribution maps from kebab-case and does not require a license") {
+    val attribution: Config.Attribution = decode(
+      required +
+        """attribution:
+          |  name: the Open Torah Project
+          |  link: http://www.opentorah.org/
+          |""".stripMargin
+    ).attribution.get
+    assert(attribution.name == "the Open Torah Project")
+    assert(attribution.link.contains("http://www.opentorah.org/"))
   }
 
   test("license maps from kebab-case") {
@@ -160,14 +173,10 @@ final class ConfigSpec extends AnyFunSuite:
         """license:
           |  name: CC BY 4.0
           |  link: http://creativecommons.org/licenses/by/4.0/
-          |  holder: the Open Torah Project
-          |  holder-link: http://www.opentorah.org/
           |""".stripMargin
     ).license.get
     assert(license.name == "CC BY 4.0")
     assert(license.link.contains("http://creativecommons.org/licenses/by/4.0/"))
-    assert(license.holder.contains("the Open Torah Project"))
-    assert(license.holderLink.contains("http://www.opentorah.org/"))
   }
 
   test("unknown license keys are rejected") {
@@ -190,29 +199,22 @@ final class ConfigSpec extends AnyFunSuite:
     assert(Config.decode(required + "license: CC by-nc-nd\n").isLeft)
   }
 
-  test("holder-link without holder is rejected") {
+  test("license.holder is an unknown key") {
     val message: String = reject(
       required +
         """license:
           |  name: CC BY 4.0
-          |  holder-link: http://www.opentorah.org/
+          |  holder: the Open Torah Project
           |""".stripMargin
     )
-    assert(message == "license.holder-link requires license.holder", message)
+    assert(message.contains("license.holder"), message)
   }
 
-  test("blank license fields are rejected") {
+  test("blank attribution and license fields are rejected") {
+    assert(Config.decode(required + "attribution:\n  name: \"  \"\n").isLeft)
+    assert(Config.decode(required + "attribution:\n  name: Party\n  link: \" \"\n").isLeft)
     assert(Config.decode(required + "license:\n  name: \"  \"\n").isLeft)
     assert(Config.decode(required + "license:\n  name: CC\n  link: \" \"\n").isLeft)
-    assert(Config.decode(required + "license:\n  name: CC\n  holder: \"\"\n").isLeft)
-    assert(Config.decode(
-      required +
-        """license:
-          |  name: CC
-          |  holder: Holder
-          |  holder-link: " "
-          |""".stripMargin
-    ).isLeft)
   }
 
   test("empty license mapping is rejected") {

@@ -59,13 +59,14 @@ final class FooterSpec extends AnyFunSuite:
     }
   }
 
-  test("license row links the holder and the license name") {
+  test("license row links the attribution party and the license name") {
     withFooter(
-      """license:
+      """attribution:
+        |  name: the Open Torah Project
+        |  link: http://www.opentorah.org/
+        |license:
         |  name: CC BY 4.0
         |  link: http://creativecommons.org/licenses/by/4.0/
-        |  holder: the Open Torah Project
-        |  holder-link: http://www.opentorah.org/
         |""".stripMargin
     ) { (site, html) =>
       val row: String = licenseRow(html)
@@ -90,12 +91,31 @@ final class FooterSpec extends AnyFunSuite:
     }
   }
 
-  test("holder without a link is a span") {
+  test("attribution without a license is the footer row and adds no head license link") {
     withFooter(
-      """license:
+      """attribution:
+        |  name: the Open Torah Project
+        |  link: http://www.opentorah.org/
+        |""".stripMargin
+    ) { (site, html) =>
+      val row: String = licenseRow(html)
+      val links: Seq[String] = anchors(row)
+      assert(links.size == 1, row)
+      assert(links.head.contains("""href="http://www.opentorah.org/""""), links.head)
+      assert(links.head.contains("the Open Torah Project"), links.head)
+      assert(!links.head.contains("rel="), links.head)
+      assert(!row.contains("CC BY"), row)
+      assert(site.license.isEmpty)
+    }
+  }
+
+  test("attribution without a link is a span") {
+    withFooter(
+      """attribution:
+        |  name: the Open Torah Project
+        |license:
         |  name: CC BY 4.0
         |  link: http://creativecommons.org/licenses/by/4.0/
-        |  holder: the Open Torah Project
         |""".stripMargin
     ) { (site, html) =>
       val row: String = licenseRow(html)

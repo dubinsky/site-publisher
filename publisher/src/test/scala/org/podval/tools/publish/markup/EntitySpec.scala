@@ -192,11 +192,12 @@ final class EntitySpec extends AnyFunSuite:
         |email: test@entity.test
         |lang: ru
         |facsimiles-url: https://facsimiles.example/bucket/
+        |attribution:
+        |  name: the Open Torah Project
+        |  link: https://www.opentorah.org/
         |license:
         |  name: CC BY 4.0
         |  link: https://creativecommons.org/licenses/by/4.0/
-        |  holder: the Open Torah Project
-        |  holder-link: https://www.opentorah.org/
         |""".stripMargin
     withSite(Map(
       "_site_config.yml" -> config,
@@ -263,7 +264,9 @@ final class EntitySpec extends AnyFunSuite:
       assert(tei.contains("publicationStmt"), tei)
       assert(tei.contains("http://entity.test"), tei)
       assert(tei.contains("CC BY 4.0"), tei)
+      assert(tei.contains("<authority>"), tei)
       assert(tei.contains("the Open Torah Project"), tei)
+      assert(tei.contains("https://www.opentorah.org/"), tei)
       assert(tei.contains("sourceDesc"), tei)
       assert(tei.contains("https://facsimiles.example/bucket/"), tei)
       assert(tei.contains("""ident="ru""""), tei)

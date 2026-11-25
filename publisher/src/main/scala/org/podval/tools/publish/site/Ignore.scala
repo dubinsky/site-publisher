@@ -52,6 +52,7 @@ object Ignore:
       |/README.adoc
       |build/
       |build.gradle
+      |gradle.properties
       |/bundle/
       |/gradle/
       |/gradlew

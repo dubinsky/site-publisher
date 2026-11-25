@@ -60,19 +60,24 @@ object TeiStamp:
     val publisher: Xml.Element = elem(root, "publisher", Seq(
       elem(root, "ptr").set("target", page.site.config.url.trim)
     ))
+    val authority: Option[Xml.Element] = page.site.config.attribution.map(authorityOf(root, _))
     val availability: Option[Xml.Element] = page.site.config.license.map(availabilityOf(root, _))
     val date: Option[Xml.Element] = page.site.git.head.map: head =>
       elem(root, "date").set("when", publishedWhen(page, head.time))
-    elem(root, "publicationStmt", Seq(publisher) ++ availability.toSeq ++ date.toSeq)
+    elem(root, "publicationStmt", Seq(publisher) ++ authority.toSeq ++ availability.toSeq ++ date.toSeq)
+
+  private def authorityOf(root: Xml.Element, attribution: Config.Attribution): Xml.Element =
+    val name: Xml.Element = elem(root, "name", Seq(Xml.text(attribution.name.trim)))
+    val link: Option[Xml.Element] =
+      attribution.link.map(_.trim).filter(_.nonEmpty).map(url => elem(root, "ptr").set("target", url))
+    elem(root, "authority", Seq(name) ++ link.toSeq)
 
   private def availabilityOf(root: Xml.Element, license: Config.License): Xml.Element =
     val name: String = license.name.trim
     val base: Xml.Element = elem(root, "licence", Seq(Xml.text(name)))
     val licence: Xml.Element =
       license.link.map(_.trim).filter(_.nonEmpty).fold(base)(link => base.set("target", link))
-    val holder: Option[Xml.Element] =
-      license.holder.map(_.trim).filter(_.nonEmpty).map(text => para(root, text))
-    elem(root, "availability", Seq(licence) ++ holder.toSeq).set("status", "free")
+    elem(root, "availability", Seq(licence)).set("status", "free")
 
   private def sourceDesc(root: Xml.Element, page: FullMarkupPage): Option[Xml.Element] =
     val path: Option[Xml.Element] =

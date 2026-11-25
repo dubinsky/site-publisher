@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- `attribution` (`name`, `link`) is the party to credit.
+  It is independent of `license`.
+  The footer, the copied citation, and the stamped TEI `authority` use it when `license` is absent.
+  `license.holder` and `license.holder-link` are removed.
 - A site file `assets/css/theme.css` is linked after `style.css` when the scan published it; a missing file is not
   requested.
 - Absorbed authored prose (year, store indexes, map, entity lists, one-list catalog prose) now contributes backlinks,

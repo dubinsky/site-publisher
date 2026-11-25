@@ -344,7 +344,7 @@ object PageHeader:
     else if sentence.nonEmpty then sentence
     else tail
 
-  /** Archival address, canonical URL, transcriber, and licence. */
+  /** Archival address, canonical URL, transcriber, and credit (license name, attribution party, or both). */
   private def citationLine(page: Page): String =
     given Language.Spec = page.site.languageSpec
     val transcriber: Option[String] = page.doc.flatMap(_.documentHeader)
@@ -356,7 +356,7 @@ object PageHeader:
       Option(addressLabel(page)).filter(_.nonEmpty),
       Some(Seo.canonical(page)),
       transcriber,
-      licenseClause(page)
+      creditClause(page)
     ).flatten
     if parts.isEmpty then "" else parts.mkString(". ") + "."
 
@@ -365,12 +365,12 @@ object PageHeader:
     val self: Seq[Page] = if page.store.isEmpty then Seq(page) else Seq.empty
     joinCrumbs(visibleAncestors(page) ++ self)
 
-  private def licenseClause(page: Page): Option[String] =
-    page.site.config.license.map: license =>
-      val name: String = license.name.trim
-      license.holder.map(_.trim).filter(_.nonEmpty) match
-        case Some(holder) => s"$name, $holder"
-        case None => name
+  /** License name, then the attribution party. Either may be absent. */
+  private def creditClause(page: Page): Option[String] =
+    val licenseName: Option[String] = page.site.config.license.map(_.name.trim).filter(_.nonEmpty)
+    val party: Option[String] = page.site.config.attribution.map(_.name.trim).filter(_.nonEmpty)
+    val parts: Seq[String] = licenseName.toSeq ++ party.toSeq
+    Option.when(parts.nonEmpty)(parts.mkString(", "))
 
   private def plainText(elements: Seq[Xml.Element]): String =
     elements.map(_.getText.trim).filter(_.nonEmpty).mkString(", ")
