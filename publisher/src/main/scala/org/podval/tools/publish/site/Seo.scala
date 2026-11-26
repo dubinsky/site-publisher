@@ -56,9 +56,6 @@ object Seo:
       ),
       Some(meta(name := "twitter:card", contentAttr := "summary")),
       Some(meta(name := "twitter:title", contentAttr := pageTitle)),
-      site.config.social.twitter.map(handle =>
-        meta(name := "twitter:site", contentAttr := s"@${handle.stripPrefix("@")}")
-      ),
       Some(script(typeAttr := "application/ld+json", jsonLd(
         page = page,
         url = url,

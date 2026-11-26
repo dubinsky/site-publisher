@@ -8,7 +8,7 @@ final class Icon(val name: String, val style: Icon.Style):
   // Nullary, so `.html` stays an element. A default parameter eta-expands to `Boolean => Element`.
   def html: Xml.Element = html(ariaHidden = false)
 
-  /** Set when the accessible name is on the parent. The footer icon is not hidden. */
+  /** Set when the accessible name is on the parent. The RSS icon is not hidden. */
   def html(ariaHidden: Boolean): Xml.Element =
     span(
       className += "icon-span",

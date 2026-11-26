@@ -15,8 +15,8 @@ object Feed:
 
   def icon: Icon = Icon.rss
 
-  def feedFooter(using Language.Spec): Xml.Element = a(
-    className := "footer-feed",
+  def postsFeed(using Language.Spec): Xml.Element = a(
+    className := "posts-feed",
     href := Feed.path.toString,
     titleAttr := Messages.text("pages.rss"),
     aria("label") := Messages.text("pages.rss"),

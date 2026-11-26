@@ -14,7 +14,7 @@ This file is about how to *use* the generator and the *syntax* of each construct
 == Usage
 
 The source directory must contain `_site_config.yml`.
-A key that is not a config field is an error, including a key nested under `social`, `graph`, or `license`.
+A key that is not a config field is an error, including a key nested under `graph` or `license`.
 Field names are kebab-case (`named-windows`, `facsimiles-url`).
 Pass that directory as the only positional argument:
 
@@ -243,7 +243,12 @@ The footer, the copied citation, and the stamped TEI `authority` use it whether 
 `link` is optional.
 A blank field is an error.
 An omitted `license` key leaves out the head link and the license name.
-The footer line is omitted only when both `attribution` and `license` are absent.
+The footer is one line: the author, the email, the attribution party, and the license name.
+`author` and `email` are required.
+The line remains when `attribution` and `license` are absent.
+There is no social column and no RSS icon in the footer.
+The license name is shown when `license` is set.
+The head license link is unchanged.
 A scalar `license` or a top-level `license-link` is rejected.
 `license.holder` is an unknown key.
 
@@ -256,7 +261,8 @@ license:
   link: http://creativecommons.org/licenses/by/4.0/
 ----
 
-`description` stays plain text because it is also the Atom subtitle and the SEO fallback.
+`description` is not printed in the footer.
+It stays plain text because it is still the Atom subtitle and the SEO fallback.
 
 chumashquestions.org replaces the scalar keys:
 
@@ -1075,6 +1081,8 @@ A page is a blog post in one of three ways:
 
 `/posts` lists each real post once.
 The Refresh file is not a second entry.
+The visible RSS icon is on `/posts` and on later batches, not in the footer.
+The head Atom link and `/feed.xml` stay.
 
 Front matter `description` is the post teaser: Atom `<summary>` and, when present, a `p.post-excerpt` on every `/posts`
 batch.
@@ -1100,11 +1108,13 @@ A `nav.pagination` sits under the list.
 
 No extra config.
 Each HTML page `<head>` gets a document title (`Page | Site title`; home is just the site title),
-`meta name="generator"` pointing at this publisher, description, author, canonical URL, Open Graph, a Twitter summary
-card, and JSON-LD (`WebSite` / `BlogPosting` / `WebPage`).
+`meta name="generator"` pointing at this publisher, description, author, canonical URL, Open Graph, and JSON-LD (`WebSite`
+/ `BlogPosting` / `WebPage`).
+`twitter:card`, `twitter:title`, and `twitter:description` stay.
+`twitter:site` is not emitted.
 
-Taken from existing fields: site `title`, `description`, `url`, `author`, `lang`, `social.twitter`; page `title`,
-`description`, `author`, `lang`, `date` (and git/`modified_time` for modified).
+Taken from existing fields: site `title`, `description`, `url`, `author`, `lang`; page `title`, `description`, `author`,
+`lang`, `date` (and git/`modified_time` for modified).
 No image, Facebook, or webmaster keys.
 
 [#graph]
@@ -1309,7 +1319,7 @@ Redirects are followed.
 A status of 400 or higher, or a timeout or connection failure, is a broken link.
 The error text includes the status or the failure message.
 
-Footer social links, the license link, the attribution link, and facsimile JPEGs are not checked.
+The license link, the attribution link, and facsimile JPEGs are not checked.
 Generation still finishes.
 The Errors page is the report, as for unresolved links.
 Timeouts are 5 seconds to connect and 10 seconds per request.

@@ -50,6 +50,11 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     assert(file.isFile, s"missing $relative under $targetDirectory")
     Files.read(file)
 
+  private def footerOf(page: String): String =
+    val start: Int = page.indexOf("<footer")
+    assert(start >= 0, page)
+    page.substring(start)
+
   private def htmlOpen(page: String): String =
     val start: Int = page.indexOf("<html")
     assert(start >= 0, page)
@@ -158,6 +163,13 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     val home: String = readerHtml(target, "index.html")
     assert(!home.contains("ChoiceMarker"), home)
     assertExpansions(home)
+
+  private def assertPostsFeed(page: String): Unit =
+    assert(page.contains("""class="posts-feed""""), page)
+    assert(page.contains("""href="/feed.xml""""), page)
+    assert(page.contains("""title="RSS feed""""), page)
+    assert(page.contains("""aria-label="RSS feed""""), page)
+    assert(page.contains("fa-rss"), page)
 
   private def exists(relative: String): Unit =
     assert(File(targetDirectory, relative).isFile, s"missing $relative under $targetDirectory")
@@ -886,6 +898,14 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     assert(posts2.contains("/2026/06/01/oldest.html"), posts2)
     assert(!posts2.contains("/2026/08/01/hello.html"), posts2)
     assert(!posts2.contains("""class="post-excerpt""""), posts2)
+    assertPostsFeed(posts)
+    assertPostsFeed(posts2)
+    assert(!html("case29/001.html").contains("posts-feed"))
+    Seq("index.html", "posts.html", "posts/2.html", "case29/001.html", "notes.html").foreach: relative =>
+      val footer: String = footerOf(html(relative))
+      assert(!footer.contains("footer-feed"), relative)
+      assert(!footer.contains("social-media-list"), relative)
+      assert(!footer.contains("contact-list"), relative)
     val sitemap: String = html("sitemap.xml")
     assert(sitemap.contains("/posts.html"), sitemap)
     assert(sitemap.contains("/posts/2.html"), sitemap)
@@ -950,6 +970,7 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     assert(page.contains("""property="og:locale""""), page)
     assert(page.contains("""content="en_US""""), page)
     assert(page.contains("""name="twitter:card""""), page)
+    assert(!page.contains("""name="twitter:site""""), page)
     assert(page.contains("""content="summary""""), page)
     assert(page.contains(""""@type":"WebSite""""), page)
     assert(!page.contains("itemtype="), page)

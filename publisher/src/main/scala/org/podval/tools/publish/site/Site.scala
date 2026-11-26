@@ -155,13 +155,6 @@ final class Site(options: SiteOptions) extends HeadContribution:
     yield
       link(rel:="icon", href:=s"/$favicon", `type`:=s"image/$extension")
 
-  // Social links
-  private[publish] val socialLinks: Seq[SocialLink] = Seq(
-    config.social.github.map(SocialLink.GitHub(_)),
-    config.social.twitter.map(SocialLink.Twitter(_)),
-    config.social.linkedin.map(SocialLink.LinkedIn(_))
-  ).flatten
-
   def prettyPrint(): Unit = PrettyPrint.run(this)
 
   def generate(): Unit =

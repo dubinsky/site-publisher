@@ -25,18 +25,11 @@ final class Config(
   val namedWindows: Boolean = false,
   val checkLinks: Boolean = false,
   val teiDefaultCalendar: Option[String] = None,
-  val social: Config.Social = Config.Social(),
   val graph: Config.Graph = Config.Graph(),
   val search: Config.Search = Config.Search()
 )
 
 object Config:
-  final class Social(
-    val github: Option[String] = None,
-    val twitter: Option[String] = None,
-    val linkedin: Option[String] = None
-  )
-
   final class Graph(
     val enabled: Boolean = false,
     val includeTransclusions: Boolean = true,
@@ -67,7 +60,7 @@ object Config:
 
   def encodeToString(config: Config): String = codec.encodeToString(config)
 
-  /** Decode `_site_config.yml`. An unknown key, including under `social`, `graph`, `search`, `attribution`, or
+  /** Decode `_site_config.yml`. An unknown key, including under `graph`, `search`, `attribution`, or
     * `license`, is an error.
     */
   def decode(input: String): Either[Throwable, Config] =

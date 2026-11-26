@@ -67,6 +67,18 @@ final class ConfigSpec extends AnyFunSuite:
     assert(message.contains("Unknown config keys: apparatus"), message)
   }
 
+  test("social is an unknown key") {
+    val message: String = reject(
+      required +
+        """social:
+          |  github: opentorah
+          |  twitter: theopentorah
+          |""".stripMargin
+    )
+    assert(message.contains("Unknown config keys: social"), message)
+    assert(!message.contains("social."), message)
+  }
+
   test("graph defaults to off") {
     val graph: Config.Graph = decode(required).graph
     assert(!graph.enabled)

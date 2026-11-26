@@ -64,7 +64,10 @@ final class Posts(site: Site) extends SyntheticMarkupPage(site, Path("posts").ht
     val total: Int = pageSize.fold(1)(PagedList.batchCount(posts.size, _))
     div(className := "home",
       //      h1(className := "page-heading", page.title)
-      h2(className := "post-list-heading", Messages.text("pages.posts")),
+      div(className := "post-list-heading-row",
+        h2(className := "post-list-heading", Messages.text("pages.posts")),
+        Feed.postsFeed
+      ),
       ul(className := "post-list", batch.map(post =>
         li(
           span(className := "post-meta", post.date.map(_.toShortString).getOrElse("")),

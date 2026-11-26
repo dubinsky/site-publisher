@@ -26,91 +26,93 @@ object SiteChrome:
           NamedWindows.hierarchyTarget(site.config).map(name => target := name),
           site.config.title
         ),
-        Option.when(site.config.search.enabled)(headerSearch(site)),
-        button(
-          className := "nav-toggle",
-          `type` := "button",
-          aria("expanded") := "false",
-          aria("controls") := "site-nav",
-          aria("label") := Messages.text("nav.menu"),
-          span(className := "nav-toggle-icon")
-        ),
-        nav(id := "site-nav", className := "site-nav",
-          navGroup("nav-pages", site.pages.headerPages.map(_.ref())),
-          navGroup("nav-browse", browse),
-          navGroup("nav-views", views)
-        ),
-        details(className := "site-settings",
-          summary(
-            className := "site-settings-toggle",
-            titleAttr := Messages.text("nav.settings"),
-            aria("label") := Messages.text("nav.settings"),
-            Icon.gear.html
+        div(className := "site-header-tools",
+          Option.when(site.config.search.enabled)(headerSearch(site)),
+          button(
+            className := "nav-toggle",
+            `type` := "button",
+            aria("expanded") := "false",
+            aria("controls") := "site-nav",
+            aria("label") := Messages.text("nav.menu"),
+            span(className := "nav-toggle-icon")
           ),
-          div(className := "site-settings-menu", role := "group", aria("label") := Messages.text("nav.settings"),
-            div(className := "site-settings-section", colorSchemeSetting(site)),
-            Option.when(features.inText)(
-              div(
-                className := "site-settings-section",
-                role := "group",
-                aria("labelledby") := "setting-in-text-label",
+          nav(id := "site-nav", className := "site-nav",
+            navGroup("nav-pages", site.pages.headerPages.map(_.ref())),
+            navGroup("nav-browse", browse),
+            navGroup("nav-views", views)
+          ),
+          details(className := "site-settings",
+            summary(
+              className := "site-settings-toggle",
+              titleAttr := Messages.text("nav.settings"),
+              aria("label") := Messages.text("nav.settings"),
+              Icon.gear.html
+            ),
+            div(className := "site-settings-menu", role := "group", aria("label") := Messages.text("nav.settings"),
+              div(className := "site-settings-section", colorSchemeSetting(site)),
+              Option.when(features.inText)(
                 div(
-                  className := "site-settings-heading",
-                  id := "setting-in-text-label",
-                  Messages.text("settings.in-text")
-                ),
-                Option.when(features.terms)(
-                  label(className := "site-settings-item",
-                    input(
-                      `type` := "checkbox",
-                      id := "setting-glossary-expand",
-                      attr("data-setting") := "glossary-expand"
-                    ),
-                    Messages.text("settings.glossary")
-                  )
-                ),
-                Option.when(features.choice)(
-                  label(className := "site-settings-item",
-                    input(
-                      `type` := "checkbox",
-                      id := "setting-abbr-expand",
-                      attr("data-setting") := "abbr-expand",
-                      attr("checked") := "checked"
-                    ),
-                    Messages.text("settings.editorial")
-                  )
-                )
-              )
-            ),
-            Option.when(features.layout)(
-              div(className := "site-settings-section",
-                Option.when(features.transclusion)(
-                  label(className := "site-settings-item",
-                    input(
-                      `type` := "checkbox",
-                      id := "setting-transclusion-clean",
-                      attr("data-setting") := "transclusion-clean"
-                    ),
-                    Messages.text("settings.transclusion")
-                  )
-                ),
-                Option.when(features.facsimile)(
-                  label(className := "site-settings-item",
-                    input(
-                      `type` := "checkbox",
-                      id := "setting-facsimile-aside",
-                      attr("data-setting") := "facsimile-aside",
-                      attr("checked") := "checked"
-                    ),
-                    Messages.text("settings.facsimile")
+                  className := "site-settings-section",
+                  role := "group",
+                  aria("labelledby") := "setting-in-text-label",
+                  div(
+                    className := "site-settings-heading",
+                    id := "setting-in-text-label",
+                    Messages.text("settings.in-text")
+                  ),
+                  Option.when(features.terms)(
+                    label(className := "site-settings-item",
+                      input(
+                        `type` := "checkbox",
+                        id := "setting-glossary-expand",
+                        attr("data-setting") := "glossary-expand"
+                      ),
+                      Messages.text("settings.glossary")
+                    )
+                  ),
+                  Option.when(features.choice)(
+                    label(className := "site-settings-item",
+                      input(
+                        `type` := "checkbox",
+                        id := "setting-abbr-expand",
+                        attr("data-setting") := "abbr-expand",
+                        attr("checked") := "checked"
+                      ),
+                      Messages.text("settings.editorial")
+                    )
                   )
                 )
-              )
-            ),
-            Option.when(features.apparatus.nonEmpty)(
-              div(
-                className := "site-settings-section",
-                features.apparatus.map(kind => apparatusSetting(site, kind, Messages.text(s"settings.$kind")))
+              ),
+              Option.when(features.layout)(
+                div(className := "site-settings-section",
+                  Option.when(features.transclusion)(
+                    label(className := "site-settings-item",
+                      input(
+                        `type` := "checkbox",
+                        id := "setting-transclusion-clean",
+                        attr("data-setting") := "transclusion-clean"
+                      ),
+                      Messages.text("settings.transclusion")
+                    )
+                  ),
+                  Option.when(features.facsimile)(
+                    label(className := "site-settings-item",
+                      input(
+                        `type` := "checkbox",
+                        id := "setting-facsimile-aside",
+                        attr("data-setting") := "facsimile-aside",
+                        attr("checked") := "checked"
+                      ),
+                      Messages.text("settings.facsimile")
+                    )
+                  )
+                )
+              ),
+              Option.when(features.apparatus.nonEmpty)(
+                div(
+                  className := "site-settings-section",
+                  features.apparatus.map(kind => apparatusSetting(site, kind, Messages.text(s"settings.$kind")))
+                )
               )
             )
           )
@@ -119,37 +121,13 @@ object SiteChrome:
     ))
 
   def footer(site: Site): Xml.Element =
-    given Language.Spec = site.languageSpec
     dsl.footer(className := "site-footer",
       div(className := "wrapper",
-        div(className := "footer-col-wrapper",
-          div(className := "footer-col",
-            ul(className := "contact-list",
-              li(site.config.author),
-              li(a(href := s"mailto:${site.config.email}", site.config.email))
-            )
-          ),
-          div(className := "footer-col",
-            div(className := "social-links",
-              ul(className := "social-media-list", site.socialLinks.map(social =>
-                li(a(
-                  rel := "me",
-                  href := social.href,
-                  target := "_blank",
-                  titleAttr := social.title,
-                  Icon.brand(social.icon).html,
-                  span(className := "username", social.userName)
-                ))
-              ))
-            )
-          ),
-          div(className := "footer-col",
-            div(className := "footer-about",
-              div(className := "footer-description", site.config.description),
-              Feed.feedFooter,
-              footerCredit(site.config)
-            )
-          )
+        div(className := "footer-line",
+          span(className := "footer-author", site.config.author),
+          a(href := s"mailto:${site.config.email}", site.config.email),
+          site.config.attribution.map(attributionNode),
+          site.config.license.map(licenseNode)
         )
       )
     )
@@ -241,14 +219,6 @@ object SiteChrome:
 
   private def navGroup(cls: String, items: Seq[Xml.Element]): Option[Xml.Element] =
     Option.when(items.nonEmpty)(div(className := s"nav-group $cls", items))
-
-  /** Attribution party, then the license name. Either may be absent. The row is omitted when both are. */
-  private def footerCredit(config: Config): Option[Xml.Element] =
-    val party: Option[Xml.Element] = config.attribution.map(attributionNode)
-    val license: Option[Xml.Element] = config.license.map(licenseNode)
-    Option.when(party.nonEmpty || license.nonEmpty)(
-      div(className := "footer-license", party, license)
-    )
 
   private def attributionNode(attribution: Config.Attribution): Xml.Element =
     attribution.link match

@@ -34,7 +34,8 @@
     --spacing-unit-two-thirds: var(--space-4);
 
     --content-width: 800px;
-    --header-height: 3.5rem;
+    --header-bar: 3.5rem;
+    --header-height: calc(var(--header-bar) + 1.8rem + var(--space-2));
 
     /* Breakpoints are literals in @media (600px, 800px). var() is not valid there. */
 
