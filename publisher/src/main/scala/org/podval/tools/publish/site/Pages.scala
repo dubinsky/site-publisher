@@ -2,11 +2,12 @@ package org.podval.tools.publish.site
 
 import org.podval.metadata.Names
 import org.podval.store.{Store, Stores}
-import org.podval.tools.publish.markup.{AssetRef, EntityKind, Facsimile, HtmlMarkup, Link, LinkKind, Markup, TeiMarkup,
-  XmlMarkup}
+import org.podval.tools.publish.markup.{AssetRef, EntityKind, EntityListSpec, Facsimile, HtmlMarkup, Link, LinkKind,
+  Markup, TeiMarkup, XmlMarkup}
 import org.podval.tools.publish.page.{Alias, Alternates, AssetWithSourcePath, CollectionIndex, DirectoryPage,
   EmbeddedAsset, EntityListPage, EntityLists, EntityListsContent, FacsimilePage, Feed, FrontMatter, GraphJson,
-  GraphPage, MapPage, MarkupPage, Page, PageContent, PageParticipation, PageSource, PdfPage, PlaceMap, Robots,
+  GraphPage, MapPage, MarkupPage, MentionsJson, Page, PageContent, PageParticipation, PageSource, PdfPage,
+  PlaceMap, Robots,
   SearchJson, SearchPage, SimpleMarkupPage, Sitemap, StoreContent, StoreIndexPage, StoreIndexes, StoreTree,
   TeiDocumentPage, YearIndexPage}
 import org.podval.tools.publish.util.{Files, Media, Strings}
@@ -23,6 +24,11 @@ final class Pages(site: Site):
   private var alternatesVar: Alternates.Index = Alternates.Index.empty
 
   def alternates: Alternates.Index = alternatesVar
+
+  // First JSON or head render. `load` has already built alternates, so a translation cluster exists.
+  private lazy val mentionsVar: MentionsJson.Harvest = MentionsJson.harvest(site)
+
+  private[publish] def mentions: MentionsJson.Harvest = mentionsVar
 
   // First occupant wins, matching `List.find`. `Page.equals` is path identity, so
   // dropping a page uses `eq` and then promotes the earliest page still listed.
@@ -854,6 +860,21 @@ final class Pages(site: Site):
         val keptPages: List[EntityListPage] = built.filter(absorbAtPath)
         keptPages.foreach(add)
         keptPages.foreach(_.setSiblings(keptPages))
+        addMentionsFiles(page, lists.index)
+
+  private def addMentionsFiles(catalog: Page, index: EntityListSpec.Index): Unit =
+    EntityLists.kept(index, pages).foreach: (spec, members) =>
+      if spec.kind == EntityKind.Person then
+        val jsonPath: Path = EntityLists.listPath(catalog, spec).withExtension("json")
+        get(jsonPath) match
+          case Some(existing) =>
+            site.error(
+              catalog.sourcePath.getOrElse(jsonPath),
+              PageError.Duplicate,
+              s"mentions file '${spec.id}' collides with $existing"
+            )
+          case None =>
+            add(MentionsJson(site, jsonPath, catalog, spec, members))
 
   private def absorbInlineList(catalog: Page, lists: EntityListsContent): Unit =
     catalog match

@@ -9,7 +9,9 @@ final class EntityListPage(
   site: Site,
   path: Path,
   val spec: EntityList,
-  val members: Seq[Page]
+  val members: Seq[Page],
+  /** The catalog this list was built from. The parent directory is not that page when the catalog is a leaf file. */
+  val catalog: Page
 ) extends SyntheticMarkupPage(site, path):
   override def participation: PageParticipation = PageParticipation(
     listedInDirectory = true,
@@ -36,4 +38,4 @@ final class EntityListPage(
   override def next: Option[Page] = siblingsVar.dropWhile(_ != this).drop(1).headOption
 
   override protected def syntheticContent: Xml.Element =
-    EntityLists.listXml(spec, members)
+    EntityLists.withMentionsNav(this, EntityLists.listXml(spec, members))

@@ -236,6 +236,7 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
         site.license,
         Sitemap.sitemapLink,
         Feed.feedMeta(site),
+        mentionsHeadLinks,
         pagerPrev.map(p => link(rel := "prev", href := p.path.toString)),
         pagerNext.map(p => link(rel := "next", href := p.path.toString)),
         headContributions.flatMap(_.styleLinks),
@@ -262,6 +263,10 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
     ).when(htmlClass.nonEmpty)(className := htmlClass)
      .when(site.config.namedWindows)(attr("data-window-name") := NamedWindows.of(this))
      .when(apparatusKinds.nonEmpty)(attr("data-apparatus-kinds") := apparatusKinds.mkString(" "))
+
+  /** Not site-wide. `Feed.feedMeta` stays on every page; these are the catalog and the person-list page. */
+  protected def mentionsHeadLinks: Seq[Xml.Element] =
+    MentionsJson.headLinks(this)
 
   private def isCollectionIndex: Boolean =
     doc.exists(_.wide)

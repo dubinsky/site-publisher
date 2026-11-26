@@ -23,6 +23,7 @@ final class MessagesSpec extends AnyFunSuite:
     "years.undated", "years.noMonth", "years.noArchive",
     "map.page", "map.title", "map.lines", "map.caption", "map.north", "map.noCases", "map.km",
     "map.place", "map.outside",
+    "mentions.file", "mentions.note",
     "language", "year", "page", "facsimile",
     "graph.title", "graph.description", "graph.filter", "graph.filterLabel", "graph.orphans",
     "graph.loadFailed", "graph.node", "graph.edge", "graph.status", "graph.large",

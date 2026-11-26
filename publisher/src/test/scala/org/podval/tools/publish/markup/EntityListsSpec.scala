@@ -131,6 +131,16 @@ final class EntityListsSpec extends AnyFunSuite:
       assert(File(target, "name/unknown.html").isFile)
       assert(!File(target, "name/officials.html").exists)
       assert(!File(target, "name/organizations.html").exists)
+      assert(File(target, "name/jews.json").isFile)
+      assert(File(target, "name/unknown.json").isFile)
+      assert(!File(target, "name/places.json").exists)
+      assert(!File(target, "name/organizations.json").exists)
+      assert(!File(target, "name/officials.json").exists)
+      val catalog: String = html(target, "name/index.html")
+      assert(!catalog.contains("describedby"), catalog)
+      assert(!catalog.contains("О файле упоминаний"), catalog)
+      val jews: String = Files.read(File(target, "name/jews.json"))
+      assert(!jews.contains("describedBy"), jews)
   }
 
   test("list label is the first name, not the file name") {
@@ -281,6 +291,7 @@ final class EntityListsSpec extends AnyFunSuite:
       assert(!page.contains("entity-lists-toc"), page)
       assert(!File(target, "other/cities.html").exists)
       assert(!File(target, "other/empty.html").exists)
+      assert(!File(target, "other/cities.json").exists)
   }
 
   test("two catalogs stay independent") {

@@ -190,7 +190,7 @@ object PageHeader:
     Option.when(crumbs.nonEmpty)(nav(className := "store-path", aria("label") := Messages.text("nav.path"), crumbs))
 
   /** Drop the ancestor that is the site's only root store. A second root puts the crumb back. */
-  private def visibleAncestors(page: Page): Seq[Page] =
+  private[page] def visibleAncestors(page: Page): Seq[Page] =
     val ancestors: Seq[Page] = collectorAncestors(page)
     page.site.pages.pages.filter(StoreIndexes.isRootStore) match
       case Seq(root) => ancestors.filterNot(_.path == root.path)

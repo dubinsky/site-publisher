@@ -1,6 +1,7 @@
 package org.podval.tools.publish.markup
 
 import org.podval.xml.{Xml, XmlCodec}
+import XmlCodec.given
 import zio.blocks.schema.{Modifier, Schema}
 
 /** TEI `entityLists` catalog specs: kind + role buckets (site-wide members).
@@ -14,6 +15,9 @@ object EntityListSpec:
     @Modifier.config(XmlCodec.Element, "title")
     @Modifier.alias("tei-title")
     title: Option[String] = None,
+    // One `<ptr target>`. A second is leftover. A child `<ref>` collides with `@ref` and fails too.
+    @Modifier.config(XmlCodec.Element, "ptr")
+    describedBy: Option[Xml.Element] = None,
     lists: Seq[EntityList] = Seq.empty
   ) derives CanEqual
 
