@@ -3,7 +3,7 @@ package org.podval.tools.publish.page
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup.{EntityKind, EntityList, LinkKind, Pb}
 import org.podval.tools.publish.site.{Messages, PageError, Path, Seo, Site}
-import org.podval.tools.publish.util.Json
+import org.podval.tools.publish.util.{Git, Json}
 import org.podval.xml.{Xml, XmlAttribute}
 import org.podval.xml.dsl.{*, given}
 import java.nio.charset.StandardCharsets
@@ -71,7 +71,11 @@ object MentionsJson:
     val persons: String = file.members.map: member =>
       s"${Json.string(EntityLists.fileId(member))}:${personJson(member, harvest.mentions)}"
     .mkString("{", ",", "}")
+    val head: Option[Git.Head] = file.site.git.head
     val fields: Seq[(String, String)] = Seq(
+      Some("format" -> "1"),
+      head.map(commit => "commit" -> Json.string(commit.sha)),
+      head.map(commit => "date" -> Json.string(file.site.publishedWhen(commit.time))),
       Some("url" -> Json.string(Seo.canonical(file))),
       describedBy.map(value => "describedBy" -> Json.string(value)),
       Some("persons" -> persons)

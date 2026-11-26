@@ -1,5 +1,7 @@
 package org.podval.tools.publish.page
 
+import org.eclipse.jgit.api.{Git as JGit}
+import org.eclipse.jgit.lib.PersonIdent
 import org.podval.tools.publish.markup.{EntityKind, EntityListSpec}
 import org.podval.tools.publish.site.{Seo, Site}
 import org.podval.tools.publish.util.{Files, Json, SiteOptions}
@@ -247,12 +249,47 @@ final class MentionsJsonSpec extends AnyFunSuite:
         |""".stripMargin
   )
 
-  private def withSite(extra: Map[String, String])(body: (Site, File) => Unit): Unit =
+  private val onePerson: Map[String, String] = Map(
+    "_site_config.yml" ->
+      """title: Only
+        |description: One list
+        |url: http://lists.test
+        |author: Test
+        |email: test@lists.test
+        |lang: ru
+        |""".stripMargin,
+    "index.md" -> "Home.\n",
+    "only.xml" ->
+      """<entityLists>
+        |  <title>Only</title>
+        |  <listPerson n="solo"><title>Один</title></listPerson>
+        |  <listPlace n="cities"><title>Cities</title></listPlace>
+        |</entityLists>
+        |""".stripMargin,
+    "only/person.xml" ->
+      """<person>
+        |  <persName>Один человек</persName>
+        |</person>
+        |""".stripMargin
+  )
+
+  private def withSite(
+    extra: Map[String, String],
+    repository: Boolean = false
+  )(body: (Site, File) => Unit): Unit =
     val path: NioPath = NioFiles.createTempDirectory("site-publisher-mentions")
     try
       val dir: File = path.toFile
       extra.foreach: (relative, content) =>
         Files.write(File(dir, relative), content)
+      if repository then
+        val jgit: JGit = JGit.init().setDirectory(dir).call()
+        try
+          val ident: PersonIdent = PersonIdent("Test", "test@lists.test")
+          jgit.add().addFilepattern(".").call()
+          jgit.commit().setMessage("init").setAuthor(ident).setCommitter(ident).setSign(false).call()
+        finally
+          jgit.close()
       val target: File = File(dir, "_site")
       val site: Site = Site(SiteOptions(
         sourceDirectoryPath = dir.getAbsolutePath,
@@ -270,6 +307,12 @@ final class MentionsJsonSpec extends AnyFunSuite:
 
   private def raw(target: File, relative: String): String =
     Files.read(File(target, relative))
+
+  /** No repository: the number `1`, then `url`. `commit` and `date` are absent, not null. */
+  private def assertNoPublicationMark(json: String): Unit =
+    assert(json.startsWith("""{"format":1,"url":"""), json)
+    assert(!json.contains("\"commit\""), json)
+    assert(!json.contains("\"date\""), json)
 
   private def tei(site: Site, fileName: String): Page =
     val found: Seq[Page] = site.pages.pages.filter: page =>
@@ -361,8 +404,9 @@ final class MentionsJsonSpec extends AnyFunSuite:
       val jews: String = raw(target, "name/jews.json")
       val noteUrl: String = "http://archive.test/note/name-lists.html"
       assert(jews.startsWith(
-        s"""{"url":"http://archive.test/name/jews.json","describedBy":"$noteUrl","persons":"""
+        s"""{"format":1,"url":"http://archive.test/name/jews.json","describedBy":"$noteUrl","persons":"""
       ), jews)
+      assertNoPublicationMark(jews)
       val listHtml: String = raw(target, "name/jews.html")
       val ids: Seq[String] = Seq("aaron", "alter-rebbe", "clash")
       assert(ids.forall(id => listHtml.contains(s"/name/$id.html")), listHtml)
@@ -435,14 +479,17 @@ final class MentionsJsonSpec extends AnyFunSuite:
       assert(!clash.contains(""""cases":[]"""), clash)
 
       val officials: String = raw(target, "name/officials.json")
+      assertNoPublicationMark(officials)
       assert(officials.contains(
         """"official":{"name":"Чиновник","url":"http://archive.test/name/official.html","cases":[]}"""
       ), officials)
       assert(officials.contains(s""""describedBy":"$noteUrl""""), officials)
       val unknown: String = raw(target, "name/unknown.json")
+      assertNoPublicationMark(unknown)
       assert(unknown.contains(""""cases":[]"""), unknown)
       assert(!unknown.contains("Чтение"), unknown)
       val transcribers: String = raw(target, "name/transcribers.json")
+      assertNoPublicationMark(transcribers)
       val credit: String =
         s"""{"forms":["Автор ВК","Смешанная роль"],"url":${Json.string(url004)},"year":"1798-08-11"}"""
       assert(transcribers.contains(credit), transcribers)
@@ -498,29 +545,7 @@ final class MentionsJsonSpec extends AnyFunSuite:
   }
 
   test("one person list writes json and no list page, and no ptr omits the note") {
-    withSite(Map(
-      "_site_config.yml" ->
-        """title: Only
-          |description: One list
-          |url: http://lists.test
-          |author: Test
-          |email: test@lists.test
-          |lang: ru
-          |""".stripMargin,
-      "index.md" -> "Home.\n",
-      "only.xml" ->
-        """<entityLists>
-          |  <title>Only</title>
-          |  <listPerson n="solo"><title>Один</title></listPerson>
-          |  <listPlace n="cities"><title>Cities</title></listPlace>
-          |</entityLists>
-          |""".stripMargin,
-      "only/person.xml" ->
-        """<person>
-          |  <persName>Один человек</persName>
-          |</person>
-          |""".stripMargin
-    )): (_, target) =>
+    withSite(onePerson): (_, target) =>
       assert(File(target, "only/solo.json").isFile)
       assert(!File(target, "only/solo.html").exists)
       assert(!File(target, "only/cities.json").exists)
@@ -534,8 +559,29 @@ final class MentionsJsonSpec extends AnyFunSuite:
       assert(!page.contains("О файле упоминаний"), page)
       assert(page.contains("""href="/only/solo.json""""), page)
       val json: String = raw(target, "only/solo.json")
+      assertNoPublicationMark(json)
       assert(!json.contains("describedBy"), json)
-      assert(json.startsWith("""{"url":"http://lists.test/only/solo.json","persons":"""), json)
+      assert(json.startsWith("""{"format":1,"url":"http://lists.test/only/solo.json","persons":"""), json)
+  }
+
+  test("a repository stamps the one-person list with format, commit, and date") {
+    withSite(onePerson, repository = true): (site, target) =>
+      val head = site.git.head.get
+      val json: String = raw(target, "only/solo.json")
+      val date: String = site.publishedWhen(head.time)
+      assert(head.sha.matches("[0-9a-f]{40}"), head.sha)
+      assert(json.startsWith(
+        s"""{"format":1,"commit":${Json.string(head.sha)},"date":${Json.string(date)},"url":"http://lists.test/only/solo.json","persons":"""
+      ), json)
+      assert(json.contains(""""format":1"""), json)
+      assert(!json.contains(""""format":"1""""), json)
+      assert(json.contains(s""""commit":${Json.string(head.sha)}"""), json)
+      assert(json.contains(s""""date":${Json.string(date)}"""), json)
+      assert(json.contains(
+        """"person":{"name":"Один человек","url":"http://lists.test/only/person.html","cases":[]}"""
+      ), json)
+      assert(!File(target, "name/places.json").exists)
+      assert(!File(target, "only/cities.json").exists)
   }
 
   test("an unresolved ptr is an error and omits the note") {
@@ -569,6 +615,7 @@ final class MentionsJsonSpec extends AnyFunSuite:
       assert(!page.contains("describedby"), page)
       assert(!page.contains("О файле упоминаний"), page)
       val json: String = raw(target, "bad/solo.json")
+      assertNoPublicationMark(json)
       assert(!json.contains("describedBy"), json)
   }
 
