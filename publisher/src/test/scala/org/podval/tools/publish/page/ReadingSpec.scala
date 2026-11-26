@@ -148,13 +148,19 @@ final class ReadingSpec extends AnyFunSuite:
     )
 
   private def workerRewrite(aliases: File, pathname: String): String =
+    nodeExport("rewritePath", aliases, pathname)
+
+  private def workerRedirect(aliases: File, pathname: String): String =
+    nodeExport("redirectTarget", aliases, pathname)
+
+  private def nodeExport(fn: String, aliases: File, pathname: String): String =
     val script: String =
-      """import { readFileSync } from "node:fs";
-        |import { rewritePath } from "./rewrite.js";
-        |const aliases = JSON.parse(readFileSync(process.env.ALIASES, "utf8"));
-        |const out = rewritePath(process.env.PATHNAME, aliases);
-        |process.stdout.write(out == null ? "" : String(out));
-        |""".stripMargin
+      s"""import { readFileSync } from "node:fs";
+         |import { $fn } from "./rewrite.js";
+         |const aliases = JSON.parse(readFileSync(process.env.ALIASES, "utf8"));
+         |const out = $fn(process.env.PATHNAME, aliases);
+         |process.stdout.write(out == null ? "" : String(out));
+         |""".stripMargin
     val builder: ProcessBuilder = new ProcessBuilder("node", "--input-type=module", "-e", script)
       .directory(rewriteJs.getParentFile)
       .redirectErrorStream(true)
@@ -251,6 +257,10 @@ final class ReadingSpec extends AnyFunSuite:
       assert(workerRewrite(aliases, "/col/doc+reg/facsimile") == "/col/doc/facsimile.html")
       assert(workerRewrite(aliases, "/col/facsimile/doc+reg") == "/col/doc/facsimile.html")
       assert(workerRewrite(aliases, "/col/doc-ru+reg/facsimile") == "/col/doc/facsimile.html")
+      assert(workerRedirect(aliases, "/col/doc+reg/facsimile") == "/col/doc/facsimile.html")
+      assert(workerRedirect(aliases, "/col/facsimile/doc+reg") == "/col/doc/facsimile.html")
+      assert(workerRedirect(aliases, "/col/doc-ru+reg/facsimile") == "/col/doc/facsimile.html")
+      assert(workerRedirect(aliases, "/col/doc/facsimile.html") == "")
 
       val errors: String = raw(target, "errors.html")
       assert(errors.contains("Wrong language in bad+reg.xml: he != ru"), errors)

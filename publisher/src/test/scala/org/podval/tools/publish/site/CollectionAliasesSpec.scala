@@ -4,6 +4,7 @@ import org.podval.tools.publish.page.StoreTree
 import org.podval.tools.publish.util.{Files, SiteOptions}
 import org.scalatest.funsuite.AnyFunSuite
 import java.io.File
+import java.nio.charset.StandardCharsets
 import java.nio.file.{Files as NioFiles, Path as NioPath}
 
 final class CollectionAliasesSpec extends AnyFunSuite:
@@ -85,6 +86,40 @@ final class CollectionAliasesSpec extends AnyFunSuite:
   private def tableRewrite(table: Seq[CollectionAliases.Entry], href: String): Option[String] =
     CollectionAliases.rewrite(Path.fromHref(href), table).map(_.toString)
 
+  private def htmlFiles(dir: File): Seq[File] =
+    val listed: Seq[File] = Option(dir.listFiles()).toSeq.flatten
+    listed.filter(file => file.isFile && file.getName.endsWith(".html")) ++
+      listed.filter(_.isDirectory).flatMap(htmlFiles)
+
+  private def rewriteJs: File =
+    val candidates: Seq[File] = Seq(
+      File("src/main/resources/org/podval/tools/publish/site/cloudflare/rewrite.js"),
+      File("publisher/src/main/resources/org/podval/tools/publish/site/cloudflare/rewrite.js")
+    )
+    candidates.find(_.isFile).getOrElse(
+      throw IllegalStateException(s"rewrite.js not found from ${new File(".").getAbsolutePath}")
+    )
+
+  private def redirectTarget(aliases: File, pathname: String): String =
+    val script: String =
+      """import { readFileSync } from "node:fs";
+        |import { redirectTarget } from "./rewrite.js";
+        |const aliases = JSON.parse(readFileSync(process.env.ALIASES, "utf8"));
+        |const out = redirectTarget(process.env.PATHNAME, aliases);
+        |process.stdout.write(out == null ? "" : String(out));
+        |""".stripMargin
+    val builder: ProcessBuilder = new ProcessBuilder("node", "--input-type=module", "-e", script)
+      .directory(rewriteJs.getParentFile)
+      .redirectErrorStream(true)
+    val env: java.util.Map[String, String] = builder.environment()
+    env.put("ALIASES", aliases.getAbsolutePath)
+    env.put("PATHNAME", pathname)
+    val process: Process = builder.start()
+    val output: String = new String(process.getInputStream.readAllBytes(), StandardCharsets.UTF_8)
+    val code: Int = process.waitFor()
+    assert(code == 0, output)
+    output
+
   test("writes collection-aliases.json from store aliases") {
     withSite: (site, target) =>
       val json: String = Files.read(File(target, CollectionAliases.fileName))
@@ -132,4 +167,32 @@ final class CollectionAliasesSpec extends AnyFunSuite:
       assert(tableRewrite(table, "/lvia1799-2").contains("/archive/lvia/1799/2.html"))
       assert(tableRewrite(table, "/css/style.css").isEmpty)
       assert(tableRewrite(table, "/graph.json").isEmpty)
+  }
+
+  test("sitemap and canonical use the written path") {
+    withSite: (_, target) =>
+      val written: String = "http://alias.test/archive/lvia/1799/2-2.html"
+      val sitemap: String = Files.read(File(target, "sitemap.xml"))
+      assert(sitemap.contains(written), sitemap)
+      assert(!sitemap.contains("lvia1799-2-2"), sitemap)
+      val page: String = Files.read(File(target, "archive/lvia/1799/2-2.html"))
+        .replaceAll("\\s+", " ")
+        .replace("= ", "=")
+      assert(page.contains(s"""rel="canonical" href="$written""""), page)
+      val shortHref: String = """href="/lvia1799-2-2.html""""
+      val absoluteShort: String = """href="http://alias.test/lvia1799-2-2.html""""
+      val offenders: Seq[String] = htmlFiles(target).filter { file =>
+        val text: String = Files.read(file)
+        text.contains(shortHref) || text.contains(absoluteShort)
+      }.map(_.getPath)
+      assert(offenders.isEmpty, offenders.mkString(", "))
+  }
+
+  test("redirectTarget is the long path only when it differs") {
+    withSite: (_, target) =>
+      val aliases: File = File(target, CollectionAliases.fileName)
+      val long: String = redirectTarget(aliases, "/lvia1799-2")
+      assert(long == "/archive/lvia/1799/2.html")
+      assert(redirectTarget(aliases, long) == "")
+      assert(redirectTarget(aliases, "/col/000.html") == "")
   }

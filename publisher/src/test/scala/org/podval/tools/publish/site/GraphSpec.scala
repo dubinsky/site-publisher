@@ -197,11 +197,11 @@ final class GraphSpec extends AnyFunSuite:
         |""".stripMargin
     ))): (_, target) =>
       val graph: String = json(target)
-      assert(!graph.contains("/col/000.html"), graph)
+      assert(!graph.contains("/archive/col/000.html"), graph)
       assert(graph.contains(""""id":"/index.html""""), graph)
     withSite(archiveFiles + ("_site_config.yml" -> config())): (_, target) =>
       val graph: String = json(target)
-      assert(graph.contains(""""id":"/col/000.html""""), graph)
+      assert(graph.contains(""""id":"/archive/col/000.html""""), graph)
       assert(graph.contains(""""kind":"tei""""), graph)
   }
 
@@ -286,10 +286,10 @@ final class GraphSpec extends AnyFunSuite:
       "InlineOnly.md" -> "Inline.\n"
     )): (_, target) =>
       val graph: String = json(target)
-      assert(graph.contains(""""source":"/other.html","target":"/other/rome.html","kind":"link""""), graph)
-      assert(graph.contains(""""source":"/other.html","target":"/Shared.html","kind":"link""""), graph)
-      assert(graph.contains(""""source":"/other.html","target":"/InlineOnly.html","kind":"link""""), graph)
-      val idAt: Int = graph.indexOf(""""id":"/other.html"""")
+      assert(graph.contains(""""source":"/other/index.html","target":"/other/rome.html","kind":"link""""), graph)
+      assert(graph.contains(""""source":"/other/index.html","target":"/Shared.html","kind":"link""""), graph)
+      assert(graph.contains(""""source":"/other/index.html","target":"/InlineOnly.html","kind":"link""""), graph)
+      val idAt: Int = graph.indexOf(""""id":"/other/index.html"""")
       assert(idAt >= 0, graph)
       val node: String = graph.substring(graph.lastIndexOf("{", idAt), graph.indexOf("}", idAt) + 1)
       assert(!node.contains("inline-tag"), node)

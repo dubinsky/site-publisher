@@ -196,19 +196,11 @@ final class Pages(site: Site):
     aliasDirectory(page).orElse:
       Option.when(page.leafIndex)(page.path.withoutHtml.path)
 
-  /** Public href for `page`: longest directory/store alias prefix, else the written path. */
+  /** Public href. Alias prefixes stay inbound (`findViaAlias`, the worker table).
+    * They are not substituted into emitted hrefs. */
   def publishedPath(page: Page): Path = publishedPath(page.real.path)
 
-  def publishedPath(path: Path): Path =
-    val realSegs: Seq[String] = path.withoutHtml.path
-    val hits: Seq[Path] = aliasByPrefix.iterator.toSeq.flatMap: (short, alias) =>
-      aliasDirectory(alias.real).flatMap: dir =>
-        val targetSegs: Seq[String] = alias.real.path.withoutHtml.path
-        if realSegs == targetSegs then Some(Path(short, path.extension))
-        else Option.when(realSegs.startsWith(dir) && realSegs.length > dir.length)(
-          Path(short ++ realSegs.drop(dir.length), path.extension)
-        )
-    hits.minByOption(hit => (hit.path.length, hit.toString)).getOrElse(path)
+  def publishedPath(path: Path): Path = path
 
   /** Map an inbound URL onto the written file path (Worker / local `serve()`).
     * Collection-alias prefix, collector `/alias/facsimile/P`, then store-tree `resolve`

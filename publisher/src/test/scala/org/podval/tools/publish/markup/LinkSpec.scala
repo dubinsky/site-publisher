@@ -183,31 +183,31 @@ final class LinkSpec extends AnyFunSuite:
     withSite: site =>
       val home: Page = pageNamed(site, "Home")
       val absolute: Link = resolve("/short/child", None, home).get
-      assert(absolute.url == "/short/child.html")
+      assert(absolute.url == "/aliased/child.html")
       val wiki: Link = resolve("short/child", None, home).get
-      assert(wiki.url == "/short/child.html")
+      assert(wiki.url == "/aliased/child.html")
       val collection: Link = resolve("/short", None, home).get
-      assert(collection.url == "/short.html")
+      assert(collection.url == "/aliased/index.html")
       assert(resolve("/short/missing", None, home).isEmpty)
       val dotted: Link = resolve("/short/255.2", None, home).get
-      assert(dotted.url == "/short/255.2.html")
+      assert(dotted.url == "/aliased/255.2.html")
       val dottedWiki: Link = resolve("short/255.2", None, home).get
-      assert(dottedWiki.url == "/short/255.2.html")
+      assert(dottedWiki.url == "/aliased/255.2.html")
   }
 
   test("collection XML alias prefix resolves and shortens hrefs") {
     withSite: site =>
       val home: Page = pageNamed(site, "Home")
       val doc: Link = resolve("/rgada/003", None, home).get
-      assert(doc.url == "/rgada/003.html")
+      assert(doc.url == "/archive/rgada/category/VII/inventory/2/case/3140/003.html")
       val collection: Link = resolve("/rgada", None, home).get
-      assert(collection.url == "/rgada.html")
+      assert(collection.url == "/archive/rgada/category/VII/inventory/2/case/3140/index.html")
       val long: Link = resolve(
         "/archive/rgada/category/VII/inventory/2/case/3140/003",
         None,
         home
       ).get
-      assert(long.url == "/rgada/003.html")
+      assert(long.url == "/archive/rgada/category/VII/inventory/2/case/3140/003.html")
       assert(!site.pages.pages.exists(_.path == Path("rgada").html))
   }
 

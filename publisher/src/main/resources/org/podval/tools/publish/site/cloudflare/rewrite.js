@@ -68,3 +68,9 @@ export function rewritePath(pathname, aliases) {
   const base = "/" + path.join("/");
   return extension ? `${base}.${extension}` : base;
 }
+
+export function redirectTarget(pathname, aliases) {
+  const rewritten = rewritePath(pathname, aliases);
+  if (rewritten == null || rewritten === pathname) return null;
+  return rewritten;
+}

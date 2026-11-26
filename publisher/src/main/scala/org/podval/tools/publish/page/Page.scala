@@ -16,10 +16,8 @@ abstract class Page(
     * - `path` — file written under the target directory (`targetFile`).
     * - `sourcePath` — authored file, when there is one. Absent on a pure synthetic.
     *   `Posts.path` can make it differ from `path`: the written path changes during the scan.
-    * - `publishedPath` — public href (`Pages.publishedPath`): unwrap `real`, then the longest
-    *   `aliasDirectory` prefix (directory, store, or entity-lists), else `path`.
-    *   A permalink is an `Alias` whose own `path` is the public file. `publishedPath` does not apply that alias again
-    *   (`aliasDirectory` is `None` on the note).
+    * - `publishedPath` — public href (`Pages.publishedPath`): the written path of `real`.
+    *   Alias prefixes stay inbound. They are not substituted into emitted hrefs.
     * - `real` — alias target. `Alias.real` unwraps. Every other page is `this`.
     * `Pages.rewriteRequest` is the inverse for the local server and the Worker: inbound URL to the written `path`
     * (alias prefix, then `/alias/facsimile/P`, then store-tree resolve).
