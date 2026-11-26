@@ -813,6 +813,10 @@ It is not the git file and it is not in the sitemap.
 `langUsage` is that document's `xml:lang`.
 `calendarDesc` is `tei-default-calendar` when that is set.
 `revisionDesc` says the published file is generated and the file in git is the source.
+When the build has a HEAD commit, that English sentence includes the full SHA in parentheses.
+When origin is GitHub, HEAD exists, and the page has a source path, `revisionDesc/change` has a `ptr` whose target is
+the blob URL of that source file at that same full SHA.
+Omit the `ptr` otherwise.
 The publication date is the build's HEAD commit time, omitted when the source directory is not in a git checkout.
 The document header links to that XML file.
 On the breadcrumb line, at the right, a TEI document also has the TEI link, the GitHub link, and a Cite button.
@@ -823,12 +827,14 @@ The TEI link's tooltip is "Published TEI".
 The GitHub link's tooltip and accessible name are "Source file on GitHub".
 The Cite button's tooltip is "Copy citation".
 The citation is not shown.
-On a TEI document the button copies the archive path, the page's canonical URL, the transcriber (`Расшифровка`), the
-translator (`Перевод`) when one is named, and the credit.
+On a TEI document the button copies the archive path, the credit, the page's canonical URL, the transcriber (`Расшифровка`),
+and the translator (`Перевод`) when one is named.
 The credit is the license name, then the site title, then the attribution party.
 Any of those may be absent.
-A name page copies the display name, the canonical URL, and that same credit.
-A site note copies the page title, the canonical URL, that credit, and the YAML `author` when the file names one.
+A name page copies the display name, the credit, and the canonical URL.
+A site note copies the page title, the credit, the canonical URL, and the YAML `author` when the file names one.
+A collection page copies the collection address, the visible title when one is shown, the credit, and the canonical URL.
+It copies no transcriber and no translator.
 Neither copies an archive path.
 A missing `author` is omitted.
 The site `author` is not substituted.
@@ -847,8 +853,10 @@ A note has one when the file has a YAML `author`.
 The `author` meta tag and the JSON-LD author on these pages are that same list, and both are left out when the list is
 empty.
 A page that is not cited keeps the page author, or the site `author` when the page has none.
-When the build has a HEAD commit, the copied text then says `Git hash` and the full SHA.
-When `origin` is a GitHub repository, it then gives the file URL, the same URL as the GitHub link.
+The copied line ends with the blob URL of the source file at the build HEAD, full SHA, when origin is GitHub and the
+page has a source path.
+There is no separate hash sentence and no bare SHA.
+Omit that tail when there is no HEAD, no GitHub origin, or no source path.
 The canonical URL is the same string as `<link rel="canonical">`: `url` from `_site_config.yml` plus the public path.
 A `url` with no scheme is not given one.
 Every authored page with a source file links to that file on GitHub (`https://github.com/owner/name/blob/<branch>/…`)

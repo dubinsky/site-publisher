@@ -183,7 +183,7 @@ final class CitationSpec extends AnyFunSuite:
       val caseHtml: String = html(target, "archive/niab/fund/2640/inventory/1/case/57/index.html")
       assert(buttons(caseHtml) == 1, caseHtml)
       val citation: String = dataCitation(caseHtml)
-      assert(citation == s"$address. $caseTitle. $caseUrl. $credit.", citation)
+      assert(citation == s"$address. $caseTitle. $credit. $caseUrl.", citation)
       assert(!citation.contains("/niab57"), citation)
       assert(!citation.contains("Расшифровка"), citation)
       assert(!citation.contains("Перевод"), citation)

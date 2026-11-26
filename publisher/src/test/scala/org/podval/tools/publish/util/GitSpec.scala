@@ -1,6 +1,7 @@
 package org.podval.tools.publish.util
 
 import org.scalatest.funsuite.AnyFunSuite
+import java.io.File
 
 final class GitSpec extends AnyFunSuite:
   test("github origin urls drop userinfo and .git") {
@@ -42,6 +43,23 @@ final class GitSpec extends AnyFunSuite:
       originHead = Some("master")
     ).contains("master"))
     assert(Git.branchName(None, None, None, None).isEmpty)
+  }
+
+  test("commit url pins the build HEAD and the icon stays on the branch tip") {
+    val anchor = getClass.getResource("/anchor.txt")
+    require(anchor != null, "missing test resource /anchor.txt")
+    val module: File = File(anchor.toURI)
+      .getParentFile
+      .getParentFile
+      .getParentFile
+      .getParentFile
+    val git: Git = Git(module.getParentFile)
+    val sha: String = git.head.get.sha
+    val pinned: String = git.commitBlobUrl("/README.adoc").get
+    assert(pinned.contains(s"/blob/$sha"), pinned)
+    val tip: String = git.blobUrl("/README.adoc").get
+    assert(tip.contains("/blob/"), tip)
+    assert(!tip.contains(sha), tip)
   }
 
   test("git path encoding keeps slashes") {

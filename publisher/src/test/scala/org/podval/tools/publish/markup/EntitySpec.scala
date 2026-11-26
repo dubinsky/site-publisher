@@ -1,5 +1,7 @@
 package org.podval.tools.publish.markup
 
+import org.eclipse.jgit.api.{Git as JGit}
+import org.eclipse.jgit.lib.PersonIdent
 import org.podval.tools.publish.page.Page
 import org.podval.tools.publish.site.{Path, Site}
 import org.podval.tools.publish.util.{Files, SiteOptions}
@@ -256,7 +258,7 @@ final class EntitySpec extends AnyFunSuite:
       assert(doc.contains("""title="Опубликованный TEI""""), doc)
       assert(!doc.contains(">Copy<"), doc)
       assert(doc.contains(
-        """data-citation="1 / документ 003. http://entity.test/col/003.html. Расшифровка: A. Перевод: Переводчик. CC BY 4.0, Entity Fixture, the Open Torah Project.""""
+        """data-citation="1 / документ 003. CC BY 4.0, Entity Fixture, the Open Torah Project. http://entity.test/col/003.html. Расшифровка: A. Перевод: Переводчик.""""
       ), doc)
       assert(doc.contains("""name="citation_title" content="1 / документ 003""""), doc)
       assert(doc.contains("""name="citation_public_url" content="http://entity.test/col/003.html""""), doc)
@@ -296,6 +298,11 @@ final class EntitySpec extends AnyFunSuite:
       assert(!tei.contains("calendarDesc"), tei)
       assert(tei.contains("This published file is generated."), tei)
       assert(tei.contains("The file in git is the source."), tei)
+      val revAt: Int = tei.indexOf("<revisionDesc")
+      val revEnd: Int = tei.indexOf("</revisionDesc>")
+      assert(revAt >= 0 && revEnd > revAt, tei)
+      val revision: String = tei.substring(revAt, revEnd)
+      assert(!revision.contains("ptr"), revision)
       assert(tei.contains("hello"), tei)
       assert(tei.contains("abstract"), tei)
       assert(!tei.contains("xmlns=\"\""), tei)
@@ -319,6 +326,66 @@ final class EntitySpec extends AnyFunSuite:
       assert(tei.contains("Julian calendar"), tei)
       assert(tei.contains("kept"), tei)
       assert(!tei.contains("xmlns=\"\""), tei)
+  }
+
+  test("stamped TEI ptr targets the build HEAD when origin is GitHub") {
+    val path: NioPath = NioFiles.createTempDirectory("site-publisher-tei-ptr")
+    try
+      val dir: File = path.toFile
+      val jgit: JGit = JGit.init().setDirectory(dir).call()
+      try
+        val config = jgit.getRepository.getConfig
+        config.setString("remote", "origin", "url", "git@github.com:owner/repo.git")
+        config.save()
+        Files.write(File(dir, "_site_config.yml"),
+          """title: Ptr Fixture
+            |description: TEI ptr
+            |url: http://ptr.test
+            |author: Test
+            |email: test@ptr.test
+            |""".stripMargin
+        )
+        Files.write(File(dir, "doc.xml"),
+          """<TEI xmlns="http://www.tei-c.org/ns/1.0">
+            |  <teiHeader>
+            |    <fileDesc><titleStmt><title>One</title></titleStmt></fileDesc>
+            |  </teiHeader>
+            |  <text><body><p>hello</p></body></text>
+            |</TEI>
+            |""".stripMargin
+        )
+        val ident: PersonIdent = PersonIdent("Test", "test@ptr.test")
+        jgit.add().addFilepattern(".").call()
+        jgit.commit().setMessage("init").setAuthor(ident).setCommitter(ident).setSign(false).call()
+      finally
+        jgit.close()
+      val target: File = File(dir, "_site")
+      val site: Site = Site(SiteOptions(
+        sourceDirectoryPath = dir.getAbsolutePath,
+        targetDirectoryNameOpt = Some(target.getAbsolutePath),
+        treatErrorsAsWarnings = true,
+        logLevelOpt = Some("WARN")
+      ))
+      site.generate()
+      val head = site.git.head.get
+      val doc: Page = site.pages.pages.find(_.publishedPath.toString == "/doc.html").get
+      val source: String = doc.sourcePath.get.toString
+      val url: String = site.git.commitBlobUrl(source).get
+      val tei: String = html(target, "doc.xml")
+      val revAt: Int = tei.indexOf("<revisionDesc")
+      val revEnd: Int = tei.indexOf("</revisionDesc>")
+      assert(revAt >= 0 && revEnd > revAt, tei)
+      val revision: String = tei.substring(revAt, revEnd)
+      assert(revision.contains(s"""target="$url""""), revision)
+      assert(revision.contains(s"The file in git is the source (${head.sha})."), revision)
+      val stmtAt: Int = tei.indexOf("<publicationStmt")
+      val stmtEnd: Int = tei.indexOf("</publicationStmt>")
+      assert(stmtAt >= 0 && stmtEnd > stmtAt, tei)
+      val stmt: String = tei.substring(stmtAt, stmtEnd)
+      assert(stmt.contains(s"""when="${site.publishedWhen(head.time)}""""), stmt)
+      assert(!stmt.contains("<hash"), stmt)
+    finally
+      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
   }
 
   test("document header omits a line whose value is empty") {

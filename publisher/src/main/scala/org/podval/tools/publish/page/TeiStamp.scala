@@ -3,7 +3,6 @@ package org.podval.tools.publish.page
 import org.podval.tools.publish.markup.{DocumentHeader, TeiXmlWriterConfig}
 import org.podval.tools.publish.site.Config
 import org.podval.xml.{Xml, XmlAttribute, XmlDocument, XmlName}
-import java.time.Instant
 
 /** Fills `publicationStmt`, `sourceDesc`, `langUsage`, `calendarDesc`, and `revisionDesc`
   * on a re-read of the source TEI. Does not rewrite the git file.
@@ -66,7 +65,7 @@ object TeiStamp:
     val authority: Option[Xml.Element] = page.site.config.attribution.map(authorityOf(root, _))
     val availability: Option[Xml.Element] = page.site.config.license.map(availabilityOf(root, _))
     val date: Option[Xml.Element] = page.site.git.head.map: head =>
-      elem(root, "date").set("when", publishedWhen(page, head.time))
+      elem(root, "date").set("when", page.site.publishedWhen(head.time))
     elem(root, "publicationStmt", Seq(publisher) ++ authority.toSeq ++ availability.toSeq ++ date.toSeq)
 
   private def authorityOf(root: Xml.Element, attribution: Config.Attribution): Xml.Element =
@@ -109,17 +108,17 @@ object TeiStamp:
 
   private def revisionDesc(root: Xml.Element, page: FullMarkupPage): Xml.Element =
     val sha: Option[String] = page.site.git.head.map(_.sha)
-    val when: Option[String] = page.site.git.head.map(head => publishedWhen(page, head.time))
-    val base: Xml.Element = elem(root, "change", Seq(para(root, revisionSentence(sha))))
+    val when: Option[String] = page.site.git.head.map(head => page.site.publishedWhen(head.time))
+    val ptr: Option[Xml.Element] =
+      page.sourcePath.map(_.toString).flatMap(page.site.git.commitBlobUrl).map: url =>
+        elem(root, "ptr").set("target", url)
+    val base: Xml.Element = elem(root, "change", Seq(para(root, revisionSentence(sha))) ++ ptr.toSeq)
     val change: Xml.Element = when.fold(base)(value => base.set("when", value))
     elem(root, "revisionDesc", Seq(change))
 
   private def revisionSentence(sha: Option[String]): String =
     val sentence: String = "This published file is generated. The file in git is the source."
     sha.fold(sentence)(id => s"This published file is generated. The file in git is the source ($id).")
-
-  private def publishedWhen(page: Page, time: Instant): String =
-    page.site.toOffsetDateTime(time).toLocalDate.toString
 
   /** New elements carry the root namespace so the writer does not clear a default `xmlns`. */
   private def elem(root: Xml.Element, local: String, children: Seq[Xml.Node] = Seq.empty): Xml.Element =

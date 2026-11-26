@@ -32,14 +32,24 @@ final class Git(sourceDirectory: File):
         .headOption
         .map(commit => Instant.ofEpochSecond(commit.getCommitTime.toLong))
 
-  /** `https://github.com/owner/name/blob/<branch>/<path>`, or none when origin is not GitHub. */
-  def blobUrl(sourcePath: String): Option[String] = opened.flatMap: opened =>
-    val relative: String = Git.repoRelative(opened.prefix, sourcePath)
-    for
-      web <- Git.githubWeb(Git.originUrl(opened.repo))
-      branch <- Git.branchOf(opened.repo)
-      if relative.nonEmpty
-    yield s"$web/blob/${Git.encodeGitPath(branch)}/${Git.encodeGitPath(relative)}"
+  /** Branch tip. Header icon. None when origin is not GitHub, the branch cannot be named, or the path is empty. */
+  def blobUrl(sourcePath: String): Option[String] =
+    opened.flatMap(opened => Git.branchOf(opened.repo)).flatMap(ref => refBlobUrl(sourcePath, ref))
+
+  /** Build HEAD. Citation tail and TEI ptr. None when there is no HEAD, origin is not GitHub, or the path is empty.
+    * Does not require a branch name. The SHA is `head`, not `modificationDate`.
+    * Full `commit.getName`, never abbreviated.
+    */
+  def commitBlobUrl(sourcePath: String): Option[String] =
+    head.map(_.sha).flatMap(sha => refBlobUrl(sourcePath, sha))
+
+  private def refBlobUrl(sourcePath: String, ref: String): Option[String] =
+    opened.flatMap: opened =>
+      val relative: String = Git.repoRelative(opened.prefix, sourcePath)
+      for
+        web <- Git.githubWeb(Git.originUrl(opened.repo))
+        if relative.nonEmpty && ref.nonEmpty
+      yield s"$web/blob/${Git.encodeGitPath(ref)}/${Git.encodeGitPath(relative)}"
 
   /** HEAD of this build: the commit the citation quotes. None when there is no repository. */
   def head: Option[Git.Head] = opened.flatMap(opened => Git.headCommit(opened.repo))

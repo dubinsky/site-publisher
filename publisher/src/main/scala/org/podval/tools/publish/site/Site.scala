@@ -72,6 +72,10 @@ final class Site(options: SiteOptions) extends HeadContribution:
 
   def toOffsetDateTime(instant: Instant): OffsetDateTime = instant.atZone(zone).toOffsetDateTime
 
+  /** Local calendar date of an instant in the site zone. TEI `date/@when` and mentions `date`. */
+  private[publish] def publishedWhen(time: Instant): String =
+    toOffsetDateTime(time).toLocalDate.toString
+
   val languageSpec: Language.Spec = Site.languageSpec(config.lang)
 
   val teiDefaultCalendarIsJulian: Boolean = TeiDate.defaultIsJulian(config.teiDefaultCalendar)

@@ -395,16 +395,15 @@ object PageHeader:
     )
 
   /** Clipboard text. Not rendered. No access date.
-    * The git clause is the full HEAD SHA and the file URL, the same URL as the GitHub link. */
+    * The tail is `commitBlobUrl` of `Git.head` (`commit.getName`, the full object id).
+    * It is not `Git.modificationDate` and not the branch-tip icon URL. */
   private def clipboardCitation(page: Page): String =
     given Language.Spec = page.site.languageSpec
     val sentence: String = citationLine(page)
-    val hash: Option[String] = page.site.git.head.map(head => Messages.text("meta.gitHash", "sha" -> head.sha))
-    val file: Option[String] = page.sourcePath.map(_.toString).flatMap(page.site.git.blobUrl)
-    val tail: String = (hash.toSeq ++ file.toSeq).mkString(" ")
-    if sentence.nonEmpty && tail.nonEmpty then s"$sentence $tail"
+    val file: Option[String] = page.sourcePath.map(_.toString).flatMap(page.site.git.commitBlobUrl)
+    if sentence.nonEmpty && file.nonEmpty then s"$sentence ${file.get}"
     else if sentence.nonEmpty then sentence
-    else tail
+    else file.getOrElse("")
 
   /** Highwire and `z:` values printed by `Seo`. Title, URL, note author, and archive path match the clipboard. */
   private[publish] final case class CitationFields(
@@ -473,7 +472,8 @@ object PageHeader:
     else if page.doc.exists(_.entityKind.isDefined) then None
     else page.frontMatter.date.map(_.toString).filter(_.nonEmpty)
 
-  /** TEI keeps the archive path, then the transcriber and the translator.
+  /** Collection: address, visible title, credit, canonical URL.
+    * TEI: archive path, credit, canonical URL, transcriber, translator.
     * A name page is the display name. A note is the title, then the YAML author last.
     * Neither copies an archive path. Credit is the license name, then the edition title, then the party. */
   private def citationLine(page: Page): String =
@@ -483,8 +483,8 @@ object PageHeader:
         Seq(
           Option(collectionAddress(page)).filter(_.nonEmpty),
           collectionVisibleTitle(page),
-          Some(Seo.canonical(page)),
-          creditClause(page)
+          creditClause(page),
+          Some(Seo.canonical(page))
         ).flatten
       else if page.doc.exists(_.publishesTei) then
         val header: Option[DocumentHeader] = page.doc.flatMap(_.documentHeader)
@@ -500,18 +500,18 @@ object PageHeader:
           .map(names => Messages.text("meta.translator", "names" -> names))
         Seq(
           Option(addressLabel(page)).filter(_.nonEmpty),
+          creditClause(page),
           Some(Seo.canonical(page)),
           transcriber,
-          translator,
-          creditClause(page)
+          translator
         ).flatten
       else
         val author: Option[String] = citationAuthors(page).headOption
           .map(name => Messages.text("meta.author", "name" -> name))
         Seq(
           citationTitle(page),
-          Some(Seo.canonical(page)),
           creditClause(page),
+          Some(Seo.canonical(page)),
           author
         ).flatten
     if parts.isEmpty then "" else parts.mkString(". ") + "."

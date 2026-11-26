@@ -173,10 +173,6 @@
     <name lang="en">Author: {name}</name>
     <name lang="ru">Автор: {name}</name>
   </term>
-  <term id="meta.gitHash">
-    <name lang="en">Git hash {sha}.</name>
-    <name lang="ru">Хеш git {sha}.</name>
-  </term>
   <term id="doc.description">
     <name lang="en" n="Description"/>
     <name lang="ru" n="Описание"/>

@@ -2,7 +2,7 @@ package org.podval.tools.publish.site
 
 import org.apache.pdfbox.Loader
 import org.apache.pdfbox.text.PDFTextStripper
-import org.podval.tools.publish.util.{Files, PdfNamedDestinations, SiteOptions}
+import org.podval.tools.publish.util.{Files, Git, PdfNamedDestinations, SiteOptions}
 import org.scalatest.BeforeAndAfterAll
 import org.scalatest.funsuite.AnyFunSuite
 import java.io.File
@@ -1025,7 +1025,9 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     val apple: String = html("stores/note/apple.html")
     assert(apple.contains("apple body"), apple)
     assert(apple.contains("""href="/stores/note/zebra.html""""), apple)
-    assert(dataCitation(apple).startsWith("Apple. http://fixture.test/stores/note/apple.html."), apple)
+    assert(dataCitation(apple).startsWith(
+      "Apple. Site Publisher Fixture. http://fixture.test/stores/note/apple.html."
+    ), apple)
     assert(apple.contains("""name="z:itemType" content="webpage""""), apple)
     assert(apple.contains("""name="citation_public_url" content="http://fixture.test/stores/note/apple.html""""), apple)
     assert(!apple.contains("z:archiveLocation"), apple)
@@ -1046,7 +1048,15 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     assert(notes.contains("""class="source-link""""), notes)
     assert(notes.contains("""title="Source file on GitHub""""), notes)
     assert(!notes.contains("""class="document-links""""), notes)
-    assert(dataCitation(notes).startsWith("notes. http://fixture.test/notes.html."), notes)
+    val citation: String = dataCitation(notes)
+    val sha: String = Git(sourceDirectory).head.get.sha
+    assert(citation.startsWith("notes. Site Publisher Fixture. http://fixture.test/notes.html. "), citation)
+    assert(citation.endsWith(s"/blob/$sha/publisher/src/test/site/notes.md"), citation)
+    assert(!citation.contains("Git hash"), citation)
+    val link: String = tagAt(notes, """class="source-link"""")
+    assert(link.contains("/blob/"), link)
+    assert(link.contains("publisher/src/test/site/notes.md"), link)
+    assert(!link.contains(sha), link)
     assert(notes.contains("""name="citation_title" content="notes""""), notes)
     assert(notes.contains("""name="citation_public_url" content="http://fixture.test/notes.html""""), notes)
     assert(notes.contains("""name="z:itemType" content="webpage""""), notes)
@@ -1083,7 +1093,7 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
           |""".stripMargin
     )): target =>
       val about: String = readerHtml(target, "about.html")
-      assert(dataCitation(about) == "About. http://t.test/about.html. T. Author: Ada.", about)
+      assert(dataCitation(about) == "About. T. http://t.test/about.html. Author: Ada.", about)
       assert(about.contains("""name="citation_author" content="Ada""""), about)
       assert(about.contains("""name="author" content="Ada""""), about)
       assert(about.contains("""name="z:itemType" content="webpage""""), about)
@@ -1114,7 +1124,7 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     assert(index.contains("""name="z:archiveLocation" content="29""""), index)
     assert(index.contains("""name="citation_publisher" content="Site Publisher Fixture""""), index)
     assert(dataCitation(index).startsWith(
-      "29. Case 29. http://fixture.test/case29/index.html. Site Publisher Fixture."
+      "29. Case 29. Site Publisher Fixture. http://fixture.test/case29/index.html. "
     ), dataCitation(index))
     assert(index.contains("store-header"), index)
     assert(index.contains("Case 29"), index)
