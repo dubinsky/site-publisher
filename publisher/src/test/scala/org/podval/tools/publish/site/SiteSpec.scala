@@ -1083,7 +1083,7 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
           |""".stripMargin
     )): target =>
       val about: String = readerHtml(target, "about.html")
-      assert(dataCitation(about) == "About. http://t.test/about.html. Author: Ada.", about)
+      assert(dataCitation(about) == "About. http://t.test/about.html. T. Author: Ada.", about)
       assert(about.contains("""name="citation_author" content="Ada""""), about)
       assert(about.contains("""name="author" content="Ada""""), about)
       assert(about.contains("""name="z:itemType" content="webpage""""), about)

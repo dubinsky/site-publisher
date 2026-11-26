@@ -57,7 +57,10 @@ object TeiStamp:
         None
 
   private def publicationStmt(root: Xml.Element, page: FullMarkupPage): Xml.Element =
-    val publisher: Xml.Element = elem(root, "publisher", Seq(
+    val edition: Option[Xml.Element] =
+      Option(page.site.config.title).map(_.trim).filter(_.nonEmpty).map: text =>
+        elem(root, "name", Seq(Xml.text(text)))
+    val publisher: Xml.Element = elem(root, "publisher", edition.toSeq ++ Seq(
       elem(root, "ptr").set("target", page.site.config.url.trim)
     ))
     val authority: Option[Xml.Element] = page.site.config.attribution.map(authorityOf(root, _))

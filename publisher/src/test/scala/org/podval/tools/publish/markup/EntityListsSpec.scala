@@ -177,7 +177,7 @@ final class EntityListsSpec extends AnyFunSuite:
       val page: String = html(target, "name/alter-rebbe.html")
       assert(!page.contains("""class="document-links""""), page)
       val citation: String = dataCitation(page)
-      assert(citation == "Залман Борухович. http://names.test/name/alter-rebbe.html.", citation)
+      assert(citation == "Залман Борухович. http://names.test/name/alter-rebbe.html. Names Fixture.", citation)
       assert(!citation.contains("имя"), citation)
   }
 

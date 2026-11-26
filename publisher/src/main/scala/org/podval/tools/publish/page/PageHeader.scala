@@ -423,7 +423,7 @@ object PageHeader:
       title = citationTitle(page),
       url = Option(Seo.canonical(page)).filter(_.nonEmpty),
       language = Option(page.lang).filter(_.nonEmpty),
-      publisher = attributionName(page),
+      publisher = editionParty(page),
       authors = citationAuthors(page),
       date = citationDate(page),
       itemType = if tei then "document" else "webpage",
@@ -460,7 +460,7 @@ object PageHeader:
 
   /** TEI keeps the archive path, then the transcriber and the translator.
     * A name page is the display name. A note is the title, then the YAML author last.
-    * Neither copies an archive path. Credit is the license name, then the attribution party. */
+    * Neither copies an archive path. Credit is the license name, then the edition title, then the party. */
   private def citationLine(page: Page): String =
     given Language.Spec = page.site.languageSpec
     val parts: Seq[String] =
@@ -502,10 +502,16 @@ object PageHeader:
   private def attributionName(page: Page): Option[String] =
     page.site.config.attribution.map(_.name.trim).filter(_.nonEmpty)
 
-  /** License name, then the attribution party. Either may be absent. */
+  /** Edition title, then the attribution party. License is not included. */
+  private def editionParty(page: Page): Option[String] =
+    val title: Option[String] = Option(page.site.config.title).map(_.trim).filter(_.nonEmpty)
+    val parts: Seq[String] = title.toSeq ++ attributionName(page).toSeq
+    Option.when(parts.nonEmpty)(parts.mkString(", "))
+
+  /** License name, then the edition title, then the party. Any may be absent. */
   private def creditClause(page: Page): Option[String] =
     val licenseName: Option[String] = page.site.config.license.map(_.name.trim).filter(_.nonEmpty)
-    val parts: Seq[String] = licenseName.toSeq ++ attributionName(page).toSeq
+    val parts: Seq[String] = licenseName.toSeq ++ editionParty(page).toSeq
     Option.when(parts.nonEmpty)(parts.mkString(", "))
 
   private def nonEmptyText(element: Xml.Element): Option[String] =

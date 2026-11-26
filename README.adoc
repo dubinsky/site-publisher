@@ -805,8 +805,10 @@ Each TEI document is also written as XML beside the HTML (`/rgia529/071.xml`, an
 translation).
 The file is generated.
 It is not the git file and it is not in the sitemap.
-`publicationStmt` uses the site `url` as `publisher`, `attribution` (`name`, `link`) as `authority`, and `license` (`name`,
-`link`) as `availability`.
+`publicationStmt` puts the site `title` in `publisher` as `name` when that title is non-empty, then a `ptr` to the site
+`url`.
+`authority` stays `attribution` (`name`, `link`).
+`availability` stays `license` (`name`, `link`).
 `sourceDesc` is the archive path, plus `facsimiles-url` when that is set.
 `langUsage` is that document's `xml:lang`.
 `calendarDesc` is `tei-default-calendar` when that is set.
@@ -822,7 +824,9 @@ The GitHub link's tooltip and accessible name are "Source file on GitHub".
 The Cite button's tooltip is "Copy citation".
 The citation is not shown.
 On a TEI document the button copies the archive path, the page's canonical URL, the transcriber (`Расшифровка`), the
-translator (`Перевод`) when one is named, and, when set, the license name and the attribution party.
+translator (`Перевод`) when one is named, and the credit.
+The credit is the license name, then the site title, then the attribution party.
+Any of those may be absent.
 A name page copies the display name, the canonical URL, and that same credit.
 A site note copies the page title, the canonical URL, that credit, and the YAML `author` when the file names one.
 Neither copies an archive path.
@@ -835,7 +839,7 @@ Those pages also carry Highwire citation tags in the page head.
 A TEI document is item type `document` and includes the archive path.
 A name page and a note are item type `webpage` and do not.
 A note with a YAML `date` stays a web page and records that date.
-The publisher tag is the attribution name, not the site title and not the site author.
+The publisher tag is the site title, then the attribution party, without the license, and it is not the site author.
 On a TEI document each `titleStmt/author` is an author tag, including an author whose text is `?`.
 The transcriber and the translator are not author tags.
 A name page has no author tag.
