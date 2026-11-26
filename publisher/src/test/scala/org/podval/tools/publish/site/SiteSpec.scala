@@ -33,6 +33,13 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
   private def html(relative: String): String =
     htmlRaw(relative).replaceAll("\\s+", " ").replace("= ", "=")
 
+  private def dataCitation(page: String): String =
+    val key: String = """data-citation=""""
+    val at: Int = page.indexOf(key)
+    assert(at >= 0, page)
+    val start: Int = at + key.length
+    page.substring(start, page.indexOf('"', start))
+
   private def htmlRaw(relative: String): String =
     val file: File = File(targetDirectory, relative)
     assert(file.isFile, s"missing $relative under $targetDirectory")
@@ -859,6 +866,7 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
   test("dated post is published and listed") {
     val post: String = html("2026/08/01/hello.html")
     assert(post.contains("Hello from a post"), post)
+    assert(!post.contains("""class="citation-copy""""), post)
     assert(post.contains("""href="/notes.html""""), post)
     val posts: String = html("posts.html")
     assert(posts.contains("/2026/08/01/hello.html"), posts)
@@ -1010,6 +1018,7 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     val apple: String = html("stores/note/apple.html")
     assert(apple.contains("apple body"), apple)
     assert(apple.contains("""href="/stores/note/zebra.html""""), apple)
+    assert(dataCitation(apple).startsWith("Apple. http://fixture.test/stores/note/apple.html."), apple)
     val errors: String = html("errors.html")
     assert(errors.contains("not in store"), errors)
     assert(errors.contains("stray"), errors)
@@ -1026,11 +1035,36 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     assert(notes.contains("""class="source-link""""), notes)
     assert(notes.contains("""title="Source file on GitHub""""), notes)
     assert(!notes.contains("""class="document-links""""), notes)
-    assert(!notes.contains("""class="citation-copy""""), notes)
+    assert(dataCitation(notes).startsWith("notes. http://fixture.test/notes.html."), notes)
+  }
+
+  test("a note cites its yaml author and citation false omits the button") {
+    withReaderSite(Map(
+      "_site_config.yml" -> readerConfig,
+      "index.md" -> "Home.\n",
+      "about.md" ->
+        """---
+          |title: About
+          |author: Ada
+          |---
+          |Body.
+          |""".stripMargin,
+      "quiet.md" ->
+        """---
+          |citation: false
+          |---
+          |Body.
+          |""".stripMargin
+    )): target =>
+      val about: String = readerHtml(target, "about.html")
+      assert(dataCitation(about) == "About. http://t.test/about.html. Author: Ada.", about)
+      val quiet: String = readerHtml(target, "quiet.html")
+      assert(!quiet.contains("""class="citation-copy""""), quiet)
   }
 
   test("collection document uses collector header with ancestor path and document selector") {
     val index: String = html("case29/index.html")
+    assert(!index.contains("""class="citation-copy""""), index)
     assert(index.contains("store-header"), index)
     assert(index.contains("Case 29"), index)
     assert(index.contains("""class="collection-index""""), index)
@@ -1153,16 +1187,19 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
   test("a choice in an absorbed years file shows expansions") {
     withReaderSite(rootStore(Map("archive-years.html" -> choiceHtml))): target =>
       assertAbsorbedChoice(target, "archive-years.html", """class="year-index"""")
+      assert(!readerHtml(target, "archive-years.html").contains("""class="citation-copy""""))
   }
 
   test("a choice in an absorbed collections file shows expansions") {
     withReaderSite(rootStore(Map("archive-collections.html" -> choiceHtml))): target =>
       assertAbsorbedChoice(target, "archive-collections.html", """class="tree-index"""")
+      assert(!readerHtml(target, "archive-collections.html").contains("""class="citation-copy""""))
   }
 
   test("a choice in an absorbed flat index file shows expansions") {
     withReaderSite(rootStore(Map("archive-index.html" -> choiceHtml))): target =>
       assertAbsorbedChoice(target, "archive-index.html", """<h1 class="page-title">Collections</h1>""")
+      assert(!readerHtml(target, "archive-index.html").contains("""class="citation-copy""""))
   }
 
   test("a choice in absorbed map prose shows expansions") {

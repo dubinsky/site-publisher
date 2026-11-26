@@ -34,10 +34,11 @@ final class ChunkedMarkupPage(
 
   override protected def iconDefault: Icon = Icon.note
 
-  override def pageHeader: Option[Xml.Element] = markupPage.pageHeader
+  override def pageHeader: Option[Xml.Element] =
+    Option.when(markupPage.source.isDefined)(PageHeader.of(markupPage, rendered = this))
 
   override protected def extraLibraries: List[js.JSLibrary] =
-    Option.when(markupPage.doc.exists(_.publishesTei))(js.CitationCopy).toList
+    Option.when(PageHeader.showsCitation(this))(js.CitationCopy).toList
 
   override protected def proseOwner: MarkupPage = markupPage
 

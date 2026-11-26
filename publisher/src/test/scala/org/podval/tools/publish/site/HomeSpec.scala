@@ -7,17 +7,17 @@ import java.io.File
 import java.nio.file.{Files as NioFiles, Path as NioPath}
 
 final class HomeSpec extends AnyFunSuite:
-  private def config(home: String): String =
+  private def config(home: Option[String]): String =
+    val homeLine: String = home.fold("")(spec => s"home: $spec\n")
     s"""title: Home Fixture
        |description: home config tests
        |url: http://home.test
        |author: Test
        |email: test@home.test
-       |home: $home
-       |""".stripMargin
+       |$homeLine""".stripMargin
 
   private def withSite(
-    home: String,
+    home: Option[String],
     files: Map[String, String]
   )(body: (Site, File) => Unit): Unit =
     val path: NioPath = NioFiles.createTempDirectory("site-publisher-home")
@@ -41,9 +41,16 @@ final class HomeSpec extends AnyFunSuite:
   private def html(target: File, relative: String): String =
     Files.read(File(target, relative)).replaceAll("\\s+", " ").replace("= ", "=")
 
+  private def dataCitation(page: String): String =
+    val key: String = """data-citation=""""
+    val at: Int = page.indexOf(key)
+    assert(at >= 0, page)
+    val start: Int = at + key.length
+    page.substring(start, page.indexOf('"', start))
+
   test("home to a chunked TOC: /index.html refreshes there, no directory listing") {
     withSite(
-      home = "/doc/index.html",
+      home = Some("/doc/index.html"),
       files = Map(
         "doc.md" ->
           """---
@@ -67,17 +74,29 @@ final class HomeSpec extends AnyFunSuite:
       val toc: String = html(target, "doc/index.html")
       assert(toc.contains("Preamble"), toc)
       assert(toc.contains("Table of Contents"), toc)
+      assert(!toc.contains("""class="citation-copy""""), toc)
+      val doc: String = html(target, "doc.html")
+      val alpha: String = html(target, "doc/Alpha.html")
+      val sentence: String = "Doc. http://home.test/doc.html."
+      assert(dataCitation(doc) == sentence, doc)
+      assert(dataCitation(alpha) == sentence, alpha)
   }
 
   test("home to an unchunked page refreshes to that page") {
     withSite(
-      home = "/about.html",
+      home = Some("/about.html"),
       files = Map(
         "about.md" ->
           """---
             |title: About
             |---
             |Hello.
+            |""".stripMargin,
+        "note.md" ->
+          """---
+            |title: Sibling
+            |---
+            |A note.
             |""".stripMargin
       )
     ): (site, target) =>
@@ -90,11 +109,33 @@ final class HomeSpec extends AnyFunSuite:
       val about: Page = site.pages.pages.find(_.path == Path("about").html).get
       val resolved = site.pages.resolve("/index.html", None, about).get
       assert(resolved.page eq indexPage)
+      val aboutHtml: String = html(target, "about.html")
+      assert(!aboutHtml.contains("""class="citation-copy""""), aboutHtml)
+      assert(!aboutHtml.contains("citation_"), aboutHtml)
+      assert(!aboutHtml.contains("z:"), aboutHtml)
+      val noteHtml: String = html(target, "note.html")
+      assert(dataCitation(noteHtml) == "Sibling. http://home.test/note.html.", noteHtml)
+  }
+
+  test("an ordinary note is cited when no home is configured") {
+    withSite(
+      home = None,
+      files = Map(
+        "note.md" ->
+          """---
+            |title: Sibling
+            |---
+            |A note.
+            |""".stripMargin
+      )
+    ): (_, target) =>
+      val noteHtml: String = html(target, "note.html")
+      assert(dataCitation(noteHtml) == "Sibling. http://home.test/note.html.", noteHtml)
   }
 
   test("home cannot coexist with an authored index") {
     withSite(
-      home = "/about.html",
+      home = Some("/about.html"),
       files = Map(
         "index.md" ->
           """---
@@ -119,7 +160,7 @@ final class HomeSpec extends AnyFunSuite:
 
   test("home cannot coexist with a pass-through index") {
     withSite(
-      home = "/about.html",
+      home = Some("/about.html"),
       files = Map(
         "index.html" -> "<!DOCTYPE html><html><body>landing</body></html>\n",
         "index.yml" -> "asset: true\n",
@@ -140,7 +181,7 @@ final class HomeSpec extends AnyFunSuite:
 
   test("missing home target is recorded") {
     withSite(
-      home = "/nope.html",
+      home = Some("/nope.html"),
       files = Map(
         "about.md" ->
           """---

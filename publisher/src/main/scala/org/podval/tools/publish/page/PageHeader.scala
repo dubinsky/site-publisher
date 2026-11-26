@@ -9,21 +9,59 @@ import org.podval.xml.{Xml, XmlAttribute, XmlElement}
 import org.podval.xml.dsl.{*, given}
 
 object PageHeader:
-  def of(page: MarkupPage): Xml.Element =
-    if isCollector(page) then collectorPageHeader(page) else pageHeader(page)
+  def of(page: MarkupPage): Xml.Element = of(page, page)
+
+  def of(page: MarkupPage, rendered: MarkupPage): Xml.Element =
+    if isCollector(page) then collectorPageHeader(page, rendered) else pageHeader(page, rendered)
+
+  /** TEI document, name page, or site note. Not a post, index, collection document, or the configured home. */
+  private[publish] def offersCitation(page: MarkupPage): Boolean =
+    page.doc.exists(_.publishesTei) ||
+      page.doc.exists(_.entityKind.isDefined) ||
+      isSiteNote(page)
+
+  private def isSiteNote(page: MarkupPage): Boolean =
+    page.doc.exists(_.asMarkup.isDefined) &&
+      !page.hasSyntheticContent &&
+      !page.isPost &&
+      !page.isDirectory &&
+      !isConfiguredHome(page) &&
+      !isCollectionDocument(page) &&
+      page.frontMatter.citation
+
+  // The page `config.home` resolves to. Not `Seo.isHome` (the generated index path).
+  private def isConfiguredHome(page: MarkupPage): Boolean =
+    page.site.config.home.map(_.trim).filter(_.nonEmpty).exists: home =>
+      page.site.pages.pageForSpec(home).exists(_.path == page.path)
+
+  /** This page, or the document / source page when the rendered page is a facsimile or a chunk. */
+  private[publish] def citationSubject(rendered: MarkupPage): Option[MarkupPage] =
+    rendered match
+      case facsimile: FacsimilePage =>
+        Option.when(offersCitation(facsimile.document))(facsimile.document)
+      case chunk: ChunkedMarkupPage =>
+        Option.when(offersCitation(chunk.markupPage))(chunk.markupPage)
+      case other =>
+        Option.when(offersCitation(other))(other)
+
+  /** Subject exists, and the page being rendered is not the configured home. */
+  private[publish] def showsCitation(rendered: MarkupPage): Boolean =
+    !isConfiguredHome(rendered) && citationSubject(rendered).isDefined
 
   private def isCollector(page: Page): Boolean =
     page.store.isDefined || page.isInstanceOf[EntityListPage] || collectorAncestors(page).nonEmpty
 
-  def pageHeader(page: MarkupPage): Xml.Element =
-    val links: Seq[Xml.Node] = documentLinks(page)
+  def pageHeader(page: MarkupPage): Xml.Element = pageHeader(page, page)
+
+  def pageHeader(page: MarkupPage, rendered: MarkupPage): Xml.Element =
+    val links: Seq[Xml.Node] = documentLinks(page, rendered)
     val path: Xml.Node =
       if links.isEmpty then pagePath(page)
       else pathBar(Seq(pagePath(page)), links)
     page.withInterfaceLang(header(className := "page-header",
       path,
       page.withDocumentLang(h1(className := "page-title", page.title)),
-      Option.when(!page.hasSyntheticContent)(articleMeta(page))
+      Option.when(!page.hasSyntheticContent)(articleMeta(page, rendered))
     ))
 
   private def pagePath(page: Page): Xml.Element =
@@ -35,7 +73,7 @@ object PageHeader:
     val path: Seq[Page] = if pathFull.isEmpty then pathFull else pathFull.tail
     span(className := "page-path", path.map(page => span("/", page.ref(withIcon = false))))
 
-  private def articleMeta(page: MarkupPage): Xml.Element =
+  private def articleMeta(page: MarkupPage, rendered: MarkupPage): Xml.Element =
     given Language.Spec = page.site.languageSpec
     div(className := "page-meta",
       join(
@@ -43,26 +81,30 @@ object PageHeader:
           join(
             join(
               join(
-                timeHtml(Option.when(page.dateModified.nonEmpty)(Messages.text("meta.published")), page.date, "page-published"),
+                join(
+                  timeHtml(Option.when(page.dateModified.nonEmpty)(Messages.text("meta.published")), page.date, "page-published"),
+                  "•",
+                  timeHtml(Some(Messages.text("meta.updated")), page.dateModified, "page-modified")
+                ),
                 "•",
-                timeHtml(Some(Messages.text("meta.updated")), page.dateModified, "page-modified")
-              ),
-              "•",
-              page.author.fold(Seq.empty): author =>
-                Seq(
-                  span(className := "page-authors",
-                    span(className := "page-author", author)
+                page.author.fold(Seq.empty): author =>
+                  Seq(
+                    span(className := "page-authors",
+                      span(className := "page-author", author)
+                    )
                   )
-                )
+              ),
+              "|",
+              page.tags.map(page.site.tags.tagRef)
             ),
             "|",
-            page.tags.map(page.site.tags.tagRef)
+            page.site.categories.chips(page)
           ),
           "|",
-          page.site.categories.chips(page)
+          metaSourceLink(page)
         ),
         "|",
-        metaSourceLink(page)
+        metaCiteButton(page, rendered)
       )
     )
 
@@ -76,14 +118,16 @@ object PageHeader:
       label.fold(Seq.empty)(label => Seq(span(className := "meta-label", label))) ++
         Seq(time(className := cls, datetime := date.toString, date.toShortString))
 
-  def collectorPageHeader(page: MarkupPage): Xml.Element =
-    collectorHeaderXml(page)
+  def collectorPageHeader(page: MarkupPage): Xml.Element = collectorPageHeader(page, page)
+
+  def collectorPageHeader(page: MarkupPage, rendered: MarkupPage): Xml.Element =
+    collectorHeaderXml(page, rendered)
 
   /** Ancestors are one short path. This node's `<l>` keeps the long title.
     * A `document` axis label is omitted; other `by` labels stay. The listing is in the body.
     * One root store is left off descendant paths. A collection document with no title puts its
     * crumb on that path instead of a second line. */
-  private def collectorHeaderXml(page: MarkupPage): Xml.Element =
+  private def collectorHeaderXml(page: MarkupPage, rendered: MarkupPage): Xml.Element =
     given Language.Spec = page.site.languageSpec
     val untitledDocument: Boolean = isCollectionDocument(page) && !hasBibliographicTitle(page)
     val head: Seq[Xml.Node] = if untitledDocument then Seq.empty else Seq(currentHead(page))
@@ -104,7 +148,7 @@ object PageHeader:
       visibleAncestors(page),
       current = Option.when(untitledDocument)(crumbLabel(page))
     ).toSeq
-    val links: Seq[Xml.Node] = documentLinks(page)
+    val links: Seq[Xml.Node] = documentLinks(page, rendered)
     val bar: Seq[Xml.Node] =
       if crumbs.isEmpty && links.isEmpty then Seq.empty else Seq(pathBar(crumbs, links))
     page.withInterfaceLang(TeiMarkup.finishFootnotes(
@@ -290,9 +334,13 @@ object PageHeader:
   private def pathBar(crumbs: Seq[Xml.Node], links: Seq[Xml.Node]): Xml.Element =
     div(className := "store-path-bar", crumbs ++ links)
 
-  /** TEI and GitHub, then Cite on a TEI document. The citation text is not shown. */
-  private def documentLinks(page: MarkupPage): Seq[Xml.Node] =
-    val items: Seq[Xml.Element] = teiLink(page).toSeq ++ headerSourceLink(page).toSeq ++ copyButton(page).toSeq
+  /** TEI and GitHub, then Cite when this row carries it. The citation text is not shown. */
+  private def documentLinks(page: MarkupPage, rendered: MarkupPage): Seq[Xml.Node] =
+    val cite: Seq[Xml.Element] =
+      if showsCitation(rendered) && (page.doc.exists(_.publishesTei) || isCollector(page))
+      then Seq(copyButton(page))
+      else Seq.empty
+    val items: Seq[Xml.Element] = teiLink(page).toSeq ++ headerSourceLink(page).toSeq ++ cite
     if items.isEmpty then Seq.empty
     else Seq(p(className := "document-links", intersperse(items)))
 
@@ -328,16 +376,20 @@ object PageHeader:
         Icon.brand("github").html(ariaHidden = true)
       )
 
-  private def copyButton(page: MarkupPage): Option[Xml.Element] =
+  /** Name page or ordinary note: after the GitHub link in `page-meta`, not in `document-links`. */
+  private def metaCiteButton(page: MarkupPage, rendered: MarkupPage): Seq[Xml.Element] =
+    if showsCitation(rendered) && !page.doc.exists(_.publishesTei) && !isCollector(page)
+    then Seq(copyButton(page))
+    else Seq.empty
+
+  private def copyButton(page: MarkupPage): Xml.Element =
     given Language.Spec = page.site.languageSpec
-    Option.when(page.doc.exists(_.publishesTei))(
-      button(
-        className := "citation-copy",
-        `type` := "button",
-        titleAttr := Messages.text("meta.citeTip"),
-        attr("data-citation") := clipboardCitation(page),
-        Messages.text("meta.cite")
-      )
+    button(
+      className := "citation-copy",
+      `type` := "button",
+      titleAttr := Messages.text("meta.citeTip"),
+      attr("data-citation") := clipboardCitation(page),
+      Messages.text("meta.cite")
     )
 
   /** Clipboard text. Not rendered. No access date.
@@ -352,27 +404,42 @@ object PageHeader:
     else if sentence.nonEmpty then sentence
     else tail
 
-  /** Archival address, canonical URL, transcriber, translator, and credit (license name, attribution party, or both). */
+  /** TEI keeps the archive path, then the transcriber and the translator.
+    * A name page is the display name. A note is the title, then the YAML author last.
+    * Neither copies an archive path. Credit is the license name, then the attribution party. */
   private def citationLine(page: Page): String =
     given Language.Spec = page.site.languageSpec
-    val header: Option[DocumentHeader] = page.doc.flatMap(_.documentHeader)
-    val transcriber: Option[String] = header
-      .map(_.transcribers)
-      .map(plainText)
-      .filter(_.nonEmpty)
-      .map(names => Messages.text("meta.transcriber", "names" -> names))
-    val translator: Option[String] = header
-      .map(_.translators)
-      .map(plainText)
-      .filter(_.nonEmpty)
-      .map(names => Messages.text("meta.translator", "names" -> names))
-    val parts: Seq[String] = Seq(
-      Option(addressLabel(page)).filter(_.nonEmpty),
-      Some(Seo.canonical(page)),
-      transcriber,
-      translator,
-      creditClause(page)
-    ).flatten
+    val parts: Seq[String] =
+      if page.doc.exists(_.publishesTei) then
+        val header: Option[DocumentHeader] = page.doc.flatMap(_.documentHeader)
+        val transcriber: Option[String] = header
+          .map(_.transcribers)
+          .map(plainText)
+          .filter(_.nonEmpty)
+          .map(names => Messages.text("meta.transcriber", "names" -> names))
+        val translator: Option[String] = header
+          .map(_.translators)
+          .map(plainText)
+          .filter(_.nonEmpty)
+          .map(names => Messages.text("meta.translator", "names" -> names))
+        Seq(
+          Option(addressLabel(page)).filter(_.nonEmpty),
+          Some(Seo.canonical(page)),
+          transcriber,
+          translator,
+          creditClause(page)
+        ).flatten
+      else
+        val author: Option[String] = page match
+          case markup: MarkupPage if page.doc.exists(_.asMarkup.isDefined) =>
+            markup.author.map(_.trim).filter(_.nonEmpty).map(name => Messages.text("meta.author", "name" -> name))
+          case _ => None
+        Seq(
+          Option(page.title).filter(_.trim.nonEmpty),
+          Some(Seo.canonical(page)),
+          creditClause(page),
+          author
+        ).flatten
     if parts.isEmpty then "" else parts.mkString(". ") + "."
 
   /** Store crumbs, with the single root store omitted, then this document. */

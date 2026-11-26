@@ -98,6 +98,13 @@ final class EntityListsSpec extends AnyFunSuite:
     assert(file.isFile, s"missing $relative under $target")
     Files.read(file).replaceAll("\\s+", " ").replace("= ", "=")
 
+  private def dataCitation(page: String): String =
+    val key: String = """data-citation=""""
+    val at: Int = page.indexOf(key)
+    assert(at >= 0, page)
+    val start: Int = at + key.length
+    page.substring(start, page.indexOf('"', start))
+
   test("overall catalog is TOC of non-empty lists only") {
     withSite(): (_, target) =>
       val page: String = html(target, "name/index.html")
@@ -163,6 +170,15 @@ final class EntityListsSpec extends AnyFunSuite:
       assert(places.contains("Вильна"), places)
       assert(!places.contains("Залман"), places)
       assert(!places.contains("<svg"), places)
+  }
+
+  test("a name page copies the display name and not an archive crumb") {
+    withSite(): (_, target) =>
+      val page: String = html(target, "name/alter-rebbe.html")
+      assert(!page.contains("""class="document-links""""), page)
+      val citation: String = dataCitation(page)
+      assert(citation == "Залман Борухович. http://names.test/name/alter-rebbe.html.", citation)
+      assert(!citation.contains("имя"), citation)
   }
 
   test("listPerson inside a TEI document is not filled from the directory") {
@@ -295,6 +311,7 @@ final class EntityListsSpec extends AnyFunSuite:
       "note.md" -> "Смотри [места](/name/places#places).\n"
     )): (_, target) =>
       val places: String = html(target, "name/places.html")
+      assert(!places.contains("""class="citation-copy""""), places)
       val proseAt: Int = places.indexOf("Рядом со списком.")
       val memberAt: Int = places.indexOf("Вильна")
       assert(proseAt >= 0 && memberAt > proseAt, places)

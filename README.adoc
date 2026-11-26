@@ -814,13 +814,22 @@ It is not the git file and it is not in the sitemap.
 The publication date is the build's HEAD commit time, omitted when the source directory is not in a git checkout.
 The document header links to that XML file.
 On the breadcrumb line, at the right, a TEI document also has the TEI link, the GitHub link, and a Cite button.
+A name page and an ordinary note put that same Cite button after the GitHub link in the page meta line.
+A note under a store puts it on the breadcrumb line, after the GitHub link.
 The GitHub link shows the GitHub icon.
 The TEI link's tooltip is "Published TEI".
 The GitHub link's tooltip and accessible name are "Source file on GitHub".
 The Cite button's tooltip is "Copy citation".
 The citation is not shown.
-The button copies the archive path, the page's canonical URL, the transcriber (`Расшифровка`), the translator (`Перевод`)
-when one is named, and, when set, the license name and the attribution party.
+On a TEI document the button copies the archive path, the page's canonical URL, the transcriber (`Расшифровка`), the
+translator (`Перевод`) when one is named, and, when set, the license name and the attribution party.
+A name page copies the display name, the canonical URL, and that same credit.
+A site note copies the page title, the canonical URL, that credit, and the YAML `author` when the file names one.
+Neither copies an archive path.
+A missing `author` is omitted.
+The site `author` is not substituted.
+Posts, collection documents, directory indexes, generated indexes, and the page named by `home` do not have the button.
+Front matter `citation: false` turns it off on a note.
 There is no access date.
 When the build has a HEAD commit, the copied text then says `Git hash` and the full SHA.
 When `origin` is a GitHub repository, it then gives the file URL, the same URL as the GitHub link.

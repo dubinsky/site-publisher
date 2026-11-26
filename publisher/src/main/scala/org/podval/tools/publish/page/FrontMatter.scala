@@ -18,11 +18,11 @@ final case class FrontMatter(
   export fields.{
     title, description, author, lang, math, tags, categories, aliases, permalink,
     post, postTitle, date, icon, iconStyle, tocDepth, chunk, chunkDepth, pdf, asset,
-    bibliography, csl
+    bibliography, csl, citation
   }
 
   // Debug dump of the decoded fields plus stashed keys.
-  // Omits default `false` and empty lists.
+  // Omits default `false`, empty lists, and `citation: true`.
   // Author files are not rewritten here; pretty-print keeps the original fence.
   def write: String = if absent then "" else
     val entries: Chunk[(Yaml, Yaml)] = FrontMatter.knownEntries(fields) ++ extraKeys
@@ -54,6 +54,8 @@ object FrontMatter:
     asset: Boolean = false,
     bibliography: Option[String] = None,
     csl: Option[String] = None,
+    // Notes only. `false` opts a note out. Other page kinds ignore it.
+    citation: Boolean = true,
   )
 
   private val standAloneExtensions: Seq[String] = Seq("yaml", "yml")
@@ -76,9 +78,12 @@ object FrontMatter:
   private def knownEntries(fields: Fields): Chunk[(Yaml, Yaml)] =
     codec.encodeValue(fields).asInstanceOf[Yaml.Mapping].entries.filterNot(isOmittedDefault)
 
-  private def isOmittedDefault(entry: (Yaml, Yaml)): Boolean = entry._2 match
-    case Yaml.Scalar("false", Some(YamlTag.Bool)) => true
-    case Yaml.Sequence(elements) if elements.isEmpty => true
+  private def isOmittedDefault(entry: (Yaml, Yaml)): Boolean = entry match
+    // Default is true. A later dump must not stamp `citation: true` onto every file.
+    case (Yaml.Scalar("citation", _), Yaml.Scalar("true", Some(YamlTag.Bool))) => true
+    case (Yaml.Scalar("citation", _), _) => false
+    case (_, Yaml.Scalar("false", Some(YamlTag.Bool))) => true
+    case (_, Yaml.Sequence(elements)) if elements.isEmpty => true
     case _ => false
 
   // `modified_time` cannot be a field: the codec would look for `modified-time`.

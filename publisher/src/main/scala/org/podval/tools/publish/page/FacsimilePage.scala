@@ -25,7 +25,7 @@ final class FacsimilePage(
 
   override protected def iconDefault: Icon = Icon.images
 
-  override def pageHeader: Option[Xml.Element] = Some(PageHeader.of(document))
+  override def pageHeader: Option[Xml.Element] = Some(PageHeader.of(document, rendered = this))
 
   override protected def formatSourcePage: Option[FullMarkupPage] = Some(document)
 
@@ -35,7 +35,7 @@ final class FacsimilePage(
 
   override protected def extraLibraries: List[js.JSLibrary] =
     List(js.FacsimileCss) ++
-      Option.when(document.doc.exists(_.publishesTei))(js.CitationCopy).toList
+      Option.when(PageHeader.showsCitation(this))(js.CitationCopy).toList
 
   override def prev: Option[Page] = nextFacsimile(document.prev, _.prev)
 

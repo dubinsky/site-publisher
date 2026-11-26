@@ -136,6 +136,19 @@ final class FrontMatterSpec extends AnyFunSuite:
     assert(written.contains("math: true"), written)
   }
 
+  test("citation defaults to true, write omits true, and false round-trips") {
+    val missing: FrontMatter = FrontMatter.parse(Some("title: Hello\n")).toOption.get
+    assert(missing.citation)
+    assert(!missing.write.contains("citation:"), missing.write)
+    val optedOut: FrontMatter = FrontMatter.parse(Some("citation: false\n")).toOption.get
+    assert(!optedOut.citation)
+    val written: String = optedOut.write
+    assert(written.contains("citation: false"), written)
+    val again: FrontMatter = FrontMatter.parse(Some(written.stripPrefix("---\n").stripSuffix("---\n"))).toOption.get
+    assert(!again.citation)
+    assert(again.equals(optedOut))
+  }
+
   test("a non-date modified_time stays stashed and does not reject the page") {
     val parsed: FrontMatter = FrontMatter.parse(Some(
       """title: Hello

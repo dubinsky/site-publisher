@@ -166,7 +166,7 @@ final class Pages(site: Site):
             if acc.exists(_.path == page.path) then acc
             else acc :+ page
 
-  private def pageForSpec(spec: String): Option[Page] =
+  private[publish] def pageForSpec(spec: String): Option[Page] =
     val requested: Path = Path.fromHref(spec.trim)
     find(requested, isAbsolute = true, kind = None)
       .orElse(Option.when(requested.extension.isEmpty)(find(requested.html, isAbsolute = true, kind = None)).flatten)
