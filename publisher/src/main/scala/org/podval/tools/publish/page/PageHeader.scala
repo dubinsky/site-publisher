@@ -14,7 +14,8 @@ object PageHeader:
   def of(page: MarkupPage, rendered: MarkupPage): Xml.Element =
     if isCollector(page) then collectorPageHeader(page, rendered) else pageHeader(page, rendered)
 
-  /** TEI document, name page, or site note. Not a post, index, collection document, or the configured home. */
+  /** Citable subject: a TEI document, a name page, or a site note.
+    * Home and collection-document exclusions apply only to notes. The rendered page is `showsCitation`. */
   private[publish] def offersCitation(page: MarkupPage): Boolean =
     page.doc.exists(_.publishesTei) ||
       page.doc.exists(_.entityKind.isDefined) ||
