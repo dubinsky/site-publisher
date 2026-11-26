@@ -476,7 +476,7 @@ object PageHeader:
     * TEI: archive path, credit, canonical URL, transcriber, translator.
     * A name page is the display name. A note is the title, then the YAML author last.
     * Neither copies an archive path.
-    * Credit is the license name, then the edition title with the site URL, then the party with its link.
+    * Credit is the license name, then the edition title with the site URL, then the party as a host.
     * The page URL stays the address of the cited page. */
   private def citationLine(page: Page): String =
     given Language.Spec = page.site.languageSpec
@@ -541,20 +541,28 @@ object PageHeader:
     val parts: Seq[String] = title.toSeq ++ attributionName(page).toSeq
     Option.when(parts.nonEmpty)(parts.mkString(", "))
 
-  /** License name, then the edition with the site URL, then the party with its link. Any may be absent. */
+  /** License name, then the edition with the site URL as configured, then the party as a host.
+    * Any may be absent. */
   private def creditClause(page: Page): Option[String] =
     val licenseName: Option[String] = page.site.config.license.map(_.name.trim).filter(_.nonEmpty)
     val title: Option[String] =
       Option(page.site.config.title).map(_.trim).filter(_.nonEmpty)
         .map(name => withUrl(name, Some(page.site.uri.toString)))
     val party: Option[String] =
-      attributionName(page).map(name => withUrl(name, page.site.config.attribution.flatMap(_.link)))
+      attributionName(page).map(name =>
+        withUrl(name, page.site.config.attribution.flatMap(_.link).map(citationAddress))
+      )
     val parts: Seq[String] = licenseName.toSeq ++ title.toSeq ++ party.toSeq
     Option.when(parts.nonEmpty)(parts.mkString(", "))
 
   /** The page URL is a separate clause. This is the address of the named thing. */
   private def withUrl(name: String, url: Option[String]): String =
     url.map(_.trim).filter(_.nonEmpty).fold(name)(link => s"$name ($link)")
+
+  /** Host named in the copied citation. The stored link stays a URL for the TEI pointer. */
+  private def citationAddress(url: String): String =
+    val bare: String = url.trim.stripPrefix("https://").stripPrefix("http://")
+    if bare.endsWith("/") then bare.dropRight(1) else bare
 
   private def nonEmptyText(element: Xml.Element): Option[String] =
     Option(element.getText).map(_.trim).filter(_.nonEmpty)

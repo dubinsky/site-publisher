@@ -252,7 +252,7 @@ final class EntitySpec extends AnyFunSuite:
       assert(doc.contains("http://entity.test/col/003.html"), doc)
       assert(doc.contains("Расшифровка: A"), doc)
       assert(doc.contains(
-        "CC BY 4.0, Entity Fixture (http://entity.test), the Open Torah Project (https://www.opentorah.org/)"
+        "CC BY 4.0, Entity Fixture (http://entity.test), the Open Torah Project (www.opentorah.org)"
       ), doc)
       assert(doc.contains("""class="citation-copy""""), doc)
       assert(doc.contains(">Ссылка<"), doc)
@@ -260,7 +260,7 @@ final class EntitySpec extends AnyFunSuite:
       assert(doc.contains("""title="Опубликованный TEI""""), doc)
       assert(!doc.contains(">Copy<"), doc)
       assert(doc.contains(
-        """data-citation="1 / документ 003. CC BY 4.0, Entity Fixture (http://entity.test), the Open Torah Project (https://www.opentorah.org/). http://entity.test/col/003.html. Расшифровка: A. Перевод: Переводчик.""""
+        """data-citation="1 / документ 003. CC BY 4.0, Entity Fixture (http://entity.test), the Open Torah Project (www.opentorah.org). http://entity.test/col/003.html. Расшифровка: A. Перевод: Переводчик.""""
       ), doc)
       assert(doc.contains("""name="citation_title" content="1 / документ 003""""), doc)
       assert(doc.contains("""name="citation_public_url" content="http://entity.test/col/003.html""""), doc)

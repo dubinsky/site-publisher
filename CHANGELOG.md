@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- The copied citation names the attribution party as a host, without a scheme or a trailing slash.
+  The stored `attribution.link` stays the URL on the stamped TEI `authority` pointer.
 - The copied citation names the edition with the site URL and the attribution party with its link.
   The page URL stays the address of the cited page.
   The Highwire publisher tag stays the two names, without those URLs.
