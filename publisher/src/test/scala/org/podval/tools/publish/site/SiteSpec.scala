@@ -1109,10 +1109,13 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
 
   test("collection document uses collector header with ancestor path and document selector") {
     val index: String = html("case29/index.html")
-    assert(!index.contains("""class="citation-copy""""), index)
-    assert(!index.contains("citation_"), index)
-    assert(!index.contains("z:itemType"), index)
-    assert(!index.contains("z:archiveLocation"), index)
+    assert(index.split("""class="citation-copy"""").length == 2, index)
+    assert(index.contains("""name="z:itemType" content="document""""), index)
+    assert(index.contains("""name="z:archiveLocation" content="29""""), index)
+    assert(index.contains("""name="citation_publisher" content="Site Publisher Fixture""""), index)
+    assert(dataCitation(index).startsWith(
+      "29. Case 29. http://fixture.test/case29/index.html. Site Publisher Fixture."
+    ), dataCitation(index))
     assert(index.contains("store-header"), index)
     assert(index.contains("Case 29"), index)
     assert(index.contains("""class="collection-index""""), index)

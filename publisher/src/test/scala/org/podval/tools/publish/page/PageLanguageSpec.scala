@@ -219,8 +219,9 @@ final class PageLanguageSpec extends AnyFunSuite:
     val end: Int = Seq(nextHeading, tableEnd).filter(_ >= 0).min
     (tag, page.substring(tagEnd + 1, end))
 
+  // The copy button repeats the title before the heading.
   private def assertWrapped(page: String, text: String): Unit =
-    val header: Int = page.indexOf("""class="store-header"""")
+    val header: Int = page.indexOf("""class="store-current"""")
     val at: Int = page.indexOf(text, header)
     assert(at >= 0, s"missing $text")
     val window: String = page.substring(math.max(header, at - 80), at)

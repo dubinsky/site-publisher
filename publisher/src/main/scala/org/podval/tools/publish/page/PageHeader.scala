@@ -2,7 +2,7 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.{Language, Name, Term, TermCatalog}
 import org.podval.store.Selector
-import org.podval.tools.publish.markup.{DocumentHeader, Footnote, TeiMarkup}
+import org.podval.tools.publish.markup.{DocumentHeader, Footnote, PlainText, TeiMarkup}
 import org.podval.tools.publish.site.{Messages, PageErrorReporter, Seo}
 import org.podval.tools.publish.util.{Date, Icon}
 import org.podval.xml.{Xml, XmlAttribute, XmlElement}
@@ -14,10 +14,11 @@ object PageHeader:
   def of(page: MarkupPage, rendered: MarkupPage): Xml.Element =
     if isCollector(page) then collectorPageHeader(page, rendered) else pageHeader(page, rendered)
 
-  /** Citable subject: a TEI document, a name page, or a site note.
+  /** Citable subject: a TEI document, a collection, a name page, or a site note.
     * Home and collection-document exclusions apply only to notes. The rendered page is `showsCitation`. */
   private[publish] def offersCitation(page: MarkupPage): Boolean =
     page.doc.exists(_.publishesTei) ||
+      page.store.exists(_.isCollection) ||
       page.doc.exists(_.entityKind.isDefined) ||
       isSiteNote(page)
 
@@ -418,17 +419,31 @@ object PageHeader:
   )
 
   private[publish] def citationFields(page: MarkupPage): CitationFields =
-    val tei: Boolean = page.doc.exists(_.publishesTei)
-    CitationFields(
-      title = citationTitle(page),
-      url = Option(Seo.canonical(page)).filter(_.nonEmpty),
-      language = Option(page.lang).filter(_.nonEmpty),
-      publisher = editionParty(page),
-      authors = citationAuthors(page),
-      date = citationDate(page),
-      itemType = if tei then "document" else "webpage",
-      archiveLocation = Option.when(tei)(addressLabel(page)).filter(_.nonEmpty)
-    )
+    if page.store.exists(_.isCollection) then
+      val address: String = collectionAddress(page)
+      val visible: Option[String] = collectionVisibleTitle(page)
+      CitationFields(
+        title = visible.orElse(Option(address).filter(_.nonEmpty)),
+        url = Option(Seo.canonical(page)).filter(_.nonEmpty),
+        language = Option(page.lang).filter(_.nonEmpty),
+        publisher = editionParty(page),
+        authors = Nil,
+        date = None,
+        itemType = "document",
+        archiveLocation = Option(address).filter(_.nonEmpty)
+      )
+    else
+      val tei: Boolean = page.doc.exists(_.publishesTei)
+      CitationFields(
+        title = citationTitle(page),
+        url = Option(Seo.canonical(page)).filter(_.nonEmpty),
+        language = Option(page.lang).filter(_.nonEmpty),
+        publisher = editionParty(page),
+        authors = citationAuthors(page),
+        date = citationDate(page),
+        itemType = if tei then "document" else "webpage",
+        archiveLocation = Option.when(tei)(addressLabel(page)).filter(_.nonEmpty)
+      )
 
   /** TEI title is the archive path, or the page title when that path is empty.
     * A name page and a note use the page title. */
@@ -464,7 +479,14 @@ object PageHeader:
   private def citationLine(page: Page): String =
     given Language.Spec = page.site.languageSpec
     val parts: Seq[String] =
-      if page.doc.exists(_.publishesTei) then
+      if page.store.exists(_.isCollection) then
+        Seq(
+          Option(collectionAddress(page)).filter(_.nonEmpty),
+          collectionVisibleTitle(page),
+          Some(Seo.canonical(page)),
+          creditClause(page)
+        ).flatten
+      else if page.doc.exists(_.publishesTei) then
         val header: Option[DocumentHeader] = page.doc.flatMap(_.documentHeader)
         val transcriber: Option[String] = header
           .map(_.transcribers)
@@ -493,6 +515,15 @@ object PageHeader:
           author
         ).flatten
     if parts.isEmpty then "" else parts.mkString(". ") + "."
+
+  /** Ancestors `addressLabel` would use, plus this collection. Not for documents. */
+  private[page] def collectionAddress(page: Page): String =
+    joinCrumbs(visibleAncestors(page) :+ page)
+
+  private def collectionVisibleTitle(page: Page): Option[String] =
+    page.store.flatMap(_.title).map(title =>
+      PlainText.visible(title, skipNotes = true, skipTips = true).trim
+    ).filter(_.nonEmpty)
 
   /** Store crumbs, with the single root store omitted, then this document. */
   private[page] def addressLabel(page: Page): String =
