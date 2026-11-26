@@ -45,10 +45,6 @@ html.facsimile .page-body {
     overflow: hidden;
 }
 
-html.facsimile .site-footer {
-    display: none;
-}
-
 .facsimile-scroller {
     display: flex;
     flex-direction: column;

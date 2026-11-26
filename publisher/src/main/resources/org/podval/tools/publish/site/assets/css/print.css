@@ -17,7 +17,6 @@
 
 @media print {
     .site-header,
-    .site-footer,
     .page-path,
     nav.pagination {
         display: none;

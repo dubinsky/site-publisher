@@ -7,6 +7,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- The copied citation names the edition with the site URL and the attribution party with its link.
+  The page URL stays the address of the cited page.
+  The Highwire publisher tag stays the two names, without those URLs.
+- There is no site footer.
+  `author` is still the page author and the Atom author name when a page sets none.
+  `email` is still the Atom author email.
+  `attribution` is still the copied citation and the stamped TEI `authority`.
+  `license` is still the head link, the copied citation, and the stamped TEI `availability`.
+  A site that wants those lines visible puts them on its entrance page.
 - A page that copies a citation also emits Highwire `citation_*` tags.
   A TEI document is item type `document` and keeps the archive path.
   A name page and a note are web pages and do not, including a note that has a YAML `date`.
@@ -21,7 +30,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   The source link shows the GitHub icon, keeps the blob URL, and uses the same tooltip as its accessible name.
 - `attribution` (`name`, `link`) is the party to credit.
   It is independent of `license`.
-  The footer, the copied citation, and the stamped TEI `authority` use it when `license` is absent.
+  The copied citation and the stamped TEI `authority` use it when `license` is absent.
   `license.holder` and `license.holder-link` are removed.
 - A site file `assets/css/theme.css` is linked after `style.css` when the scan published it; a missing file is not
   requested.

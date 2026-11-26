@@ -9,7 +9,9 @@ import java.nio.file.{Files as NioFiles, Path as NioPath}
 final class CitationSpec extends AnyFunSuite:
   private val address: String = "архив НИАБ / фонд 2640 / опись 1 / дело 57"
   private val caseTitle: String = "[не расшифровано] Ревизская сказка 1834 года"
-  private val credit: String = "Архив раннего Хабада, Открытая Тора"
+  private val publisher: String = "Архив раннего Хабада, Открытая Тора"
+  private val credit: String =
+    "Архив раннего Хабада (http://archive.test), Открытая Тора (http://www.opentorah.org/)"
   private val caseUrl: String =
     "http://archive.test/archive/niab/fund/2640/inventory/1/case/57/index.html"
 
@@ -192,7 +194,7 @@ final class CitationSpec extends AnyFunSuite:
       assert(!caseHtml.contains("citation_author"), caseHtml)
       assert(!caseHtml.contains("citation_date"), caseHtml)
       assert(citation.contains("1834"), citation)
-      assert(caseHtml.contains(s"""name="citation_publisher" content="$credit""""), caseHtml)
+      assert(caseHtml.contains(s"""name="citation_publisher" content="$publisher""""), caseHtml)
       assert(!caseHtml.contains("""name="author""""), caseHtml)
       val ld: String = jsonLd(caseHtml)
       assert(!ld.contains(""""author""""), ld)

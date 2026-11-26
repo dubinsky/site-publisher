@@ -294,10 +294,6 @@ final class Site(options: SiteOptions) extends HeadContribution:
 
   def siteHeader(page: MarkupPage): Xml.Element = SiteChrome.header(this, page)
 
-  def siteFooter: Xml.Element = SiteChrome.footer(this)
-
-  def siteFooter(page: MarkupPage): Xml.Element = SiteChrome.footer(this, page)
-
 object Site:
   /** Built-in catalog, plus `{source}/_terms.xml` when that file exists. A bad file throws. */
   private[site] def loadTerms(directory: File): TermCatalog =

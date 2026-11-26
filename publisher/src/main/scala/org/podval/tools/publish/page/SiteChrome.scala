@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
-import org.podval.tools.publish.site.{Config, Messages, ReaderFeatures, Site}
+import org.podval.tools.publish.site.{Messages, ReaderFeatures, Site}
 import org.podval.tools.publish.util.Icon
 import org.podval.xml.Xml
 import org.podval.xml.dsl
@@ -120,21 +120,6 @@ object SiteChrome:
       )
     ))
 
-  def footer(site: Site): Xml.Element =
-    dsl.footer(className := "site-footer",
-      div(className := "wrapper",
-        div(className := "footer-line",
-          span(className := "footer-author", site.config.author),
-          a(href := s"mailto:${site.config.email}", site.config.email),
-          site.config.attribution.map(attributionNode),
-          site.config.license.map(licenseNode)
-        )
-      )
-    )
-
-  def footer(site: Site, page: MarkupPage): Xml.Element =
-    page.withInterfaceLang(footer(site))
-
   private def headerSearch(site: Site): Xml.Element =
     given Language.Spec = site.languageSpec
     val accessible: String = Messages.text("nav.search")
@@ -219,13 +204,3 @@ object SiteChrome:
 
   private def navGroup(cls: String, items: Seq[Xml.Element]): Option[Xml.Element] =
     Option.when(items.nonEmpty)(div(className := s"nav-group $cls", items))
-
-  private def attributionNode(attribution: Config.Attribution): Xml.Element =
-    attribution.link match
-      case Some(url) => a(href := url.trim, attribution.name.trim)
-      case None => span(attribution.name.trim)
-
-  private def licenseNode(license: Config.License): Xml.Element =
-    license.link match
-      case Some(url) => a(rel := "license", href := url.trim, license.name.trim)
-      case None => span(license.name.trim)

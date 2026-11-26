@@ -248,7 +248,7 @@ final class PageLanguageSpec extends AnyFunSuite:
       assert(root.contains("""dir="ltr""""), root)
       assert(root.contains("""data-interface-lang="ru""""), root)
       assertInterface(openTag(doc, """class="site-header""""))
-      assertInterface(openTag(doc, """class="site-footer""""))
+      assert(!doc.contains("""class="site-footer""""), doc)
       assertInterface(openTag(doc, """class="store-header""""))
       assertInterface(openTag(doc, """class="facsimile-aside""""))
       assert(doc.contains("""class="backlinks""""), doc)
@@ -444,5 +444,5 @@ final class PageLanguageSpec extends AnyFunSuite:
       refuteLang(openTag(page, """class="page-header""""))
       refuteLang(openTag(page, """class="page-title""""))
       refuteLang(openTag(page, """class="site-header""""))
-      refuteLang(openTag(page, """class="site-footer""""))
+      assert(!page.contains("""class="site-footer""""), page)
   }

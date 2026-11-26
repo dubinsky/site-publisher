@@ -257,7 +257,6 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
           ),
           companion
         ),
-        site.siteFooter(this),
         libraries.flatMap(_.scripts)
       )
     ).when(htmlClass.nonEmpty)(className := htmlClass)

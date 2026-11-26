@@ -353,28 +353,12 @@
     }
 }
 
-.site-footer {
-    border-top: 1px solid var(--border-color-01);
-    padding: var(--spacing-unit) 0;
-}
-
-.footer-line {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    column-gap: 0.5em;
-    row-gap: 0.25rem;
-    margin: 0;
-    font-size: 0.9375rem;
-    color: var(--brand-color-dimmed);
-}
-
 .page-content {
     padding: var(--spacing-unit) 0;
     flex: 1 0 auto;
 }
 
-/* Collection indexes only. Header/footer `.wrapper`s keep `--content-width`. */
+/* Collection indexes only. The header `.wrapper` keeps `--content-width`. */
 html.wide .page-content > .wrapper {
     --content-width: 1800px;
 }

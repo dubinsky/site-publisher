@@ -229,25 +229,26 @@ Other sites should leave it off.
 named-windows: true
 ----
 
-[#footer]
-=== Footer
+[#attribution]
+=== Attribution and license
 
 `attribution` names the party to credit.
 `name` is required.
 `link` is optional.
 A blank field is an error.
-The footer, the copied citation, and the stamped TEI `authority` use it whether or not the site has a `license`.
+The copied citation and the stamped TEI `authority` use it whether or not the site has a `license`.
 
 `license` is one record.
 `name` is required.
 `link` is optional.
 A blank field is an error.
-An omitted `license` key leaves out the head link and the license name.
-The footer is one line: the author, the email, the attribution party, and the license name.
+An omitted `license` key leaves out the head `<link rel="license">`, the license name in the copied citation, and the
+stamped TEI `availability`.
 `author` and `email` are required.
-The line remains when `attribution` and `license` are absent.
-There is no social column and no RSS icon in the footer.
-The license name is shown when `license` is set.
+`author` is the page author when the page does not set one, and it is the Atom author name.
+`email` is the Atom author email.
+There is no site footer.
+A site that wants the author, the email, the attribution, or the license visible puts that text on its entrance page.
 The head license link is unchanged.
 A scalar `license` or a top-level `license-link` is rejected.
 `license.holder` is an unknown key.
@@ -261,7 +262,7 @@ license:
   link: http://creativecommons.org/licenses/by/4.0/
 ----
 
-`description` is not printed in the footer.
+`description` is not printed on the page.
 It stays plain text because it is still the Atom subtitle and the SEO fallback.
 
 chumashquestions.org replaces the scalar keys:
@@ -705,8 +706,8 @@ There is no `/collections` or `/years` alias, with one root store or with severa
 A second root store puts that crumb back.
 
 A TEI `store` or `collection` file beside a directory (`dir.xml` next to `dir/`) is that directory's index.
-A `collection` index sets `class="wide"` on `<html>` so the content `.wrapper` is 1800px; header and footer stay the
-default width.
+A `collection` index sets `class="wide"` on `<html>` so the content `.wrapper` is 1800px; the header stays the default
+width.
 Store indexes and documents under the collection do not.
 `xi:include/@href` (relative to the store file) is an ordered child reference, not XInclude: the target is not inlined.
 Store children are listed in include order (`name: title`).
@@ -762,9 +763,8 @@ The root rules `html[dir="ltr"]` and `html[dir="rtl"]` set both `direction` and 
 not right-align the Russian chrome.
 An `xml:lang` on a content element is also an HTML `lang` on that element.
 `<code lang>` is the highlight language (`tei-lang`), not HTML `lang`.
-When the document language and the interface language differ, the site header and footer, the page or store header, the
-facsimile aside, backlinks, embedded-in, category members, page breaks, and the date tip carry the interface `lang` and
-`dir`.
+When the document language and the interface language differ, the site header, the page or store header, the facsimile
+aside, backlinks, embedded-in, category members, page breaks, and the date tip carry the interface `lang` and `dir`.
 `div.page-body` does not carry the document language; `text` does; TEI footnote lists carry the interface language and
 direction; a note with `xml:lang` keeps that language and direction on its body.
 A note's `h1.page-title` carries the document language.
@@ -838,8 +838,9 @@ The Cite button's tooltip is "Copy citation".
 The citation is not shown.
 On a TEI document the button copies the archive path, the credit, the page's canonical URL, the transcriber (`Расшифровка`),
 and the translator (`Перевод`) when one is named.
-The credit is the license name, then the site title, then the attribution party.
+The credit is the license name, then the site title with the site URL, then the attribution party with its link.
 Any of those may be absent.
+The page URL stays the address of the cited page.
 A name page copies the display name, the credit, and the canonical URL.
 A site note copies the page title, the credit, the canonical URL, and the YAML `author` when the file names one.
 A collection page copies the collection address, the visible title when one is shown, the credit, and the canonical URL.
@@ -854,7 +855,8 @@ Those pages also carry Highwire citation tags in the page head.
 A TEI document is item type `document` and includes the archive path.
 A name page and a note are item type `webpage` and do not.
 A note with a YAML `date` stays a web page and records that date.
-The publisher tag is the site title, then the attribution party, without the license, and it is not the site author.
+The publisher tag is the site title, then the attribution party, without the license and without those URLs, and it is
+not the site author.
 On a TEI document each `titleStmt/author` is an author tag, including an author whose text is `?`.
 The transcriber and the translator are not author tags.
 A name page has no author tag.
@@ -1081,7 +1083,7 @@ A page is a blog post in one of three ways:
 
 `/posts` lists each real post once.
 The Refresh file is not a second entry.
-The visible RSS icon is on `/posts` and on later batches, not in the footer.
+The visible RSS icon is on `/posts` and on later batches.
 The head Atom link and `/feed.xml` stay.
 
 Front matter `description` is the post teaser: Atom `<summary>` and, when present, a `p.post-excerpt` on every `/posts`
