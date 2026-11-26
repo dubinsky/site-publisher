@@ -48,6 +48,10 @@ final class FooterSpec extends AnyFunSuite:
     val right: Int = html.indexOf(later)
     assert(left >= 0 && right > left, html)
 
+  // The HTML writer wraps text nodes at the page width; spaces still collapse in a browser.
+  private def compact(html: String): String =
+    html.replaceAll("\\s+", " ").replace("= ", "=")
+
   test("author and email stay when attribution and license are absent") {
     withFooter("") { (site, html) =>
       assertLine(html)
@@ -124,9 +128,10 @@ final class FooterSpec extends AnyFunSuite:
         |""".stripMargin
     ) { (site, html) =>
       assertLine(html)
-      assert(html.contains("<span>the Open Torah Project</span>"), html)
-      assertBefore(html, "mailto:ada@footer.test", "the Open Torah Project")
-      assertBefore(html, "the Open Torah Project", "CC BY 4.0")
+      val flat: String = compact(html)
+      assert(flat.contains("<span>the Open Torah Project</span>"), flat)
+      assertBefore(flat, "mailto:ada@footer.test", "the Open Torah Project")
+      assertBefore(flat, "the Open Torah Project", "CC BY 4.0")
       val links: Seq[String] = anchors(html)
       assert(links.size == 2, links)
       assert(links.head.contains("""href="mailto:ada@footer.test""""), links.head)
@@ -144,8 +149,9 @@ final class FooterSpec extends AnyFunSuite:
         |""".stripMargin
     ) { (site, html) =>
       assertLine(html)
-      assert(html.contains("<span>CC by-nc-nd</span>"), html)
-      assertBefore(html, "mailto:ada@footer.test", "CC by-nc-nd")
+      val flat: String = compact(html)
+      assert(flat.contains("<span>CC by-nc-nd</span>"), flat)
+      assertBefore(flat, "mailto:ada@footer.test", "CC by-nc-nd")
       assert(!html.contains("  CC"), html)
       val links: Seq[String] = anchors(html)
       assert(links.size == 1, links)
