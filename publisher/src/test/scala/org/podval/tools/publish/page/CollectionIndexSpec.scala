@@ -222,7 +222,7 @@ final class CollectionIndexSpec extends AnyFunSuite:
       val documentColumn: String = index.substring(index.indexOf("collection-index"))
       assert(documentColumn.contains("""class="document"><a href="/col/001.html">001</a>"""), documentColumn)
       assert(!documentColumn.contains("""class="document"><a href="/col/001-ru.html""""), documentColumn)
-      assert(index.contains("""class="language">he <a href="/col/001-ru.html">ru</a>"""), index)
+      assert(index.contains("""class="language">עברית <a href="/col/001-ru.html">русский</a>"""), index)
   }
 
   test("original header links the autonym; translation links back; prev/next skip translations") {

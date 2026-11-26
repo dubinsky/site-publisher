@@ -201,7 +201,7 @@ final class AlternatesSpec extends AnyFunSuite:
       assert(noteEn.contains("""hreflang="ru""""), noteEn)
 
       val index: String = html(target, "col/index.html")
-      assert(index.contains("""class="language">he <a href="/en/col/001.html">en</a> <a href="/col/001-ru.html">ru</a>"""), index)
+      assert(index.contains("""class="language">עברית <a href="/en/col/001.html">English</a> <a href="/col/001-ru.html">русский</a>"""), index)
       assert(!index.contains("""href="/col/en/001.html""""), index)
       val document: String = html(target, "col/001.html")
       assert(document.contains("""class="nav-item translation""""), document)

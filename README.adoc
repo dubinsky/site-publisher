@@ -711,7 +711,10 @@ Optional `<part from="000">` title rows split the table; `pageType` is `manuscri
 A file named `{base}-{xx}` (two-letter language, dash at length 3) is a translation of `{base}`.
 The two letters are the language code even when the catalog does not know them.
 It is not a table row.
-The Язык cell stays the code: `he ru`, with `ru` linking to the translation.
+The Язык cell text is the autonym (`עברית`, `русский`).
+Sibling links in the cell are autonyms.
+Header links are already autonyms and still carry `hreflang` as the code.
+`[reg]` is not in the column.
 The site header links every reading to the others.
 The link text is the autonym (`русский`), not `[ru]`, and the link carries `lang` and `hreflang`.
 A translation links back.

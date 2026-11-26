@@ -152,9 +152,11 @@ object CollectionIndex:
     Xml.element(XmlElement.Tr).setChildren(cells.map(el => el: Xml.Node))
 
   private def languageCell(document: Page, header: Option[DocumentHeader]): Xml.Nodes =
-    val lang: Xml.Nodes = header.flatMap(_.lang).orElse(langOf(document)).fold(Seq.empty[Xml.Node])(l => Seq(Xml.text(l)))
+    val code: Option[String] = header.flatMap(_.lang).orElse(langOf(document))
+    val lang: Xml.Nodes =
+      code.fold(Seq.empty[Xml.Node])(value => Seq(Xml.text(Alternates.autonym(value))))
     val links: Xml.Nodes = document.site.pages.alternates.others(document).flatMap: member =>
-      Seq(Xml.text(" "), langLink(member.page, member.code): Xml.Node)
+      Seq(Xml.text(" "), langLink(member.page, Alternates.autonym(member.code)): Xml.Node)
     lang ++ links
 
   private def pagesCell(document: Page, header: Option[DocumentHeader], pageType: PageType): Xml.Nodes =
