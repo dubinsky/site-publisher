@@ -20,12 +20,14 @@ object Seo:
     val pageTitle: String = page.title
     val desc: String = description(page)
     val url: String = canonical(page)
-    val cited: Option[PageHeader.CitationFields] =
-      PageHeader.citationSubject(page).map(PageHeader.citationFields)
     val published: Option[String] = page.publishedAt.map(_.toString)
     val modified: Option[String] = page.updatedAt.map(_.toString)
     val isArticle: Boolean = page.date.isDefined
+    // A home chunk TOC has a subject and showsCitation false. It keeps the site author.
     // Zotero copies this tag when no Highwire author was set.
+    val cited: Option[PageHeader.CitationFields] =
+      if PageHeader.showsCitation(page) then PageHeader.citationSubject(page).map(PageHeader.citationFields)
+      else None
     val authorMetas: Seq[Xml.Element] = cited match
       case Some(fields) => fields.authors.map(creator => meta(name := "author", contentAttr := creator))
       case None => Seq(meta(name := "author", contentAttr := author(page)))
@@ -33,8 +35,7 @@ object Seo:
       case Some(fields) if fields.authors.nonEmpty => Some(creatorsJson(fields.authors))
       case Some(_) => None
       case None => Some(person(author(page)))
-    val citationMetas: Seq[Xml.Element] =
-      if PageHeader.showsCitation(page) then cited.toSeq.flatMap(citationMeta) else Seq.empty
+    val citationMetas: Seq[Xml.Element] = cited.toSeq.flatMap(citationMeta)
 
     List(
       Some(title(documentTitle(page))),

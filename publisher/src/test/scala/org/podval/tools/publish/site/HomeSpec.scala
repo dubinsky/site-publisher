@@ -78,6 +78,8 @@ final class HomeSpec extends AnyFunSuite:
       assert(!toc.contains("citation_"), toc)
       assert(!toc.contains("z:itemType"), toc)
       assert(!toc.contains("z:archiveLocation"), toc)
+      assert(toc.contains("""name="author" content="Test""""), toc)
+      assert(toc.contains(""""author":{"@type":"Person","name":"Test"}"""), toc)
       val doc: String = html(target, "doc.html")
       val alpha: String = html(target, "doc/Alpha.html")
       val sentence: String = "Doc. http://home.test/doc.html."
