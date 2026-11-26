@@ -1,6 +1,6 @@
 package org.podval.tools.publish.site
 
-import org.podval.tools.publish.page.{DirectoryPage, MarkupPage, Page}
+import org.podval.tools.publish.page.{DirectoryPage, MarkupPage, Page, PageHeader}
 import org.podval.tools.publish.util.Json
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
@@ -20,16 +20,27 @@ object Seo:
     val pageTitle: String = page.title
     val desc: String = description(page)
     val url: String = canonical(page)
-    val authorName: String = author(page)
+    val cited: Option[PageHeader.CitationFields] =
+      PageHeader.citationSubject(page).map(PageHeader.citationFields)
     val published: Option[String] = page.publishedAt.map(_.toString)
     val modified: Option[String] = page.updatedAt.map(_.toString)
     val isArticle: Boolean = page.date.isDefined
+    // Zotero copies this tag when no Highwire author was set.
+    val authorMetas: Seq[Xml.Element] = cited match
+      case Some(fields) => fields.authors.map(creator => meta(name := "author", contentAttr := creator))
+      case None => Seq(meta(name := "author", contentAttr := author(page)))
+    val authorValue: Option[String] = cited match
+      case Some(fields) if fields.authors.nonEmpty => Some(creatorsJson(fields.authors))
+      case Some(_) => None
+      case None => Some(person(author(page)))
+    val citationMetas: Seq[Xml.Element] =
+      if PageHeader.showsCitation(page) then cited.toSeq.flatMap(citationMeta) else Seq.empty
 
     List(
       Some(title(documentTitle(page))),
       Some(meta(name := "generator", contentAttr := s"$generatorName ($generatorUrl)")),
-      Some(meta(attr("property") := "og:title", contentAttr := pageTitle)),
-      Some(meta(name := "author", contentAttr := authorName)),
+      Some(meta(attr("property") := "og:title", contentAttr := pageTitle))
+    ).flatten ++ authorMetas ++ List(
       Some(meta(attr("property") := "og:locale", contentAttr := ogLocale(page.lang))),
       Some(meta(name := "description", contentAttr := desc)),
       Some(meta(attr("property") := "og:description", contentAttr := desc)),
@@ -51,11 +62,11 @@ object Seo:
         page = page,
         url = url,
         desc = desc,
-        authorName = authorName,
+        authorValue = authorValue,
         published = published,
         modified = modified
       )))
-    ).flatten ++ hreflang(page)
+    ).flatten ++ citationMetas ++ hreflang(page)
 
   /** Full set, including self, only when another reading exists. `x-default` is the unsuffixed page. */
   private def hreflang(page: MarkupPage): Seq[Xml.Element] =
@@ -85,11 +96,32 @@ object Seo:
     else if normalized.equalsIgnoreCase("en") then "en_US"
     else normalized
 
+  private def citationMeta(fields: PageHeader.CitationFields): Seq[Xml.Element] =
+    def tag(metaName: String, value: String): Xml.Element =
+      meta(name := metaName, contentAttr := value)
+    Seq(
+      fields.title.map(tag("citation_title", _)),
+      fields.url.map(tag("citation_public_url", _)),
+      fields.language.map(tag("citation_language", _)),
+      fields.publisher.map(tag("citation_publisher", _))
+    ).flatten ++
+      fields.authors.map(tag("citation_author", _)) ++
+      fields.date.toSeq.map(tag("citation_date", _)) ++
+      Option(fields.itemType).filter(_.nonEmpty).toSeq.map(tag("z:itemType", _)) ++
+      fields.archiveLocation.toSeq.map(tag("z:archiveLocation", _))
+
+  private def person(name: String): String =
+    obj("@type" -> Json.string("Person"), "name" -> Json.string(name))
+
+  private def creatorsJson(names: Seq[String]): String = names match
+    case Seq(one) => person(one)
+    case many => many.map(person).mkString("[", ",", "]")
+
   private def jsonLd(
     page: MarkupPage,
     url: String,
     desc: String,
-    authorName: String,
+    authorValue: Option[String],
     published: Option[String],
     modified: Option[String]
   ): String =
@@ -101,7 +133,7 @@ object Seo:
       Some("name" -> Json.string(page.title)),
       Some("headline" -> Json.string(page.title)),
       Some("description" -> Json.string(desc)),
-      Some("author" -> obj("@type" -> Json.string("Person"), "name" -> Json.string(authorName))),
+      authorValue.map("author" -> _),
       Some("publisher" -> obj(
         "@type" -> Json.string("Organization"),
         "name" -> Json.string(page.site.config.title)

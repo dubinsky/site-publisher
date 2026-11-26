@@ -258,6 +258,21 @@ final class EntitySpec extends AnyFunSuite:
       assert(doc.contains(
         """data-citation="1 / документ 003. http://entity.test/col/003.html. Расшифровка: A. Перевод: Переводчик. CC BY 4.0, the Open Torah Project.""""
       ), doc)
+      assert(doc.contains("""name="citation_title" content="1 / документ 003""""), doc)
+      assert(doc.contains("""name="citation_public_url" content="http://entity.test/col/003.html""""), doc)
+      assert(doc.contains("""name="citation_language" content="ru""""), doc)
+      assert(doc.contains("""name="citation_publisher" content="the Open Torah Project""""), doc)
+      assert(!doc.contains("""name="citation_publisher" content="CC BY"""), doc)
+      assert(doc.contains("""name="citation_author" content="the Rebbe""""), doc)
+      assert(!doc.contains("""name="citation_author" content="Переводчик""""), doc)
+      assert(!doc.contains("""name="citation_author" content="A""""), doc)
+      assert(doc.contains("""name="citation_date" content="1798-08-11""""), doc)
+      assert(doc.contains("""name="z:itemType" content="document""""), doc)
+      assert(doc.contains("""name="z:archiveLocation" content="1 / документ 003""""), doc)
+      assert(!doc.contains("citation_journal_title"), doc)
+      assert(doc.contains("""name="author" content="the Rebbe""""), doc)
+      assert(!doc.contains("""name="author" content="Test""""), doc)
+      assert(doc.contains(""""author":{"@type":"Person","name":"the Rebbe"}"""), doc)
       assert(!doc.contains("Git hash"), doc)
       assert(!doc.contains("/blob/"), doc)
       assert(!doc.contains("""class="store-current""""), doc)
@@ -389,6 +404,14 @@ final class EntitySpec extends AnyFunSuite:
       assert(htmlPage.contains("Залман Борухович | Entity Fixture"), htmlPage)
       assert(htmlPage.contains("""class="page-title""""), htmlPage)
       assert(!htmlPage.contains(">alter-rebbe<"), htmlPage)
+      assert(htmlPage.contains("""name="citation_title" content="Залман Борухович""""), htmlPage)
+      assert(htmlPage.contains("""name="citation_public_url" content="http://entity.test/people/alter-rebbe.html""""), htmlPage)
+      assert(htmlPage.contains("""name="z:itemType" content="webpage""""), htmlPage)
+      assert(!htmlPage.contains("z:archiveLocation"), htmlPage)
+      assert(!htmlPage.contains("citation_author"), htmlPage)
+      assert(!htmlPage.contains("citation_date"), htmlPage)
+      assert(!htmlPage.contains("citation_journal_title"), htmlPage)
+      assert(!htmlPage.contains("""name="author""""), htmlPage)
   }
 
   test("name without ref is not a link") {

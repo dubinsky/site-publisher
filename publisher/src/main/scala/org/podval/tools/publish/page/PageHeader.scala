@@ -405,6 +405,59 @@ object PageHeader:
     else if sentence.nonEmpty then sentence
     else tail
 
+  /** Highwire and `z:` values printed by `Seo`. Title, URL, note author, and archive path match the clipboard. */
+  private[publish] final case class CitationFields(
+    title: Option[String],
+    url: Option[String],
+    language: Option[String],
+    publisher: Option[String],
+    authors: Seq[String],
+    date: Option[String],
+    itemType: String,
+    archiveLocation: Option[String]
+  )
+
+  private[publish] def citationFields(page: MarkupPage): CitationFields =
+    val tei: Boolean = page.doc.exists(_.publishesTei)
+    CitationFields(
+      title = citationTitle(page),
+      url = Option(Seo.canonical(page)).filter(_.nonEmpty),
+      language = Option(page.lang).filter(_.nonEmpty),
+      publisher = attributionName(page),
+      authors = citationAuthors(page),
+      date = citationDate(page),
+      itemType = if tei then "document" else "webpage",
+      archiveLocation = Option.when(tei)(addressLabel(page)).filter(_.nonEmpty)
+    )
+
+  /** TEI title is the archive path, or the page title when that path is empty.
+    * A name page and a note use the page title. */
+  private def citationTitle(page: Page): Option[String] =
+    val chosen: String =
+      if page.doc.exists(_.publishesTei) then
+        val archive: String = addressLabel(page)
+        if archive.nonEmpty then archive else page.title
+      else page.title
+    Option(chosen).filter(_.trim.nonEmpty)
+
+  /** TEI `titleStmt/author`, one name per element, document order. `?` stays.
+    * A note is the YAML author. A name page has none. */
+  private def citationAuthors(page: Page): Seq[String] =
+    if page.doc.exists(_.publishesTei) then
+      page.doc.flatMap(_.documentHeader).toSeq.flatMap(_.authors).flatMap(nonEmptyText)
+    else if page.doc.exists(_.asMarkup.isDefined) then
+      page match
+        case markup: MarkupPage => markup.author.map(_.trim).filter(_.nonEmpty).toSeq
+        case _ => Seq.empty
+    else Seq.empty
+
+  /** TEI date is `creation/date/@when` only. A note uses a front-matter date. A name page has none. */
+  private def citationDate(page: MarkupPage): Option[String] =
+    if page.doc.exists(_.publishesTei) then
+      page.doc.flatMap(_.documentHeader).flatMap(_.date).flatMap(_.get("when")).map(_.trim).filter(_.nonEmpty)
+    else if page.doc.exists(_.entityKind.isDefined) then None
+    else page.frontMatter.date.map(_.toString).filter(_.nonEmpty)
+
   /** TEI keeps the archive path, then the transcriber and the translator.
     * A name page is the display name. A note is the title, then the YAML author last.
     * Neither copies an archive path. Credit is the license name, then the attribution party. */
@@ -431,12 +484,10 @@ object PageHeader:
           creditClause(page)
         ).flatten
       else
-        val author: Option[String] = page match
-          case markup: MarkupPage if page.doc.exists(_.asMarkup.isDefined) =>
-            markup.author.map(_.trim).filter(_.nonEmpty).map(name => Messages.text("meta.author", "name" -> name))
-          case _ => None
+        val author: Option[String] = citationAuthors(page).headOption
+          .map(name => Messages.text("meta.author", "name" -> name))
         Seq(
-          Option(page.title).filter(_.trim.nonEmpty),
+          citationTitle(page),
           Some(Seo.canonical(page)),
           creditClause(page),
           author
@@ -448,15 +499,20 @@ object PageHeader:
     val self: Seq[Page] = if page.store.isEmpty then Seq(page) else Seq.empty
     joinCrumbs(visibleAncestors(page) ++ self)
 
+  private def attributionName(page: Page): Option[String] =
+    page.site.config.attribution.map(_.name.trim).filter(_.nonEmpty)
+
   /** License name, then the attribution party. Either may be absent. */
   private def creditClause(page: Page): Option[String] =
     val licenseName: Option[String] = page.site.config.license.map(_.name.trim).filter(_.nonEmpty)
-    val party: Option[String] = page.site.config.attribution.map(_.name.trim).filter(_.nonEmpty)
-    val parts: Seq[String] = licenseName.toSeq ++ party.toSeq
+    val parts: Seq[String] = licenseName.toSeq ++ attributionName(page).toSeq
     Option.when(parts.nonEmpty)(parts.mkString(", "))
 
+  private def nonEmptyText(element: Xml.Element): Option[String] =
+    Option(element.getText).map(_.trim).filter(_.nonEmpty)
+
   private def plainText(elements: Seq[Xml.Element]): String =
-    elements.map(_.getText.trim).filter(_.nonEmpty).mkString(", ")
+    elements.flatMap(nonEmptyText).mkString(", ")
 
   private def documentHeaderTable(page: MarkupPage): Option[Xml.Element] =
     given Language.Spec = page.site.languageSpec

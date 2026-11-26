@@ -312,6 +312,9 @@ final class EntityListsSpec extends AnyFunSuite:
     )): (_, target) =>
       val places: String = html(target, "name/places.html")
       assert(!places.contains("""class="citation-copy""""), places)
+      assert(!places.contains("citation_"), places)
+      assert(!places.contains("z:itemType"), places)
+      assert(!places.contains("z:archiveLocation"), places)
       val proseAt: Int = places.indexOf("Рядом со списком.")
       val memberAt: Int = places.indexOf("Вильна")
       assert(proseAt >= 0 && memberAt > proseAt, places)

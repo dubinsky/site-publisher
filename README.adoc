@@ -831,6 +831,18 @@ The site `author` is not substituted.
 Posts, collection documents, directory indexes, generated indexes, and the page named by `home` do not have the button.
 Front matter `citation: false` turns it off on a note.
 There is no access date.
+Those pages also carry Highwire citation tags in the page head.
+A TEI document is item type `document` and includes the archive path.
+A name page and a note are item type `webpage` and do not.
+A note with a YAML `date` stays a web page and records that date.
+The publisher tag is the attribution name, not the site title and not the site author.
+On a TEI document each `titleStmt/author` is an author tag, including an author whose text is `?`.
+The transcriber and the translator are not author tags.
+A name page has no author tag.
+A note has one when the file has a YAML `author`.
+The `author` meta tag and the JSON-LD author on these pages are that same list, and both are left out when the list is
+empty.
+A page that is not cited keeps the page author, or the site `author` when the page has none.
 When the build has a HEAD commit, the copied text then says `Git hash` and the full SHA.
 When `origin` is a GitHub repository, it then gives the file URL, the same URL as the GitHub link.
 The canonical URL is the same string as `<link rel="canonical">`: `url` from `_site_config.yml` plus the public path.

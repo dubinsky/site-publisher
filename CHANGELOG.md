@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- A page that copies a citation also emits Highwire `citation_*` tags.
+  A TEI document is item type `document` and keeps the archive path.
+  A name page and a note are web pages and do not, including a note that has a YAML `date`.
+  On those pages `meta name="author"` and the JSON-LD author are that same list, and both are omitted when it is empty.
 - A name page and a site note copy a citation with the same button.
   The sentence is the title, the canonical URL, and, when set, the license name and the attribution party.
   A note adds the YAML author when the file has one.

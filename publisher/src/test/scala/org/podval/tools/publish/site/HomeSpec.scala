@@ -75,11 +75,21 @@ final class HomeSpec extends AnyFunSuite:
       assert(toc.contains("Preamble"), toc)
       assert(toc.contains("Table of Contents"), toc)
       assert(!toc.contains("""class="citation-copy""""), toc)
+      assert(!toc.contains("citation_"), toc)
+      assert(!toc.contains("z:itemType"), toc)
+      assert(!toc.contains("z:archiveLocation"), toc)
       val doc: String = html(target, "doc.html")
       val alpha: String = html(target, "doc/Alpha.html")
       val sentence: String = "Doc. http://home.test/doc.html."
       assert(dataCitation(doc) == sentence, doc)
       assert(dataCitation(alpha) == sentence, alpha)
+      assert(alpha.contains("""rel="canonical" href="http://home.test/doc/Alpha.html""""), alpha)
+      assert(alpha.contains("""name="citation_public_url" content="http://home.test/doc.html""""), alpha)
+      assert(alpha.contains("""name="citation_title" content="Doc""""), alpha)
+      assert(alpha.contains("""name="z:itemType" content="webpage""""), alpha)
+      assert(!alpha.contains("""name="citation_public_url" content="http://home.test/doc/Alpha.html""""), alpha)
+      assert(!alpha.contains("z:archiveLocation"), alpha)
+      assert(!alpha.contains("citation_journal_title"), alpha)
   }
 
   test("home to an unchunked page refreshes to that page") {

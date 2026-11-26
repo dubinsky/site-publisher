@@ -33,6 +33,11 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
   private def html(relative: String): String =
     htmlRaw(relative).replaceAll("\\s+", " ").replace("= ", "=")
 
+  private def assertNoCitationMeta(page: String): Unit =
+    assert(!page.contains("citation_"), page)
+    assert(!page.contains("z:itemType"), page)
+    assert(!page.contains("z:archiveLocation"), page)
+
   private def dataCitation(page: String): String =
     val key: String = """data-citation=""""
     val at: Int = page.indexOf(key)
@@ -867,6 +872,10 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     val post: String = html("2026/08/01/hello.html")
     assert(post.contains("Hello from a post"), post)
     assert(!post.contains("""class="citation-copy""""), post)
+    assert(!post.contains("citation_"), post)
+    assert(!post.contains("z:itemType"), post)
+    assert(!post.contains("z:archiveLocation"), post)
+    assert(post.contains("""name="author" content="Test Author""""), post)
     assert(post.contains("""href="/notes.html""""), post)
     val posts: String = html("posts.html")
     assert(posts.contains("/2026/08/01/hello.html"), posts)
@@ -1019,6 +1028,10 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     assert(apple.contains("apple body"), apple)
     assert(apple.contains("""href="/stores/note/zebra.html""""), apple)
     assert(dataCitation(apple).startsWith("Apple. http://fixture.test/stores/note/apple.html."), apple)
+    assert(apple.contains("""name="z:itemType" content="webpage""""), apple)
+    assert(apple.contains("""name="citation_public_url" content="http://fixture.test/stores/note/apple.html""""), apple)
+    assert(!apple.contains("z:archiveLocation"), apple)
+    assert(!apple.contains("citation_journal_title"), apple)
     val errors: String = html("errors.html")
     assert(errors.contains("not in store"), errors)
     assert(errors.contains("stray"), errors)
@@ -1036,9 +1049,17 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     assert(notes.contains("""title="Source file on GitHub""""), notes)
     assert(!notes.contains("""class="document-links""""), notes)
     assert(dataCitation(notes).startsWith("notes. http://fixture.test/notes.html."), notes)
+    assert(notes.contains("""name="citation_title" content="notes""""), notes)
+    assert(notes.contains("""name="citation_public_url" content="http://fixture.test/notes.html""""), notes)
+    assert(notes.contains("""name="z:itemType" content="webpage""""), notes)
+    assert(!notes.contains("z:archiveLocation"), notes)
+    assert(!notes.contains("citation_author"), notes)
+    assert(!notes.contains("citation_date"), notes)
+    assert(!notes.contains("citation_journal_title"), notes)
+    assert(!notes.contains("""name="author""""), notes)
   }
 
-  test("a note cites its yaml author and citation false omits the button") {
+  test("a note cites its yaml author, a dated note stays a web page, and citation false omits the button") {
     withReaderSite(Map(
       "_site_config.yml" -> readerConfig,
       "index.md" -> "Home.\n",
@@ -1046,6 +1067,13 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
         """---
           |title: About
           |author: Ada
+          |---
+          |Body.
+          |""".stripMargin,
+      "dated.md" ->
+        """---
+          |title: Dated
+          |date: 2020-01-02
           |---
           |Body.
           |""".stripMargin,
@@ -1058,13 +1086,35 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     )): target =>
       val about: String = readerHtml(target, "about.html")
       assert(dataCitation(about) == "About. http://t.test/about.html. Author: Ada.", about)
+      assert(about.contains("""name="citation_author" content="Ada""""), about)
+      assert(about.contains("""name="author" content="Ada""""), about)
+      assert(about.contains("""name="z:itemType" content="webpage""""), about)
+      assert(!about.contains("z:archiveLocation"), about)
+      assert(!about.contains("citation_date"), about)
+      assert(!about.contains("citation_journal_title"), about)
+      assert(about.contains(""""author":{"@type":"Person","name":"Ada"}"""), about)
+      val dated: String = readerHtml(target, "dated.html")
+      assert(dated.contains("""property="og:type" content="article""""), dated)
+      assert(dated.contains("""name="citation_date" content="2020-01-02""""), dated)
+      assert(dated.contains("""name="z:itemType" content="webpage""""), dated)
+      assert(!dated.contains("z:archiveLocation"), dated)
+      assert(!dated.contains("citation_journal_title"), dated)
+      assert(!dated.contains("citation_author"), dated)
+      assert(!dated.contains("""name="author""""), dated)
       val quiet: String = readerHtml(target, "quiet.html")
       assert(!quiet.contains("""class="citation-copy""""), quiet)
+      assert(!quiet.contains("citation_"), quiet)
+      assert(!quiet.contains("z:itemType"), quiet)
+      assert(!quiet.contains("z:archiveLocation"), quiet)
+      assert(quiet.contains("""name="author" content="A""""), quiet)
   }
 
   test("collection document uses collector header with ancestor path and document selector") {
     val index: String = html("case29/index.html")
     assert(!index.contains("""class="citation-copy""""), index)
+    assert(!index.contains("citation_"), index)
+    assert(!index.contains("z:itemType"), index)
+    assert(!index.contains("z:archiveLocation"), index)
     assert(index.contains("store-header"), index)
     assert(index.contains("Case 29"), index)
     assert(index.contains("""class="collection-index""""), index)
@@ -1082,6 +1132,9 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     assert(doc.contains("""class="document-links""""), doc)
     assert(doc.contains("""class="source-link""""), doc)
     assert(!doc.contains("""class="citation-copy""""), doc)
+    assert(!doc.contains("citation_"), doc)
+    assert(!doc.contains("z:itemType"), doc)
+    assert(!doc.contains("z:archiveLocation"), doc)
     assert(!doc.contains("""class="page-meta""""), doc)
     assert(!doc.contains("<tei-head>document"), doc)
     assert(doc.contains("doc body"), doc)
@@ -1188,18 +1241,21 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     withReaderSite(rootStore(Map("archive-years.html" -> choiceHtml))): target =>
       assertAbsorbedChoice(target, "archive-years.html", """class="year-index"""")
       assert(!readerHtml(target, "archive-years.html").contains("""class="citation-copy""""))
+      assertNoCitationMeta(readerHtml(target, "archive-years.html"))
   }
 
   test("a choice in an absorbed collections file shows expansions") {
     withReaderSite(rootStore(Map("archive-collections.html" -> choiceHtml))): target =>
       assertAbsorbedChoice(target, "archive-collections.html", """class="tree-index"""")
       assert(!readerHtml(target, "archive-collections.html").contains("""class="citation-copy""""))
+      assertNoCitationMeta(readerHtml(target, "archive-collections.html"))
   }
 
   test("a choice in an absorbed flat index file shows expansions") {
     withReaderSite(rootStore(Map("archive-index.html" -> choiceHtml))): target =>
       assertAbsorbedChoice(target, "archive-index.html", """<h1 class="page-title">Collections</h1>""")
       assert(!readerHtml(target, "archive-index.html").contains("""class="citation-copy""""))
+      assertNoCitationMeta(readerHtml(target, "archive-index.html"))
   }
 
   test("a choice in absorbed map prose shows expansions") {
