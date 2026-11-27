@@ -215,14 +215,17 @@ final class Site(options: SiteOptions) extends HeadContribution:
       log.info(s"Replaced $targetDirectory")
       log.info("Done generating!")
     finally
-      stopConverters()
-      if !swapped then
-        stopHttpServer()
-        val parent: File = targetDirectory.getParentFile
-        if parent != null then
-          val staging: File = File(parent, Site.stagingDirectoryName(targetDirectory.getName))
-          if staging.exists() then Files.deleteDirectory(staging)
-        outputDirectoryVar = targetDirectory
+      // Browser close can throw. Still drop a server rooted at the partial staging tree.
+      try
+        stopConverters()
+      finally
+        if !swapped then
+          stopHttpServer()
+          val parent: File = targetDirectory.getParentFile
+          if parent != null then
+            val staging: File = File(parent, Site.stagingDirectoryName(targetDirectory.getName))
+            if staging.exists() then Files.deleteDirectory(staging)
+          outputDirectoryVar = targetDirectory
 
   private def recoverInterruptedSwap(): Unit =
     Files.recoverInterruptedSwap(
