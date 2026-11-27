@@ -1026,6 +1026,7 @@ An abbreviation in the source is not `supplied` and not `corr`.
 When `_site_config.yml` has `facsimiles-url`, each TEI document with at least one non-missing `pb` gets a viewer at
 `P/facsimile.html` (published `/alias/P/facsimile.html` when the collection has `alias`).
 Photos scroll in a pane under the header (the window is the size; there is no inner `resize` box).
+The viewer does not request a scan until that photo is near the scrollport.
 Old collector bookmarks `/alias/facsimile/P` (and `/alias/facsimile/P.html`) still resolve to that viewer, including
 translation `/alias/facsimile/P-xx` (shared original).
 `#p{n}` fragments are unchanged.

@@ -137,6 +137,7 @@ object Facsimile:
       .setId(id)
       .set(XmlAttribute.Alt, alt)
       .set(XmlAttribute.Src, url)
+      .set("loading", "lazy")
     val link: Xml.Element =
       val a: Xml.Element = Xml.element(XmlElement.A)
         .setHref(s"${document.publishedPath}#$id")

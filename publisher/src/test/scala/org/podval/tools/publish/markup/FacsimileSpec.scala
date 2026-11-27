@@ -113,6 +113,19 @@ final class FacsimileSpec extends AnyFunSuite:
     assert(end >= 0, page)
     page.substring(start, end + 1)
 
+  /** One rule, from `selector` through its closing brace. A file-wide search is not this. */
+  private def cssDeclaration(css: String, selector: String): String =
+    val marker: String = s"$selector {"
+    val start: Int = css.indexOf(marker)
+    assert(start >= 0, s"no rule $selector")
+    val end: Int = css.indexOf('}', start)
+    assert(end > start, css)
+    css.substring(start, end + 1)
+
+  /** `width` must not match inside `max-width`. */
+  private def declares(rule: String, property: String): Boolean =
+    rule.split("[;\n]").map(_.trim).contains(property)
+
   private def pageNamed(site: Site, name: String): Page =
     site.pages.pages.find(page => page.title == name || page.titleFromPath == name).get
 
@@ -155,6 +168,21 @@ final class FacsimileSpec extends AnyFunSuite:
       assert(!viewer.contains("facsimileViewer"), viewer)
       assert(viewer.contains("""src="https://facsimiles.test/col/000-1.jpg""""), viewer)
       assert(viewer.contains("""src="https://facsimiles.test/col/000-2.jpg""""), viewer)
+      val firstScan: String = openTag(viewer, """id="p000-1"""")
+      assert(firstScan.contains("""src="https://facsimiles.test/col/000-1.jpg""""), firstScan)
+      assert(firstScan.contains("""loading="lazy""""), firstScan)
+      val secondScan: String = openTag(viewer, """id="p000-2"""")
+      assert(secondScan.contains("""src="https://facsimiles.test/col/000-2.jpg""""), secondScan)
+      assert(secondScan.contains("""loading="lazy""""), secondScan)
+      val cssFile: File = File(target, "assets/css/facsimile.css")
+      assert(cssFile.isFile, cssFile)
+      val css: String = Files.read(cssFile)
+      val figureRule: String = cssDeclaration(css, ".facsimile-scroller figure")
+      assert(declares(figureRule, "width: 100%"), figureRule)
+      assert(declares(figureRule, "max-width: 100%"), figureRule)
+      val imgRule: String = cssDeclaration(css, ".facsimile-scroller img")
+      assert(declares(imgRule, "width: 100%"), imgRule)
+      assert(declares(imgRule, "aspect-ratio: 2 / 3"), imgRule)
       assert(viewer.contains("""id="p000-1""""), viewer)
       assert(viewer.contains("""href="/col/000.html#p000-1""""), viewer)
       assert(viewer.contains("""target="text""""), viewer)
@@ -251,6 +279,7 @@ final class FacsimileSpec extends AnyFunSuite:
     withSite(): (_, target) =>
       val viewer: String = html(target, "col/002/facsimile.html")
       assert(viewer.contains("""src="https://facsimiles.test/col/002-1.jpg""""), viewer)
+      assert(openTag(viewer, """id="p002-1"""").contains("""loading="lazy""""), viewer)
       assert(!viewer.contains("002-2.jpg"), viewer)
       assert(!viewer.contains("003-1.jpg"), viewer)
       val transcription: String = html(target, "col/002.html")
@@ -477,6 +506,7 @@ final class FacsimileSpec extends AnyFunSuite:
       assert(later.contains("""data-facsimile-src="https://facsimiles.test/col/004-4.jpg""""), later)
       val viewer: String = html(target, "col/004/facsimile.html")
       assert(viewer.contains("""src="https://facsimiles.test/col/004-2.jpg""""), viewer)
+      assert(openTag(viewer, """id="p004-2"""").contains("""loading="lazy""""), viewer)
       assert(!viewer.contains("004-3.jpg"), viewer)
       assert(!viewer.contains("005-2.jpg"), viewer)
   }

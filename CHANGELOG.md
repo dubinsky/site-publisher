@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 - A failed generate leaves the previous target directory in place.
   The new tree replaces it only after every page, including PDFs, has been written.
+- The facsimile viewer does not request every scan JPEG when the page opens.
 - `attribution.url` is a site address in the same form as `url`.
   The copied citation and the stamped TEI `authority` pointer use that string as written.
 - The copied citation names the edition with the site URL and the attribution party with its site address.
