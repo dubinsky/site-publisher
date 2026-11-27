@@ -49,6 +49,11 @@ final class Site(options: SiteOptions) extends HeadContribution:
   val targetDirectory: File =
     val named: File = File(options.targetDirectoryName)
     (if named.isAbsolute then named else File(sourceDirectory, options.targetDirectoryName)).getAbsoluteFile
+  // Write root: staging during generate, the public target after a successful swap.
+  private var outputDirectoryVar: File = targetDirectory
+  // Before config decode: a bad `_site_config.yml` throws from this constructor, and a crash
+  // between the two renames must still put the last good tree back.
+  recoverInterruptedSwap()
   if targetDirectory.exists() then Files.requireDirectory(targetDirectory)
 
   // Posts and daily notes directories
@@ -167,15 +172,21 @@ final class Site(options: SiteOptions) extends HeadContribution:
     loadAndGenerate()
     log.info(s"Serving $targetDirectory on port $httpServerPort")
 
-  // Note: I do not see any reason to bother with generating into a temporary directory and then renaming it.
+  // A failed page.write() used to follow Files.deleteDirectory of the target, so the previous
+  // tree was already gone. Write beside it and rename only after every page, including PDFs.
   private def loadAndGenerate(): Unit =
+    var swapped: Boolean = false
     try
+      recoverInterruptedSwap()
       load()
 
       if config.checkLinks then log.info("Checking external links")
 
-      // Wipe out output directory
-      Files.deleteDirectory(targetDirectory)
+      val staging: File = sidecar(Site.stagingDirectoryName(targetDirectory.getName))
+      if staging.exists() then Files.deleteDirectory(staging)
+      staging.mkdirs()
+      require(staging.isDirectory, s"Cannot create staging directory: $staging")
+      outputDirectoryVar = staging
 
       // PDFs print via HTTP from already-written HTML/assets; write them last
       // so any assets used are already written.
@@ -191,12 +202,40 @@ final class Site(options: SiteOptions) extends HeadContribution:
         log.debug(s"Writing ${page.path}")
         page.write()
 
-      CollectionAliases.write(targetDirectory, pages)
-
-      // Done
+      CollectionAliases.write(outputDirectory, pages)
+      // Drop the PDF server before either rename. Its handler still names the staging path.
+      stopHttpServer()
+      Files.replaceDirectory(
+        staging,
+        targetDirectory,
+        sidecar(Site.previousDirectoryName(targetDirectory.getName))
+      )
+      outputDirectoryVar = targetDirectory
+      swapped = true
+      log.info(s"Replaced $targetDirectory")
       log.info("Done generating!")
     finally
       stopConverters()
+      if !swapped then
+        stopHttpServer()
+        val parent: File = targetDirectory.getParentFile
+        if parent != null then
+          val staging: File = File(parent, Site.stagingDirectoryName(targetDirectory.getName))
+          if staging.exists() then Files.deleteDirectory(staging)
+        outputDirectoryVar = targetDirectory
+
+  private def recoverInterruptedSwap(): Unit =
+    Files.recoverInterruptedSwap(
+      targetDirectory,
+      sidecar(Site.previousDirectoryName(targetDirectory.getName)),
+      sidecar(Site.stagingDirectoryName(targetDirectory.getName))
+    )
+
+  private def sidecar(directoryName: String): File =
+    val parent: File = targetDirectory.getParentFile
+    if parent == null then
+      throw IllegalArgumentException(s"Target directory has no parent: $targetDirectory")
+    File(parent, directoryName)
 
   private def load(): Unit =
     // Load all pages
@@ -273,12 +312,16 @@ final class Site(options: SiteOptions) extends HeadContribution:
     browserVar.foreach(_.close())
     playwrightVar.foreach(_.close())
 
+  private[publish] def outputDirectory: File = outputDirectoryVar
+
   private var httpServerVar: Option[HttpServer] = None
 
   private def httpServer: HttpServer = synchronized:
     httpServerVar.getOrElse:
+      // Read at start. Do not close over the target from construction: PDFs print from staging.
+      val root: File = outputDirectory
       val result: HttpServer = Http.start(
-        targetDirectory,
+        root,
         raw => pages.rewriteRequest(Path.fromHref(raw)).map(_.toString)
       )
       val port: Int = result.getAddress.getPort
@@ -289,12 +332,23 @@ final class Site(options: SiteOptions) extends HeadContribution:
 
   def httpServerPort: Int = httpServer.getAddress.getPort
 
-  private def stopHttpServer(): Unit =
+  // stop(0) alone leaves the stopped server cached, still rooted at staging.
+  private[site] def stopHttpServer(): Unit = synchronized:
     httpServerVar.foreach(_.stop(0))
+    httpServerVar = None
+
+  private[site] def isServing: Boolean = httpServerVar.nonEmpty
 
   def siteHeader(page: MarkupPage): Xml.Element = SiteChrome.header(this, page)
 
 object Site:
+  // keep in lockstep with SitePublisherPlugin
+  private[site] def stagingDirectoryName(targetName: String): String =
+    s".$targetName.site-publisher-staging"
+
+  private[site] def previousDirectoryName(targetName: String): String =
+    s".$targetName.site-publisher-previous"
+
   /** Built-in catalog, plus `{source}/_terms.xml` when that file exists. A bad file throws. */
   private[site] def loadTerms(directory: File): TermCatalog =
     val file: File = File(directory, "_terms.xml")

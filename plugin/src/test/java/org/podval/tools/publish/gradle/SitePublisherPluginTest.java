@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -28,6 +29,18 @@ final class SitePublisherPluginTest {
     File abs = new File("/abs/out").getAbsoluteFile();
     assertEquals(abs, SitePublisherPlugin.resolveTarget(source, abs.getPath()));
     assertNull(SitePublisherPlugin.relativize(source, abs));
+    assertEquals(
+      List.of(
+        "_site",
+        "_site/**",
+        "._site.site-publisher-staging",
+        "._site.site-publisher-staging/**",
+        "._site.site-publisher-previous",
+        "._site.site-publisher-previous/**"
+      ),
+      SitePublisherPlugin.targetExcludes(source, nested)
+    );
+    assertEquals(List.of(), SitePublisherPlugin.targetExcludes(source, abs));
   }
 
   @Test

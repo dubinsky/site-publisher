@@ -13,6 +13,7 @@ import org.gradle.jvm.toolchain.JavaLauncher;
 import org.gradle.jvm.toolchain.JavaToolchainService;
 import java.io.File;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -146,12 +147,40 @@ public final class SitePublisherPlugin implements Plugin<Project> {
     ConfigurableFileTree tree = project.fileTree(sourceDirectory);
     tree.exclude("build/**");
     tree.exclude(".gradle/**");
-    String relativeTarget = relativize(sourceDirectory.getAbsoluteFile(), targetDirectory);
-    if (relativeTarget != null) {
-      tree.exclude(relativeTarget);
-      tree.exclude(relativeTarget + "/**");
+    for (String pattern : targetExcludes(sourceDirectory, targetDirectory)) {
+      tree.exclude(pattern);
     }
     return tree;
+  }
+
+  /** Target and its sidecars, when `relativize` says they sit under the source. Not task outputs. */
+  static List<String> targetExcludes(File sourceDirectory, File targetDirectory) {
+    List<File> directories = new ArrayList<>();
+    directories.add(targetDirectory);
+    File parent = targetDirectory.getParentFile();
+    if (parent != null) {
+      String targetName = targetDirectory.getName();
+      directories.add(new File(parent, stagingDirectoryName(targetName)));
+      directories.add(new File(parent, previousDirectoryName(targetName)));
+    }
+    List<String> excludes = new ArrayList<>();
+    for (File directory : directories) {
+      String relative = relativize(sourceDirectory.getAbsoluteFile(), directory);
+      if (relative != null) {
+        excludes.add(relative);
+        excludes.add(relative + "/**");
+      }
+    }
+    return excludes;
+  }
+
+  // keep in lockstep with Site
+  static String stagingDirectoryName(String targetName) {
+    return "." + targetName + ".site-publisher-staging";
+  }
+
+  static String previousDirectoryName(String targetName) {
+    return "." + targetName + ".site-publisher-previous";
   }
 
   /** Relative path of {@code child} under {@code parent}, or {@code null} if it is not a descendant. */

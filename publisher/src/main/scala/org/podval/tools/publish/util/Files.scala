@@ -3,6 +3,8 @@ package org.podval.tools.publish.util
 import java.io.{File, InputStream}
 import java.nio.charset.StandardCharsets
 import java.nio.file.{StandardCopyOption, StandardOpenOption, Files as NFiles}
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+import scala.util.control.NonFatal
 
 object Files:
   def requireExists(file: File): Unit = require(file.exists, s"File does not exist: $file")
@@ -24,6 +26,34 @@ object Files:
   def deleteDirectory(file: File): Unit =
     if file.isDirectory then file.listFiles.foreach(deleteDirectory)
     file.delete
+
+  // `Files.move` cannot replace a non-empty directory. Two renames on the same parent.
+  // A symlink at `target` is renamed aside; its referent is not walked.
+  def replaceDirectory(staging: File, target: File, previous: File): Unit =
+    if target.getParentFile == null then
+      throw IllegalArgumentException(s"Target directory has no parent: $target")
+    if !target.exists() then
+      NFiles.move(staging.toPath, target.toPath, ATOMIC_MOVE)
+    else
+      NFiles.move(target.toPath, previous.toPath, ATOMIC_MOVE)
+      try
+        NFiles.move(staging.toPath, target.toPath, ATOMIC_MOVE)
+      catch case NonFatal(error) =>
+        NFiles.move(previous.toPath, target.toPath, ATOMIC_MOVE)
+        throw error
+      deletePrevious(previous)
+
+  // Do not promote staging. A partial write and a finished tree look the same on disk.
+  def recoverInterruptedSwap(target: File, previous: File, staging: File): Unit =
+    if !target.exists() && previous.exists() then
+      NFiles.move(previous.toPath, target.toPath, ATOMIC_MOVE)
+    else if target.exists() && previous.exists() then
+      deletePrevious(previous)
+    if staging.exists() then deleteDirectory(staging)
+
+  private def deletePrevious(previous: File): Unit =
+    if NFiles.isSymbolicLink(previous.toPath) then NFiles.delete(previous.toPath)
+    else deleteDirectory(previous)
 
   def copy(fromFile: File, toFile: File): Unit =
     requireExists(fromFile)

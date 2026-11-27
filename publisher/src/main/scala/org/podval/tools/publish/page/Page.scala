@@ -55,7 +55,7 @@ abstract class Page(
     null
   )
   
-  final def targetFile: File = path.file(site.targetDirectory)
+  final def targetFile: File = path.file(site.outputDirectory)
 
   /** Public href. The four path names are on `path`. */
   final def publishedPath: Path = site.pages.publishedPath(this)
