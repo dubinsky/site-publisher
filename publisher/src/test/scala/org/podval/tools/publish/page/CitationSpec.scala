@@ -24,7 +24,7 @@ final class CitationSpec extends AnyFunSuite:
       |lang: ru
       |attribution:
       |  name: Открытая Тора
-      |  link: http://www.opentorah.org/
+      |  url: www.opentorah.org
       |search:
       |  enabled: true
       |""".stripMargin

@@ -7,9 +7,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
-- The copied citation names the attribution party as a host, without a scheme or a trailing slash.
-  The stored `attribution.link` stays the URL on the stamped TEI `authority` pointer.
-- The copied citation names the edition with the site URL and the attribution party with its link.
+- `attribution.url` is a site address in the same form as `url`.
+  The copied citation and the stamped TEI `authority` pointer use that string as written.
+- The copied citation names the edition with the site URL and the attribution party with its site address.
   The page URL stays the address of the cited page.
   The Highwire publisher tag stays the two names, without those URLs.
 - There is no site footer.
@@ -30,7 +30,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   `citation: false` turns it off on a note.
 - A TEI document's copied citation names the translator after the transcriber and before the credit.
   The source link shows the GitHub icon, keeps the blob URL, and uses the same tooltip as its accessible name.
-- `attribution` (`name`, `link`) is the party to credit.
+- `attribution` (`name`, `url`) is the party to credit.
   It is independent of `license`.
   The copied citation and the stamped TEI `authority` use it when `license` is absent.
   `license.holder` and `license.holder-link` are removed.

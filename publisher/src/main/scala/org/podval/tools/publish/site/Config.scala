@@ -41,10 +41,11 @@ object Config:
     val excludePathPrefixes: List[String] = List.empty
   )
 
-  /** Party to name when crediting the site. Independent of `license`. */
+  /** Party to name when crediting the site. `url` is a site address in the same form as `Config.url`.
+    * Independent of `license`. */
   final class Attribution(
     val name: String,
-    val link: Option[String] = None
+    val url: Option[String] = None
   )
 
   final class License(
@@ -82,7 +83,7 @@ object Config:
 
   private def attributionError(config: Config): Option[String] = config.attribution.flatMap: attribution =>
     if attribution.name.trim.isEmpty then Some("attribution.name is blank")
-    else if attribution.link.exists(_.trim.isEmpty) then Some("attribution.link is blank")
+    else if attribution.url.exists(_.trim.isEmpty) then Some("attribution.url is blank")
     else None
 
   private def licenseError(config: Config): Option[String] = config.license.flatMap: license =>

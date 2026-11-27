@@ -71,7 +71,7 @@ object TeiStamp:
   private def authorityOf(root: Xml.Element, attribution: Config.Attribution): Xml.Element =
     val name: Xml.Element = elem(root, "name", Seq(Xml.text(attribution.name.trim)))
     val link: Option[Xml.Element] =
-      attribution.link.map(_.trim).filter(_.nonEmpty).map(url => elem(root, "ptr").set("target", url))
+      attribution.url.map(_.trim).filter(_.nonEmpty).map(url => elem(root, "ptr").set("target", url))
     elem(root, "authority", Seq(name) ++ link.toSeq)
 
   private def availabilityOf(root: Xml.Element, license: Config.License): Xml.Element =

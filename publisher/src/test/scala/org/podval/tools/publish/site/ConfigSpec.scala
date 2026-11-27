@@ -172,11 +172,11 @@ final class ConfigSpec extends AnyFunSuite:
       required +
         """attribution:
           |  name: the Open Torah Project
-          |  link: http://www.opentorah.org/
+          |  url: www.opentorah.org
           |""".stripMargin
     ).attribution.get
     assert(attribution.name == "the Open Torah Project")
-    assert(attribution.link.contains("http://www.opentorah.org/"))
+    assert(attribution.url.contains("www.opentorah.org"))
   }
 
   test("license maps from kebab-case") {
@@ -224,7 +224,7 @@ final class ConfigSpec extends AnyFunSuite:
 
   test("blank attribution and license fields are rejected") {
     assert(Config.decode(required + "attribution:\n  name: \"  \"\n").isLeft)
-    assert(Config.decode(required + "attribution:\n  name: Party\n  link: \" \"\n").isLeft)
+    assert(Config.decode(required + "attribution:\n  name: Party\n  url: \" \"\n").isLeft)
     assert(Config.decode(required + "license:\n  name: \"  \"\n").isLeft)
     assert(Config.decode(required + "license:\n  name: CC\n  link: \" \"\n").isLeft)
   }

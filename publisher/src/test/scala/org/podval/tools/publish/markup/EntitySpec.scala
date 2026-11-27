@@ -196,7 +196,7 @@ final class EntitySpec extends AnyFunSuite:
         |facsimiles-url: https://facsimiles.example/bucket/
         |attribution:
         |  name: the Open Torah Project
-        |  link: https://www.opentorah.org/
+        |  url: www.opentorah.org
         |license:
         |  name: CC BY 4.0
         |  link: https://creativecommons.org/licenses/by/4.0/
@@ -292,7 +292,7 @@ final class EntitySpec extends AnyFunSuite:
       val authorityAt: Int = tei.indexOf("<authority>")
       val authority: String = tei.substring(authorityAt, tei.indexOf("</authority>", authorityAt))
       assert(authority.contains("the Open Torah Project"), authority)
-      assert(authority.contains("https://www.opentorah.org/"), authority)
+      assert(authority.contains("""target="www.opentorah.org""""), authority)
       assert(!authority.contains("Entity Fixture"), authority)
       assert(tei.contains("sourceDesc"), tei)
       assert(tei.contains("https://facsimiles.example/bucket/"), tei)
