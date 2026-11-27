@@ -335,7 +335,8 @@ Since I am writing this site generator for my own use, it is going to be opinion
 - no template languages
 - no layouts
 
-TODO expound
+Those constraints are spelled out in the Design section of
+https://dub.podval.org/notes/Publishing/Site%20Publisher.html[Site Publisher].
 
 [#markup]
 == Markup
