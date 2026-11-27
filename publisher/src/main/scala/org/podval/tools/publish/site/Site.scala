@@ -68,7 +68,11 @@ final class Site(options: SiteOptions) extends HeadContribution:
   Files.requireFile(configFile)
 
   val config: Config = Config.decode(Files.read(configFile)) match
-    case Left(error) => throw IllegalArgumentException(s"Malformed Config: ${error.getMessage}", error)
+    case Left(error) =>
+      throw IllegalArgumentException(
+        s"Malformed Config (org.podval.tools.publisher ${Site.publisherVersion}): ${error.getMessage}",
+        error
+      )
     case Right(result) => result
 
   /** IANA zone from `timezone`, or the JVM default when it is omitted or invalid. */
@@ -345,6 +349,12 @@ final class Site(options: SiteOptions) extends HeadContribution:
   def siteHeader(page: MarkupPage): Xml.Element = SiteChrome.header(this, page)
 
 object Site:
+  def publisherVersion: String =
+    Option(classOf[Site].getPackage.getImplementationVersion)
+      .map(_.trim)
+      .filter(_.nonEmpty)
+      .getOrElse("unknown")
+
   // keep in lockstep with SitePublisherPlugin
   private[site] def stagingDirectoryName(targetName: String): String =
     s".$targetName.site-publisher-staging"
