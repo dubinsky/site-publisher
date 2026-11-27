@@ -1,8 +1,8 @@
 name: CI
 on:
   push:
-    tags-ignore:
-      - '**'
+    branches:
+      - master
   pull_request:
 
 jobs:
