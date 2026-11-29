@@ -113,6 +113,13 @@ final class FacsimileSpec extends AnyFunSuite:
     assert(end >= 0, page)
     page.substring(start, end + 1)
 
+  private def documentLinks(page: String): String =
+    val start: Int = page.indexOf("""class="document-links"""")
+    assert(start >= 0, page)
+    val end: Int = page.indexOf("</p>", start)
+    assert(end >= start, page)
+    page.substring(start, end)
+
   /** One rule, from `selector` through its closing brace. A file-wide search is not this. */
   private def cssDeclaration(css: String, selector: String): String =
     val marker: String = s"$selector {"
@@ -262,6 +269,15 @@ final class FacsimileSpec extends AnyFunSuite:
       assert(!viewerOpen.contains("facsimile-aside"), viewerOpen)
       assert(!viewer.contains("""<aside class="facsimile-aside""""), viewer)
       assert(!viewer.contains("/assets/js/facsimile-aside.js"), viewer)
+      val viewerTei: String = openTag(viewer, """<a class="nav-item page-format page-format-tei"""")
+      assert(viewerTei.contains("""href="/col/000.xml""""), viewerTei)
+      assert(!viewerTei.contains("target"), viewerTei)
+      assert(viewer.indexOf("page-format-tei") > viewer.indexOf("""title="Расшифровка""""), viewer)
+      val transcriptionTei: String = openTag(transcription, """<a class="nav-item page-format page-format-tei"""")
+      assert(transcriptionTei.contains("""href="/col/000.xml""""), transcriptionTei)
+      assert(transcription.indexOf("page-format-tei") > transcription.indexOf("fa-images"), transcription)
+      assert(!documentLinks(viewer).contains("Опубликованный TEI"), viewer)
+      assert(!documentLinks(transcription).contains("Опубликованный TEI"), transcription)
   }
 
   test("collection Страницы numbers go to the transcription") {
@@ -394,6 +410,10 @@ final class FacsimileSpec extends AnyFunSuite:
       val viewer: String = html(target, "col/000/facsimile.html")
       assert(viewer.contains("""target="text""""), viewer)
       assert(!viewer.contains("textViewer"), viewer)
+      val transcriptionTei: String = openTag(transcription, """<a class="nav-item page-format page-format-tei"""")
+      val viewerTei: String = openTag(viewer, """<a class="nav-item page-format page-format-tei"""")
+      assert(!transcriptionTei.contains("target"), transcriptionTei)
+      assert(!viewerTei.contains("target"), viewerTei)
   }
 
   test("named-windows on uses four collector viewer names") {
@@ -411,6 +431,14 @@ final class FacsimileSpec extends AnyFunSuite:
       val viewer: String = html(target, "col/000/facsimile.html")
       assert(viewer.contains("""data-window-name="facsimileViewer""""), viewer)
       assert(viewer.contains("""target="textViewer""""), viewer)
+      val transcriptionTei: String = openTag(transcription, """<a class="nav-item page-format page-format-tei"""")
+      assert(!transcriptionTei.contains("""target="textViewer""""), transcriptionTei)
+      assert(!transcriptionTei.contains("""target="hierarchyViewer""""), transcriptionTei)
+      assert(!transcriptionTei.contains("""target="facsimileViewer""""), transcriptionTei)
+      val viewerTei: String = openTag(viewer, """<a class="nav-item page-format page-format-tei"""")
+      assert(!viewerTei.contains("""target="textViewer""""), viewerTei)
+      assert(!viewerTei.contains("""target="hierarchyViewer""""), viewerTei)
+      assert(!viewerTei.contains("""target="facsimileViewer""""), viewerTei)
       val person: String = html(target, "people/ab.html")
       assert(person.contains("""data-window-name="apparatusViewer""""), person)
       val index: String = html(target, "col/index.html")
@@ -452,6 +480,12 @@ final class FacsimileSpec extends AnyFunSuite:
       assert(anchor.contains("""href="/col/010/facsimile.html#p010-1""""), anchor)
       assert(anchor.contains("""target="facsimile""""), anchor)
       assert(File(target, "col/010/facsimile.html").isFile)
+      val fullTei: String = openTag(full, """<a class="nav-item page-format page-format-tei"""")
+      assert(fullTei.contains("""href="/col/010.xml""""), fullTei)
+      val chunkTei: String = openTag(chunk, """<a class="nav-item page-format page-format-tei"""")
+      assert(chunkTei.contains("""href="/col/010.xml""""), chunkTei)
+      assert(!full.contains("/Alpha.xml"), full)
+      assert(!chunk.contains("/Alpha.xml"), chunk)
       val viewers: Seq[FacsimilePage] = site.pages.pages.collect:
         case viewer: FacsimilePage if viewer.document.titleFromPath == "010" => viewer
       assert(viewers.length == 1, viewers)

@@ -147,7 +147,22 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
           NamedWindows.targetAttr(viewer).orElse(Some(Facsimile.facsimileTarget))
         )
     ).flatten
-    Seq(onePage, chunked, pdf, facsimile).flatten
+    // Chunks and the viewer use the full document's .xml, not their own path. No target: this is not the facsimile pair.
+    val teiUrl: String = page.publishedPath.withExtension(TeiDocumentPage.extension).toString
+    val teiLabel: String = Messages.text("meta.publishedTei")
+    val tei: Option[Xml.Element] =
+      Option.when(page.doc.exists(_.publishesTei))(
+        a(
+          className := "nav-item page-format page-format-tei",
+          href := teiUrl,
+          titleAttr := teiLabel,
+          aria("label") := teiLabel,
+          "TEI"
+        )
+      )
+    // Beside «Расшифровка» on the viewer; after the facsimile icon on the transcription. PDF stays where it was.
+    if formatIsFacsimile then Seq(onePage, tei, chunked, pdf, facsimile).flatten
+    else Seq(onePage, chunked, pdf, facsimile, tei).flatten
 
   final def translationLinks: Seq[Xml.Element] =
     val page: MarkupPage = formatSourcePage.getOrElse(this)

@@ -332,17 +332,17 @@ object PageHeader:
     if page.doc.exists(_.publishesTei) || isCollector(page) then Seq.empty
     else sourceLink(page).toSeq
 
-  /** Crumbs on the left. TEI, GitHub, and Cite on the right. */
+  /** Crumbs on the left. GitHub and Cite on the right. */
   private def pathBar(crumbs: Seq[Xml.Node], links: Seq[Xml.Node]): Xml.Element =
     div(className := "store-path-bar", crumbs ++ links)
 
-  /** TEI and GitHub, then Cite when this row carries it. The citation text is not shown. */
+  /** GitHub, then Cite when this row carries it. The citation text is not shown. */
   private def documentLinks(page: MarkupPage, rendered: MarkupPage): Seq[Xml.Node] =
     val cite: Seq[Xml.Element] =
       if showsCitation(rendered) && (page.doc.exists(_.publishesTei) || isCollector(page))
       then Seq(copyButton(page))
       else Seq.empty
-    val items: Seq[Xml.Element] = teiLink(page).toSeq ++ headerSourceLink(page).toSeq ++ cite
+    val items: Seq[Xml.Element] = headerSourceLink(page).toSeq ++ cite
     if items.isEmpty then Seq.empty
     else Seq(p(className := "document-links", intersperse(items)))
 
@@ -355,16 +355,6 @@ object PageHeader:
   /** Utilities row: a collector page, or a TEI document (including one that is not under a store). */
   private def headerSourceLink(page: MarkupPage): Option[Xml.Element] =
     if page.doc.exists(_.publishesTei) || isCollector(page) then sourceLink(page) else None
-
-  private def teiLink(page: Page): Option[Xml.Element] =
-    given Language.Spec = page.site.languageSpec
-    Option.when(page.doc.exists(_.publishesTei))(
-      a(
-        href := page.publishedPath.withExtension(TeiDocumentPage.extension).toString,
-        titleAttr := Messages.text("meta.publishedTei"),
-        "TEI"
-      )
-    )
 
   private def sourceLink(page: Page): Option[Xml.Element] =
     page.sourcePath.map(_.toString).flatMap(page.site.git.blobUrl).map: url =>
