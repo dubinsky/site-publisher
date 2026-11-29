@@ -603,24 +603,19 @@ html.wide .page-content > .wrapper {
 }
 
 .document-links a,
-.document-links a:visited,
-.page-meta a.source-link,
-.page-meta a.source-link:visited {
+.document-links a:visited {
     color: var(--text-color);
     text-decoration: none;
 }
 
 .document-links a:hover,
-.document-links a:focus-visible,
-.page-meta a.source-link:hover,
-.page-meta a.source-link:focus-visible {
+.document-links a:focus-visible {
     color: var(--link-base-color);
     text-decoration: underline;
     text-underline-offset: 0.15em;
 }
 
-.document-links a.source-link .icon-span,
-.page-meta a.source-link .icon-span {
+.document-links a.source-link .icon-span {
     font-size: 1em;
     color: inherit;
     padding-right: 0;

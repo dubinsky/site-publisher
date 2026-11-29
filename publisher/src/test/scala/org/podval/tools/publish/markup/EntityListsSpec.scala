@@ -122,6 +122,8 @@ final class EntityListsSpec extends AnyFunSuite:
       assert(!page.contains("""href="#jews""""), page)
       assert(!page.contains("""class="page-list""""), page)
       assert(!page.contains("Not a directory list"), page)
+      assert(!page.contains("""class="document-links""""), page)
+      assert(!page.contains("""class="source-link""""), page)
   }
 
   test("empty lists have no subpage") {
@@ -185,7 +187,10 @@ final class EntityListsSpec extends AnyFunSuite:
   test("a name page copies the display name and not an archive crumb") {
     withSite(): (_, target) =>
       val page: String = html(target, "name/alter-rebbe.html")
-      assert(!page.contains("""class="document-links""""), page)
+      val linksAt: Int = page.indexOf("""class="document-links"""")
+      assert(linksAt >= 0, page)
+      val links: String = page.substring(linksAt, page.indexOf("</p>", linksAt))
+      assert(links.contains("""class="citation-copy""""), links)
       val citation: String = dataCitation(page)
       assert(citation == "Залман Борухович. Names Fixture (http://names.test). http://names.test/name/alter-rebbe.html.", citation)
       assert(!citation.contains("имя"), citation)
@@ -323,6 +328,7 @@ final class EntityListsSpec extends AnyFunSuite:
     )): (_, target) =>
       val places: String = html(target, "name/places.html")
       assert(!places.contains("""class="citation-copy""""), places)
+      assert(!places.contains("""class="document-links""""), places)
       assert(!places.contains("citation_"), places)
       assert(!places.contains("z:itemType"), places)
       assert(!places.contains("z:archiveLocation"), places)

@@ -57,13 +57,18 @@ object PageHeader:
 
   def pageHeader(page: MarkupPage, rendered: MarkupPage): Xml.Element =
     val links: Seq[Xml.Node] = documentLinks(page, rendered)
+    val pathSpan: Xml.Element = pagePath(page)
+    // An empty ancestor path still has to carry the buttons. Omit the empty span, not the bar.
     val path: Xml.Node =
-      if links.isEmpty then pagePath(page)
-      else pathBar(Seq(pagePath(page)), links)
+      if links.isEmpty then pathSpan
+      else
+        val crumbs: Seq[Xml.Node] =
+          if pathSpan.getChildren.isEmpty then Seq.empty else Seq(pathSpan)
+        pathBar(crumbs, links)
     page.withInterfaceLang(header(className := "page-header",
       path,
       page.withDocumentLang(h1(className := "page-title", page.title)),
-      Option.when(!page.hasSyntheticContent)(articleMeta(page, rendered))
+      Option.when(!page.hasSyntheticContent)(articleMeta(page))
     ))
 
   private def pagePath(page: Page): Xml.Element =
@@ -75,38 +80,30 @@ object PageHeader:
     val path: Seq[Page] = if pathFull.isEmpty then pathFull else pathFull.tail
     span(className := "page-path", path.map(page => span("/", page.ref(withIcon = false))))
 
-  private def articleMeta(page: MarkupPage, rendered: MarkupPage): Xml.Element =
+  private def articleMeta(page: MarkupPage): Xml.Element =
     given Language.Spec = page.site.languageSpec
     div(className := "page-meta",
       join(
         join(
           join(
             join(
-              join(
-                join(
-                  timeHtml(Option.when(page.dateModified.nonEmpty)(Messages.text("meta.published")), page.date, "page-published"),
-                  "•",
-                  timeHtml(Some(Messages.text("meta.updated")), page.dateModified, "page-modified")
-                ),
-                "•",
-                page.author.fold(Seq.empty): author =>
-                  Seq(
-                    span(className := "page-authors",
-                      span(className := "page-author", author)
-                    )
-                  )
-              ),
-              "|",
-              page.tags.map(page.site.tags.tagRef)
+              timeHtml(Option.when(page.dateModified.nonEmpty)(Messages.text("meta.published")), page.date, "page-published"),
+              "•",
+              timeHtml(Some(Messages.text("meta.updated")), page.dateModified, "page-modified")
             ),
-            "|",
-            page.site.categories.chips(page)
+            "•",
+            page.author.fold(Seq.empty): author =>
+              Seq(
+                span(className := "page-authors",
+                  span(className := "page-author", author)
+                )
+              )
           ),
           "|",
-          metaSourceLink(page)
+          page.tags.map(page.site.tags.tagRef)
         ),
         "|",
-        metaCiteButton(page, rendered)
+        page.site.categories.chips(page)
       )
     )
 
@@ -326,23 +323,22 @@ object PageHeader:
     name.languageSpec.language.foreach(lang => result = result.set(XmlAttribute.Lang, lang.name))
     result
 
-  /** GitHub blob link in `page-meta` for a note or entity.
-    * A TEI document and a collector page carry it in the utilities row instead. */
-  private def metaSourceLink(page: MarkupPage): Seq[Xml.Element] =
-    if page.doc.exists(_.publishesTei) || isCollector(page) then Seq.empty
-    else sourceLink(page).toSeq
-
   /** Crumbs on the left. GitHub and Cite on the right. */
   private def pathBar(crumbs: Seq[Xml.Node], links: Seq[Xml.Node]): Xml.Element =
     div(className := "store-path-bar", crumbs ++ links)
 
+  /** Path-bar slot or a non-synthetic page. Not every file that has a source. */
+  private def showsUtilities(page: MarkupPage): Boolean =
+    page.doc.exists(_.publishesTei) || isCollector(page) || !page.hasSyntheticContent
+
   /** GitHub, then Cite when this row carries it. The citation text is not shown. */
   private def documentLinks(page: MarkupPage, rendered: MarkupPage): Seq[Xml.Node] =
+    val github: Option[Xml.Element] =
+      if showsUtilities(page) then sourceLink(page) else None
     val cite: Seq[Xml.Element] =
-      if showsCitation(rendered) && (page.doc.exists(_.publishesTei) || isCollector(page))
-      then Seq(copyButton(page))
+      if showsCitation(rendered) && showsUtilities(page) then Seq(copyButton(page))
       else Seq.empty
-    val items: Seq[Xml.Element] = headerSourceLink(page).toSeq ++ cite
+    val items: Seq[Xml.Element] = github.toSeq ++ cite
     if items.isEmpty then Seq.empty
     else Seq(p(className := "document-links", intersperse(items)))
 
@@ -351,10 +347,6 @@ object PageHeader:
       case Seq() => Seq.empty
       case head +: tail =>
         Seq(head) ++ tail.flatMap(link => Seq(span(className := "bullet-divider", "·"): Xml.Node, link))
-
-  /** Utilities row: a collector page, or a TEI document (including one that is not under a store). */
-  private def headerSourceLink(page: MarkupPage): Option[Xml.Element] =
-    if page.doc.exists(_.publishesTei) || isCollector(page) then sourceLink(page) else None
 
   private def sourceLink(page: Page): Option[Xml.Element] =
     page.sourcePath.map(_.toString).flatMap(page.site.git.blobUrl).map: url =>
@@ -367,12 +359,6 @@ object PageHeader:
         aria("label") := tip,
         Icon.brand("github").html(ariaHidden = true)
       )
-
-  /** Name page or ordinary note: after the GitHub link in `page-meta`, not in `document-links`. */
-  private def metaCiteButton(page: MarkupPage, rendered: MarkupPage): Seq[Xml.Element] =
-    if showsCitation(rendered) && !page.doc.exists(_.publishesTei) && !isCollector(page)
-    then Seq(copyButton(page))
-    else Seq.empty
 
   private def copyButton(page: MarkupPage): Xml.Element =
     given Language.Spec = page.site.languageSpec
