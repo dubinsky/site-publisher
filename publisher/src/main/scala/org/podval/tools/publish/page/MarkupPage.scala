@@ -160,7 +160,6 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
           "TEI"
         )
       )
-    // Beside «Расшифровка» on the viewer; after the facsimile icon on the transcription. PDF stays where it was.
     if formatIsFacsimile then Seq(onePage, tei, chunked, pdf, facsimile).flatten
     else Seq(onePage, chunked, pdf, facsimile, tei).flatten
 
