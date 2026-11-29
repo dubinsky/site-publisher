@@ -409,14 +409,6 @@
     <name lang="en" n="Sitemap"/>
     <name lang="ru" n="Карта сайта"/>
   </term>
-  <term id="mentions.file">
-    <name lang="en">Mentions: {list}</name>
-    <name lang="ru">Упоминания: {list}</name>
-  </term>
-  <term id="mentions.note">
-    <name lang="en">About the mentions file</name>
-    <name lang="ru">О файле упоминаний</name>
-  </term>
   <term id="date.calendar">
     <name lang="en" n="Calendar"/>
     <name lang="ru" n="Календарь"/>

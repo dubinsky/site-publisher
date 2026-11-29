@@ -1,8 +1,7 @@
 package org.podval.tools.publish.page
 
-import org.podval.metadata.Language
 import org.podval.tools.publish.markup.{EntityKind, EntityList, LinkKind, Pb}
-import org.podval.tools.publish.site.{Messages, PageError, Path, Seo, Site}
+import org.podval.tools.publish.site.{PageError, Path, Seo, Site}
 import org.podval.tools.publish.util.{Git, Json}
 import org.podval.xml.{Xml, XmlAttribute}
 import org.podval.xml.dsl.{*, given}
@@ -52,18 +51,6 @@ object MentionsJson:
     val note: Seq[Xml.Element] = noteOf(page).toSeq.map: target =>
       link(rel := "describedby", href := Seo.canonical(target))
     files ++ note
-
-  private[page] def bodyNav(page: Page): Option[Xml.Element] =
-    val files: Seq[(EntityList, Path)] = filesOf(page)
-    val note: Option[Page] = noteOf(page)
-    if files.isEmpty && note.isEmpty then None
-    else
-      given Language.Spec = page.site.languageSpec
-      val fileLinks: Seq[Xml.Element] = files.map: (spec, jsonPath) =>
-        a(href := jsonPath.toString, Messages.text("mentions.file", "list" -> spec.title))
-      val noteLink: Option[Xml.Element] = note.map: target =>
-        a(href := target.publishedPath.toString, Messages.text("mentions.note"))
-      Some(nav(className := "mentions-files", fileLinks ++ noteLink.toSeq))
 
   private def emit(file: MentionsJson): String =
     val harvest: Harvest = file.site.pages.mentions

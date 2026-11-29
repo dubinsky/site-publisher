@@ -38,4 +38,4 @@ final class EntityListPage(
   override def next: Option[Page] = siblingsVar.dropWhile(_ != this).drop(1).headOption
 
   override protected def syntheticContent: Xml.Element =
-    EntityLists.withMentionsNav(this, EntityLists.listXml(spec, members))
+    EntityLists.listXml(spec, members)

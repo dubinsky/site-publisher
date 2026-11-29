@@ -50,7 +50,7 @@ object EntityLists:
   /** Overall catalog: one non-empty list is that list; two or more is TOC only. */
   def generate(page: Page, index: EntityListSpec.Index): Xml.Element =
     val keptLists: Seq[(EntityList, Seq[Page])] = kept(index, page.site.pages.pages)
-    val body: Xml.Element = keptLists match
+    keptLists match
       case Seq((spec, mem)) =>
         listXml(spec, mem)
       case _ =>
@@ -58,12 +58,6 @@ object EntityLists:
           if keptLists.isEmpty then Seq.empty
           else Seq(tocXml(keptLists.map(_._1), page))
         Xml.element("entityLists").setChildren(children)
-    withMentionsNav(page, body)
-
-  /** After the inlined list or the TOC. Absent when this page advertises no file and no note. */
-  def withMentionsNav(page: Page, body: Xml.Element): Xml.Element =
-    MentionsJson.bodyNav(page).fold(body): nav =>
-      Xml.element(XmlElement.Div).setChildren(Seq(body, nav))
 
   def listPages(
     catalog: Page,
