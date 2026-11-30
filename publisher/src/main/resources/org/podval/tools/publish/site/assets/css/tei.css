@@ -514,6 +514,24 @@ org > orgName, org > a.orgName {
     font-size: var(--step-3);
 }
 
+/* Spellings are a prefix. The line sits on the last one: an inline link cannot take a top margin.
+   Hidden location and idno do not count as content, and a spellings-only page has no line. */
+:is(person, place, org):has(> :not(
+    persName, placeName, orgName,
+    a.persName, a.placeName, a.orgName,
+    location, idno
+)) > :is(
+    persName, placeName, orgName,
+    a.persName, a.placeName, a.orgName
+):not(:has(~ :is(
+    persName, placeName, orgName,
+    a.persName, a.placeName, a.orgName
+))) {
+    margin-bottom: var(--space-4);
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--border-color-01);
+}
+
 /* Running text. Tables and entity titles override this below. */
 .page-body,
 .store-header {
