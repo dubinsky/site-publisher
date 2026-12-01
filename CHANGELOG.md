@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 - On a person, place, or org page, a line under the name spellings separates them from the biography and the links.
   A page that is only spellings has no line.
+- TEI `rend="upside-down"` turns that element upside down.
 
 ## [0.10.0] - 2026-11-28
 

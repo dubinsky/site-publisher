@@ -198,6 +198,13 @@ date[when]:empty:before {
     content: attr(when);
 }
 
+/* Written the other way up relative to the page text. Inline text does not rotate. */
+[rend~="upside-down"] {
+    display: inline-block;
+    transform: rotate(180deg);
+    vertical-align: middle;
+}
+
 fw[type="pageNum"] {
     background-color: var(--table-header-bg-color);
     border-radius: 1em;
