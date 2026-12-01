@@ -205,6 +205,14 @@ date[when]:empty:before {
     vertical-align: middle;
 }
 
+/* After upside-down, so a centered mark stays a block and still rotates. */
+[rend~="center"] {
+    display: block;
+    width: fit-content;
+    margin-inline: auto;
+    text-align: center;
+}
+
 fw[type="pageNum"] {
     background-color: var(--table-header-bg-color);
     border-radius: 1em;
