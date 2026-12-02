@@ -712,7 +712,13 @@ A TEI `store` or `collection` file beside a directory (`dir.xml` next to `dir/`)
 A `collection` index sets `class="wide"` on `<html>` so the content `.wrapper` is 1800px; the header stays the default
 width.
 Store indexes and documents under the collection do not.
-`xi:include/@href` (relative to the store file) is an ordered child reference, not XInclude: the target is not inlined.
+`<file>` text is an ordered child reference, not an inclusion: the target is not inlined.
+The path is relative to the indexed directory.
+That directory is the store file's own path, unless the file is named `index`, in which case it is the parent.
+`archive.xml` lists `books.xml`.
+`archive/rgada.xml` lists `category/VII.xml`.
+`manual/index.xml` lists `about.md`.
+Decode still accepts `xi:include`.
 Store children are listed in include order (`name: title`).
 A Markdown (`.md`, `.markdown`) or AsciiDoc (`.adoc`, `.asciidoc`) file with the same stem is prose on that store or
 collection, not a second page.

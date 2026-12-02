@@ -140,10 +140,10 @@ final class SearchSpec extends AnyFunSuite:
         |</Terms>
         |""".stripMargin,
     "archive.xml" ->
-      """<store xmlns:xi="http://www.w3.org/2001/XInclude">
+      """<store>
         |  <by selector="archive">
-        |    <xi:include href="archive/rgada.xml"/>
-        |    <xi:include href="archive/skip.xml"/>
+        |    <file>rgada.xml</file>
+        |    <file>skip.xml</file>
         |  </by>
         |</store>
         |""".stripMargin,

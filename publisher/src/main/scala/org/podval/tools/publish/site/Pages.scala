@@ -328,14 +328,14 @@ final class Pages(site: Site):
           case Some(found) =>
             addMarkup(found.markup, found.standAloneFrontMatter, published, found.storeProse)
 
-    // A store with `xi:include`s lists only those hrefs. Empty hrefs keep the
+    // A store with listed files lists only those paths. Empty hrefs keep the
     // filesystem listing and must not inherit the parent's include set: a parent
     // lists `col.xml`, not `col/000.xml`.
     val listedHere: Option[(Path, Set[Path])] =
       directoryPage.flatMap(_.store) match
         case Some(store) if store.hrefs.nonEmpty =>
           directoryPage.flatMap(_.sourcePath).map: storeSource =>
-            (storeSource, store.hrefs.map(storeSource.resolveFrom).toSet)
+            (storeSource, store.hrefs.map(storeSource.resolveStoreFile).toSet)
         case Some(_) =>
           None
         case None =>

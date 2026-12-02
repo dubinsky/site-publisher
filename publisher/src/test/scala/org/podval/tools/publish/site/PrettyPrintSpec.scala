@@ -156,6 +156,25 @@ final class PrettyPrintSpec extends AnyFunSuite:
       assert(text(dir, "prefixed.xml") == prefixed)
   }
 
+  test("a file reference inside by is unchanged") {
+    withSite(Map(
+      "archive.xml" ->
+        """<store>
+          |<by selector="archive">
+          |<file>books.xml</file>
+          |</by>
+          |</store>
+          |""".stripMargin
+    )): (site, dir) =>
+      site.prettyPrint()
+      val store: String = text(dir, "archive.xml")
+      val by: Int = store.indexOf("<by")
+      val file: Int = store.indexOf("<file>books.xml</file>")
+      val byEnd: Int = store.indexOf("</by>")
+      assert(by >= 0 && file > by && byEnd > file, store)
+      assert(!store.contains("xi:include"), store)
+  }
+
   test("glued lb stays on one line and a following line stays a break") {
     withSite(Map(
       "glued.xml" ->

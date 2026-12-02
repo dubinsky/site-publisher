@@ -1,6 +1,7 @@
 package org.podval.tools.publish.site
 
 import org.podval.tools.publish.markup.HtmlMarkup
+import org.podval.tools.publish.page.DirectoryPage
 import org.podval.tools.publish.util.Files
 import java.io.File
 
@@ -55,6 +56,15 @@ final case class Path(
     else
       val base: Seq[String] = if path.isEmpty then Seq.empty else path.init
       Path(Path.normalize(base ++ extra.path), extra.extension)
+
+  /** Membership path. Base is this file's path, or its parent when the file is `index`. */
+  def resolveStoreFile(href: String): Path =
+    val trimmed: String = href.trim
+    val extra: Path = Path.fromHref(trimmed)
+    val indexed: Seq[String] =
+      if fileName == DirectoryPage.fileName then path.init else path
+    if trimmed.startsWith("/") then extra.copy(path = Path.normalize(extra.path))
+    else Path(Path.normalize(indexed ++ extra.path), extra.extension)
 
 object Path:
   given Ordering[Path] = (left: Path, right: Path) =>

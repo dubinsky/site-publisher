@@ -69,9 +69,9 @@ final class ReadingSpec extends AnyFunSuite:
     "clash.xml" -> tei("clashoriginal", lang = Some("ru")),
     "clash+reg.xml" -> tei("clashreading", lang = Some("he"), bareLang = Some("ru")),
     "inc.xml" ->
-      """<collection xmlns:xi="http://www.w3.org/2001/XInclude" n="2">
+      """<collection n="2">
         |  <title>Included</title>
-        |  <xi:include href="inc/kept.xml"/>
+        |  <file>kept.xml</file>
         |</collection>
         |""".stripMargin,
     "inc/kept.xml" -> tei("keptoriginal"),
@@ -90,9 +90,9 @@ final class ReadingSpec extends AnyFunSuite:
         |</Terms>
         |""".stripMargin,
     "archive.xml" ->
-      """<store xmlns:xi="http://www.w3.org/2001/XInclude">
+      """<store>
         |  <by selector="archive">
-        |    <xi:include href="archive/case.xml"/>
+        |    <file>case.xml</file>
         |  </by>
         |</store>
         |""".stripMargin,

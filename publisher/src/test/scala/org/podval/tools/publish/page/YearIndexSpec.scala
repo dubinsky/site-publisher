@@ -83,9 +83,9 @@ final class YearIndexSpec extends AnyFunSuite:
           |</Terms>
           |""".stripMargin,
       "archive.xml" ->
-        """<store xmlns:xi="http://www.w3.org/2001/XInclude">
+        """<store>
           |  <by selector="archive">
-          |    <xi:include href="archive/rgada.xml"/>
+          |    <file>rgada.xml</file>
           |  </by>
           |</store>
           |""".stripMargin,
@@ -290,9 +290,9 @@ final class YearIndexSpec extends AnyFunSuite:
       "282.xml" -> tei("Одно", """<date when="1798-12-20">20 декабря 1798</date>""")
     )) ++ Map(
       "library.xml" ->
-        """<store xmlns:xi="http://www.w3.org/2001/XInclude">
+        """<store>
           |  <by selector="archive">
-          |    <xi:include href="library/case.xml"/>
+          |    <file>case.xml</file>
           |  </by>
           |</store>
           |""".stripMargin,
@@ -372,10 +372,10 @@ final class YearIndexSpec extends AnyFunSuite:
       "1.xml" -> tei("Ргада", "")
     )) ++ Map(
       "archive.xml" ->
-        """<store xmlns:xi="http://www.w3.org/2001/XInclude">
+        """<store>
           |  <by selector="archive">
-          |    <xi:include href="archive/rgada.xml"/>
-          |    <xi:include href="archive/niab.xml"/>
+          |    <file>rgada.xml</file>
+          |    <file>niab.xml</file>
           |  </by>
           |</store>
           |""".stripMargin,
@@ -471,9 +471,9 @@ final class YearIndexSpec extends AnyFunSuite:
           |</Terms>
           |""".stripMargin,
       "archive.xml" ->
-        """<store xmlns:xi="http://www.w3.org/2001/XInclude">
+        """<store>
           |  <by selector="archive">
-          |    <xi:include href="archive/case.xml"/>
+          |    <file>case.xml</file>
           |  </by>
           |</store>
           |""".stripMargin,
@@ -609,9 +609,9 @@ final class YearIndexSpec extends AnyFunSuite:
           |</Terms>
           |""".stripMargin,
       "archive.xml" ->
-        """<store xmlns:xi="http://www.w3.org/2001/XInclude">
+        """<store>
           |  <by selector="archive">
-          |    <xi:include href="archive/case.xml"/>
+          |    <file>case.xml</file>
           |  </by>
           |</store>
           |""".stripMargin,

@@ -56,32 +56,32 @@ final class MentionsJsonSpec extends AnyFunSuite:
         |Home.
         |""".stripMargin,
     "archive.xml" ->
-      """<store ref="archive" plural="yes" xmlns:xi="http://www.w3.org/2001/XInclude">
+      """<store ref="archive" plural="yes">
         |  <by selector="archive">
-        |    <xi:include href="archive/rgada.xml"/>
-        |    <xi:include href="archive/lvia.xml"/>
+        |    <file>rgada.xml</file>
+        |    <file>lvia.xml</file>
         |  </by>
         |</store>
         |""".stripMargin,
     "archive/rgada.xml" ->
-      """<store xmlns:xi="http://www.w3.org/2001/XInclude">
+      """<store>
         |  <name lang="ru" n="РГАДА"/>
         |  <by selector="category">
-        |    <xi:include href="rgada/category/VII.xml"/>
+        |    <file>category/VII.xml</file>
         |  </by>
         |</store>
         |""".stripMargin,
     "archive/rgada/category/VII.xml" ->
-      """<store n="VII" xmlns:xi="http://www.w3.org/2001/XInclude">
+      """<store n="VII">
         |  <by selector="inventory">
-        |    <xi:include href="VII/inventory/2.xml"/>
+        |    <file>inventory/2.xml</file>
         |  </by>
         |</store>
         |""".stripMargin,
     "archive/rgada/category/VII/inventory/2.xml" ->
-      """<store n="2" xmlns:xi="http://www.w3.org/2001/XInclude">
+      """<store n="2">
         |  <by selector="case">
-        |    <xi:include href="2/case/3140.xml"/>
+        |    <file>case/3140.xml</file>
         |  </by>
         |</store>
         |""".stripMargin,
@@ -102,25 +102,25 @@ final class MentionsJsonSpec extends AnyFunSuite:
         |</TEI>
         |""".stripMargin,
     "archive/lvia.xml" ->
-      """<store xmlns:xi="http://www.w3.org/2001/XInclude">
+      """<store>
         |  <name lang="ru" n="LVIA"/>
         |  <by selector="division">
-        |    <xi:include href="lvia/division/obshchij.xml"/>
+        |    <file>division/obshchij.xml</file>
         |  </by>
         |</store>
         |""".stripMargin,
     "archive/lvia/division/obshchij.xml" ->
-      """<store xmlns:xi="http://www.w3.org/2001/XInclude">
+      """<store>
         |  <name lang="ru" n="общий"/>
         |  <by selector="inventory">
-        |    <xi:include href="obshchij/inventory/1824.xml"/>
+        |    <file>inventory/1824.xml</file>
         |  </by>
         |</store>
         |""".stripMargin,
     "archive/lvia/division/obshchij/inventory/1824.xml" ->
-      """<store n="1824" xmlns:xi="http://www.w3.org/2001/XInclude">
+      """<store n="1824">
         |  <by selector="case">
-        |    <xi:include href="1824/case/29.xml"/>
+        |    <file>case/29.xml</file>
         |  </by>
         |</store>
         |""".stripMargin,

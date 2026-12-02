@@ -329,9 +329,9 @@ final class CollectionIndexSpec extends AnyFunSuite:
           |</Terms>
           |""".stripMargin,
       "archive.xml" ->
-        """<store xmlns:xi="http://www.w3.org/2001/XInclude">
+        """<store>
           |  <by selector="archive">
-          |    <xi:include href="archive/col.xml"/>
+          |    <file>col.xml</file>
           |  </by>
           |</store>
           |""".stripMargin,
@@ -353,6 +353,24 @@ final class CollectionIndexSpec extends AnyFunSuite:
       val errors: String = html(target, "errors.html")
       assert(errors.contains("not in store"), errors)
       assert(errors.contains("stray"), errors)
+  }
+
+  test("an unlisted note under an internal index is one NotInStore row") {
+    withSite(Map(
+      "manual/index.xml" ->
+        """<store>
+          |  <file>about.md</file>
+          |</store>
+          |""".stripMargin,
+      "manual/about.md" -> "About the manual.\n",
+      "manual/stray.md" -> "Not listed.\n"
+    )): (_, target) =>
+      assert(File(target, "manual/about.html").isFile)
+      assert(!File(target, "manual/stray.html").isFile)
+      val errors: String = html(target, "errors.html")
+      val rows: Int = errors.split("<li>").drop(1).count(_.contains("not listed in store"))
+      assert(rows == 1, errors)
+      assert(errors.contains("/manual/stray.md"), errors)
   }
 
   test("book pageType uses numeric page names") {

@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<store xmlns:xi="http://www.w3.org/2001/XInclude">
+<store>
   <name lang="en" n="stores"/>
   <title>Stores Fixture</title>
   <by selector="note">
-    <xi:include href="stores/note/zebra.md"/>
-    <xi:include href="stores/note/apple.md"/>
-    <xi:include href="stores/note/ghost.md"/>
+    <file>note/zebra.md</file>
+    <file>note/apple.md</file>
+    <file>note/ghost.md</file>
   </by>
 </store>

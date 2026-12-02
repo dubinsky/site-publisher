@@ -342,7 +342,7 @@ final class StoreContent(
   ): List[Page] =
     val sourcePath: Path = page.sourcePath.get
     hrefs.toList.flatMap: href =>
-      findBySource(sourcePath.resolveFrom(href)) match
+      findBySource(sourcePath.resolveStoreFile(href)) match
         case None =>
           page.site.error(sourcePath, PageError.Unresolved, s"unresolved store include '$href'")
           None
@@ -351,8 +351,9 @@ final class StoreContent(
 
   def reportUnlisted(page: MarkupPage, allPages: Seq[Page]): Unit =
     val sourcePath: Path = page.sourcePath.get
+    // Not the indexed directory: `manual/index` does not prefix `manual/about.md`.
     val indexed: Seq[String] = sourcePath.path
-    val listed: Set[Path] = hrefs.map(sourcePath.resolveFrom).toSet
+    val listed: Set[Path] = hrefs.map(sourcePath.resolveStoreFile).toSet
     allPages.foreach: extra =>
       extra.sourcePath.foreach: extraSource =>
         if StoreContent.isUnlisted(extraSource, sourcePath, indexed, listed) &&

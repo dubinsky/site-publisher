@@ -292,10 +292,10 @@ final class PlaceMapSpec extends AnyFunSuite:
         |</Terms>
         |""".stripMargin,
     "inv.xml" ->
-      """<store xmlns:xi="http://www.w3.org/2001/XInclude">
+      """<store>
         |  <by selector="case">
-        |    <xi:include href="inv/case/one.xml"/>
-        |    <xi:include href="inv/case/two.xml"/>
+        |    <file>case/one.xml</file>
+        |    <file>case/two.xml</file>
         |  </by>
         |</store>
         |""".stripMargin,
@@ -314,9 +314,9 @@ final class PlaceMapSpec extends AnyFunSuite:
     "inv/case/two/000.xml" -> tei("""<placeName ref="Вильна">Вильна</placeName>"""),
     "loose.xml" -> tei("""<placeName ref="Вильна">Вильна</placeName>"""),
     "books.xml" ->
-      """<store xmlns:xi="http://www.w3.org/2001/XInclude">
+      """<store>
         |  <by selector="book">
-        |    <xi:include href="books/book/tale.xml"/>
+        |    <file>book/tale.xml</file>
         |  </by>
         |</store>
         |""".stripMargin,

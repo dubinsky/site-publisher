@@ -5,7 +5,7 @@ import org.podval.xml.{Xml, XmlAttribute, XmlCodec, XmlTag}
 import XmlCodec.given
 import zio.blocks.schema.{Modifier, Schema}
 
-/** TEI `store` / `collection`. `hrefs` are page references, not XInclude.
+/** TEI `store` / `collection`. `hrefs` are `<file>` paths; legacy `xi:include` still decodes.
   * Bind (before wrap) and wrap (`StoreTree`) read this; header chrome and collection
   * listings use the wrapped tree. Collection `part`s and `pageType` feed `CollectionIndex`. */
 @Modifier.config(XmlCodec.IgnoreUnknown, "")
@@ -21,7 +21,7 @@ final case class StoreIndex(
   body: Option[Xml.Element] = None,
   parts: Seq[CollectionPart] = Seq.empty,
   axis: Option[StoreIndex.Axis] = None,
-  @Modifier.config(XmlCodec.Include, "") hrefs: Seq[String] = Seq.empty,
+  @Modifier.transient() hrefs: Seq[String] = Seq.empty,
   // Tag field: the wrapper is `<collection>` or `<store>`.
   isCollection: Boolean = false
 ) derives CanEqual:
@@ -58,7 +58,34 @@ object StoreIndex:
     Seq("store", "collection")
   )
 
-  val codec: XmlCodec[StoreIndex] = XmlCodec.derived[StoreIndex, Boolean]("isCollection", rootTag)
+  private val derivedCodec: XmlCodec[StoreIndex] =
+    XmlCodec.derived[StoreIndex, Boolean]("isCollection", rootTag)
+
+  val codec: XmlCodec[StoreIndex] = new XmlCodec[StoreIndex]:
+    override def elementName: String = derivedCodec.elementName
+
+    override def elementNameOf(value: StoreIndex): String = derivedCodec.elementNameOf(value)
+
+    override def unsafeDecode(element: Xml.Element): StoreIndex =
+      derivedCodec.unsafeDecode(element).copy(hrefs = listedPaths(element))
+
+    override def encodeNamed(name: String, value: StoreIndex): Xml.Element =
+      val encoded: Xml.Element = derivedCodec.encodeNamed(name, value)
+      val files: Seq[Xml.Element] = value.hrefs.filter(_.nonEmpty).map: href =>
+        Xml.element("file").setText(href)
+      if files.isEmpty then encoded else encoded.setChildren(encoded.getChildren ++ files)
+
+  // Document order, same walk as `FieldKind.Include`. `<file>` text wins over a legacy include.
+  private def listedPaths(element: Xml.Element): Seq[String] =
+    element.gather(
+      el =>
+        if el.isNamed("file") then
+          val text: String = el.getChildren.flatMap(_.asAtom).mkString.trim
+          Option.when(text.nonEmpty)(text)
+        else if el.isInclude then el.get(XmlAttribute.Href).map(_.trim).filter(_.nonEmpty)
+        else None,
+      stopAtCode = false
+    )
 
   def apply(xml: Xml.Element): Option[StoreIndex] =
     Option.when(TeiMarkup.isStoreRoot(xml)):

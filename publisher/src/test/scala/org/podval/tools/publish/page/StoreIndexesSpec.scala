@@ -106,20 +106,20 @@ final class StoreIndexesSpec extends AnyFunSuite:
         |See [дела](/archive-collections).
         |""".stripMargin,
     "archive.xml" ->
-      """<store ref="archive" plural="yes" xmlns:xi="http://www.w3.org/2001/XInclude">
+      """<store ref="archive" plural="yes">
         |  <by selector="archive">
-        |    <xi:include href="archive/books.xml"/>
-        |    <xi:include href="archive/rgada.xml"/>
-        |    <xi:include href="archive/bare.xml"/>
-        |    <xi:include href="archive/rgia.xml"/>
+        |    <file>books.xml</file>
+        |    <file>rgada.xml</file>
+        |    <file>bare.xml</file>
+        |    <file>rgia.xml</file>
         |  </by>
         |</store>
         |""".stripMargin,
     "archive/books.xml" ->
-      """<store ref="book" plural="yes" xmlns:xi="http://www.w3.org/2001/XInclude">
+      """<store ref="book" plural="yes">
         |  <title/>
         |  <by selector="book">
-        |    <xi:include href="books/book/derzhavin.xml"/>
+        |    <file>book/derzhavin.xml</file>
         |  </by>
         |</store>
         |""".stripMargin,

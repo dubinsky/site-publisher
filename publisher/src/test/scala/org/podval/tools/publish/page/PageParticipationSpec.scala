@@ -95,9 +95,9 @@ final class PageParticipationSpec extends AnyFunSuite:
         |</Terms>
         |""".stripMargin,
     "archive.xml" ->
-      """<store xmlns:xi="http://www.w3.org/2001/XInclude">
+      """<store>
         |  <by selector="archive">
-        |    <xi:include href="archive/case.xml"/>
+        |    <file>case.xml</file>
         |  </by>
         |</store>
         |""".stripMargin,

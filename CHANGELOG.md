@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- Store membership is `<file>` text, relative to the indexed directory.
+  Decode still accepts `xi:include`.
 - A Markdown or AsciiDoc file with the same stem as a store or collection is that page's prose, above the list, and its
   title replaces the heading.
 - A markup note under a store uses the ordinary page header.

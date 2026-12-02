@@ -126,13 +126,15 @@ final class TeiMarkupSpec extends AnyFunSuite:
     assert(collectionTitle.exists(_.getText.contains("Case 29")), render(collection))
   }
 
-  test("xi:include of a missing file is a reference, not XInclude expansion") {
+  test("a file element is a store reference, not an inclusion") {
     val input: String =
-      """<store xmlns:xi="http://www.w3.org/2001/XInclude">
+      """<store>
         |  <name lang="en" n="books"/>
         |  <by selector="book">
-        |    <xi:include href="this-file-does-not-exist.xml"/>
-        |    <xi:include href="books/book/derzhavin.xml"/>
+        |    <file>this-file-does-not-exist.xml</file>
+        |    <file href="ignored.xml"/>
+        |    <file>  </file>
+        |    <file>books/book/derzhavin.xml</file>
         |  </by>
         |</store>""".stripMargin
     val parsed: Xml.Element = parse(input)
@@ -140,13 +142,44 @@ final class TeiMarkupSpec extends AnyFunSuite:
     assert(index.hrefs == Seq("this-file-does-not-exist.xml", "books/book/derzhavin.xml"), index.hrefs)
     assert(index.selector.contains("book"), index.selector)
     assert(index.names.exists(_.name == "books"), index.names.map(_.name))
+    val namespaced: StoreIndex = StoreIndex(parse(
+      """<store xmlns="http://www.tei-c.org/ns/1.0"><file>books.xml</file></store>"""
+    )).get
+    assert(namespaced.hrefs == Seq("books.xml"), namespaced.hrefs)
     val dumped: String = render(process(input))
-    assert(!dumped.contains("xi:include"), dumped)
     assert(!dumped.contains("this-file-does-not-exist"), dumped)
+    assert(!dumped.contains("derzhavin"), dumped)
     assert(!dumped.contains("book:"), dumped)
     assert(!dumped.contains("store-by"), dumped)
     assert(!dumped.contains("store-name"), dumped)
     assert(!dumped.contains("store-header"), dumped)
+  }
+
+  test("a nested xi:include still decodes and encode writes file") {
+    val input: String =
+      """<store xmlns:xi="http://www.w3.org/2001/XInclude">
+        |  <by selector="book">
+        |    <xi:include href="books/book/derzhavin.xml"/>
+        |  </by>
+        |</store>""".stripMargin
+    val index: StoreIndex = StoreIndex(parse(input)).get
+    assert(index.hrefs == Seq("books/book/derzhavin.xml"), index.hrefs)
+    val encoded: Xml.Element = StoreIndex.codec.encode(index)
+    assert(encoded.getName.localName == "store", encoded.getName.qName)
+    assert(
+      encoded.gather(el => Option.when(el.getName.localName == "include")(el), stopAtCode = false).isEmpty,
+      encoded.childElements.map(_.getName.qName)
+    )
+    val children: Seq[String] = encoded.childElements.map(_.getName.localName)
+    assert(children == Seq("by", "file"), children)
+    val file: Xml.Element = encoded.childElements.last
+    assert(file.getText.trim == "books/book/derzhavin.xml", file.getText)
+    assert(encoded.childElements.head.childElements.isEmpty)
+    val collection: Xml.Element = StoreIndex.codec.encode(
+      StoreIndex(parse("""<collection><file>a.xml</file></collection>""")).get
+    )
+    assert(collection.getName.localName == "collection", collection.getName.qName)
+    assert(collection.childElements.map(_.getName.localName) == Seq("file"))
   }
 
   test("store names, title, and abstract are header chrome, not body") {

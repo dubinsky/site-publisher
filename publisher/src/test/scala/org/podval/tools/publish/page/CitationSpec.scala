@@ -65,32 +65,32 @@ final class CitationSpec extends AnyFunSuite:
         |Home.
         |""".stripMargin,
     "archive.xml" ->
-      """<store ref="archive" plural="yes" xmlns:xi="http://www.w3.org/2001/XInclude">
+      """<store ref="archive" plural="yes">
         |  <by selector="archive">
-        |    <xi:include href="archive/niab.xml"/>
-        |    <xi:include href="archive/books.xml"/>
+        |    <file>niab.xml</file>
+        |    <file>books.xml</file>
         |  </by>
         |</store>
         |""".stripMargin,
     "archive/niab.xml" ->
-      """<store xmlns:xi="http://www.w3.org/2001/XInclude">
+      """<store>
         |  <name lang="ru" n="НИАБ"/>
         |  <by selector="fund">
-        |    <xi:include href="niab/fund/2640.xml"/>
+        |    <file>fund/2640.xml</file>
         |  </by>
         |</store>
         |""".stripMargin,
     "archive/niab/fund/2640.xml" ->
-      """<store n="2640" xmlns:xi="http://www.w3.org/2001/XInclude">
+      """<store n="2640">
         |  <by selector="inventory">
-        |    <xi:include href="2640/inventory/1.xml"/>
+        |    <file>inventory/1.xml</file>
         |  </by>
         |</store>
         |""".stripMargin,
     "archive/niab/fund/2640/inventory/1.xml" ->
-      """<store n="1" xmlns:xi="http://www.w3.org/2001/XInclude">
+      """<store n="1">
         |  <by selector="case">
-        |    <xi:include href="1/case/57.xml"/>
+        |    <file>case/57.xml</file>
         |  </by>
         |</store>
         |""".stripMargin,
@@ -106,9 +106,9 @@ final class CitationSpec extends AnyFunSuite:
         |</TEI>
         |""".stripMargin,
     "archive/books.xml" ->
-      """<store ref="book" plural="yes" xmlns:xi="http://www.w3.org/2001/XInclude">
+      """<store ref="book" plural="yes">
         |  <by selector="book">
-        |    <xi:include href="books/book/dubnov.xml"/>
+        |    <file>book/dubnov.xml</file>
         |  </by>
         |</store>
         |""".stripMargin,

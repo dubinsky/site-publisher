@@ -117,9 +117,9 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
           |</Terms>
           |""".stripMargin,
       "archive.xml" ->
-        """<store xmlns:xi="http://www.w3.org/2001/XInclude">
+        """<store>
           |  <by selector="archive">
-          |    <xi:include href="archive/rgada.xml"/>
+          |    <file>rgada.xml</file>
           |  </by>
           |</store>
           |""".stripMargin,
