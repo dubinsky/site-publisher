@@ -179,9 +179,9 @@ final class EntitySpec extends AnyFunSuite:
       assert(!doc.contains("store-header"), doc)
       assert(doc.contains("""<h1 class="page-title">001</h1>"""), doc)
       val pathAt: Int = doc.indexOf("""class="page-path"""")
-      if pathAt >= 0 then
-        val span: String = doc.substring(pathAt, doc.indexOf("</span>", pathAt))
-        assert(!span.contains("href="), span)
+      assert(pathAt >= 0, doc)
+      val span: String = doc.substring(pathAt, doc.indexOf("</span>", pathAt))
+      assert(!span.contains("href="), span)
       assert(!doc.contains("""href="/col/index.html""""), doc)
       assert(!doc.contains("""href="/people/alter-rebbe.html""""), doc)
       assert(!doc.contains("""class="store-current""""), doc)

@@ -788,8 +788,8 @@ A store title and a store body are wrapped so the selector word stays in the int
 The catalog page header (`.store-header`) holds one ancestor path (`nav.store-path`) and this node's selector + name +
 title as an `<l class="store-current">`, then `abstract`/`body` and the `by/@selector` label.
 The steps are separated by `/`.
-A markup note under a store uses the ordinary page header (`.page-header`).
 The flat collection index, search hits, the year index, the citation, and `sourceDesc` use that same spelling.
+A markup note under a store uses the ordinary page header (`.page-header`).
 When the site has exactly one root store, that store is left off the path of its descendants.
 A second root store puts the crumb back.
 The root page itself is unchanged.
