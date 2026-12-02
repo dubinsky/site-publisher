@@ -252,7 +252,9 @@ final class Site(options: SiteOptions) extends HeadContribution:
     pages.pages.foreach: page =>
       page.source.foreach(_.pin())
       page match
-        case markup: MarkupPage => markup.inlineListProse.foreach(_.pin())
+        case markup: MarkupPage =>
+          markup.inlineListProse.foreach(_.pin())
+          markup.storeProse.foreach(_.pin())
         case _ =>
 
     // After throwIfErrors: a missing category hub is an unresolved link, not a failed build.
@@ -260,7 +262,7 @@ final class Site(options: SiteOptions) extends HeadContribution:
 
     // Gather back-links from authored trees. Store / entity-lists `xml` is an empty
     // root, so generated index → entity hrefs are not backlinks.
-    // Absorbed authored prose and inlineListProse are harvested; the empty store /
+    // Absorbed authored prose, inlineListProse, and storeProse are harvested; the empty store /
     // entity-lists root is why generated index hrefs are not.
     for
       case markup: MarkupPage <- pages.pages

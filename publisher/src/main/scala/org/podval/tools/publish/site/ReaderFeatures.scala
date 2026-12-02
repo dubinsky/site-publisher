@@ -2,7 +2,7 @@ package org.podval.tools.publish.site
 
 import org.podval.tools.publish.markup.{Facsimile, Transclusion}
 import org.podval.tools.publish.page.{DocumentContent, FullMarkupPage, LocalFeatures, MarkupPage, NodeFeatures,
-  PageContent}
+  PageContent, PageSource}
 
 private[publish] final class ReaderFeatures(
   val glossary: Boolean,
@@ -78,8 +78,8 @@ private[publish] object ReaderFeatures:
       ))
 
     /** `transclusionsToo` is false for full-page content and for every footnote body, and true for every
-      * other markup page and for inline-list prose. Footnote bodies stay false even when the tree is true:
-      * one flag for the tree and its notes would count a transclusion that exists only in a footnote.
+      * other markup page, for inline-list prose, and for store prose. Footnote bodies stay false even when the
+      * tree is true: one flag for the tree and its notes would count a transclusion that exists only in a footnote.
       */
     def noteTransclusions(content: PageContent, transclusionsToo: Boolean): Unit =
       val from: MarkupPage = content.source.page
@@ -93,10 +93,12 @@ private[publish] object ReaderFeatures:
       page.content.foreach: content =>
         absorb(content)
         noteTransclusions(content, transclusionsToo)
-      page.inlineListProse.foreach: source =>
+      def absorbProse(source: PageSource): Unit =
         val prose: PageContent = source.content
         absorb(prose)
         noteTransclusions(prose, transclusionsToo = true)
+      page.inlineListProse.foreach(absorbProse)
+      page.storeProse.foreach(absorbProse)
 
     site.pages.pages.foreach:
       case page: FullMarkupPage =>

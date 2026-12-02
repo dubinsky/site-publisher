@@ -1,0 +1,3 @@
+= Collection Prologue
+
+Collection prose paragraph.

@@ -232,21 +232,27 @@ object PageHeader:
     if parts.nonEmpty then parts.mkString(" ") else short
 
   private def currentHead(page: MarkupPage): Xml.Element =
-    val nameFromTree: Option[Xml.Element] = page.store.flatMap: store =>
-      val names = page.names
-      names.find(page.site.languageSpec).orElse(names.names.headOption).map: found =>
-        val shown: String =
-          if store.ref.isDefined then page.site.languageSpec.language.get.sentenceCase(found.name)
-          else found.name
-        storeNameXml(found, shown)
-    val name: Xml.Nodes = nameFromTree.fold(Seq(Xml.text(pageDisplayName(page))))(n => Seq(n))
-    headingLine(
-      selector = selectorName(page),
-      name = name,
-      title = storeTitleInner(page),
-      spec = page.site.languageSpec,
-      terms = page.site.terms
-    ).addClass("store-current")
+    page.storeProseTitle match
+      case Some(text) =>
+        Xml.element("l").setChildren(
+          documentLangGroup(page, Seq(Xml.text(text)), block = false)
+        ).addClass("store-current")
+      case None =>
+        val nameFromTree: Option[Xml.Element] = page.store.flatMap: store =>
+          val names = page.names
+          names.find(page.site.languageSpec).orElse(names.names.headOption).map: found =>
+            val shown: String =
+              if store.ref.isDefined then page.site.languageSpec.language.get.sentenceCase(found.name)
+              else found.name
+            storeNameXml(found, shown)
+        val name: Xml.Nodes = nameFromTree.fold(Seq(Xml.text(pageDisplayName(page))))(n => Seq(n))
+        headingLine(
+          selector = selectorName(page),
+          name = name,
+          title = storeTitleInner(page),
+          spec = page.site.languageSpec,
+          terms = page.site.terms
+        ).addClass("store-current")
 
   private def headingLine(
     selector: Option[String],

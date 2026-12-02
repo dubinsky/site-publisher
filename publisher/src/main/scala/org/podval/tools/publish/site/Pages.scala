@@ -2,8 +2,8 @@ package org.podval.tools.publish.site
 
 import org.podval.metadata.Names
 import org.podval.store.{Store, Stores}
-import org.podval.tools.publish.markup.{AssetRef, EntityKind, EntityListSpec, Facsimile, HtmlMarkup, Link, LinkKind,
-  Markup, TeiMarkup, XmlMarkup}
+import org.podval.tools.publish.markup.{AsciiDocMarkup, AssetRef, EntityKind, EntityListSpec, Facsimile, HtmlMarkup,
+  Link, LinkKind, MarkdownMarkup, Markup, TeiMarkup, XmlMarkup}
 import org.podval.tools.publish.page.{Alias, Alternates, AssetWithSourcePath, CollectionIndex, DirectoryPage,
   EmbeddedAsset, EntityListPage, EntityLists, EntityListsContent, FacsimilePage, Feed, FrontMatter, GraphJson,
   GraphPage, MapPage, MarkupPage, MentionsJson, Page, PageContent, PageParticipation, PageSource, PdfPage,
@@ -325,7 +325,8 @@ final class Pages(site: Site):
         index match
           case None => Some(getOrAddDirectory(published))
           case Some(found) if found.passThrough => Some(addPassThroughIndex(found.markup, published))
-          case Some(found) => addMarkup(found.markup, found.standAloneFrontMatter, published)
+          case Some(found) =>
+            addMarkup(found.markup, found.standAloneFrontMatter, published, found.storeProse)
 
     // A store with `xi:include`s lists only those hrefs. Empty hrefs keep the
     // filesystem listing and must not inherit the parent's include set: a parent
@@ -363,7 +364,12 @@ final class Pages(site: Site):
       forName.markup.foreach: forMarkup =>
         if isListed(forMarkup.markup) then
           if forMarkup.passThrough then addPassThroughIndex(forMarkup.markup, toPath(forMarkup.markup))
-          else addMarkup(forMarkup.markup, forMarkup.standAloneFrontMatter, toPath(forMarkup.markup))
+          else addMarkup(
+            forMarkup.markup,
+            forMarkup.standAloneFrontMatter,
+            toPath(forMarkup.markup),
+            forMarkup.storeProse
+          )
         else notInStore(forMarkup.markup)
       forName.assets.foreach: sourcePath =>
         if isListed(sourcePath) then add(AssetWithSourcePath(site, sourcePath, toPath(sourcePath)))
@@ -381,7 +387,41 @@ final class Pages(site: Site):
     val (markup: List[Path], nonMarkup: List[Path]) = paths.partition(_.extension.flatMap(Markup.forExtension).isDefined)
     // `Path`'s ordering ignores the extension, so the same stem would tie.
     val markupSorted: List[Path] = markup.sortBy(_.toString)
-    if markupSorted.length > 1 then
+    // One store or collection XML plus one Markdown or AsciiDoc file is one page.
+    // The probe does not record; a file that parses is recorded once in `resolveMarkup`.
+    val sidecarChoice: Option[(Path, Option[Path])] =
+      val xmls: List[Path] = markupSorted.filter(_.extension.contains(XmlMarkup.extension))
+      val prose: List[Path] = markupSorted.filter: path =>
+        path.extension.flatMap(Markup.forExtension).exists(markup =>
+          markup == MarkdownMarkup || markup == AsciiDocMarkup
+        )
+      val others: List[Path] = markupSorted.filterNot(path => xmls.contains(path) || prose.contains(path))
+      if xmls.length == 1 && others.isEmpty && (prose.length == 1 || prose.length == 2) then
+        val xml: Path = xmls.head
+        val (_, element) = XmlMarkup.readAndParse(
+          site = site,
+          sourcePath = xml,
+          frontMatterStandAlone = None,
+          message = "Probing a same-stem prose file",
+          firstReading = false,
+          recordErrors = false
+        )
+        if TeiMarkup.isStoreRoot(element) then
+          if prose.length == 1 then Some((xml, Some(prose.head)))
+          else
+            site.error(
+              xml,
+              PageError.Duplicate,
+              s"multiple prose sidecars for ${xml.fileName}: ${prose.mkString(", ")}"
+            )
+            Some((xml, None))
+        else if prose.length == 1 && Pages.isMalformedXmlPlaceholder(element) then
+          // Not installed, and not read again. Today's duplicate would have published the prose file.
+          site.error(xml, PageError.MalformedXml, s"malformed XML (${XmlMarkup.name})")
+          Some((prose.head, None))
+        else None
+      else None
+    if sidecarChoice.isEmpty && markupSorted.length > 1 then
       site.error(
         markupSorted.head,
         PageError.Duplicate,
@@ -402,7 +442,8 @@ final class Pages(site: Site):
           PageError.AmbiguousFrontMatter,
           s"multiple standalone front-matter files for ${markupSorted.head.fileName}: ${frontMatterSorted.mkString(", ")}"
         )
-      val markupPath: Path = markupSorted.head
+      val markupPath: Path = sidecarChoice.map(_._1).getOrElse(markupSorted.head)
+      val storeProse: Option[Path] = sidecarChoice.flatMap(_._2)
       val sidecar: Option[Path] = frontMatterSorted.headOption
       val passThrough: Boolean = Pages.isAssetPassThrough(site, markupPath, sidecar)
       if passThrough && markupPath.fileName != DirectoryPage.fileName then
@@ -415,7 +456,8 @@ final class Pages(site: Site):
           markup = Some(ForMarkup(
             markup = markupPath,
             standAloneFrontMatter = sidecar,
-            passThrough = passThrough
+            passThrough = passThrough,
+            storeProse = storeProse
           )),
           assets = nonFrontMatter
         )
@@ -435,7 +477,8 @@ final class Pages(site: Site):
   private def addMarkup(
     sourcePath: Path,
     frontMatterStandAlone: Option[Path],
-    path: Path
+    path: Path,
+    storeProse: Option[Path] = None
   ): Option[Page] =
     resolveMarkup(sourcePath, frontMatterStandAlone).flatMap: (markup, parsed) =>
       claimPage(path, sourcePath).map: (markupPage, addIt) =>
@@ -447,6 +490,14 @@ final class Pages(site: Site):
         )
         markupPage.setSource(pageSource)
         parsed.foreach((frontMatter, xml) => pageSource.cache(frontMatter, xml))
+        storeProse.foreach: prosePath =>
+          val proseMarkup: Markup = prosePath.extension.flatMap(Markup.forExtension).get
+          markupPage.setStoreProse(PageSource(
+            page = markupPage,
+            markup = proseMarkup,
+            sourcePath = prosePath,
+            frontMatterStandAlone = None
+          ))
         if addIt then add(markupPage) else trackSource(markupPage)
         markupPage
 
@@ -951,7 +1002,8 @@ object Pages:
   private final class ForMarkup(
     val markup: Path,
     val standAloneFrontMatter: Option[Path],
-    val passThrough: Boolean = false
+    val passThrough: Boolean = false,
+    val storeProse: Option[Path] = None
   )
 
   private final case class ForName(

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<store xmlns:xi="http://www.w3.org/2001/XInclude">
+  <name lang="en" n="sidecar"/>
+  <title>Catalog Title</title>
+  <abstract><p>Catalog abstract.</p></abstract>
+  <xi:include href="child.md"/>
+  <xi:include href="index.md"/>
+</store>

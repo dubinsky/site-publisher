@@ -17,7 +17,7 @@ object Seo:
 
   def head(page: MarkupPage): Seq[Xml.Element] =
     val site: Site = page.site
-    val pageTitle: String = page.title
+    val displayTitle: String = page.displayTitle
     val desc: String = description(page)
     val url: String = canonical(page)
     val published: Option[String] = page.publishedAt.map(_.toString)
@@ -38,9 +38,9 @@ object Seo:
     val citationMetas: Seq[Xml.Element] = cited.toSeq.flatMap(citationMeta)
 
     List(
-      Some(title(documentTitle(page))),
+      Some(title(documentTitle(page, displayTitle))),
       Some(meta(name := "generator", contentAttr := s"$generatorName ($generatorUrl)")),
-      Some(meta(attr("property") := "og:title", contentAttr := pageTitle))
+      Some(meta(attr("property") := "og:title", contentAttr := displayTitle))
     ).flatten ++ authorMetas ++ List(
       Some(meta(attr("property") := "og:locale", contentAttr := ogLocale(page.lang))),
       Some(meta(name := "description", contentAttr := desc)),
@@ -55,7 +55,7 @@ object Seo:
         meta(attr("property") := "article:modified_time", contentAttr := t)
       ),
       Some(meta(name := "twitter:card", contentAttr := "summary")),
-      Some(meta(name := "twitter:title", contentAttr := pageTitle)),
+      Some(meta(name := "twitter:title", contentAttr := displayTitle)),
       Some(script(typeAttr := "application/ld+json", jsonLd(
         page = page,
         url = url,
@@ -75,10 +75,10 @@ object Seo:
 
   private def isHome(page: Page): Boolean = page.path.path == Seq(DirectoryPage.fileName)
 
-  private def documentTitle(page: Page): String =
+  private def documentTitle(page: Page, display: String): String =
     val siteTitle: String = page.site.config.title
-    if isHome(page) || page.title == siteTitle then siteTitle
-    else s"${page.title} | $siteTitle"
+    if isHome(page) || display == siteTitle then siteTitle
+    else s"$display | $siteTitle"
 
   private def description(page: Page): String =
     page.description.getOrElse(page.site.config.description)
@@ -128,8 +128,8 @@ object Seo:
       Some("@context" -> Json.string("https://schema.org")),
       Some("@type" -> Json.string(kind)),
       Some("url" -> Json.string(url)),
-      Some("name" -> Json.string(page.title)),
-      Some("headline" -> Json.string(page.title)),
+      Some("name" -> Json.string(page.displayTitle)),
+      Some("headline" -> Json.string(page.displayTitle)),
       Some("description" -> Json.string(desc)),
       authorValue.map("author" -> _),
       Some("publisher" -> obj(

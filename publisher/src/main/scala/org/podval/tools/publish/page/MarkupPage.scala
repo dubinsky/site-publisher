@@ -66,6 +66,21 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
   final def inlineListProse: Option[PageSource] = inlineListProseVar
   final def setInlineListProse(source: PageSource): Unit = inlineListProseVar = Some(source)
 
+  // Same-stem Markdown or AsciiDoc on a store or collection. Not the page source.
+  private var storeProseVar: Option[PageSource] = None
+  final def storeProse: Option[PageSource] = storeProseVar
+  final def setStoreProse(source: PageSource): Unit = storeProseVar = Some(source)
+
+  /** Sidecar `h1`, else its front-matter title. Empty strings are skipped. */
+  private[publish] def storeProseTitle: Option[String] =
+    storeProse.flatMap: source =>
+      val prose: PageContent = source.content
+      prose.title.map(_.getText.trim).filter(_.nonEmpty)
+        .orElse(prose.frontMatter.title.map(_.trim).filter(_.nonEmpty))
+
+  /** Sidecar title when it has one. Otherwise the catalog `title`. */
+  final def displayTitle: String = storeProseTitle.getOrElse(title)
+
   final def tags: List[String] =
     AuthoredHarvest.ownFrontMatter(this).toList.flatMap(_.tags)
 

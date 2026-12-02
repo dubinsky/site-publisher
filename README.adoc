@@ -714,6 +714,23 @@ width.
 Store indexes and documents under the collection do not.
 `xi:include/@href` (relative to the store file) is an ordered child reference, not XInclude: the target is not inlined.
 Store children are listed in include order (`name: title`).
+A Markdown (`.md`, `.markdown`) or AsciiDoc (`.adoc`, `.asciidoc`) file with the same stem is prose on that store or
+collection, not a second page.
+`index.md` next to `index.xml`, or `dir.md` next to `dir.xml`.
+It is not an include target.
+Naming it from the store is an unresolved include, not a missing page.
+The paragraphs render above `ul.page-list`, or above `table.collection-index` on a collection.
+The prose `h1`, or its front-matter title, replaces the text of `l.store-current` and is not repeated.
+The browser `<title>` is that title, then ` | `, then the site title.
+`og:title`, `twitter:title`, and JSON-LD `name` and `headline` are that title with no site suffix.
+The store `<name>` and `<title>` stay the list label, the archive tree, and a collection search hit.
+The prose is not search text.
+A non-collection store stays out of search.
+`abstract` and `body` stay in the header.
+DocBook is not this prose file, because it uses `.xml`.
+Two such prose files, or any third markup file of the same stem, are an error and no prose is attached.
+A file beside the directory (`manual.md` next to `manual/index.xml`) stays a conflicting directory index, not this
+prose.
 A `collection` body is `table.collection-index` (Описание, Дата, Кто, Кому, Язык, Документ, Страницы, Расшифровка), not
 a page list.
 Optional `<part from="000">` title rows split the table; `pageType` is `manuscript` (default: `000` / `000об`) or `book`
@@ -787,6 +804,7 @@ A store title and a store body are wrapped so the selector word stays in the int
 `span.store-name` keeps the language of the name.
 The catalog page header (`.store-header`) holds one ancestor path (`nav.store-path`) and this node's selector + name +
 title as an `<l class="store-current">`, then `abstract`/`body` and the `by/@selector` label.
+When same-stem prose has a title, that line is the prose title only.
 The steps are separated by `/`.
 The flat collection index, search hits, the year index, the citation, and `sourceDesc` use that same spelling.
 A markup note under a store uses the ordinary page header (`.page-header`).

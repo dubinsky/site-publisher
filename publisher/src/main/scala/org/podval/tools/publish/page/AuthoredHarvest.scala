@@ -5,7 +5,7 @@ object AuthoredHarvest:
   def linkContents(page: Page): Seq[PageContent] = page match
     case markup: MarkupPage =>
       markup.content.toSeq.filter(isAuthored) ++
-        markup.inlineListProse.toSeq.map(_.content).filter(isAuthored)
+        (markup.inlineListProse.toSeq ++ markup.storeProse.toSeq).map(_.content).filter(isAuthored)
     case _ =>
       Nil
 
@@ -15,7 +15,7 @@ object AuthoredHarvest:
 
   /** Own front matter for chips, graph node `tags`, `Seo.author`, and `Feed` author/tags.
     * A `FullMarkupPage` that still owns the file, or a non-full page whose source is authored.
-    * Not `inlineListProse`. Not a `takeAuthored` store or entity-lists file.
+    * Not `inlineListProse`. Not `storeProse`. Not a `takeAuthored` store or entity-lists file.
     */
   def ownFrontMatter(markup: MarkupPage): Option[FrontMatter] =
     val fullOwnsFile: Boolean =

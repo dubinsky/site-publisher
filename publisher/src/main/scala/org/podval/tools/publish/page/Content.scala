@@ -119,8 +119,8 @@ sealed abstract class Content:
     case _ => None
 
   /** The only per-kind render.
-    * Store non-collection is `None` (directory listing).
-    * Collection is `CollectionIndex.generate`.
+    * A non-collection store is sidecar prose, or `None` (the directory list is synthetic).
+    * A collection is that prose, then `CollectionIndex.generate`.
     * Entity-lists is `EntityLists.generate` plus optional `inlineListProse`.
     */
   def markupBody(
@@ -324,8 +324,17 @@ final class StoreContent(
     sectionId: Option[String],
     isTerminal: Boolean
   ): Option[Xml.Element] =
-    if !isCollection then None
-    else Some(CollectionIndex.generate(pageContent.source.page, this))
+    val prose: Option[Xml.Element] =
+      pageContent.source.page.storeProse
+        .flatMap(_.content.markupContent(sectionId = None, isTerminal = true))
+    val generated: Option[Xml.Element] =
+      if !isCollection then None
+      else Some(CollectionIndex.generate(pageContent.source.page, this))
+    (prose, generated) match
+      case (None, other) => other
+      case (Some(paragraphs), None) => Some(paragraphs)
+      case (Some(paragraphs), Some(table)) =>
+        Some(Xml.element(XmlElement.Div).setChildren(Seq(paragraphs, table)))
 
   def bind(
     page: MarkupPage,
