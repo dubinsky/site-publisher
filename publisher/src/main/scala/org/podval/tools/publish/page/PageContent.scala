@@ -239,13 +239,27 @@ final class PageContent private(
     if !isChunked then unknownCitations.foreach: label =>
       source.error(PageError.UnknownCitation, s"unknown citation '$label'")
 
+    // A chunk does not report; the full page does. Silent has no interface chrome,
+    // so a note without xml:lang would keep the document direction.
+    val linkReport: PageErrorReporter =
+      if !isChunked then source
+      else new PageErrorReporter:
+        override def error(
+          kind: PageError.Kind,
+          message: String,
+          cause: Option[Throwable] = None
+        ): Unit = ()
+        override def languageSpec: Language.Spec = source.languageSpec
+        override def interfaceChrome: Option[(String, String)] = source.interfaceChrome
+
     val withLinks: Xml.Element = resolveLinks(
       withCitations,
       isChunked,
       attachTips = true,
       inCopy = false,
       combined = combined,
-      emitted = emitted
+      emitted = emitted,
+      report = linkReport
     )
 
     val rendered: Xml.Element = insertToc(withLinks, sectionId, isChunked)
@@ -261,7 +275,8 @@ final class PageContent private(
       attachTips = false,
       inCopy = false,
       combined = footnotes,
-      emitted = Map.empty[String, Footnote]
+      emitted = Map.empty[String, Footnote],
+      report = source
     )
     // Store title, abstract, body, and document-header cells never pass through `renderAuthored`.
     source.page.site.externalLinks.check(resolved, source)
@@ -317,7 +332,8 @@ final class PageContent private(
     attachTips: Boolean,
     inCopy: Boolean,
     combined: Map[String, Footnote],
-    emitted: Map[String, Footnote]
+    emitted: Map[String, Footnote],
+    report: PageErrorReporter
   ): Xml.Element =
     var result: Xml.Element = element
 
@@ -342,7 +358,7 @@ final class PageContent private(
       combined,
       emitted,
       attachTips,
-      if isChunked then PageErrorReporter.Silent else source,
+      report,
       withId = attachTips || inThisCopy
     )
 
@@ -360,7 +376,8 @@ final class PageContent private(
           attachTips && !tips.exists(_.isTip(child)) && !inThisCopy,
           inCopy = inThisCopy,
           combined = combined,
-          emitted = emitted
+          emitted = emitted,
+          report = report
         )
     ))
 
@@ -394,7 +411,9 @@ final class PageContent private(
           if result.getText == WikiLink.linkText(element, ref) then
             result = result.setText(WikiLink.linkText(element, linkTo.title))
           if attachTips then
-            val chrome: Option[(String, String)] = definitionChrome(linkTo)
+            val chrome: Option[(String, String)] = linkTo.page match
+              case markup: MarkupPage => Tip.chrome(markup.lang, source.page.lang)
+              case _ => None
             glossaryTip(linkTo) match
               case Some(definition) =>
                 result = Glossary.tip.attachTip(result, definition, chrome)
@@ -403,11 +422,6 @@ final class PageContent private(
                   result = result.add(Citation.CiteClass)
                   result = BibliographyItem.tip.attachTip(result, definition, chrome)
           result
-
-  private def definitionChrome(linkTo: Link): Option[(String, String)] =
-    linkTo.page match
-      case markup: MarkupPage => Tip.chrome(markup.lang, source.page.lang)
-      case _ => None
 
   private def glossaryTip(linkTo: Link): Option[Xml.Nodes] =
     definitionFrom(linkTo, _.glossaryDefinitions)

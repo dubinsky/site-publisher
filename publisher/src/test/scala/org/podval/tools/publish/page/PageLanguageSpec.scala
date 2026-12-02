@@ -212,7 +212,17 @@ final class PageLanguageSpec extends AnyFunSuite:
         |title: Russian embed
         |---
         |![[he-gloss#Phrase]]
-        |""".stripMargin
+        |""".stripMargin,
+    "col/chunk-he.xml" -> tei(
+      "he",
+      frontMatter = "chunk: true\n",
+      body = """<div><head>Note</head><p>chunk <note place="end">plain chunk</note></p></div>"""
+    ),
+    "col/chunk-ru.xml" -> tei(
+      "ru",
+      frontMatter = "chunk: true\n",
+      body = """<div><head>Note</head><p>chunk <note place="end">ровный кусок</note></p></div>"""
+    )
   )
 
   private def withFiles(sources: Map[String, String])(body: (Site, File) => Unit): Unit =
@@ -503,6 +513,15 @@ final class PageLanguageSpec extends AnyFunSuite:
       assert(copied.contains("""class="glossary-tip""""), copied)
       assert(copied.contains("""lang="he""""), copied)
       assert(copied.contains("""dir="rtl""""), copied)
+      val heChunk: String = html(target, "col/chunk-he/Note.html")
+      val heChunkTip: String = tagBefore(heChunk, "plain chunk", 0)
+      assert(heChunkTip.contains("""class="footnote-tip""""), heChunkTip)
+      assertInterface(heChunkTip)
+      val ruChunk: String = html(target, "col/chunk-ru/Note.html")
+      val ruChunkTip: String = tagBefore(ruChunk, "ровный кусок", 0)
+      assert(ruChunkTip.contains("""class="footnote-tip""""), ruChunkTip)
+      refuteLang(ruChunkTip)
+      assert(!ruChunkTip.contains("dir="), ruChunkTip)
 
       val conflict: String = html(target, "col/disagree.html")
       val conflictRoot: String = openTag(conflict, "<html")
