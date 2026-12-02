@@ -1,6 +1,7 @@
 package org.podval.tools.publish.markup
 
 import org.podval.metadata.{Language, Name}
+import org.podval.tools.publish.site.Path
 import org.podval.xml.{Xml, XmlAttribute, XmlCodec, XmlTag}
 import XmlCodec.given
 import zio.blocks.schema.{Modifier, Schema}
@@ -21,7 +22,7 @@ final case class StoreIndex(
   body: Option[Xml.Element] = None,
   parts: Seq[CollectionPart] = Seq.empty,
   axis: Option[StoreIndex.Axis] = None,
-  @Modifier.transient() hrefs: Seq[String] = Seq.empty,
+  @Modifier.transient() hrefs: Seq[StoreIndex.Href] = Seq.empty,
   // Tag field: the wrapper is `<collection>` or `<store>`.
   isCollection: Boolean = false
 ) derives CanEqual:
@@ -37,6 +38,19 @@ final case class StoreIndex(
     names.find(_.languageSpec.language.exists(_.name == lang)).orElse(names.headOption).map(_.name)
 
 object StoreIndex:
+  /** `<file>` text is indexed-directory-relative. An `xi:include` href stays parent-relative. */
+  enum Href derives CanEqual:
+    case File(value: String)
+    case Include(value: String)
+
+    def text: String = this match
+      case File(value) => value
+      case Include(value) => value
+
+    def resolve(source: Path): Path = this match
+      case File(value) => source.resolveStoreFile(value)
+      case Include(value) => source.resolveFrom(value)
+
   @Modifier.config(XmlCodec.Element, "by")
   @Modifier.config(XmlCodec.IgnoreUnknown, "")
   final case class Axis(
@@ -71,18 +85,19 @@ object StoreIndex:
 
     override def encodeNamed(name: String, value: StoreIndex): Xml.Element =
       val encoded: Xml.Element = derivedCodec.encodeNamed(name, value)
-      val files: Seq[Xml.Element] = value.hrefs.filter(_.nonEmpty).map: href =>
-        Xml.element("file").setText(href)
+      val files: Seq[Xml.Element] = value.hrefs.filter(_.text.nonEmpty).map: href =>
+        Xml.element("file").setText(href.text)
       if files.isEmpty then encoded else encoded.setChildren(encoded.getChildren ++ files)
 
-  // Document order, same walk as `FieldKind.Include`. `<file>` text wins over a legacy include.
-  private def listedPaths(element: Xml.Element): Seq[String] =
+  // A `file` element contributes its text. An include element contributes `@href`. Both are kept.
+  private def listedPaths(element: Xml.Element): Seq[Href] =
     element.gather(
       el =>
         if el.isNamed("file") then
           val text: String = el.getChildren.flatMap(_.asAtom).mkString.trim
-          Option.when(text.nonEmpty)(text)
-        else if el.isInclude then el.get(XmlAttribute.Href).map(_.trim).filter(_.nonEmpty)
+          Option.when(text.nonEmpty)(Href.File(text))
+        else if el.isInclude then
+          el.get(XmlAttribute.Href).map(_.trim).filter(_.nonEmpty).map(Href.Include(_))
         else None,
       stopAtCode = false
     )

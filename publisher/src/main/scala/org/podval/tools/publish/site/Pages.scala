@@ -335,7 +335,7 @@ final class Pages(site: Site):
       directoryPage.flatMap(_.store) match
         case Some(store) if store.hrefs.nonEmpty =>
           directoryPage.flatMap(_.sourcePath).map: storeSource =>
-            (storeSource, store.hrefs.map(storeSource.resolveStoreFile).toSet)
+            (storeSource, store.hrefs.map(_.resolve(storeSource)).toSet)
         case Some(_) =>
           None
         case None =>

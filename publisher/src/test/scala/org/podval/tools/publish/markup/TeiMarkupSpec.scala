@@ -139,13 +139,13 @@ final class TeiMarkupSpec extends AnyFunSuite:
         |</store>""".stripMargin
     val parsed: Xml.Element = parse(input)
     val index = StoreIndex(parsed).get
-    assert(index.hrefs == Seq("this-file-does-not-exist.xml", "books/book/derzhavin.xml"), index.hrefs)
+    assert(index.hrefs.map(_.text) == Seq("this-file-does-not-exist.xml", "books/book/derzhavin.xml"), index.hrefs)
     assert(index.selector.contains("book"), index.selector)
     assert(index.names.exists(_.name == "books"), index.names.map(_.name))
     val namespaced: StoreIndex = StoreIndex(parse(
       """<store xmlns="http://www.tei-c.org/ns/1.0"><file>books.xml</file></store>"""
     )).get
-    assert(namespaced.hrefs == Seq("books.xml"), namespaced.hrefs)
+    assert(namespaced.hrefs.map(_.text) == Seq("books.xml"), namespaced.hrefs)
     val dumped: String = render(process(input))
     assert(!dumped.contains("this-file-does-not-exist"), dumped)
     assert(!dumped.contains("derzhavin"), dumped)
@@ -163,7 +163,7 @@ final class TeiMarkupSpec extends AnyFunSuite:
         |  </by>
         |</store>""".stripMargin
     val index: StoreIndex = StoreIndex(parse(input)).get
-    assert(index.hrefs == Seq("books/book/derzhavin.xml"), index.hrefs)
+    assert(index.hrefs.map(_.text) == Seq("books/book/derzhavin.xml"), index.hrefs)
     val encoded: Xml.Element = StoreIndex.codec.encode(index)
     assert(encoded.getName.localName == "store", encoded.getName.qName)
     assert(
