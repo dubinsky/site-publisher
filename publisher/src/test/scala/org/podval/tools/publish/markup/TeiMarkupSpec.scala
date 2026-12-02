@@ -173,6 +173,43 @@ final class TeiMarkupSpec extends AnyFunSuite:
     assert(encoded.contains("<file>derzhavin.xml</file>"), encoded)
     assert(!encoded.contains("book/derzhavin.xml"), encoded)
     assert(!encoded.contains("book/other.xml"), encoded)
+    val again: StoreIndex = StoreIndex(parse(encoded)).get
+    assert(again.hrefs == Seq("derzhavin.xml"), again.hrefs)
+    assert(again.hrefSelectors == Seq(Some("book")), again.hrefSelectors)
+    assert(again.selector.contains("book"), again.selector)
+    assert(again.rejectedFiles.isEmpty, again.rejectedFiles)
+  }
+
+  test("a second by re-decodes its own selector and the axis stays the first") {
+    val decoded: StoreIndex = StoreIndex(parse(
+      """<store>
+        |  <by selector="book">
+        |    <file>a.xml</file>
+        |  </by>
+        |  <by selector="case">
+        |    <file>b.xml</file>
+        |  </by>
+        |</store>""".stripMargin
+    )).get
+    val again: StoreIndex = StoreIndex(parse(XmlWriterConfig.Plain.render(StoreIndex.codec.encode(decoded)))).get
+    assert(again.hrefs == Seq("a.xml", "b.xml"), again.hrefs)
+    assert(again.hrefSelectors == Seq(Some("book"), Some("case")), again.hrefSelectors)
+    assert(again.selector.contains("book"), again.selector)
+  }
+
+  test("a leading file stays ahead of the axis by") {
+    val decoded: StoreIndex = StoreIndex(parse(
+      """<store>
+        |  <file>root.xml</file>
+        |  <by selector="book">
+        |    <file>a.xml</file>
+        |  </by>
+        |</store>""".stripMargin
+    )).get
+    val again: StoreIndex = StoreIndex(parse(XmlWriterConfig.Plain.render(StoreIndex.codec.encode(decoded)))).get
+    assert(again.hrefs == Seq("root.xml", "a.xml"), again.hrefs)
+    assert(again.hrefSelectors == Seq(None, Some("book")), again.hrefSelectors)
+    assert(again.selector.contains("book"), again.selector)
   }
 
   test("store names, title, and abstract are header chrome, not body") {

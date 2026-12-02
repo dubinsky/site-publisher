@@ -80,9 +80,40 @@ object StoreIndex:
 
     override def encodeNamed(name: String, value: StoreIndex): Xml.Element =
       val encoded: Xml.Element = derivedCodec.encodeNamed(name, value)
-      val files: Seq[Xml.Element] = value.hrefs.filter(_.nonEmpty).map: href =>
-        Xml.element("file").setText(href)
-      if files.isEmpty then encoded else encoded.setChildren(encoded.getChildren ++ files)
+      val accepted: Seq[(String, Option[String])] =
+        value.hrefs.zip(value.hrefSelectors).filter((href, _) => href.nonEmpty)
+      if accepted.isEmpty then encoded
+      else
+        // The derived catalog <by> has no <file>. Filling it would put a later
+        // run ahead of a leading unsuffixed <file>.
+        val kept: Seq[Xml.Node] = encoded.getChildren.filterNot: node =>
+          node.asElement.exists(el => el.isNamed("by") && el.childrenNamed("file").isEmpty)
+        val runs: List[(Option[String], List[String])] =
+          accepted.foldLeft(List.empty[(Option[String], List[String])]):
+            case ((selector, hrefs) :: earlier, (href, next)) if next == selector =>
+              (selector, href :: hrefs) :: earlier
+            case (earlier, (href, selector)) =>
+              (selector, List(href)) :: earlier
+        val appended: Seq[Xml.Node] = runs.reverse.flatMap: (selector, hrefsRev) =>
+          val files: Seq[Xml.Node] = hrefsRev.reverse.map(href => Xml.element("file").setText(href))
+          selector match
+            case Some(selectorName) =>
+              Seq(Xml.element("by").set("selector", selectorName).setChildren(files))
+            case None =>
+              files
+        // The catalog axis stays the first <by>. A leading file stays ahead of it.
+        val axis: Option[String] = value.selector.filter: selectorName =>
+          !appended.exists(node => node.asElement.exists(el =>
+            el.isNamed("by") && el.get("selector").contains(selectorName)
+          ))
+        val withAxis: Seq[Xml.Node] = axis match
+          case None =>
+            appended
+          case Some(selectorName) =>
+            val emptyBy: Xml.Element = Xml.element("by").set("selector", selectorName)
+            val (leading, atBy) = appended.span(node => !node.asElement.exists(_.isNamed("by")))
+            if atBy.isEmpty then appended :+ emptyBy else leading ++ (emptyBy +: atBy)
+        encoded.setChildren(kept ++ withAxis)
 
   // Include elements contribute nothing. Empty text is not a member.
   // A slash, `.`, or `..` is rejected, not resolved.
