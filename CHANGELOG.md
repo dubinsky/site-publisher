@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- Pin xml 0.9.1.
 - chore: Playwright 1.65.2.
 - A store `<file>` is a file name.
   Inside `<by>`, the directory is the selector, unless the store directory already ends with that selector.
