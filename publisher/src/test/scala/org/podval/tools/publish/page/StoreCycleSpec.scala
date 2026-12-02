@@ -1,0 +1,87 @@
+package org.podval.tools.publish.page
+
+import org.podval.tools.publish.site.{PageError, Site}
+import org.podval.tools.publish.util.{Files, SiteOptions}
+import org.scalatest.funsuite.AnyFunSuite
+import java.io.File
+import java.nio.file.{Files as NioFiles, Path as NioPath}
+
+final class StoreCycleSpec extends AnyFunSuite:
+  private val config: String =
+    """title: Store Cycle
+      |description: cycle
+      |url: http://cycle.test
+      |author: Test
+      |email: test@cycle.test
+      |""".stripMargin
+
+  private val self: String =
+    """<store>
+      |  <file>index.xml</file>
+      |</store>
+      |""".stripMargin
+
+  private def siteIn(files: Map[String, String], warnings: Boolean)(body: (Site, File) => Unit): Unit =
+    val path: NioPath = NioFiles.createTempDirectory("site-publisher-store-cycle")
+    try
+      val dir: File = path.toFile
+      files.foreach: (relative, content) =>
+        Files.write(File(dir, relative), content)
+      val target: File = File(dir, "_site")
+      val site: Site = Site(SiteOptions(
+        sourceDirectoryPath = dir.getAbsolutePath,
+        targetDirectoryNameOpt = Some(target.getAbsolutePath),
+        treatErrorsAsWarnings = warnings,
+        logLevelOpt = Some("WARN")
+      ))
+      body(site, target)
+    finally
+      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
+
+  private def once(text: String, needle: String): Unit =
+    val at: Int = text.indexOf(needle)
+    assert(at >= 0, text)
+    assert(text.indexOf(needle, at + needle.length) < 0, text)
+
+  test("a root store that lists its own index is one store cycle and a truncated tree") {
+    siteIn(Map("_site_config.yml" -> config, "index.xml" -> self), warnings = true): (site, target) =>
+      site.generate()
+      val errors: String = Files.read(File(target, "errors.html"))
+      once(errors, "store cycle: /index.xml -> /index.xml")
+      val index: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == "/index.xml")).get
+      assert(site.errors.has(index.sourcePath.get, PageError.StoreCycle, "/index.xml -> /index.xml"))
+      val treeFile: File = File(target, "index-collections.html")
+      assert(treeFile.isFile, treeFile.toString)
+      once(Files.read(treeFile), """href="/index.html"""")
+  }
+
+  test("the library default fails the build instead of overflowing") {
+    siteIn(Map("_site_config.yml" -> config, "index.xml" -> self), warnings = false): (site, _) =>
+      val thrown: IllegalStateException = intercept[IllegalStateException]:
+        site.generate()
+      assert(thrown.getMessage == "There were errors")
+  }
+
+  test("an unparented ancestor records the self-listed index cycle") {
+    siteIn(Map(
+      "_site_config.yml" -> config,
+      "top.xml" ->
+        """<store>
+          |  <file>mid.xml</file>
+          |</store>
+          |""".stripMargin,
+      "top/mid.xml" ->
+        """<store>
+          |  <file>index.xml</file>
+          |</store>
+          |""".stripMargin,
+      "top/mid/index.xml" -> self
+    ), warnings = true): (site, _) =>
+      site.generate()
+      val index: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == "/top/mid/index.xml")).get
+      assert(site.errors.has(
+        index.sourcePath.get,
+        PageError.StoreCycle,
+        "/top/mid/index.xml -> /top/mid/index.xml"
+      ))
+  }

@@ -43,6 +43,7 @@ object PageError:
     case FootnoteScopeConflict extends Kind("footnote scope conflict")
     case FootnoteNesting extends Kind("footnote nesting")
     case FootnoteCycle extends Kind("footnote cycle")
+    case StoreCycle extends Kind("store cycle")
 
     override def toString: String = label
 

@@ -28,16 +28,17 @@ object StoreIndexes:
         Messages.text("index.title")
 
   def tree(root: Page): Xml.Element =
-    treeIndex(root)
+    treeIndex(root, Nil)
 
   def flat(root: Page): Xml.Element =
     ul(collectionsUnder(root).map(flatItem(root, _)))
 
-  private def treeIndex(storePage: Page): Xml.Element =
+  private def treeIndex(storePage: Page, stack: List[Page]): Xml.Element =
     val selectorLabel: String =
       StoreTree.by(storePage).map(_.selector).map(PageHeader.selectorDisplayName(_, storePage.site.languageSpec))
         .getOrElse("")
-    val items: Seq[Xml.Element] = StoreTree.childPages(storePage).map(treeItem)
+    val entered: List[Page] = storePage :: stack
+    val items: Seq[Xml.Element] = StoreTree.childPages(storePage).map(child => treeItem(child, entered))
     div(className := "tree-index",
       ul(
         li(em(selectorLabel)),
@@ -45,10 +46,11 @@ object StoreIndexes:
       )
     )
 
-  private def treeItem(page: Page): Xml.Element =
+  private def treeItem(page: Page, stack: List[Page]): Xml.Element =
     val nested: Seq[Xml.Element] =
-      if page.store.exists(!_.isCollection) && StoreTree.childPages(page).nonEmpty
-      then Seq(treeIndex(page))
+      if stack.contains(page) then Seq.empty
+      else if page.store.exists(!_.isCollection) && StoreTree.childPages(page).nonEmpty then
+        Seq(treeIndex(page, stack))
       else Seq.empty
     li(treeLink(page), nested)
 
@@ -115,9 +117,12 @@ object StoreIndexes:
         PageHeader.collectorAncestors(page).exists(_.path == root.path)
 
   def collectionsUnder(root: Page): Seq[Page] =
-    def walk(page: Page): Seq[Page] =
-      page.store match
+    def walk(page: Page, stack: List[Page]): Seq[Page] =
+      if stack.contains(page) then Nil
+      else page.store match
         case Some(store) if store.isCollection => Seq(page)
-        case Some(_) => StoreTree.childPages(page).flatMap(walk)
+        case Some(_) =>
+          val entered: List[Page] = page :: stack
+          StoreTree.childPages(page).flatMap(child => walk(child, entered))
         case None => Seq.empty
-    walk(root)
+    walk(root, Nil)

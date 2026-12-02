@@ -721,6 +721,8 @@ A slash, `.`, or `..` is an error (`file name: store file '…' is not a file na
 The store then has a list.
 If nothing was accepted, its children are not published.
 Empty or whitespace-only text is not a reference and does not close the directory.
+Listing the store's own `index` file is a store cycle: the library default fails the build, and a site that sets
+`treatErrorsAsWarnings` still publishes `/errors.html` and a truncated tree.
 `archive.xml` lists `books.xml` (the directory is already `archive`).
 `archive/rgada.xml` lists `VII.xml` (the `<by>` selector is `category`).
 `manual/index.xml` lists `about.md`.

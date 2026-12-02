@@ -588,6 +588,30 @@ final class Pages(site: Site):
               case _ =>
       case _ =>
 
+    // Stack, not a seen-set: a page reached again after the walk returns is a second parent.
+    var reportedCycles: Set[Set[Path]] = Set.empty
+    def walkStoreCycles(page: Page, stack: List[Page]): Unit =
+      val fromRepeat: List[Page] = stack.dropWhile(_ != page)
+      if fromRepeat.isEmpty then
+        val entered: List[Page] = stack :+ page
+        page.store.foreach: store =>
+          store.boundChildren.foreach(child => walkStoreCycles(child, entered))
+      else
+        val chain: List[Page] = fromRepeat :+ page
+        val participants: List[Page] = chain.distinct
+        val key: Set[Path] = participants.flatMap(_.sourcePath).toSet
+        if key.nonEmpty && !reportedCycles.contains(key) then
+          val message: String = chain.flatMap(_.sourcePath).map(_.toString).mkString(" -> ")
+          if message.nonEmpty then
+            reportedCycles = reportedCycles + key
+            participants.foreach: participant =>
+              participant.sourcePath.foreach: source =>
+                site.error(source, PageError.StoreCycle, message)
+    pages.foreach:
+      case page: MarkupPage if page.store.exists(_.hasMembershipList) =>
+        walkStoreCycles(page, Nil)
+      case _ =>
+
     selectorHopsVar = hops
     removeWhere(isHopPage)
     pages.foreach:

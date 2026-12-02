@@ -128,14 +128,18 @@ object StoreTree:
 
   /** Direct `Alias` children of each `Stores` node, resolved from that node. */
   def aliasPages(root: Stores[?]): Seq[(String, Page)] =
-    aliasesIn(root).distinct
+    aliasesIn(root, Nil).distinct
 
-  private def aliasesIn(node: Stores[?]): Seq[(String, Page)] =
-    node.storeAliases.flatMap: alias =>
-      pageAt(node, "/" + alias.names.name).map(page => alias.names.name -> page)
-    ++ node.asStores.flatMap:
-      case child: Stores[?] => aliasesIn(child)
-      case _ => Seq.empty
+  // `PageNode` is interned per page object. `eq` matches that wrapper; `Page.equals` does not.
+  private def aliasesIn(node: Stores[?], stack: List[Stores[?]]): Seq[(String, Page)] =
+    if stack.exists(_ eq node) then Nil
+    else
+      val entered: List[Stores[?]] = node :: stack
+      node.storeAliases.flatMap: alias =>
+        pageAt(node, "/" + alias.names.name).map(page => alias.names.name -> page)
+      ++ node.asStores.flatMap:
+        case child: Stores[?] => aliasesIn(child, entered)
+        case _ => Seq.empty
 
   private def nameList(page: Page): Seq[Name] =
     val pairs: Seq[(String, Language.Spec)] = page match
