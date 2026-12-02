@@ -243,6 +243,16 @@ l {
     width: auto;
 }
 
+/* A rule drawn above this block. After the verse-paragraph margin reset. */
+[rend~="rule-above"] {
+    border-top: 1px solid currentColor;
+    padding-top: 0.5em;
+}
+
+tei-p[rend~="rule-above"] {
+    margin-top: 0.5em;
+}
+
 l[lineno]:before {
     content: attr(lineno);
     position: absolute;

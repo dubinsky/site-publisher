@@ -2,10 +2,10 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.js
-import org.podval.tools.publish.markup.Facsimile
+import org.podval.tools.publish.markup.{Facsimile, TeiHtmlXmlWriterConfig}
 import org.podval.tools.publish.site.{Messages, Path, Seo, Site}
 import org.podval.tools.publish.util.Icon
-import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlAttribute, XmlElement}
+import org.podval.xml.{Xml, XmlAttribute, XmlElement}
 import org.podval.xml.dsl.{*, given}
 
 abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with PageWithContent:
@@ -93,7 +93,7 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
     markup: Option[Xml.Element],
     synthetic: Option[Xml.Element]
   ): String =
-    HtmlXmlWriterConfig.render(pageRoot(
+    TeiHtmlXmlWriterConfig.render(pageRoot(
       pageHeader = pageHeader,
       markupContent = markup,
       syntheticContent = synthetic

@@ -9,7 +9,7 @@ import java.io.File
 
 abstract class Markup(
   final val name: String,
-  // Native-source layout. Published pages render with HtmlXmlWriterConfig.
+  // Native-source layout. Published pages render with TeiHtmlXmlWriterConfig.
   final val xmlWriterConfig: XmlWriterConfig,
   final val extension: String,
   additionalExtensions: Set[String] = Set.empty,

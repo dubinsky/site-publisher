@@ -684,6 +684,29 @@ final class TeiMarkupSpec extends AnyFunSuite:
     )
   }
 
+  test("a letter written against an abbreviation stays against it") {
+    val body: Xml.Element = process(
+      """<TEI><text><body><p><l>ו<choice><abbr>בה״מ</abbr><expan>בית המדרש</expan></choice> ליודעי</l></p></body></text></TEI>"""
+    )
+    val glued: String = "ו<choice><abbr>בה״מ</abbr><expan>בית המדרש</expan></choice>"
+    assert(TeiHtmlXmlWriterConfig.render(body).contains(glued))
+    // A narrow column may break inside a tag or at a space in the expansion.
+    // It must not put a space between the letter and the abbreviation.
+    List(120, 20).foreach { width =>
+      val html: String = TeiHtmlXmlWriterConfig.render(body, width)
+      assert(!html.contains("<choice>\n") && !html.contains("<choice> "), html)
+      assert(!html.contains("ו\n") && !html.contains("ו "), html)
+    }
+  }
+
+  test("rend rule-above stays on the paragraph") {
+    val body: Xml.Element = process(
+      """<TEI><text><body><p rend="rule-above"><l>ב</l></p></body></text></TEI>"""
+    )
+    val html: String = TeiHtmlXmlWriterConfig.render(body)
+    assert(html.contains("tei-p") && html.contains("""rend="rule-above""""), html)
+  }
+
   test("note @n is the visible marker; blank @n keeps the series number") {
     val xml: Xml.Element = process(
       """<div>

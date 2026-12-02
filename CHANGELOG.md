@@ -11,6 +11,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   A page that is only spellings has no line.
 - TEI `rend="upside-down"` turns that element upside down.
 - TEI `rend="center"` centers that element on its line.
+- A letter written against a TEI abbreviation stays against it.
+  The page does not break `choice` onto its own lines.
+- TEI `rend="rule-above"` draws a horizontal line above that element.
 
 ## [0.10.0] - 2026-11-28
 
