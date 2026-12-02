@@ -733,10 +733,10 @@ Store children are listed in include order (`name: title`).
 A Markdown (`.md`, `.markdown`) or AsciiDoc (`.adoc`, `.asciidoc`) file with the same stem is prose on that store or
 collection, not a second page.
 `index.md` next to `index.xml`, or `dir.md` next to `dir.xml`.
-A relative asset or link in that prose is resolved from the published page, so `archive.md` beside `archive.xml` looks
-up `scan.png` as `/archive/scan.png`, the same as `archive/index.md`.
 It is not an include target.
 Naming it from the store is an unresolved include, not a missing page.
+A relative asset or link in that prose is resolved from the published page, so `archive.md` beside `archive.xml` looks
+up `scan.png` as `/archive/scan.png`, the same as `archive/index.md`.
 The paragraphs render above `ul.page-list`, or above `table.collection-index` on a collection.
 The prose `h1`, or its front-matter title, replaces the text of `l.store-current` and is not repeated.
 Sidecar `lang`, `author`, and `tags` do not apply to the store page.
