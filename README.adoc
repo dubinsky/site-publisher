@@ -749,7 +749,7 @@ Optional `<part from="000">` title rows split the table; `pageType` is `manuscri
 A file named `{base}-{xx}` (dash at length 3) is a translation of `{base}` when the two characters are one of the
 catalog codes `en`, `ru`, `pl`, `fr`, `de`, `lt`, `he`, `la`, `sv`, and `yi`.
 An unknown pair, including digits, is part of the stem.
-It is not a table row.
+That translation is not a table row.
 The Язык cell text is the autonym (`עברית`, `русский`).
 Sibling links in the cell are autonyms.
 More than one language is on its own line.
