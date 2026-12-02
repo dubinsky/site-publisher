@@ -153,10 +153,26 @@ final class StoreProseSpec extends AnyFunSuite:
   )
 
   private def withSite(body: (Site, File) => Unit): Unit =
+    withSiteFiles(files)(body)
+
+  // `withSite` always writes the shared `files` map. This writes only `sources`.
+  private def withSiteFiles(sources: Map[String, String])(body: (Site, File) => Unit): Unit =
     val path: NioPath = NioFiles.createTempDirectory("site-publisher-store-prose")
     try
       val dir: File = path.toFile
-      files.foreach: (relative, content) =>
+      val written: Map[String, String] =
+        if sources.contains("_site_config.yml") then sources
+        else sources.updated(
+          "_site_config.yml",
+          """title: Sidecar Isolated
+            |description: sidecar checks
+            |url: http://sidecar.test
+            |author: Test
+            |email: test@sidecar.test
+            |lang: en
+            |""".stripMargin
+        )
+      written.foreach: (relative, content) =>
         Files.write(File(dir, relative), content)
       val target: File = File(dir, "_site")
       val site: Site = Site(SiteOptions(
@@ -263,6 +279,40 @@ final class StoreProseSpec extends AnyFunSuite:
       assert(!File(target, "keptnote.xml").isFile)
       assert(!errors.contains("multiple markup files for keptnote"), errors)
       assert(!errors.contains("multiple prose sidecars for keptnote"), errors)
+  }
+
+  test("store prose resolves a relative asset from the published page") {
+    val svg: String = """<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>"""
+    withSiteFiles(Map(
+      "index.md" -> "Home.\n",
+      "archive.xml" ->
+        """<store>
+          |  <title>Archive Catalog</title>
+          |</store>
+          |""".stripMargin,
+      "archive.md" ->
+        """![scan](scan.svg)
+          |
+          |![beside](only-beside.svg)
+          |""".stripMargin,
+      "archive/scan.svg" -> svg,
+      "only-beside.svg" -> svg,
+      "plain/index.xml" ->
+        """<store>
+          |  <title>Plain Catalog</title>
+          |</store>
+          |""".stripMargin,
+      "plain/index.md" -> "![inner](inner.svg)\n",
+      "plain/inner.svg" -> svg
+    )): (_, target) =>
+      val archive: String = read(target, "archive/index.html")
+      assert(archive.contains("""src="/archive/scan.svg""""), archive)
+      assert(!archive.contains("""src="/only-beside.svg""""), archive)
+      val errors: String = read(target, "errors.html")
+      assert(errors.contains("missing asset"), errors)
+      assert(errors.contains("only-beside.svg"), errors)
+      val plain: String = read(target, "plain/index.html")
+      assert(plain.contains("""src="/plain/inner.svg""""), plain)
   }
 
   test("broken sidecar front matter fails the build") {
