@@ -82,10 +82,10 @@ final class StoreProseSpec extends AnyFunSuite:
         |""".stripMargin,
     "col/001.md" -> "A row.\n",
     "archive.xml" ->
-      """<store xmlns:xi="http://www.w3.org/2001/XInclude">
+      """<store>
         |  <name lang="en" n="archive"/>
         |  <title>Archive Catalog</title>
-        |  <xi:include href="archive/child.md"/>
+        |  <file>child.md</file>
         |</store>
         |""".stripMargin,
     "archive.md" ->
