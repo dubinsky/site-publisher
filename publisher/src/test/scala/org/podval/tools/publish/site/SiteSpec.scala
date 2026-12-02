@@ -1049,17 +1049,26 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     exists("stores/note/apple.html")
     assert(!File(targetDirectory, "stores/note/stray.html").isFile)
     val zebra: String = html("stores/note/zebra.html")
-    assert(zebra.contains("store-header"), zebra)
+    assert(zebra.contains("""class="page-header""""), zebra)
+    assert(!zebra.contains("store-header"), zebra)
     assert(!zebra.contains("""class="store-path""""), zebra)
+    assert(!zebra.contains("""class="page-path""""), zebra)
     assert(!zebra.contains("""href="/stores/index.html""""), zebra)
     assert(!zebra.contains("Stores Fixture"), zebra)
-    assert(zebra.contains("note zebra"), zebra)
+    assert(zebra.contains("""<h1 class="page-title">Zebra</h1>"""), zebra)
+    assert(!zebra.contains("note zebra"), zebra)
     assert(zebra.contains("zebra body"), zebra)
     assert(zebra.contains("""href="/stores/note/apple.html""""), zebra)
     assert(!zebra.contains("""href="/stores/note/index.html""""), zebra)
+    assert(zebra.contains("""class="source-link""""), zebra)
     val apple: String = html("stores/note/apple.html")
+    assert(apple.contains("""class="page-header""""), apple)
+    assert(!apple.contains("store-header"), apple)
+    assert(apple.contains("""<h1 class="page-title">Apple</h1>"""), apple)
+    assert(!apple.contains("note apple"), apple)
     assert(apple.contains("apple body"), apple)
     assert(apple.contains("""href="/stores/note/zebra.html""""), apple)
+    assert(apple.contains("""class="source-link""""), apple)
     assert(dataCitation(apple).startsWith(
       "Apple. Site Publisher Fixture (http://fixture.test). http://fixture.test/stores/note/apple.html."
     ), apple)
@@ -1072,6 +1081,32 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     assert(errors.contains("stray"), errors)
     assert(errors.contains("unresolved"), errors)
     assert(errors.contains("ghost.md"), errors)
+  }
+
+  test("a markup note under an internal store index keeps an empty page path") {
+    withReaderSite(Map(
+      "_site_config.yml" -> readerConfig,
+      "index.md" -> "Home.\n",
+      "shelf/index.xml" ->
+        """<store>
+          |  <title>Shelf</title>
+          |</store>
+          |""".stripMargin,
+      "shelf/pear.md" ->
+        """# Pear
+          |
+          |pear body
+          |""".stripMargin
+    )): target =>
+      val pear: String = readerHtml(target, "shelf/pear.html")
+      assert(pear.contains("""class="page-header""""), pear)
+      assert(!pear.contains("store-header"), pear)
+      assert(pear.contains("""<h1 class="page-title">Pear</h1>"""), pear)
+      assert(!pear.contains("""class="page-path""""), pear)
+      assert(!pear.contains("""href="/shelf/index.html""""), pear)
+      val shelf: String = readerHtml(target, "shelf/index.html")
+      assert(shelf.contains("store-header"), shelf)
+      assert(shelf.contains("""class="store-current""""), shelf)
   }
 
   test("authored page links to the git file under the work tree") {
@@ -1164,7 +1199,7 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
       assert(quiet.contains("""name="author" content="A""""), quiet)
   }
 
-  test("collection document uses collector header with ancestor path and document selector") {
+  test("collection index keeps the catalog header and a markup note under it uses the ordinary header") {
     val index: String = html("case29/index.html")
     assert(index.split("""class="citation-copy"""").length == 2, index)
     assert(index.contains("""name="z:itemType" content="document""""), index)
@@ -1180,12 +1215,14 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     assert(!index.contains("<tei-head>"), index)
     assert(htmlOpen(index).contains("""class="wide""""), htmlOpen(index))
     val doc: String = html("case29/001.html")
-    assert(doc.contains("store-header"), doc)
-    assert(doc.contains("""class="store-path""""), doc)
-    assert(doc.contains("""href="/case29/index.html""""), doc)
+    assert(doc.contains("""class="page-header""""), doc)
+    assert(!doc.contains("store-header"), doc)
+    assert(doc.contains("""<h1 class="page-title">One</h1>"""), doc)
+    assert(!doc.contains("""class="page-path""""), doc)
+    assert(!doc.contains("""href="/case29/index.html""""), doc)
     assert(!doc.contains("Case 29"), doc)
-    assert(doc.contains("document 001"), doc)
-    assert(doc.contains("""class="store-current""""), doc)
+    assert(!doc.contains("document 001"), doc)
+    assert(!doc.contains("""class="store-current""""), doc)
     assert(doc.contains("""class="store-path-bar""""), doc)
     assert(doc.contains("""class="document-links""""), doc)
     assert(doc.contains("""class="source-link""""), doc)
@@ -1193,7 +1230,7 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     assert(!doc.contains("citation_"), doc)
     assert(!doc.contains("z:itemType"), doc)
     assert(!doc.contains("z:archiveLocation"), doc)
-    assert(!doc.contains("""class="page-meta""""), doc)
+    assert(doc.contains("""class="page-meta""""), doc)
     assert(!doc.contains("<tei-head>document"), doc)
     assert(doc.contains("doc body"), doc)
     assert(!htmlOpen(doc).contains("""class="wide""""), htmlOpen(doc))

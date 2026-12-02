@@ -51,7 +51,13 @@ object PageHeader:
     !isConfiguredHome(rendered) && citationSubject(rendered).isDefined
 
   private def isCollector(page: Page): Boolean =
-    page.store.isDefined || page.isInstanceOf[EntityListPage] || collectorAncestors(page).nonEmpty
+    page.store.isDefined ||
+      page.isInstanceOf[EntityListPage] ||
+      (collectorAncestors(page).nonEmpty && !isPlainMarkup(page))
+
+  // The gate is MarkupContent, not a file extension or a store attribute.
+  private def isPlainMarkup(page: Page): Boolean =
+    page.doc.exists(_.asMarkup.isDefined)
 
   def pageHeader(page: MarkupPage): Xml.Element = pageHeader(page, page)
 

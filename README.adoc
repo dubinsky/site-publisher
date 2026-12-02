@@ -785,9 +785,10 @@ A page break inside a line of the transcription stays in that line.
 The icon and the folio label stay one unit, and the in-line mark stays left-to-right.
 A store title and a store body are wrapped so the selector word stays in the interface language.
 `span.store-name` keeps the language of the name.
-The page header (`.store-header`) holds one ancestor path (`nav.store-path`) and this node's selector + name + title as
-an `<l class="store-current">`, then `abstract`/`body` and the `by/@selector` label.
+The catalog page header (`.store-header`) holds one ancestor path (`nav.store-path`) and this node's selector + name +
+title as an `<l class="store-current">`, then `abstract`/`body` and the `by/@selector` label.
 The steps are separated by `/`.
+A markup note under a store uses the ordinary page header (`.page-header`).
 The flat collection index, search hits, the year index, the citation, and `sourceDesc` use that same spelling.
 When the site has exactly one root store, that store is left off the path of its descendants.
 A second root store puts the crumb back.
@@ -815,7 +816,8 @@ Do not also write `<name>` or a root `n`.
 `<title>`, `<abstract>`, and `<body>` stay.
 The heading capitalizes that plural.
 An authored `<name>` is shown as stored.
-Documents under a store or collection use the same header.
+A TEI document, an entity, and an entity list under a store or collection use that same catalog header.
+A markup note does not.
 Each TEI document is also written as XML beside the HTML (`/rgia529/071.xml`, and the same stem for a `{base}-{xx}`
 translation).
 The file is generated.
@@ -836,7 +838,8 @@ The publication date is the build's HEAD commit time, omitted when the source di
 The document header links to that XML file.
 On the breadcrumb line, at the right, a TEI document also has the TEI link, the GitHub link, and a Cite button.
 A name page and an ordinary note put that same Cite button after the GitHub link in the page meta line.
-A note under a store puts it on the breadcrumb line, after the GitHub link.
+A markup note under a store uses `.page-header`, so the button sits with the GitHub link there, not on the catalog
+breadcrumb.
 The GitHub link shows the GitHub icon.
 The TEI link's tooltip is "Published TEI".
 The GitHub link's tooltip and accessible name are "Source file on GitHub".
