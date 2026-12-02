@@ -291,9 +291,7 @@ final class YearIndexSpec extends AnyFunSuite:
     )) ++ Map(
       "library.xml" ->
         """<store>
-          |  <by selector="archive">
-          |    <file>case.xml</file>
-          |  </by>
+          |  <file>case.xml</file>
           |</store>
           |""".stripMargin,
       "library/case.xml" ->

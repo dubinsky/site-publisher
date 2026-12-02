@@ -294,8 +294,8 @@ final class PlaceMapSpec extends AnyFunSuite:
     "inv.xml" ->
       """<store>
         |  <by selector="case">
-        |    <file>case/one.xml</file>
-        |    <file>case/two.xml</file>
+        |    <file>one.xml</file>
+        |    <file>two.xml</file>
         |  </by>
         |</store>
         |""".stripMargin,
@@ -316,7 +316,7 @@ final class PlaceMapSpec extends AnyFunSuite:
     "books.xml" ->
       """<store>
         |  <by selector="book">
-        |    <file>book/tale.xml</file>
+        |    <file>tale.xml</file>
         |  </by>
         |</store>
         |""".stripMargin,

@@ -3,8 +3,8 @@
   <name lang="en" n="stores"/>
   <title>Stores Fixture</title>
   <by selector="note">
-    <file>note/zebra.md</file>
-    <file>note/apple.md</file>
-    <file>note/ghost.md</file>
+    <file>zebra.md</file>
+    <file>apple.md</file>
+    <file>ghost.md</file>
   </by>
 </store>

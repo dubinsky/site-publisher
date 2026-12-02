@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- A store `<file>` is a file name.
+  Inside `<by>`, the directory is the selector, unless the store directory already ends with that selector.
 - Store membership is only `<file>`.
 - A Markdown or AsciiDoc file with the same stem as a store or collection is that page's prose, above the list, and its
   title replaces the heading.

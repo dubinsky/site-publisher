@@ -57,14 +57,19 @@ final case class Path(
       val base: Seq[String] = if path.isEmpty then Seq.empty else path.init
       Path(Path.normalize(base ++ extra.path), extra.extension)
 
-  /** Membership path. Base is this file's path, or its parent when the file is `index`. */
-  def resolveStoreFile(href: String): Path =
-    val trimmed: String = href.trim
-    val extra: Path = Path.fromHref(trimmed)
-    val indexed: Seq[String] =
-      if fileName == DirectoryPage.fileName then path.init else path
-    if trimmed.startsWith("/") then extra.copy(path = Path.normalize(extra.path))
-    else Path(Path.normalize(indexed ++ extra.path), extra.extension)
+  def indexedDirectory: Seq[String] =
+    if fileName == DirectoryPage.fileName then path.init else path
+
+  /** `name` is one file name. A slash does not reach here.
+    * `selector` is an extra segment unless `indexedDirectory` already ends with it.
+    */
+  def resolveStoreFile(name: String, selector: Option[String]): Path =
+    require(!name.contains('/') && name != "." && name != "..", s"not a file name: $name")
+    val extra: Path = Path.fromHref(name)
+    val indexed: Seq[String] = indexedDirectory
+    val prefix: Seq[String] =
+      selector.map(_.trim).filter(Path.safeSegment).filterNot(indexed.lastOption.contains).toSeq
+    Path(Path.normalize(indexed ++ prefix ++ extra.path), extra.extension)
 
 object Path:
   given Ordering[Path] = (left: Path, right: Path) =>
@@ -98,6 +103,10 @@ object Path:
           trimmed.split('/').map(_.trim).filterNot(_.isEmpty).lastOption.getOrElse(trimmed)
         )._2.contains(HtmlMarkup.extension)
     )
+
+  // `.` and `..` must not reach `normalize` from a store file name or a selector.
+  private[publish] def safeSegment(segment: String): Boolean =
+    segment.nonEmpty && !segment.contains('/') && segment != "." && segment != ".."
 
   // Drop `.`; `..` pops a segment. Extra `..` at site root is ignored (does not escape).
   private[site] def normalize(segments: Seq[String]): Seq[String] =

@@ -1,11 +1,12 @@
 package org.podval.tools.publish.markup
 
 import org.podval.metadata.{Language, Name}
+import org.podval.tools.publish.site.Path
 import org.podval.xml.{Xml, XmlAttribute, XmlCodec, XmlTag}
 import XmlCodec.given
 import zio.blocks.schema.{Modifier, Schema}
 
-/** TEI `store` / `collection`. `hrefs` are `<file>` paths.
+/** TEI `store` / `collection`. `hrefs` are `<file>` names.
   * Bind (before wrap) and wrap (`StoreTree`) read this; header chrome and collection
   * listings use the wrapped tree. Collection `part`s and `pageType` feed `CollectionIndex`. */
 @Modifier.config(XmlCodec.IgnoreUnknown, "")
@@ -22,6 +23,8 @@ final case class StoreIndex(
   parts: Seq[CollectionPart] = Seq.empty,
   axis: Option[StoreIndex.Axis] = None,
   @Modifier.transient() hrefs: Seq[String] = Seq.empty,
+  @Modifier.transient() hrefSelectors: Seq[Option[String]] = Seq.empty,
+  @Modifier.transient() rejectedFiles: Seq[String] = Seq.empty,
   // Tag field: the wrapper is `<collection>` or `<store>`.
   isCollection: Boolean = false
 ) derives CanEqual:
@@ -67,7 +70,13 @@ object StoreIndex:
     override def elementNameOf(value: StoreIndex): String = derivedCodec.elementNameOf(value)
 
     override def unsafeDecode(element: Xml.Element): StoreIndex =
-      derivedCodec.unsafeDecode(element).copy(hrefs = listedPaths(element))
+      val (hrefs: Seq[String], hrefSelectors: Seq[Option[String]], rejectedFiles: Seq[String]) =
+        listedFiles(element)
+      derivedCodec.unsafeDecode(element).copy(
+        hrefs = hrefs,
+        hrefSelectors = hrefSelectors,
+        rejectedFiles = rejectedFiles
+      )
 
     override def encodeNamed(name: String, value: StoreIndex): Xml.Element =
       val encoded: Xml.Element = derivedCodec.encodeNamed(name, value)
@@ -75,16 +84,23 @@ object StoreIndex:
         Xml.element("file").setText(href)
       if files.isEmpty then encoded else encoded.setChildren(encoded.getChildren ++ files)
 
-  // A `file` element contributes its trimmed text. An include element contributes nothing.
-  private def listedPaths(element: Xml.Element): Seq[String] =
-    element.gather(
-      el =>
-        if el.isNamed("file") then
-          val text: String = el.getChildren.flatMap(_.asAtom).mkString.trim
-          Option.when(text.nonEmpty)(text)
-        else None,
-      stopAtCode = false
-    )
+  // Include elements contribute nothing. Empty text is not a member.
+  // A slash, `.`, or `..` is rejected, not resolved.
+  private def listedFiles(element: Xml.Element): (Seq[String], Seq[Option[String]], Seq[String]) =
+    val found: Seq[(String, Option[String])] =
+      element.gatherWithContext(
+        gatherElement = (el, by) =>
+          if el.isNamed("file") then
+            val text: String = el.getChildren.flatMap(_.asAtom).mkString.trim
+            Option.when(text.nonEmpty):
+              val selector: Option[String] = by.flatMap(_.get("selector")).map(_.trim).filter(_.nonEmpty)
+              (text, selector)
+          else None,
+        isContext = _.isNamed("by"),
+        stopAtCode = false
+      )
+    val (rejected, accepted) = found.partition((text, _) => !Path.safeSegment(text))
+    (accepted.map(_._1), accepted.map(_._2), rejected.map(_._1))
 
   def apply(xml: Xml.Element): Option[StoreIndex] =
     Option.when(TeiMarkup.isStoreRoot(xml)):

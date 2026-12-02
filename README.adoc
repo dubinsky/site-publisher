@@ -712,11 +712,16 @@ A TEI `store` or `collection` file beside a directory (`dir.xml` next to `dir/`)
 A `collection` index sets `class="wide"` on `<html>` so the content `.wrapper` is 1800px; the header stays the default
 width.
 Store indexes and documents under the collection do not.
-`<file>` text is an ordered child reference, not an inclusion: the target is not inlined.
-The path is relative to the indexed directory.
-That directory is the store file's own path, unless the file is named `index`, in which case it is the parent.
-`archive.xml` lists `books.xml`.
-`archive/rgada.xml` lists `category/VII.xml`.
+`<file>` text is a file name, an ordered child reference, not an inclusion: the target is not inlined.
+The indexed directory is the store file's own path, or its parent when the file is named `index`.
+Inside `<by selector="S">`, the file is `indexed/S/name`, unless the indexed directory already ends with `S`, in which case it is `indexed/name`.
+With no `<by>`, the file is `indexed/name`.
+A slash, `.`, or `..` is an error (`file name: store file '…' is not a file name`).
+The store then has a list.
+If nothing was accepted, its children are not published.
+Empty or whitespace-only text is not a reference and does not close the directory.
+`archive.xml` lists `books.xml` (the directory is already `archive`).
+`archive/rgada.xml` lists `VII.xml` (the `<by>` selector is `category`).
 `manual/index.xml` lists `about.md`.
 Store children are listed in include order (`name: title`).
 A Markdown (`.md`, `.markdown`) or AsciiDoc (`.adoc`, `.asciidoc`) file with the same stem is prose on that store or
@@ -914,6 +919,7 @@ A source directory below the work tree (`docs/`) is included in the path.
 If `origin` is missing or is not GitHub, there is no link.
 There is no `repository` key in `_site_config.yml`.
 A scanned file under that directory that is not named in the includes is an error (translations are not).
+The author writes `derzhavin.xml`, and the URL still contains `book/`.
 Selector hops in the href (`book/` in `books/book/derzhavin.xml`) are URL segments only — they are not pages, and `up`
 skips them.
 Above the table, one line gives the number of documents.

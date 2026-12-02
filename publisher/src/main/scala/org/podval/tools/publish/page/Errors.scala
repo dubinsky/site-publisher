@@ -23,8 +23,10 @@ final class Errors(
     then site.log.warn(pageError.getMessage)
     else site.log.error(pageError.getMessage)
 
-  def hasBadLabel(sourcePath: Path): Boolean =
-    errorsVar.exists(error => (error.kind eq PageError.BadLabel) && error.sourcePath == sourcePath)
+  def has(sourcePath: Path, kind: PageError.Kind, messagePrefix: String): Boolean =
+    errorsVar.exists(error =>
+      (error.kind eq kind) && error.sourcePath == sourcePath && error.getMessage.contains(messagePrefix)
+    )
 
   def throwIfErrors(): Unit =
     if !treatErrorsAsWarnings && errorsVar.nonEmpty then

@@ -67,21 +67,21 @@ final class MentionsJsonSpec extends AnyFunSuite:
       """<store>
         |  <name lang="ru" n="РГАДА"/>
         |  <by selector="category">
-        |    <file>category/VII.xml</file>
+        |    <file>VII.xml</file>
         |  </by>
         |</store>
         |""".stripMargin,
     "archive/rgada/category/VII.xml" ->
       """<store n="VII">
         |  <by selector="inventory">
-        |    <file>inventory/2.xml</file>
+        |    <file>2.xml</file>
         |  </by>
         |</store>
         |""".stripMargin,
     "archive/rgada/category/VII/inventory/2.xml" ->
       """<store n="2">
         |  <by selector="case">
-        |    <file>case/3140.xml</file>
+        |    <file>3140.xml</file>
         |  </by>
         |</store>
         |""".stripMargin,
@@ -105,7 +105,7 @@ final class MentionsJsonSpec extends AnyFunSuite:
       """<store>
         |  <name lang="ru" n="LVIA"/>
         |  <by selector="division">
-        |    <file>division/obshchij.xml</file>
+        |    <file>obshchij.xml</file>
         |  </by>
         |</store>
         |""".stripMargin,
@@ -113,14 +113,14 @@ final class MentionsJsonSpec extends AnyFunSuite:
       """<store>
         |  <name lang="ru" n="общий"/>
         |  <by selector="inventory">
-        |    <file>inventory/1824.xml</file>
+        |    <file>1824.xml</file>
         |  </by>
         |</store>
         |""".stripMargin,
     "archive/lvia/division/obshchij/inventory/1824.xml" ->
       """<store n="1824">
         |  <by selector="case">
-        |    <file>case/29.xml</file>
+        |    <file>29.xml</file>
         |  </by>
         |</store>
         |""".stripMargin,

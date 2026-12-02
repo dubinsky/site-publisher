@@ -119,7 +119,7 @@ final class StoreIndexesSpec extends AnyFunSuite:
       """<store ref="book" plural="yes">
         |  <title/>
         |  <by selector="book">
-        |    <file>book/derzhavin.xml</file>
+        |    <file>derzhavin.xml</file>
         |  </by>
         |</store>
         |""".stripMargin,

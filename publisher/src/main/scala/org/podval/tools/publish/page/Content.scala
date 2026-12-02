@@ -155,6 +155,13 @@ object Content:
       if firstReading then
         (store.title.toSeq ++ store.description.toSeq ++ store.body.toSeq).foreach: fragment =>
           TeiMarkup.reportSourceErrors(fragment, source, namesWithoutRef = true)
+      // Not gated on `firstReading`: a re-home parses again with `firstReading` true.
+      // `has` keeps one row on that path and on a soft-reference re-read.
+      val prefix: String = "store file '"
+      if index.rejectedFiles.nonEmpty &&
+         !source.page.site.errors.has(source.sourcePath, PageError.FileName, prefix) then
+        index.rejectedFiles.foreach: text =>
+          source.error(PageError.FileName, s"store file '$text' is not a file name")
       (store.title, store)
     else xml.getName.localName match
       case "entityLists" =>
@@ -221,7 +228,7 @@ object Content:
       case None => true
       case Some(text) =>
         // A year/tree/flat re-home parses this file again. Keep the scan's row.
-        if !source.page.site.errors.hasBadLabel(source.sourcePath) then
+        if !source.page.site.errors.has(source.sourcePath, PageError.BadLabel, "") then
           source.error(PageError.BadLabel, text)
         false
 
@@ -293,6 +300,8 @@ final class StoreContent(
   def ref: Option[String] = index.ref
   def selector: Option[String] = index.selector
   def hrefs: Seq[String] = index.hrefs
+  def hrefSelectors: Seq[Option[String]] = index.hrefSelectors
+  def rejectedFiles: Seq[String] = index.rejectedFiles
   def names: Seq[Name] = index.names
   def title: Option[Xml.Element] = index.title
   def description: Option[Xml.Element] = index.description
@@ -303,6 +312,17 @@ final class StoreContent(
   def parts: Seq[CollectionPart] = index.parts
   def pageType: PageType = index.pageType
   def pageTypeName: Option[String] = index.pageTypeName
+
+  /** Rejected text is a list even when every name was rejected.
+    * Whitespace-only text is neither a name nor a rejection.
+    */
+  def hasMembershipList: Boolean =
+    hrefs.nonEmpty || rejectedFiles.nonEmpty
+
+  def resolvedPaths(sourcePath: Path): Seq[Path] =
+    require(hrefSelectors.length == hrefs.length, "store file selectors")
+    hrefs.zip(hrefSelectors).map: (name, selector) =>
+      sourcePath.resolveStoreFile(name, selector)
 
   /** Title, description, and body as stored. No `convertFragment`, no citation hrefs. */
   override val localFeatures: LocalFeatures =
@@ -341,8 +361,8 @@ final class StoreContent(
     findBySource: Path => Option[Page]
   ): List[Page] =
     val sourcePath: Path = page.sourcePath.get
-    hrefs.toList.flatMap: href =>
-      findBySource(sourcePath.resolveStoreFile(href)) match
+    resolvedPaths(sourcePath).zip(hrefs).toList.flatMap: (resolved, href) =>
+      findBySource(resolved) match
         case None =>
           page.site.error(sourcePath, PageError.Unresolved, s"unresolved store include '$href'")
           None
@@ -353,7 +373,7 @@ final class StoreContent(
     val sourcePath: Path = page.sourcePath.get
     // Not the indexed directory: `manual/index` does not prefix `manual/about.md`.
     val indexed: Seq[String] = sourcePath.path
-    val listed: Set[Path] = hrefs.map(sourcePath.resolveStoreFile).toSet
+    val listed: Set[Path] = resolvedPaths(sourcePath).toSet
     allPages.foreach: extra =>
       extra.sourcePath.foreach: extraSource =>
         if StoreContent.isUnlisted(extraSource, sourcePath, indexed, listed) &&
@@ -371,13 +391,16 @@ object StoreContent:
 
   def selectorHops(
     indexed: Seq[String],
-    selector: Option[String],
+    selectors: Seq[String],
     childSources: Seq[Seq[String]],
     isAuthoredDirectory: Seq[String] => Boolean
   ): Set[Seq[String]] =
-    selector.toSeq.flatMap: sel =>
-      val hop: Seq[String] = indexed :+ sel
-      Option.when(childSources.exists(_.startsWith(hop)) && !isAuthoredDirectory(hop))(hop)
+    selectors.distinct.flatMap: sel =>
+      val prefix: Seq[String] =
+        Option(sel).filter(Path.safeSegment).filterNot(indexed.lastOption.contains).toSeq
+      prefix.flatMap: segment =>
+        val hop: Seq[String] = indexed :+ segment
+        Option.when(childSources.exists(_.startsWith(hop)) && !isAuthoredDirectory(hop))(hop)
     .toSet
 
   private def isUnlisted(

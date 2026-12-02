@@ -76,21 +76,21 @@ final class CitationSpec extends AnyFunSuite:
       """<store>
         |  <name lang="ru" n="НИАБ"/>
         |  <by selector="fund">
-        |    <file>fund/2640.xml</file>
+        |    <file>2640.xml</file>
         |  </by>
         |</store>
         |""".stripMargin,
     "archive/niab/fund/2640.xml" ->
       """<store n="2640">
         |  <by selector="inventory">
-        |    <file>inventory/1.xml</file>
+        |    <file>1.xml</file>
         |  </by>
         |</store>
         |""".stripMargin,
     "archive/niab/fund/2640/inventory/1.xml" ->
       """<store n="1">
         |  <by selector="case">
-        |    <file>case/57.xml</file>
+        |    <file>57.xml</file>
         |  </by>
         |</store>
         |""".stripMargin,
@@ -108,7 +108,7 @@ final class CitationSpec extends AnyFunSuite:
     "archive/books.xml" ->
       """<store ref="book" plural="yes">
         |  <by selector="book">
-        |    <file>book/dubnov.xml</file>
+        |    <file>dubnov.xml</file>
         |  </by>
         |</store>
         |""".stripMargin,

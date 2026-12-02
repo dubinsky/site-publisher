@@ -86,6 +86,23 @@ final class PathSpec extends AnyFunSuite:
     assert(page.resolveFrom("sample.pdf").toString == "/book/sample.pdf")
   }
 
+  test("resolveStoreFile joins a file name under the selector") {
+    assert(Path("archive").indexedDirectory == Seq("archive"))
+    assert(Path("archive").resolveStoreFile("books.xml", Some("archive")).toString == "/archive/books.xml")
+    assert(Path("archive", "books").resolveStoreFile("derzhavin.xml", Some("book")).toString ==
+      "/archive/books/book/derzhavin.xml")
+    assert(Path("archive", "rgada").resolveStoreFile("VII.xml", Some("category")).toString ==
+      "/archive/rgada/category/VII.xml")
+    assert(Path("manual", "index").indexedDirectory == Seq("manual"))
+    assert(Path("manual", "index").resolveStoreFile("about.md", None).toString == "/manual/about.md")
+    assert(Path("stores").resolveStoreFile("zebra.md", Some("note")).toString == "/stores/note/zebra.md")
+    assert(Path("archive").resolveStoreFile("books.xml", Some("..")).toString == "/archive/books.xml")
+    assert(Path("archive").resolveStoreFile("books.xml", Some("a/b")).toString == "/archive/books.xml")
+    assert(Path("archive").resolveStoreFile("books.xml", Some("")).toString == "/archive/books.xml")
+    assert(Path("archive").resolveStoreFile("books.xml", None).toString == "/archive/books.xml")
+    assert(Path("archive", "books").resolveStoreFile("255.2", Some("book")).toString == "/archive/books/book/255.2")
+  }
+
   test("isRelativeFileHref is html files and ./ ../, not wiki names") {
     assert(Path.isRelativeFileHref("index.html"))
     assert(Path.isRelativeFileHref("./Alpha.html"))

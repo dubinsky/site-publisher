@@ -1,7 +1,7 @@
 package org.podval.tools.publish.markup
 
 import org.podval.tools.publish.site.{PageError, PageErrorReporter}
-import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlParser, XmlElement}
+import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlParser, XmlElement, XmlWriterConfig}
 import org.scalatest.funsuite.AnyFunSuite
 import scala.collection.mutable
 
@@ -135,17 +135,22 @@ final class TeiMarkupSpec extends AnyFunSuite:
         |    <file href="ignored.xml"/>
         |    <file>  </file>
         |    <file>books/book/derzhavin.xml</file>
+        |    <file>derzhavin.xml</file>
         |  </by>
         |</store>""".stripMargin
     val parsed: Xml.Element = parse(input)
     val index = StoreIndex(parsed).get
-    assert(index.hrefs == Seq("this-file-does-not-exist.xml", "books/book/derzhavin.xml"), index.hrefs)
+    assert(index.hrefs == Seq("this-file-does-not-exist.xml", "derzhavin.xml"), index.hrefs)
+    assert(!index.hrefs.contains("books/book/derzhavin.xml"), index.hrefs)
+    assert(index.rejectedFiles == Seq("books/book/derzhavin.xml"), index.rejectedFiles)
+    assert(index.hrefSelectors == Seq(Some("book"), Some("book")), index.hrefSelectors)
     assert(index.selector.contains("book"), index.selector)
     assert(index.names.exists(_.name == "books"), index.names.map(_.name))
     val namespaced: StoreIndex = StoreIndex(parse(
       """<store xmlns="http://www.tei-c.org/ns/1.0"><file>books.xml</file></store>"""
     )).get
     assert(namespaced.hrefs == Seq("books.xml"), namespaced.hrefs)
+    assert(namespaced.hrefSelectors == Seq(None), namespaced.hrefSelectors)
     val dumped: String = render(process(input))
     assert(!dumped.contains("this-file-does-not-exist"), dumped)
     assert(!dumped.contains("derzhavin"), dumped)
@@ -153,6 +158,21 @@ final class TeiMarkupSpec extends AnyFunSuite:
     assert(!dumped.contains("store-by"), dumped)
     assert(!dumped.contains("store-name"), dumped)
     assert(!dumped.contains("store-header"), dumped)
+  }
+
+  test("encode writes the file name and drops a rejected name") {
+    val decoded: StoreIndex = StoreIndex(parse(
+      """<store>
+        |  <by selector="book">
+        |    <file>derzhavin.xml</file>
+        |    <file>book/other.xml</file>
+        |  </by>
+        |</store>""".stripMargin
+    )).get
+    val encoded: String = XmlWriterConfig.Plain.render(StoreIndex.codec.encode(decoded))
+    assert(encoded.contains("<file>derzhavin.xml</file>"), encoded)
+    assert(!encoded.contains("book/derzhavin.xml"), encoded)
+    assert(!encoded.contains("book/other.xml"), encoded)
   }
 
   test("store names, title, and abstract are header chrome, not body") {

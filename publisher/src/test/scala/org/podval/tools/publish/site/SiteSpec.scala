@@ -1083,6 +1083,90 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     assert(errors.contains("ghost.md"), errors)
   }
 
+  test("a second by resolves its own file and the catalog axis stays the first") {
+    withReaderSite(Map(
+      "_site_config.yml" -> readerConfig,
+      "index.md" -> "Home.\n",
+      "_terms.xml" ->
+        """<?xml version="1.0" encoding="UTF-8"?>
+          |<Terms>
+          |  <term id="book" selector="yes">
+          |    <name lang="en" n="book" plural="books"/>
+          |  </term>
+          |</Terms>
+          |""".stripMargin,
+      "shelf.xml" ->
+        """<store>
+          |  <by selector="book">
+          |    <file>a.xml</file>
+          |  </by>
+          |  <by selector="case">
+          |    <file>b.xml</file>
+          |  </by>
+          |</store>
+          |""".stripMargin,
+      "shelf/book/a.xml" ->
+        """<store>
+          |  <title>A</title>
+          |</store>
+          |""".stripMargin,
+      "shelf/case/b.xml" ->
+        """<store>
+          |  <title>B</title>
+          |</store>
+          |""".stripMargin
+    )): target =>
+      assert(File(target, "shelf/book/a.html").isFile)
+      assert(File(target, "shelf/case/b.html").isFile)
+      assert(!File(target, "shelf/book/index.html").isFile)
+      assert(!File(target, "shelf/case/index.html").isFile)
+      val shelf: String = readerHtml(target, "shelf/index.html")
+      val byAt: Int = shelf.indexOf("""class="store-by"""")
+      assert(byAt >= 0, shelf)
+      val byLine: String = shelf.substring(byAt, shelf.indexOf("</l>", byAt))
+      assert(byLine.contains("book:"), byLine)
+      assert(!byLine.contains("case"), byLine)
+      assert(shelf.contains("""href="/shelf/book/a.html""""), shelf)
+      assert(shelf.contains("""href="/shelf/case/b.html""""), shelf)
+  }
+
+  test("a slashed file name is an error and publishes no store children") {
+    withReaderSite(Map(
+      "_site_config.yml" -> readerConfig,
+      "index.md" -> "Home.\n",
+      "closed.xml" ->
+        """<store>
+          |  <file>note/zebra.md</file>
+          |</store>
+          |""".stripMargin,
+      "closed/note/zebra.md" -> "Zebra.\n",
+      "closed/stray.md" -> "Stray.\n"
+    )): target =>
+      val errors: String = readerHtml(target, "errors.html")
+      assert(errors.contains("store file 'note/zebra.md' is not a file name"), errors)
+      assert(!File(target, "closed/note/zebra.html").isFile)
+      assert(!File(target, "closed/stray.html").isFile)
+      assert(File(target, "closed/index.html").isFile)
+  }
+
+  test("a whitespace-only file does not close the store directory") {
+    withReaderSite(Map(
+      "_site_config.yml" -> readerConfig,
+      "index.md" -> "Home.\n",
+      "open.xml" ->
+        """<store>
+          |  <file>   </file>
+          |</store>
+          |""".stripMargin,
+      "open/stray.md" -> "Stray.\n"
+    )): target =>
+      assert(File(target, "open/index.html").isFile)
+      assert(File(target, "open/stray.html").isFile)
+      val errors: String = readerHtml(target, "errors.html")
+      assert(!errors.contains("is not a file name"), errors)
+      assert(!errors.contains("unresolved store include"), errors)
+  }
+
   test("a markup note under an internal store index keeps an empty page path") {
     withReaderSite(Map(
       "_site_config.yml" -> readerConfig,

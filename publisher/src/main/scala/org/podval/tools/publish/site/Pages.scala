@@ -331,11 +331,13 @@ final class Pages(site: Site):
     // A store with listed files lists only those paths. Empty hrefs keep the
     // filesystem listing and must not inherit the parent's include set: a parent
     // lists `col.xml`, not `col/000.xml`.
+    // A rejected name is a list even when every name was rejected.
+    // Whitespace-only text is not a list.
     val listedHere: Option[(Path, Set[Path])] =
       directoryPage.flatMap(_.store) match
-        case Some(store) if store.hrefs.nonEmpty =>
+        case Some(store) if store.hasMembershipList =>
           directoryPage.flatMap(_.sourcePath).map: storeSource =>
-            (storeSource, store.hrefs.map(storeSource.resolveStoreFile).toSet)
+            (storeSource, store.resolvedPaths(storeSource).toSet)
         case Some(_) =>
           None
         case None =>
@@ -563,7 +565,7 @@ final class Pages(site: Site):
     pages.foreach:
       case page: MarkupPage =>
         page.store.foreach: store =>
-          if store.hrefs.nonEmpty then
+          if store.hasMembershipList then
             val children: List[Page] = store.bind(page, findBySource)
             val listed: List[Page] = CollectionIndex.listingChildren(store, children)
             store.setBoundChildren(listed)
@@ -572,8 +574,8 @@ final class Pages(site: Site):
                 directory.setStoreChildren(listed)
               case _ =>
             hops = hops ++ StoreContent.selectorHops(
-              page.sourcePath.get.path,
-              store.selector,
+              page.sourcePath.get.indexedDirectory,
+              store.hrefSelectors.flatten,
               listed.flatMap(_.sourcePath.map(_.path)),
               isAuthoredDirectory
             )
@@ -590,7 +592,7 @@ final class Pages(site: Site):
     removeWhere(isHopPage)
     pages.foreach:
       case page: MarkupPage =>
-        page.store.filter(_.hrefs.nonEmpty).foreach: store =>
+        page.store.filter(_.hasMembershipList).foreach: store =>
           store.reportUnlisted(page, pages)
       case _ =>
 
