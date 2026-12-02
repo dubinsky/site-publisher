@@ -497,6 +497,27 @@ final class TeiDateSpec extends AnyFunSuite:
     assert(bare.label == enRange("1801-02-03", "1799-11-01"))
   }
 
+  test("an inverted same-year month range is undated and keeps the same-year label") {
+    val prose: String = "наоборот"
+    val withProse: TeiDate.Filing = file(
+      s"""<date notBefore="1800-12-01" notAfter="1800-01-02">$prose</date>"""
+    )
+    assert(withProse.years.isEmpty)
+    assert(withProse.label == prose)
+    assert(withProse.slotsIn(1800) == Seq(TeiDate.Slot(0, 0, false)))
+    val bare: TeiDate.Filing = file("""<date notBefore="1800-12-01" notAfter="1800-01-02"/>""")
+    assert(bare.years.isEmpty)
+    assert(bare.label == enRange("1800-12-01", "1800-01-02"))
+    assert(bare.slotsIn(1800) == Seq(TeiDate.Slot(0, 0, false)))
+  }
+
+  test("an inverted day in the same month is undated and keeps the same-year label") {
+    val filed: TeiDate.Filing = file("""<date notBefore="1800-11-20" notAfter="1800-11-02"/>""")
+    assert(filed.years.isEmpty)
+    assert(filed.label == enRange("1800-11-20", "1800-11-02"))
+    assert(filed.slotsIn(1800) == Seq(TeiDate.Slot(0, 0, false)))
+  }
+
   test("a note child is not part of the filing label") {
     val filed: TeiDate.Filing = file(
       """<date when="1798-12-20">20 декабря <note>сноска</note> 1798</date>"""

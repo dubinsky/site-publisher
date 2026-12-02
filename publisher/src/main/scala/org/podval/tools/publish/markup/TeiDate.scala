@@ -301,8 +301,19 @@ object TeiDate:
       else if b == a + 1 then year => Seq(slotOf(if year == b then bNumbers else aNumbers, groupsDay = false))
       else _ => Seq(slotOf(aNumbers, groupsDay = false))
     if b < a then undated(label)
+    else if b == a && endBeforeStart(aNumbers, bNumbers) then undated(label)
     else if b == a + 1 then Filing(Seq(a, b), label, slots)
     else Filing(Seq(a), label, slots)
+
+  // Months and days only. A missing month on either end is not this inversion.
+  private def endBeforeStart(start: Seq[Int], end: Seq[Int]): Boolean =
+    (start.lift(1), end.lift(1)) match
+      case (Some(fromMonth), Some(toMonth)) if toMonth < fromMonth => true
+      case (Some(fromMonth), Some(toMonth)) if toMonth == fromMonth =>
+        (start.lift(2), end.lift(2)) match
+          case (Some(fromDay), Some(toDay)) => toDay < fromDay
+          case _ => false
+      case _ => false
 
   private def rangeLabel(aRaw: String, bRaw: String): String =
     s"$aRaw \u2013 $bRaw"
