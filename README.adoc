@@ -721,6 +721,8 @@ The two letters are the language code even when the catalog does not know them.
 It is not a table row.
 The Язык cell text is the autonym (`עברית`, `русский`).
 Sibling links in the cell are autonyms.
+More than one language is on its own line.
+One language stays on one line.
 Header links are already autonyms and still carry `hreflang` as the code.
 `[reg]` is not in the column.
 The site header links every reading to the others.

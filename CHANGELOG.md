@@ -7,6 +7,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- In a collection index, more than one language is listed on separate lines.
+  One language stays on one line.
+  The language column is only as wide as the longest name.
 - On a person, place, or org page, a line under the name spellings separates them from the biography and the links.
   A page that is only spellings has no line.
 - TEI `rend="upside-down"` turns that element upside down.

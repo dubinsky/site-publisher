@@ -203,7 +203,7 @@ final class AlternatesSpec extends AnyFunSuite:
       val index: String = html(target, "col/index.html")
       // html() already collapses whitespace; the writer can still leave a space before '>'.
       assert(index.replace(" >", ">").contains(
-        """class="language">עברית <a href="/en/col/001.html">English</a> <a href="/col/001-ru.html">русский</a>"""
+        """class="language">עברית<br/><a href="/en/col/001.html">English</a> <br/><a href="/col/001-ru.html">русский</a>"""
       ), index)
       assert(!index.contains("""href="/col/en/001.html""""), index)
       val document: String = html(target, "col/001.html")
