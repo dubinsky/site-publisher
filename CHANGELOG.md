@@ -7,6 +7,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-02
+
+- A two-letter filename suffix is a translation only for a known language code (`en`, `ru`, `pl`, `fr`, `de`, `lt`, `he`,
+  `la`, `sv`, `yi`).
+  Any other pair stays part of the stem.
+  Prev/next skip translations in every directory, and a translation keeps the original's neighbors.
+- A store membership cycle is an error, including a store that lists its own index.
+  The build fails, and the tree walks stop on re-entry.
+  With `treatErrorsAsWarnings`, the site still publishes `/errors.html` and a truncated tree.
+- A same-year range whose later month is before the earlier month is undated, with the same-year label.
+  An inverted day in the same month is undated the same way.
 - Pin xml 0.9.1.
 - chore: Playwright 1.65.2.
 - A store `<file>` is a file name.
@@ -14,6 +25,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Store membership is only `<file>`.
 - A Markdown or AsciiDoc file with the same stem as a store or collection is that page's prose, above the list, and its
   title replaces the heading.
+  A relative asset or link in that prose is resolved from the published page.
+  Sidecar `lang`, `author`, and `tags` do not apply to the store page.
 - A markup note under a store uses the ordinary page header.
   Stores, collections, entity lists, entities, and TEI documents keep the catalog header.
 - A gap reason, an unclear certainty or reason, a hand note, and a date table use the site language when the document
