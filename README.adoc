@@ -718,8 +718,6 @@ That directory is the store file's own path, unless the file is named `index`, i
 `archive.xml` lists `books.xml`.
 `archive/rgada.xml` lists `category/VII.xml`.
 `manual/index.xml` lists `about.md`.
-Decode still accepts `xi:include`.
-`xi:include/@href` stays relative to the store file's parent.
 Store children are listed in include order (`name: title`).
 A Markdown (`.md`, `.markdown`) or AsciiDoc (`.adoc`, `.asciidoc`) file with the same stem is prose on that store or
 collection, not a second page.

@@ -292,7 +292,7 @@ final class StoreContent(
 ) extends Content:
   def ref: Option[String] = index.ref
   def selector: Option[String] = index.selector
-  def hrefs: Seq[StoreIndex.Href] = index.hrefs
+  def hrefs: Seq[String] = index.hrefs
   def names: Seq[Name] = index.names
   def title: Option[Xml.Element] = index.title
   def description: Option[Xml.Element] = index.description
@@ -342,9 +342,9 @@ final class StoreContent(
   ): List[Page] =
     val sourcePath: Path = page.sourcePath.get
     hrefs.toList.flatMap: href =>
-      findBySource(href.resolve(sourcePath)) match
+      findBySource(sourcePath.resolveStoreFile(href)) match
         case None =>
-          page.site.error(sourcePath, PageError.Unresolved, s"unresolved store include '${href.text}'")
+          page.site.error(sourcePath, PageError.Unresolved, s"unresolved store include '$href'")
           None
         case Some(child) =>
           Some(child)
@@ -353,7 +353,7 @@ final class StoreContent(
     val sourcePath: Path = page.sourcePath.get
     // Not the indexed directory: `manual/index` does not prefix `manual/about.md`.
     val indexed: Seq[String] = sourcePath.path
-    val listed: Set[Path] = hrefs.map(_.resolve(sourcePath)).toSet
+    val listed: Set[Path] = hrefs.map(sourcePath.resolveStoreFile).toSet
     allPages.foreach: extra =>
       extra.sourcePath.foreach: extraSource =>
         if StoreContent.isUnlisted(extraSource, sourcePath, indexed, listed) &&

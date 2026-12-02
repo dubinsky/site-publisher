@@ -355,34 +355,6 @@ final class CollectionIndexSpec extends AnyFunSuite:
       assert(errors.contains("stray"), errors)
   }
 
-  test("a legacy include on an external store stays parent-relative") {
-    withSite(Map(
-      "archive.xml" ->
-        """<store xmlns:xi="http://www.w3.org/2001/XInclude">
-          |  <xi:include href="archive/books.xml"/>
-          |</store>
-          |""".stripMargin,
-      "archive/books.xml" ->
-        """<collection n="books">
-          |  <title>Legacy Books</title>
-          |</collection>
-          |""".stripMargin,
-      "archive/books/000.xml" -> tei("A legacy document"),
-      "archive/stray.md" -> "not in the store\n"
-    )): (_, target) =>
-      assert(File(target, "archive/books/index.html").isFile)
-      val books: String = html(target, "archive/books/index.html")
-      assert(books.contains("Legacy Books"), books)
-      assert(File(target, "archive/books/000.html").isFile)
-      val doc: String = html(target, "archive/books/000.html")
-      assert(doc.contains("A legacy document"), doc)
-      assert(!File(target, "archive/stray.html").isFile)
-      val errors: String = html(target, "errors.html")
-      assert(!errors.contains("unresolved store include 'archive/books.xml'"), errors)
-      assert(!errors.contains("archive/archive/books.xml"), errors)
-      assert(errors.contains("/archive/stray.md"), errors)
-  }
-
   test("an unlisted note under an internal index is one NotInStore row") {
     withSite(Map(
       "manual/index.xml" ->
