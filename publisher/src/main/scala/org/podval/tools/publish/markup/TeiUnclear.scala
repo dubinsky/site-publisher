@@ -25,7 +25,7 @@ object TeiUnclear:
       // Guard on the host before the hand wrap, so a second visit does not attach a second unclear tip.
       val host: Xml.Element = text.fold(marked)(_ => marked.set(Converted, "true"))
       val handed: Xml.Element = TeiHand.convert(host, hands, errorReporter, reported)
-      text.fold(handed)(t => tip.attachTip(handed, Seq(Xml.text(t))))
+      text.fold(handed)(t => tip.attachTip(handed, Seq(Xml.text(t)), errorReporter.interfaceChrome))
 
   private def tipText(cert: Option[String], reason: Option[String]): Option[String] =
     (cert, reason) match

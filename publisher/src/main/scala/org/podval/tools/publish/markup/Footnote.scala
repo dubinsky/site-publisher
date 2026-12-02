@@ -306,7 +306,13 @@ object Footnote:
               if !attachTip then numbered
               else
                 val content: Xml.Nodes = footnote.nodes.filterNot(_.isWhitespace)
-                if content.isEmpty then numbered else tip.attachTip(numbered, content)
+                if content.isEmpty then numbered
+                else
+                  // The note's own language wins. Otherwise the tip takes the interface when the two differ.
+                  val chrome: Option[(String, String)] =
+                    footnote.contentLang.map(_.trim).filter(_.nonEmpty).map(code => (code, contentDir(code)))
+                      .orElse(report.interfaceChrome)
+                  tip.attachTip(numbered, content, chrome)
 
   // gatherWithContext has one context slot; a table inside a tip would hide the tip.
   private enum Kind derives CanEqual:

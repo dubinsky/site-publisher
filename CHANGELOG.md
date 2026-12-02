@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- A gap reason, an unclear certainty or reason, a hand note, and a date table use the site language when the document
+  language differs.
+  A glossary or citation tip uses the defining page's language when that differs from the page that shows it.
+- A footnote hover uses the note's language.
+  A note without one uses the site language when the document language differs.
+  A Russian note on a Hebrew page keeps its period at the end of the line.
 - The first line in a document-header cell lines up with its label.
   The paragraph margin stays between the paragraphs.
 - The table of contents heading follows the site language.

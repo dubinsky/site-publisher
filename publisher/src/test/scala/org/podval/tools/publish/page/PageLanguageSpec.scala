@@ -79,6 +79,10 @@ final class PageLanguageSpec extends AnyFunSuite:
           |<pb n="000-2" missing="true"/>
           |<p>hebrew <foreign xml:lang="sv">svensk</foreign> <code lang="scala">map</code></p>
           |<p><date when="1798-08-11">11 августа 1798</date></p>
+          |<p><gap reason="не разобрано"/></p>
+          |<p><unclear cert="low" reason="сомнение">אות</unclear></p>
+          |<handNote xml:id="pencil" medium="pencil">карандаш.</handNote>
+          |<p><fw type="pageNum" hand="#pencil">6</fw></p>
           |<note place="end">plain note</note>
           |<note place="end" xml:lang="he">עברית</note>
           |""".stripMargin
@@ -101,7 +105,9 @@ final class PageLanguageSpec extends AnyFunSuite:
       "ru",
       body =
         """<pb n="010-1"/>
+          |<p>note<note place="end">ровно</note></p>
           |<p><date when="1799-01-02">2 января 1799</date></p>
+          |<p><gap reason="ровный пробел"/></p>
           |""".stripMargin
     ),
     "col/disagree.xml" -> tei("ru", frontMatter = "lang: en\n"),
@@ -151,7 +157,62 @@ final class PageLanguageSpec extends AnyFunSuite:
       "he",
       body = "<p>ru to</p>",
       profileExtra = """<correspAction type="received"><persName ref="Lopukhin">Лопухин</persName></correspAction>"""
-    )
+    ),
+    "he-reader.md" ->
+      """---
+        |title: Hebrew reader
+        |lang: he
+        |---
+        |See [[ru-terms#posuk]] and [[he-terms#pasuk]].
+        |""".stripMargin,
+    "ru-reader.md" ->
+      """---
+        |title: Russian reader
+        |---
+        |See [[he-terms#pasuk]] and [[ru-terms#same]].
+        |""".stripMargin,
+    "ru-terms.md" ->
+      """---
+        |title: Russian terms
+        |---
+        |posuk
+        |: стих конца.
+        |
+        |same
+        |: то же.
+        |
+        |{:.glossary}
+        |""".stripMargin,
+    "he-terms.md" ->
+      """---
+        |title: Hebrew terms
+        |lang: he
+        |---
+        |pasuk
+        |: פסוק שלם.
+        |
+        |{:.glossary}
+        |""".stripMargin,
+    "he-gloss.md" ->
+      """---
+        |title: Hebrew glossary
+        |lang: he
+        |---
+        |pasuk
+        |: מועתק.
+        |
+        |{:.glossary}
+        |
+        |## Phrase
+        |
+        |See [[#pasuk]].
+        |""".stripMargin,
+    "ru-embed.md" ->
+      """---
+        |title: Russian embed
+        |---
+        |![[he-gloss#Phrase]]
+        |""".stripMargin
   )
 
   private def withFiles(sources: Map[String, String])(body: (Site, File) => Unit): Unit =
@@ -266,6 +327,15 @@ final class PageLanguageSpec extends AnyFunSuite:
       val marked: String = tagBefore(doc, "עברית", listAt)
       assert(marked.contains("""lang="he""""), marked)
       assert(marked.contains("""dir="rtl""""), marked)
+      assertInterface(tagBefore(doc, "plain note", 0))
+      val hebrewTip: String = tagBefore(doc, "עברית", 0)
+      assert(hebrewTip.contains("""class="footnote-tip""""), hebrewTip)
+      assert(hebrewTip.contains("""lang="he""""), hebrewTip)
+      assert(hebrewTip.contains("""dir="rtl""""), hebrewTip)
+      Seq("gap-tip", "unclear-tip", "hand-tip").foreach: kind =>
+        val tips: Seq[String] = openTags(doc, s"""class="$kind"""")
+        assert(tips.nonEmpty, s"$kind $doc")
+        tips.foreach(assertInterface)
       Seq("Описание", "Дата").foreach: heading =>
         val (tag, body) = valueByHeading(doc, heading)
         assert(heading != "Описание" || body.contains("A leaf"), body)
@@ -402,6 +472,37 @@ final class PageLanguageSpec extends AnyFunSuite:
       assert(!equalRun.contains("dir="), equalRun)
       openTags(equal, """class="date-tip"""").foreach(refuteLang)
       assert(openTags(equal, """class="date-tip"""").nonEmpty, equal)
+      val equalTip: String = tagBefore(equal, "ровно", 0)
+      assert(equalTip.contains("""class="footnote-tip""""), equalTip)
+      refuteLang(equalTip)
+      assert(!equalTip.contains("dir="), equalTip)
+      val equalGaps: Seq[String] = openTags(equal, """class="gap-tip"""")
+      assert(equalGaps.nonEmpty, equal)
+      equalGaps.foreach: tag =>
+        refuteLang(tag)
+        assert(!tag.contains("dir="), tag)
+      val heReader: String = html(target, "he-reader.html")
+      val ruOnHe: String = tagBefore(heReader, "стих конца", 0)
+      assert(ruOnHe.contains("""class="glossary-tip""""), ruOnHe)
+      assertInterface(ruOnHe)
+      val heOnHe: String = tagBefore(heReader, "פסוק שלם", 0)
+      assert(heOnHe.contains("""class="glossary-tip""""), heOnHe)
+      refuteLang(heOnHe)
+      assert(!heOnHe.contains("dir="), heOnHe)
+      val ruReader: String = html(target, "ru-reader.html")
+      val heOnRu: String = tagBefore(ruReader, "פסוק שלם", 0)
+      assert(heOnRu.contains("""class="glossary-tip""""), heOnRu)
+      assert(heOnRu.contains("""lang="he""""), heOnRu)
+      assert(heOnRu.contains("""dir="rtl""""), heOnRu)
+      val ruOnRu: String = tagBefore(ruReader, "то же", 0)
+      assert(ruOnRu.contains("""class="glossary-tip""""), ruOnRu)
+      refuteLang(ruOnRu)
+      assert(!ruOnRu.contains("dir="), ruOnRu)
+      val embed: String = html(target, "ru-embed.html")
+      val copied: String = tagBefore(embed, "מועתק", 0)
+      assert(copied.contains("""class="glossary-tip""""), copied)
+      assert(copied.contains("""lang="he""""), copied)
+      assert(copied.contains("""dir="rtl""""), copied)
 
       val conflict: String = html(target, "col/disagree.html")
       val conflictRoot: String = openTag(conflict, "<html")

@@ -394,14 +394,20 @@ final class PageContent private(
           if result.getText == WikiLink.linkText(element, ref) then
             result = result.setText(WikiLink.linkText(element, linkTo.title))
           if attachTips then
+            val chrome: Option[(String, String)] = definitionChrome(linkTo)
             glossaryTip(linkTo) match
               case Some(definition) =>
-                result = Glossary.tip.attachTip(result, definition)
+                result = Glossary.tip.attachTip(result, definition, chrome)
               case None =>
                 bibliographyTip(linkTo).foreach: definition =>
                   result = result.add(Citation.CiteClass)
-                  result = BibliographyItem.tip.attachTip(result, definition)
+                  result = BibliographyItem.tip.attachTip(result, definition, chrome)
           result
+
+  private def definitionChrome(linkTo: Link): Option[(String, String)] =
+    linkTo.page match
+      case markup: MarkupPage => Tip.chrome(markup.lang, source.page.lang)
+      case _ => None
 
   private def glossaryTip(linkTo: Link): Option[Xml.Nodes] =
     definitionFrom(linkTo, _.glossaryDefinitions)

@@ -4,7 +4,7 @@ import org.opentorah.calendar.jewish.Jewish
 import org.opentorah.calendar.roman.{Gregorian, Julian}
 import org.podval.metadata.Language
 import org.podval.tools.publish.site.{Messages, PageError, PageErrorReporter}
-import org.podval.xml.{CssClass, Xml, XmlAttribute, XmlElement}
+import org.podval.xml.{Xml, XmlAttribute, XmlElement}
 
 /** TEI `<date>` temporal attributes → hover table in Julian / Gregorian / Jewish.
   * Call after `Xml2Html`. The walk re-enters `span.date-tip`, and `Xml2Html.convert`
@@ -14,8 +14,7 @@ object TeiDate:
   val gregorianName: String = "gregorian"
   val julianCalendarRef: String = "#julian"
 
-  object RefClass extends CssClass("date-ref")
-  object TipClass extends CssClass("date-tip")
+  private val tip: Tip = Tip("date")
   private object Converted extends XmlAttribute("data-calendars")
 
   private val temporalNames: Seq[String] = Seq("when", "notBefore", "notAfter", "from", "to")
@@ -90,22 +89,7 @@ object TeiDate:
     whenError ++ fromError ++ toError
 
   private def wrap(date: Xml.Element, table: Xml.Element, reporter: PageErrorReporter): Xml.Element =
-    var tip: Xml.Element = Xml
-      .element(XmlElement.Span)
-      .add(TipClass)
-      .setChildren(Seq(table: Xml.Node))
-    reporter.interfaceChrome.foreach: pair =>
-      val (code, dir) = pair
-      tip = tip.set(XmlAttribute.Lang, code).set("dir", dir)
-    var value: Xml.Element = date.set(Converted, "true")
-    date.getId.foreach: id =>
-      val tipId: String = s"$id-tip"
-      tip = tip.setId(tipId).set(XmlAttribute.Role, "tooltip")
-      value = value.set("aria-describedby", tipId)
-    Xml
-      .element(XmlElement.Span)
-      .add(RefClass)
-      .setChildren(Seq(value: Xml.Node, tip: Xml.Node))
+    tip.attachTip(date.set(Converted, "true"), Seq(table), reporter.interfaceChrome)
 
   private final case class Bound(
     header: String,

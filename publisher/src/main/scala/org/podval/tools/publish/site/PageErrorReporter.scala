@@ -13,7 +13,9 @@ trait PageErrorReporter:
 
   def teiDefaultCalendarIsJulian: Boolean = false
 
-  /** Interface `lang` and `dir` for `a.pb`, `span.pb`, and `span.date-tip` when the codes differ.
+  /** Interface `lang` and `dir` when the document language differs from the site.
+    * Stamped on `a.pb`, `span.pb`, and on editorial hover tips: date, gap, unclear, hand,
+    * and a footnote that has no `xml:lang`.
     * Silent has none, so those nodes stay unstamped. */
   def interfaceChrome: Option[(String, String)] = None
 

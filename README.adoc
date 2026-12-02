@@ -1495,6 +1495,12 @@ HTML:: the IR shape (already a task list; no conversion):
 == Footnotes
 
 Hovering a footnote number shows the note; the numbered list is at the end of the (chunk of the) page.
+That hover carries the note's `xml:lang` and direction.
+A note without one carries the site language and direction when the document language differs, so a Russian note on a
+Hebrew page keeps its period at the end of the line.
+A gap reason, an unclear certainty or reason, a hand note, and a date table follow that same site-language rule.
+A glossary or citation tip uses the defining page's language when that page's language differs from the page that shows
+the tip.
 A note written with no space after the preceding word or element stays adjacent in the HTML.
 
 A marker in a table cell is published as a lowercase Latin letter (`a`, `b`, …, `z`, `aa`) with the list immediately

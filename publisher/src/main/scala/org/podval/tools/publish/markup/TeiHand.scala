@@ -38,7 +38,11 @@ object TeiHand:
             case Some(medium) => element.set(Medium, medium)
             case None => element
           if hand.text.isEmpty then withMedium
-          else tip.attachTip(withMedium.set(Converted, "true"), Seq(Xml.text(hand.text)))
+          else tip.attachTip(
+            withMedium.set(Converted, "true"),
+            Seq(Xml.text(hand.text)),
+            errorReporter.interfaceChrome
+          )
         case Some(_) =>
           element
         case None =>

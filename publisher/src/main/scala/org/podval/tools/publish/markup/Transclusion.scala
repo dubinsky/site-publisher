@@ -387,7 +387,7 @@ object Transclusion:
                   val n: Int = counter.next()
                   val prefix: String = s"transclusion-$n-"
                   copyFootnoteClosure(expanded, toContent, prefix, footnotes)
-                  val rewritten: Xml.Element = prefixDirect(expanded, n, toPage, toContent)
+                  val rewritten: Xml.Element = prefixDirect(expanded, n, toPage, toContent, host)
                   wrap(rewritten, toPage, target, toContent, anchor, href)
 
   private def copyFootnoteClosure(
@@ -539,7 +539,8 @@ object Transclusion:
     xml: Xml.Element,
     n: Int,
     sourcePage: FullMarkupPage,
-    sourceContent: PageContent
+    sourceContent: PageContent,
+    host: PageContent
   ): Xml.Element =
     val prefix: String = s"transclusion-$n-"
     val ids: Set[String] = directIds(xml)
@@ -551,8 +552,13 @@ object Transclusion:
       result = rewriteAsset(result, sourcePage)
       result = rewritePb(result, prefix, ids, sourcePage)
       result
-    mapDirect(rewritten): element =>
-      attachTips(element, sourcePage, sourceContent)
+    val chrome: Option[(String, String)] = Tip.chrome(sourcePage.lang, host.source.page.lang)
+    // attachTip wraps the link. Walking back into that link wraps it again.
+    mapDirect(
+      rewritten,
+      descendInto = element => !Glossary.tip.isRef(element) && !BibliographyItem.tip.isRef(element)
+    ): element =>
+      attachTips(element, sourceContent, chrome)
 
   private def directIds(xml: Xml.Element): Set[String] =
     def loop(element: Xml.Element): Seq[String] =
@@ -560,14 +566,18 @@ object Transclusion:
       else element.getId.toSeq.filter(_.nonEmpty) ++ element.flatMapElements(loop)
     loop(xml).toSet
 
-  private def mapDirect(xml: Xml.Element)(f: Xml.Element => Xml.Element): Xml.Element =
+  private def mapDirect(
+    xml: Xml.Element,
+    descendInto: Xml.Element => Boolean = _ => true
+  )(f: Xml.Element => Xml.Element): Xml.Element =
     if isChrome(xml) then xml
     else
       val self: Xml.Element = f(xml)
-      self.setChildren(self.getChildren.map: node =>
+      if !descendInto(self) then self
+      else self.setChildren(self.getChildren.map: node =>
         node.asElement match
           case Some(child) if isChrome(child) => child
-          case Some(child) => mapDirect(child)(f)
+          case Some(child) => mapDirect(child, descendInto)(f)
           case None => node
       )
 
@@ -649,8 +659,8 @@ object Transclusion:
 
   private def attachTips(
     element: Xml.Element,
-    sourcePage: FullMarkupPage,
-    sourceContent: PageContent
+    sourceContent: PageContent,
+    chrome: Option[(String, String)]
   ): Xml.Element =
     if !Link.isInternal(element) || org.podval.tools.publish.markup.Section.isPermalink(element) || WikiLink.isTranscluded(element)
     then element
@@ -658,8 +668,8 @@ object Transclusion:
       val fragment: Option[String] = Strings.splitFirst(href, '#')._2.map(_.trim).filter(_.nonEmpty)
       fragment.flatMap: id =>
         sourceContent.glossaryDefinitions.get(id).map: definition =>
-          Glossary.tip.attachTip(element, definition)
+          Glossary.tip.attachTip(element, definition, chrome)
         .orElse:
           sourceContent.bibliographyDefinitions.get(id).map: definition =>
-            BibliographyItem.tip.attachTip(element.add(Citation.CiteClass), definition)
+            BibliographyItem.tip.attachTip(element.add(Citation.CiteClass), definition, chrome)
     .getOrElse(element)

@@ -7,12 +7,20 @@ final class Tip(prefix: String):
   object TipClass extends CssClass(s"$prefix-tip")
 
   /** Wrap the link and tip as siblings in `span.{prefix}-ref` (CSS hover target).
-    * `aria-describedby` stays on the `<a>`. */
-  def attachTip(link: Xml.Element, definition: Xml.Nodes): Xml.Element =
+    * `aria-describedby` stays on the `<a>`.
+    * `chrome` is `lang` and `dir` on the tip. Without it the tip inherits the document direction,
+    * and a trailing period opens the next line. */
+  def attachTip(
+    link: Xml.Element,
+    definition: Xml.Nodes,
+    chrome: Option[(String, String)] = None
+  ): Xml.Element =
     var tip: Xml.Element = Xml
       .element(XmlElement.Span)
       .add(TipClass)
       .setChildren(definition)
+    chrome.foreach: (code, dir) =>
+      tip = tip.set(XmlAttribute.Lang, code).set("dir", dir)
     var wrappedLink: Xml.Element = link
     link.getId.foreach: id =>
       val tipId: String = s"$id-tip"
@@ -27,3 +35,9 @@ final class Tip(prefix: String):
 
   def isTip(node: Xml.Node): Boolean =
     node.asElement.exists(_.has(TipClass))
+
+object Tip:
+  /** `lang` and `dir` when the tip's language differs from the page it sits on.
+    * Direction is `Footnote.contentDir`, the same split as `base.css`. */
+  def chrome(tipLang: String, hostLang: String): Option[(String, String)] =
+    Option.when(tipLang != hostLang)((tipLang, Footnote.contentDir(tipLang)))

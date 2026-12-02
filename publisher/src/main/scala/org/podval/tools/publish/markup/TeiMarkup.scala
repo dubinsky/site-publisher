@@ -136,7 +136,7 @@ object TeiMarkup extends Markup(
         convertFigure,
         el => convertPb(el, blankPages, errorReporter),
         el => TeiDate.convert(el, errorReporter),
-        TeiGap.convert,
+        el => TeiGap.convert(el, errorReporter),
         el => TeiUnclear.convert(el, hands, errorReporter, reportedHands),
         el => TeiHand.convert(el, hands, errorReporter, reportedHands)
       ),
@@ -220,7 +220,7 @@ object TeiMarkup extends Markup(
       copyContentLang(convertSpecial(tei2Html.convert(element), errorReporter))
     DialectWalk.transform(converted): element =>
       val dated: Xml.Element = TeiDate.convert(element, errorReporter)
-      val gapped: Xml.Element = TeiGap.convert(dated)
+      val gapped: Xml.Element = TeiGap.convert(dated, errorReporter)
       val unclear: Xml.Element = TeiUnclear.convert(gapped, hands, errorReporter, reportedHands)
       TeiHand.convert(unclear, hands, errorReporter, reportedHands)
 

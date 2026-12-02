@@ -1134,8 +1134,8 @@ final class TeiMarkupSpec extends AnyFunSuite:
   }
 
   test("gap tip wrap is not repeated on a second convert") {
-    val once: Xml.Element = TeiGap.convert(parse("""<gap reason="illegible"/>"""))
-    val twice: Xml.Element = TeiGap.convert(once)
+    val once: Xml.Element = TeiGap.convert(parse("""<gap reason="illegible"/>"""), PageErrorReporter.Silent)
+    val twice: Xml.Element = TeiGap.convert(once, PageErrorReporter.Silent)
     val dumped: String = render(twice)
     assert(render(once) == dumped, dumped)
     val refs: Seq[Xml.Element] = twice.gather(el => Option.when(TeiGap.tip.isRef(el))(el)).toSeq
