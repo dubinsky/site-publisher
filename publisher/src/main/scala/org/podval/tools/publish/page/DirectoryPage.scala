@@ -56,24 +56,25 @@ final class DirectoryPage(site: Site, path: Path) extends FullMarkupPage(site, p
     else
       val exact: Int = list.indexOf(page)
       if exact >= 0 then Some(exact)
-      else collectionSlot(list, CollectionIndex.baseName(page))
+      else if CollectionIndex.isTranslation(page) || store.exists(_.isCollection) then
+        siblingSlot(list, CollectionIndex.baseName(page))
+      else None
 
   /** A reading sits in the original's slot, so its neighbors are that page's neighbors. */
   private def readingPosition(list: List[Page], page: Page): Option[Int] =
     val stem: String = CollectionIndex.withoutReading(CollectionIndex.fileName(page))
     val exact: Int = list.indexWhere(child => CollectionIndex.fileName(child) == stem)
     if exact >= 0 then Some(exact)
-    else collectionSlot(list, CollectionIndex.splitLang(stem)._1)
+    else siblingSlot(list, CollectionIndex.splitLang(stem)._1)
 
-  private def collectionSlot(list: List[Page], base: String): Option[Int] =
-    if !store.exists(_.isCollection) then None
-    else
-      val i: Int = list.indexWhere(child => CollectionIndex.baseName(child) == base)
-      Option.when(i >= 0)(i)
+  /** Original's slot. Not collection-only: a translation in an ordinary folder sits here too. */
+  private def siblingSlot(list: List[Page], base: String): Option[Int] =
+    val i: Int = list.indexWhere(child => CollectionIndex.baseName(child) == base)
+    Option.when(i >= 0)(i)
 
-  /** Readings stay out of prev/next in every directory. A listing may still link them. */
+  /** Readings and translations stay out of prev/next in every directory. A listing may still link them. */
   private def navList(page: Page): List[Page] =
-    listFor(page).filterNot(CollectionIndex.isReading)
+    listFor(page).filterNot(child => CollectionIndex.isReading(child) || CollectionIndex.isTranslation(child))
 
   private def listFor(page: Page): List[Page] =
     storeChildrenVar.getOrElse(

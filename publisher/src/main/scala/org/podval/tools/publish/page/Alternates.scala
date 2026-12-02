@@ -34,7 +34,7 @@ object Alternates:
     Language.forDefaultName(code).flatMap(language => language.names.find(language.toSpec)).map(_.name)
       .getOrElse(code)
 
-  /** Two letters after the dash, even when `forDefaultName` does not know them. */
+  /** Catalog code from `CollectionIndex.splitLang`. An unknown pair is not a suffix. */
   def suffixCode(source: Path): Option[String] =
     CollectionIndex.splitLang(source.fileName)._2.flatMap(code => MarkupPage.languageCode(Some(code)))
 

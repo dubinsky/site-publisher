@@ -74,13 +74,16 @@ object CollectionIndex:
   def fileName(page: Page): String =
     page.sourcePath.map(_.fileName).getOrElse(page.path.fileName)
 
-  /** `+reg` is not a language. The dash rule does not see that stem, even when the name under it would match. */
+  /** `+reg` is not a language. A two-character tail is a suffix only when `Language.forDefaultName` knows it. */
   def splitLang(name: String): (String, Option[String]) =
     if isReadingName(name) then (name, None)
     else
       val dash: Int = name.lastIndexOf('-')
       if dash == -1 || dash != name.length - 3 then (name, None)
-      else (name.substring(0, dash), Some(name.substring(dash + 1)))
+      else
+        val code: String = name.substring(dash + 1)
+        if Language.forDefaultName(code).isEmpty then (name, None)
+        else (name.substring(0, dash), Some(code))
 
   /** The `+reg` sibling of this page, same extension and parent. A reading has none. */
   def readingOf(page: Page): Option[MarkupPage] =

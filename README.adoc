@@ -746,8 +746,9 @@ A `collection` body is `table.collection-index` (Описание, Дата, К�
 a page list.
 Optional `<part from="000">` title rows split the table; `pageType` is `manuscript` (default: `000` / `000об`) or `book`
 (numeric).
-A file named `{base}-{xx}` (two-letter language, dash at length 3) is a translation of `{base}`.
-The two letters are the language code even when the catalog does not know them.
+A file named `{base}-{xx}` (dash at length 3) is a translation of `{base}` when the two characters are one of the
+catalog codes `en`, `ru`, `pl`, `fr`, `de`, `lt`, `he`, `la`, `sv`, and `yi`.
+An unknown pair, including digits, is part of the stem.
 It is not a table row.
 The Язык cell text is the autonym (`עברית`, `русский`).
 Sibling links in the cell are autonyms.
@@ -759,7 +760,8 @@ The site header links every reading to the others.
 The link text is the autonym (`русский`), not `[ru]`, and the link carries `lang` and `hreflang`.
 A translation links back.
 The same suffix works outside a collection.
-Prev/next still skip translations.
+Prev/next skip translations outside a collection too.
+The translation keeps the original's neighbors and stays in the directory listing.
 A file named `{base}+reg` is a regularized reading of `{base}`, not a language.
 `doc-ru+reg` reads `doc-ru`.
 It keeps that file's `xml:lang`.

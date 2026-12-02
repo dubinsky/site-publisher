@@ -1,5 +1,6 @@
 package org.podval.tools.publish.page
 
+import org.podval.metadata.Language
 import org.podval.tools.publish.site.{CollectionAliases, Path, Site}
 import org.podval.tools.publish.util.{Files, SiteOptions}
 import org.scalatest.funsuite.AnyFunSuite
@@ -11,9 +12,25 @@ final class ReadingSpec extends AnyFunSuite:
   test("splitLang does not treat +reg as a language") {
     assert(CollectionIndex.splitLang("doc+reg") == ("doc+reg", None))
     assert(CollectionIndex.splitLang("doc-ru") == ("doc", Some("ru")))
+    assert(CollectionIndex.splitLang("doc-he") == ("doc", Some("he")))
+    assert(CollectionIndex.splitLang("doc-en") == ("doc", Some("en")))
     assert(CollectionIndex.splitLang("doc-ru+reg") == ("doc-ru+reg", None))
     assert(CollectionIndex.splitLang(CollectionIndex.withoutReading("doc+reg")) == ("doc", None))
     assert(CollectionIndex.splitLang(CollectionIndex.withoutReading("doc-ru+reg")) == ("doc", Some("ru")))
+    assert(CollectionIndex.splitLang("2020-10-23-en") == ("2020-10-23", Some("en")))
+    List(
+      "2020-10-23",
+      "re-eh",
+      "tisha-b-av",
+      "internet-of-things-in-scala-on",
+      "doc-eh",
+      "doc-RU",
+      "doc-uk",
+      "nine-days",
+      "ki-seitzei",
+      "vo-eschanan",
+      "2020-10-23-slug"
+    ).foreach(name => assert(CollectionIndex.splitLang(name) == (name, None), name))
   }
 
   private def tei(
@@ -294,3 +311,124 @@ final class ReadingSpec extends AnyFunSuite:
       assert(!json.contains("yearregularized"), json)
       assert(!json.contains("/col/doc+reg.html"), json)
   }
+
+  test("rewrite.js splitLang lists each Language name") {
+    val source: String = Files.read(rewriteJs)
+    Language.values.foreach: language =>
+      assert(source.contains(s"\"${language.name}\""), language.name)
+  }
+
+  test("worker facsimile keeps doc-ru on the original and does not collapse re-eh") {
+    val leaf: String => String = lang =>
+      s"""<TEI>
+         |  <teiHeader><fileDesc><titleStmt><title>t</title></titleStmt></fileDesc></teiHeader>
+         |  <text xml:lang="$lang"><body><pb n="1"/><p>leaf</p></body></text>
+         |</TEI>
+         |""".stripMargin
+    withSources(Map(
+      "_site_config.yml" ->
+        """title: Suffix Fixture
+          |description: known language codes
+          |url: http://suffix.test
+          |author: Test
+          |email: test@suffix.test
+          |facsimiles-url: https://facsimiles.test/
+          |""".stripMargin,
+      "index.md" -> "Home.\n",
+      "col.xml" ->
+        """<collection n="1" alias="col">
+          |  <title>Case</title>
+          |</collection>
+          |""".stripMargin,
+      "col/doc.xml" -> leaf("he"),
+      "col/doc-ru.xml" -> leaf("ru")
+    )): (site, target) =>
+      assert(File(target, "col/doc/facsimile.html").isFile)
+      assert(!File(target, "col/doc-ru/facsimile.html").isFile)
+      val table: Seq[CollectionAliases.Entry] = CollectionAliases.entries(site.pages)
+      assert(
+        CollectionAliases.rewrite(Path.fromHref("/col/doc-ru/facsimile"), table)
+          .exists(_.toString == "/col/doc/facsimile.html")
+      )
+      assert(
+        CollectionAliases.rewrite(Path.fromHref("/col/re-eh/facsimile"), table)
+          .exists(_.toString == "/col/re-eh/facsimile.html")
+      )
+      val aliases: File = File(target, CollectionAliases.fileName)
+      assert(workerRewrite(aliases, "/col/doc-ru/facsimile") == "/col/doc/facsimile.html")
+      assert(workerRewrite(aliases, "/col/re-eh/facsimile") == "/col/re-eh/facsimile.html")
+  }
+
+  test("daily-note and re-eh html lang are en; confirmation the hunt did not run") {
+    withSources(Map(
+      "_site_config.yml" ->
+        """title: Suffix Fixture
+          |description: omitted site lang
+          |url: http://suffix.test
+          |author: Test
+          |email: test@suffix.test
+          |""".stripMargin,
+      "index.md" -> "Home.\n",
+      "days/2020-10-23.md" -> "A day.\n",
+      "re-eh.adoc" -> "A parsha.\n"
+    )): (_, target) =>
+      def htmlLang(page: String): String =
+        val at: Int = page.indexOf("<html")
+        assert(at >= 0, page)
+        page.substring(at, page.indexOf(">", at) + 1)
+      val day: String = htmlLang(html(target, "days/2020-10-23.html"))
+      assert(day.contains("""lang="en""""), day)
+      assert(!day.contains("""lang="23""""), day)
+      val parsha: String = htmlLang(html(target, "re-eh.html"))
+      assert(parsha.contains("""lang="en""""), parsha)
+      assert(!parsha.contains("""lang="eh""""), parsha)
+  }
+
+  test("prev/next outside a collection skip translations and keep a non-code stem") {
+    withSources(Map(
+      "_site_config.yml" ->
+        """title: Neighbors Fixture
+          |description: prev and next
+          |url: http://neighbors.test
+          |author: Test
+          |email: test@neighbors.test
+          |lang: ru
+          |""".stripMargin,
+      "index.md" -> "Home.\n",
+      "notes/about.md" -> "A note.\n",
+      "notes/about-en.md" -> "A note in English.\n",
+      "notes/plain.md" -> "No other reading.\n",
+      "notes/re-eh.md" -> "Not a language.\n"
+    )): (site, target) =>
+      val about: MarkupPage = bySource(site, "/notes/about.md")
+      val aboutEn: MarkupPage = bySource(site, "/notes/about-en.md")
+      val plain: MarkupPage = bySource(site, "/notes/plain.md")
+      val reEh: MarkupPage = bySource(site, "/notes/re-eh.md")
+      assert(!about.next.contains(aboutEn), about.next)
+      assert(aboutEn.prev == about.prev, aboutEn.prev)
+      assert(aboutEn.next == about.next, aboutEn.next)
+      assert(plain.prev.contains(about), plain.prev)
+      assert(!plain.prev.contains(aboutEn), plain.prev)
+      assert(plain.next.contains(reEh), plain.next)
+      val listing: String = html(target, "notes/index.html")
+      assert(listing.contains("""href="/notes/about-en.html""""), listing)
+      assert(listing.contains("""href="/notes/re-eh.html""""), listing)
+  }
+
+  private def withSources(sources: Map[String, String])(body: (Site, File) => Unit): Unit =
+    val path: NioPath = NioFiles.createTempDirectory("site-publisher-suffix")
+    try
+      val dir: File = path.toFile
+      sources.foreach: (relative, content) =>
+        Files.write(File(dir, relative), content)
+      val target: File = File(dir, "_site")
+      val site: Site = Site(SiteOptions(
+        sourceDirectoryPath = dir.getAbsolutePath,
+        targetDirectoryNameOpt = Some(target.getAbsolutePath),
+        treatErrorsAsWarnings = true,
+        logLevelOpt = Some("WARN")
+      ))
+      site.generate()
+      body(site, target)
+    finally
+      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))

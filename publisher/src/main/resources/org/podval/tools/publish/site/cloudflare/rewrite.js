@@ -14,12 +14,17 @@ export function parsePath(pathname) {
   return { path: [...segments.slice(0, -1), name], extension: ext };
 }
 
+// Catalog codes from Language in /home/dub/Podval/xml/src/main/scala/org/podval/metadata/Language.scala
+const languageCodes = new Set(["en", "ru", "pl", "fr", "de", "lt", "he", "la", "sv", "yi"]);
+
 export function splitLang(name) {
   // `+reg` is a reading, not a language, even when the stem under it would match `-xx`.
   if (name.endsWith("+reg")) return { base: name, lang: null };
   const dash = name.lastIndexOf("-");
   if (dash === -1 || dash !== name.length - 3) return { base: name, lang: null };
-  return { base: name.slice(0, dash), lang: name.slice(dash + 1) };
+  const lang = name.slice(dash + 1);
+  if (!languageCodes.has(lang)) return { base: name, lang: null };
+  return { base: name.slice(0, dash), lang };
 }
 
 function withoutReading(name) {
