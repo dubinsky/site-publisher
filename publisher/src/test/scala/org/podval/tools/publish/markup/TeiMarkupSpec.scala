@@ -212,6 +212,23 @@ final class TeiMarkupSpec extends AnyFunSuite:
     assert(again.selector.contains("book"), again.selector)
   }
 
+  test("an earlier by does not hide the catalog axis") {
+    val decoded: StoreIndex = StoreIndex(parse(
+      """<store>
+        |  <by selector="book"/>
+        |  <by selector="case">
+        |    <file>b.xml</file>
+        |  </by>
+        |  <by selector="book">
+        |    <file>a.xml</file>
+        |  </by>
+        |</store>""".stripMargin
+    )).get
+    val again: StoreIndex = StoreIndex(parse(XmlWriterConfig.Plain.render(StoreIndex.codec.encode(decoded)))).get
+    assert(again.hrefSelectors == Seq(Some("case"), Some("book")), again.hrefSelectors)
+    assert(again.selector == Some("book"), again.selector)
+  }
+
   test("store names, title, and abstract are header chrome, not body") {
     val input: String =
       """<store>

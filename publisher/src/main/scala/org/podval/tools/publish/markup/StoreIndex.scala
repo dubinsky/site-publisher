@@ -101,18 +101,16 @@ object StoreIndex:
               Seq(Xml.element("by").set("selector", selectorName).setChildren(files))
             case None =>
               files
-        // The catalog axis stays the first <by>. A leading file stays ahead of it.
-        val axis: Option[String] = value.selector.filter: selectorName =>
-          !appended.exists(node => node.asElement.exists(el =>
-            el.isNamed("by") && el.get("selector").contains(selectorName)
-          ))
-        val withAxis: Seq[Xml.Node] = axis match
-          case None =>
-            appended
-          case Some(selectorName) =>
+        val (leading, atBy) = appended.span(node => !node.asElement.exists(_.isNamed("by")))
+        val firstBy: Option[String] = atBy.headOption.flatMap(_.asElement).flatMap(_.get("selector"))
+        // The axis is the first <by>. A later run of the same selector is a second
+        // <by>, so it must not suppress this empty axis element.
+        val withAxis: Seq[Xml.Node] = value.selector match
+          case Some(selectorName) if !firstBy.contains(selectorName) =>
             val emptyBy: Xml.Element = Xml.element("by").set("selector", selectorName)
-            val (leading, atBy) = appended.span(node => !node.asElement.exists(_.isNamed("by")))
             if atBy.isEmpty then appended :+ emptyBy else leading ++ (emptyBy +: atBy)
+          case _ =>
+            appended
         encoded.setChildren(kept ++ withAxis)
 
   // Include elements contribute nothing. Empty text is not a member.
