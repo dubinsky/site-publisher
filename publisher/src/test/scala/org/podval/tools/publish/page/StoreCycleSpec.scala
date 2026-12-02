@@ -65,20 +65,26 @@ final class StoreCycleSpec extends AnyFunSuite:
   test("an unparented ancestor records the self-listed index cycle") {
     siteIn(Map(
       "_site_config.yml" -> config,
+      // `selector("mid")` is a catalog id. The directory segment is that same string.
+      "_terms.xml" ->
+        """<?xml version="1.0" encoding="UTF-8"?>
+          |<Terms>
+          |  <term id="mid" selector="yes">
+          |    <name lang="en" n="mid"/>
+          |  </term>
+          |</Terms>
+          |""".stripMargin,
       "top.xml" ->
         """<store>
-          |  <file>mid.xml</file>
-          |</store>
-          |""".stripMargin,
-      "top/mid.xml" ->
-        """<store>
-          |  <file>index.xml</file>
+          |  <by selector="mid"><file>index.xml</file></by>
           |</store>
           |""".stripMargin,
       "top/mid/index.xml" -> self
     ), warnings = true): (site, _) =>
       site.generate()
       val index: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == "/top/mid/index.xml")).get
+      val top: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == "/top.xml")).get
+      assert(top.store.get.boundChildren.contains(index))
       assert(site.errors.has(
         index.sourcePath.get,
         PageError.StoreCycle,
