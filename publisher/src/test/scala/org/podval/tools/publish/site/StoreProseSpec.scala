@@ -1,9 +1,14 @@
 package org.podval.tools.publish.site
 
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.classic.{Logger as LogBackLogger}
+import ch.qos.logback.core.read.ListAppender
 import org.podval.tools.publish.util.{Files, Json, SiteOptions}
 import org.scalatest.funsuite.AnyFunSuite
+import org.slf4j.LoggerFactory
 import java.io.File
 import java.nio.file.{Files as NioFiles, Path as NioPath}
+import scala.jdk.CollectionConverters.*
 
 final class StoreProseSpec extends AnyFunSuite:
   private val files: Map[String, String] = Map(
@@ -108,7 +113,43 @@ final class StoreProseSpec extends AnyFunSuite:
       """<store>
         |  <title>Claimed Catalog</title>
         |</store>
-        |""".stripMargin
+        |""".stripMargin,
+    "assetnote.xml" ->
+      """<store>
+        |  <title>Asset Catalog</title>
+        |</store>
+        |""".stripMargin,
+    "assetnote.md" ->
+      """# Asset Prose
+        |
+        |Asset paragraph.
+        |""".stripMargin,
+    "assetnote.yml" -> "asset: true\n",
+    "passdir/index.xml" ->
+      """<store>
+        |  <title>Pass Catalog</title>
+        |</store>
+        |""".stripMargin,
+    "passdir/index.md" ->
+      """# Pass Prose
+        |
+        |Pass paragraph.
+        |""".stripMargin,
+    "passdir/index.yml" -> "asset: true\n",
+    "keptnote.xml" ->
+      """<store>
+        |  <title>Kept Catalog</title>
+        |</store>
+        |""".stripMargin,
+    "keptnote.md" ->
+      """---
+        |title: Kept Heading
+        |---
+        |# Kept Heading
+        |
+        |Kept paragraph.
+        |""".stripMargin,
+    "keptnote.yml" -> "asset: true\n"
   )
 
   private def withSite(body: (Site, File) => Unit): Unit =
@@ -197,4 +238,78 @@ final class StoreProseSpec extends AnyFunSuite:
       assert(errors.contains("both claim this directory"), errors)
       assert(errors.contains("/claimed.md"), errors)
       assert(errors.contains("/claimed/index.xml"), errors)
+      assert(
+        errors.contains("multiple markup files for assetnote: /assetnote.md, /assetnote.xml"),
+        errors
+      )
+      assert(!errors.contains("multiple prose sidecars for assetnote"), errors)
+      assert(Files.read(File(target, "assetnote.md")) == files("assetnote.md"))
+      assert(!File(target, "assetnote.html").isFile)
+      assert(!File(target, "assetnote.xml").isFile)
+      assert(
+        errors.contains("multiple markup files for index: /passdir/index.md, /passdir/index.xml"),
+        errors
+      )
+      assert(!errors.contains("multiple prose sidecars for index: /passdir/"), errors)
+      val passCopy: String = Files.read(File(target, "passdir/index.html"))
+      assert(passCopy == files("passdir/index.md"), passCopy)
+      assert(!passCopy.contains("store-header"), passCopy)
+      assert(!passCopy.contains("Pass Catalog"), passCopy)
+      val kept: String = read(target, "keptnote.html")
+      assert(kept.contains("""class="store-current">Kept Heading</l>"""), kept)
+      assert(kept.contains("Kept paragraph."), kept)
+      assert(kept.contains("""class="store-header""""), kept)
+      assert(!File(target, "keptnote.md").isFile)
+      assert(!File(target, "keptnote.xml").isFile)
+      assert(!errors.contains("multiple markup files for keptnote"), errors)
+      assert(!errors.contains("multiple prose sidecars for keptnote"), errors)
+  }
+
+  test("broken sidecar front matter fails the build") {
+    val path: NioPath = NioFiles.createTempDirectory("site-publisher-store-prose-broken")
+    val appender: ListAppender[ILoggingEvent] = new ListAppender[ILoggingEvent]
+    var attached: Option[LogBackLogger] = None
+    try
+      val dir: File = path.toFile
+      Map(
+        "_site_config.yml" ->
+          """title: Broken Sidecar
+            |description: sidecar failure
+            |url: http://broken.test
+            |author: Test
+            |email: test@broken.test
+            |lang: en
+            |""".stripMargin,
+        "index.md" -> "Home.\n",
+        "shelf/index.xml" ->
+          """<store>
+            |  <title>Ok</title>
+            |</store>
+            |""".stripMargin,
+        "shelf/index.md" ->
+          """---
+            |title: [
+            |---
+            |# Heading
+            |""".stripMargin
+      ).foreach: (relative, content) =>
+        Files.write(File(dir, relative), content)
+      val site: Site = Site(SiteOptions(
+        sourceDirectoryPath = dir.getAbsolutePath,
+        targetDirectoryNameOpt = Some(File(dir, "_site").getAbsolutePath)
+      ))
+      val logger: LogBackLogger = LoggerFactory.getLogger(classOf[Site]).asInstanceOf[LogBackLogger]
+      appender.start()
+      logger.addAppender(appender)
+      attached = Some(logger)
+      val thrown: IllegalStateException = intercept[IllegalStateException]:
+        site.generate()
+      assert(thrown.getMessage.contains("There were errors"), thrown.getMessage)
+      val logged: String = appender.list.asScala.map(_.getMessage).mkString("\n")
+      assert(logged.contains("malformed frontmatter"), logged)
+      assert(logged.contains("/shelf/index.md"), logged)
+    finally
+      attached.foreach(_.detachAppender(appender))
+      appender.stop()
+      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
   }

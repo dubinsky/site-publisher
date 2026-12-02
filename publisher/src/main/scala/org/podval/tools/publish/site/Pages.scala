@@ -387,40 +387,52 @@ final class Pages(site: Site):
     val (markup: List[Path], nonMarkup: List[Path]) = paths.partition(_.extension.flatMap(Markup.forExtension).isDefined)
     // `Path`'s ordering ignores the extension, so the same stem would tie.
     val markupSorted: List[Path] = markup.sortBy(_.toString)
-    // One store or collection XML plus one Markdown or AsciiDoc file is one page.
-    // The probe does not record; a file that parses is recorded once in `resolveMarkup`.
+    val (frontMatter, nonFrontMatter) = nonMarkup.partition(path => FrontMatter.isStandAloneExtension(path.extension))
+    val frontMatterSorted: List[Path] = frontMatter.sortBy(_.toString)
+    if markupSorted.nonEmpty && frontMatterSorted.length > 1 then
+      site.error(
+        frontMatterSorted.head,
+        PageError.AmbiguousFrontMatter,
+        s"multiple standalone front-matter files for ${markupSorted.head.fileName}: ${frontMatterSorted.mkString(", ")}"
+      )
+    val standAlone: Option[Path] = frontMatterSorted.headOption
+    // `asset: true` stays today's duplicate. The probe does not record; a file that parses is recorded once in `resolveMarkup`.
+    val assetStem: Boolean =
+      markupSorted.headOption.exists(head => Pages.isAssetPassThrough(site, head, standAlone))
     val sidecarChoice: Option[(Path, Option[Path])] =
-      val xmls: List[Path] = markupSorted.filter(_.extension.contains(XmlMarkup.extension))
-      val prose: List[Path] = markupSorted.filter: path =>
-        path.extension.flatMap(Markup.forExtension).exists(markup =>
-          markup == MarkdownMarkup || markup == AsciiDocMarkup
-        )
-      val others: List[Path] = markupSorted.filterNot(path => xmls.contains(path) || prose.contains(path))
-      if xmls.length == 1 && others.isEmpty && (prose.length == 1 || prose.length == 2) then
-        val xml: Path = xmls.head
-        val (_, element) = XmlMarkup.readAndParse(
-          site = site,
-          sourcePath = xml,
-          frontMatterStandAlone = None,
-          message = "Probing a same-stem prose file",
-          firstReading = false,
-          recordErrors = false
-        )
-        if TeiMarkup.isStoreRoot(element) then
-          if prose.length == 1 then Some((xml, Some(prose.head)))
-          else
-            site.error(
-              xml,
-              PageError.Duplicate,
-              s"multiple prose sidecars for ${xml.fileName}: ${prose.mkString(", ")}"
-            )
-            Some((xml, None))
-        else if prose.length == 1 && Pages.isMalformedXmlPlaceholder(element) then
-          // Not installed, and not read again. Today's duplicate would have published the prose file.
-          site.error(xml, PageError.MalformedXml, s"malformed XML (${XmlMarkup.name})")
-          Some((prose.head, None))
+      if assetStem then None
+      else
+        val xmls: List[Path] = markupSorted.filter(_.extension.contains(XmlMarkup.extension))
+        val prose: List[Path] = markupSorted.filter: path =>
+          path.extension.flatMap(Markup.forExtension).exists(markup =>
+            markup == MarkdownMarkup || markup == AsciiDocMarkup
+          )
+        val others: List[Path] = markupSorted.filterNot(path => xmls.contains(path) || prose.contains(path))
+        if xmls.length == 1 && others.isEmpty && (prose.length == 1 || prose.length == 2) then
+          val xml: Path = xmls.head
+          val (_, element) = XmlMarkup.readAndParse(
+            site = site,
+            sourcePath = xml,
+            frontMatterStandAlone = None,
+            message = "Probing a same-stem prose file",
+            firstReading = false,
+            recordErrors = false
+          )
+          if TeiMarkup.isStoreRoot(element) then
+            if prose.length == 1 then Some((xml, Some(prose.head)))
+            else
+              site.error(
+                xml,
+                PageError.Duplicate,
+                s"multiple prose sidecars for ${xml.fileName}: ${prose.mkString(", ")}"
+              )
+              Some((xml, None))
+          else if prose.length == 1 && Pages.isMalformedXmlPlaceholder(element) then
+            // Not installed, and not read again.
+            site.error(xml, PageError.MalformedXml, s"malformed XML (${XmlMarkup.name})")
+            Some((prose.head, None))
+          else None
         else None
-      else None
     if sidecarChoice.isEmpty && markupSorted.length > 1 then
       site.error(
         markupSorted.head,
@@ -434,18 +446,10 @@ final class Pages(site: Site):
         assets = nonMarkup
       )
     else
-      val (frontMatter, nonFrontMatter) = nonMarkup.partition(path => FrontMatter.isStandAloneExtension(path.extension))
-      val frontMatterSorted: List[Path] = frontMatter.sortBy(_.toString)
-      if frontMatterSorted.length > 1 then
-        site.error(
-          frontMatterSorted.head,
-          PageError.AmbiguousFrontMatter,
-          s"multiple standalone front-matter files for ${markupSorted.head.fileName}: ${frontMatterSorted.mkString(", ")}"
-        )
       val markupPath: Path = sidecarChoice.map(_._1).getOrElse(markupSorted.head)
       val storeProse: Option[Path] = sidecarChoice.flatMap(_._2)
-      val sidecar: Option[Path] = frontMatterSorted.headOption
-      val passThrough: Boolean = Pages.isAssetPassThrough(site, markupPath, sidecar)
+      // A store page keeps the XML. Pass-through is only the asset stem decided above.
+      val passThrough: Boolean = assetStem
       if passThrough && markupPath.fileName != DirectoryPage.fileName then
         ForName(
           markup = None,
@@ -455,7 +459,7 @@ final class Pages(site: Site):
         ForName(
           markup = Some(ForMarkup(
             markup = markupPath,
-            standAloneFrontMatter = sidecar,
+            standAloneFrontMatter = standAlone,
             passThrough = passThrough,
             storeProse = storeProse
           )),
@@ -492,12 +496,15 @@ final class Pages(site: Site):
         parsed.foreach((frontMatter, xml) => pageSource.cache(frontMatter, xml))
         storeProse.foreach: prosePath =>
           val proseMarkup: Markup = prosePath.extension.flatMap(Markup.forExtension).get
-          markupPage.setStoreProse(PageSource(
+          val proseSource: PageSource = PageSource(
             page = markupPage,
             markup = proseMarkup,
             sourcePath = prosePath,
             frontMatterStandAlone = None
-          ))
+          )
+          markupPage.setStoreProse(proseSource)
+          // Before `throwIfErrors`. `pin` retains this read.
+          proseSource.content
         if addIt then add(markupPage) else trackSource(markupPage)
         markupPage
 
