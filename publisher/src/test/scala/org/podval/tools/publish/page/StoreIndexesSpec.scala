@@ -209,6 +209,28 @@ final class StoreIndexesSpec extends AnyFunSuite:
       assert(rgia.listTitle == "rgia")
   }
 
+  test("a store path with .xml is the published TEI, not the HTML page") {
+    withSite(Map(
+      "archive/books/book/derzhavin/059.xml" ->
+        """<TEI>
+          |  <teiHeader><fileDesc><titleStmt><title>059</title></titleStmt></fileDesc></teiHeader>
+          |  <text xml:lang="he"><body><p>שלום</p></body></text>
+          |</TEI>
+          |""".stripMargin
+    )): (site, target) =>
+      def rewritten(href: String): Option[String] =
+        site.pages.rewriteRequest(Path.fromHref(href)).map(_.toString)
+      val htmlPath: String = rewritten("/books/Державин/059").getOrElse("")
+      assert(htmlPath.endsWith(".html"), rewritten("/books/Державин/059"))
+      assert(rewritten("/books/Державин/059.html").contains(htmlPath))
+      assert(rewritten("/books/Державин/059.xml").isEmpty)
+      val writtenXml: File = File(target, htmlPath.stripPrefix("/").stripSuffix(".html") + ".xml")
+      assert(writtenXml.isFile, writtenXml.toString)
+      val tei: String = Files.read(writtenXml)
+      assert(tei.contains("<TEI"), tei.take(200))
+      assert(!tei.contains("<html"), tei.take(200))
+  }
+
   test("writes archive-collections tree and archive-index flat list") {
     withSite(): (_, target) =>
       assert(File(target, "archive-collections.html").isFile)

@@ -7,23 +7,25 @@ import java.io.File
 import java.nio.file.{Files as NioFiles, Path as NioPath}
 
 final class HomeSpec extends AnyFunSuite:
-  private def config(home: Option[String]): String =
+  private def config(home: Option[String], lang: Option[String] = None): String =
     val homeLine: String = home.fold("")(spec => s"home: $spec\n")
+    val langLine: String = lang.fold("")(code => s"lang: $code\n")
     s"""title: Home Fixture
        |description: home config tests
        |url: http://home.test
        |author: Test
        |email: test@home.test
-       |$homeLine""".stripMargin
+       |$homeLine$langLine""".stripMargin
 
   private def withSite(
     home: Option[String],
-    files: Map[String, String]
+    files: Map[String, String],
+    lang: Option[String] = None
   )(body: (Site, File) => Unit): Unit =
     val path: NioPath = NioFiles.createTempDirectory("site-publisher-home")
     try
       val dir: File = path.toFile
-      Files.write(File(dir, "_site_config.yml"), config(home))
+      Files.write(File(dir, "_site_config.yml"), config(home, lang))
       files.foreach: (relative, content) =>
         Files.write(File(dir, relative), content)
       val target: File = File(dir, "_site")
@@ -47,6 +49,28 @@ final class HomeSpec extends AnyFunSuite:
     assert(at >= 0, page)
     val start: Int = at + key.length
     page.substring(start, page.indexOf('"', start))
+
+  test("TOC heading follows the site language") {
+    withSite(
+      home = None,
+      lang = Some("ru"),
+      files = Map(
+        "index.md" ->
+          """# Заголовок
+            |
+            |[TOC]
+            |
+            |## Раздел
+            |
+            |Текст.
+            |""".stripMargin
+      )
+    ): (_, target) =>
+      val page: String = html(target, "index.html")
+      assert(page.contains("Оглавление"), page)
+      assert(!page.contains("Table of Contents"), page)
+      assert(page.contains("""lang="ru">Оглавление"""), page)
+  }
 
   test("home to a chunked TOC: /index.html refreshes there, no directory listing") {
     withSite(

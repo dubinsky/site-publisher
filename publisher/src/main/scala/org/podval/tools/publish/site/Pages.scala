@@ -236,13 +236,16 @@ final class Pages(site: Site):
   def isSelectorHop(directory: Seq[String]): Boolean = selectorHopsVar.contains(directory)
 
   private def findViaStoreTree(request: Path): Option[Page] =
-    val segs: Seq[String] = request.withoutHtml.path
-    if segs.isEmpty then None
+    // A published sibling (`P.xml`, `P.pdf`) is that file. Only an extensionless URL or `.html` names the page.
+    if request.extension.exists(_ != HtmlMarkup.extension) then None
     else
-      val url: String = "/" + segs.mkString("/")
-      StoreTree.resolveRoots(pages, siteStoreVar).iterator
-        .map(tree => StoreTree.pageAt(tree, url))
-        .collectFirst { case Some(page) => page }
+      val segs: Seq[String] = request.withoutHtml.path
+      if segs.isEmpty then None
+      else
+        val url: String = "/" + segs.mkString("/")
+        StoreTree.resolveRoots(pages, siteStoreVar).iterator
+          .map(tree => StoreTree.pageAt(tree, url))
+          .collectFirst { case Some(page) => page }
 
   // Note: only (implied) directories are added without sourcePath
   def getOrAddDirectory(path: Path): DirectoryPage =

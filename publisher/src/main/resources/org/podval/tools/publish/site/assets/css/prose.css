@@ -291,6 +291,11 @@ a.footnote-backlink {
     padding-right: var(--space-1);
 }
 
+/* One bidi paragraph per note, so Hebrew in one note does not pull the next number. */
+.footnote {
+    unicode-bidi: isolate;
+}
+
 .footnote + .footnote {
     padding-left: var(--space-2);
 }

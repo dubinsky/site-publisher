@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- The table of contents heading follows the site language.
+  A Russian site says «Оглавление».
+- `serve()` leaves a published `.xml` file as that file.
+  A store path does not turn it into the HTML page.
+- A footnote is its own bidirectional paragraph.
+  Hebrew in one note does not move the next note's number.
 - In a collection index, more than one language is listed on separate lines.
   One language stays on one line.
   The language column is only as wide as the longest name.

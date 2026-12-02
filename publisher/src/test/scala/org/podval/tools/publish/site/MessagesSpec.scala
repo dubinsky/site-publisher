@@ -5,7 +5,7 @@ import org.scalatest.funsuite.AnyFunSuite
 
 final class MessagesSpec extends AnyFunSuite:
   private val keys: Set[String] = Set(
-    "nav.menu", "nav.search", "nav.settings", "nav.content", "nav.path",
+    "nav.menu", "nav.search", "nav.settings", "nav.content", "nav.path", "toc.title",
     "settings.color", "settings.system", "settings.light", "settings.dark",
     "settings.in-text", "settings.glossary", "settings.editorial", "settings.transclusion", "settings.facsimile",
     "settings.add", "settings.del", "settings.see", "settings.plain", "settings.hidden",
@@ -61,6 +61,8 @@ final class MessagesSpec extends AnyFunSuite:
     assert(Messages.text("search.overflow", "n" -> 12) == "100 of 12")
     assert(Messages.text("map.km", "km" -> "3", "unused" -> "x") == "3 km")
     assert(Messages.text("search.kind.collection") == "collection")
+    assert(Messages.text("toc.title") == "Table of Contents")
+    assert(Messages.text("toc.title")(using Language.Russian.toSpec) == "Оглавление")
     assert(Messages.text("nav.search")(using Language.Russian.toSpec) == "Поиск")
     assert(Messages.text("search.kind.collection")(using Language.Russian.toSpec) == "дело")
     assert(Messages.text("nav.menu")(using Language.Hebrew.toSpec) == "Menu")

@@ -1,5 +1,6 @@
 package org.podval.tools.publish.page
 
+import org.podval.metadata.Language
 import org.podval.tools.publish.markup.{Bibliography, BibliographyItem, Citation, DocumentHeader, Facsimile,
   Footnote, Glossary, Ids, Link, LinkKind, Pb, Section, Tip, Toc, Transclusion, WikiBlocks, WikiLink}
 import org.podval.tools.publish.site.{PageError, PageErrorReporter}
@@ -290,11 +291,13 @@ final class PageContent private(
   ): Xml.Element =
     var tocAdded: Boolean = false
     val fullPage: Option[FullMarkupPage] = source.page.asFullMarkupPage
-    def tocHtml: Xml.Element = source.page.withDocumentLang(toc.html(
-      sectionId = sectionId,
-      tocDepth = fullPage.map(_.tocDepth).getOrElse(2),
-      chunkDepth = Option.when(isChunked)(fullPage.map(_.chunkDepth).getOrElse(2))
-    ))
+    def tocHtml: Xml.Element =
+      given Language.Spec = source.page.site.languageSpec
+      source.page.withDocumentLang(toc.html(
+        sectionId = sectionId,
+        tocDepth = fullPage.map(_.tocDepth).getOrElse(2),
+        chunkDepth = Option.when(isChunked)(fullPage.map(_.chunkDepth).getOrElse(2))
+      ))
     val withPlaceholder: Xml.Element = root.transform(element =>
       if tocAdded || !element.has(Toc.PlaceholderClass) then element else
         tocAdded = true

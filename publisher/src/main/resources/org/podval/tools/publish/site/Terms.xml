@@ -49,6 +49,10 @@
     <name lang="en" n="Path"/>
     <name lang="ru" n="Путь"/>
   </term>
+  <term id="toc.title">
+    <name lang="en" n="Table of Contents"/>
+    <name lang="ru" n="Оглавление"/>
+  </term>
   <term id="settings.color">
     <name lang="en" n="Color scheme"/>
     <name lang="ru" n="Цветовая схема"/>

@@ -633,6 +633,8 @@ Collection short names (collector `site.xml` `<alias n="rgada" to="…"/>`) are 
 `alias` is the URL prefix (`/rgada`, `/rgada/003`).
 The publisher does not write a Refresh file at `/rgada.html`; `Pages.find`, emitted hrefs (including canonical/sitemap),
 and `serve()` rewrite `/rgada/003` to the written `…/3140/003.html`.
+`serve()` does the same for an extensionless path and for `.html`.
+A request that already names another extension, including the published TEI `….xml`, is that file.
 Inbound old collector facsimile URLs `/rgada/facsimile/003` rewrite the same way (see <<facsimiles>>).
 Front-matter `permalink` / `aliases` remain for leaf Refresh pages.
 
@@ -770,6 +772,7 @@ When the document language and the interface language differ, the site header, t
 aside, backlinks, embedded-in, category members, page breaks, and the date tip carry the interface `lang` and `dir`.
 `div.page-body` does not carry the document language; `text` does; TEI footnote lists carry the interface language and
 direction; a note with `xml:lang` keeps that language and direction on its body.
+Each footnote is its own bidirectional paragraph, so Hebrew in one note does not move the next note's number.
 A note's `h1.page-title` carries the document language.
 On a collection document, Описание, Дата, Расшифровка, and Перевод do not carry the document language.
 Кто and Кому do, when the names have no `xml:lang` and are written in the document script.

@@ -1,9 +1,10 @@
 package org.podval.tools.publish.markup
 
+import org.podval.metadata.Language
 import org.podval.tools.publish.page.{ChunkedMarkupPage, DirectoryPage, FullMarkupPage}
 import org.podval.xml.{CssClass, Xml, XmlElement}
 import org.podval.xml.dsl.{*, given}
-import org.podval.tools.publish.site.{PageError, PageErrorReporter}
+import org.podval.tools.publish.site.{Messages, PageError, PageErrorReporter}
 
 final class Toc(sections: Seq[Section]) extends Sections(sections):
   private val id2section: Map[String, Section] = flatten
@@ -86,10 +87,10 @@ final class Toc(sections: Seq[Section]) extends Sections(sections):
     sectionId: Option[String],
     tocDepth: Int,
     chunkDepth: Option[Int]
-  ): Xml.Element =
+  )(using spec: Language.Spec = Language.English.toSpec): Xml.Element =
     val current: Option[Section] = sectionId.map(getById)
     div(className := "toc",
-      h3("Table of Contents"),
+      h3(langAttr := spec.language.get.name, Messages.text("toc.title")),
       sectionList(
         sections,
         current,
