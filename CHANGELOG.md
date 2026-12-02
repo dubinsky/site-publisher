@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- The first line in a document-header cell lines up with its label.
+  The paragraph margin stays between the paragraphs.
 - The table of contents heading follows the site language.
   A Russian site says «Оглавление».
 - `serve()` leaves a published `.xml` file as that file.
