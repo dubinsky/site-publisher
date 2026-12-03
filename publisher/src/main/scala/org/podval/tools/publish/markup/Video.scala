@@ -31,7 +31,47 @@ object Video:
     val trimmed: String = url.trim
     if trimmed.isEmpty then None
     else
-      try rewrite(trimmed)
+      try
+        val lower: String = trimmed.toLowerCase
+        val absolute: String =
+          if lower.startsWith("https://") || lower.startsWith("http://") then trimmed
+          else if trimmed.startsWith("//") then s"https:$trimmed"
+          else s"https://$trimmed"
+        val uri: URI = URI(absolute)
+        val host: String = Option(uri.getHost).map(_.toLowerCase).getOrElse("")
+        val path: Seq[String] =
+          Option(uri.getRawPath).getOrElse("").split('/').toSeq.filter(_.nonEmpty).map(decode)
+        if isHost(host, "player.vimeo.com") then
+          path match
+            case kind +: id +: _ if kind.equalsIgnoreCase("video") && vimeoId(id) => Some(trimmed)
+            case _ => None
+        else if isHost(host, "vimeo.com") then
+          path match
+            case id +: Nil if vimeoId(id) => Some(s"https://player.vimeo.com/video/$id")
+            case _ => None
+        else if isHost(host, "youtube-nocookie.com") then
+          path match
+            case kind +: id +: _ if kind.equalsIgnoreCase("embed") && youtubeId(id) => Some(trimmed)
+            case _ => None
+        else if isHost(host, "youtu.be") then
+          path match
+            case id +: Nil if youtubeId(id) => Some(s"https://www.youtube.com/embed/$id")
+            case _ => None
+        else if isHost(host, "youtube.com") then
+          path match
+            case kind +: id +: _ if kind.equalsIgnoreCase("embed") && youtubeId(id) => Some(trimmed)
+            case kind +: _ if kind.equalsIgnoreCase("watch") =>
+              val pairs: Seq[String] = Option(uri.getRawQuery).fold(Seq.empty)(_.split('&').toSeq)
+              pairs.flatMap: pair =>
+                val (key, rest) = pair.span(_ != '=')
+                if decode(key) == "v" && rest.startsWith("=") then
+                  val value: String = decode(rest.drop(1))
+                  Option.when(youtubeId(value))(value)
+                else None
+              .headOption
+              .map(id => s"https://www.youtube.com/embed/$id")
+            case _ => None
+        else None
       catch
         case _: java.net.URISyntaxException => None
         case _: IllegalArgumentException => None
@@ -62,48 +102,6 @@ object Video:
         .filter(_.nonEmpty)
         .getOrElse(src.get.split('/').lastOption.getOrElse(src.get))
       withControls.setChildren(Seq(openLink(src.get, label)))
-
-  private def rewrite(url: String): Option[String] =
-    val lower: String = url.toLowerCase
-    val absolute: String =
-      if lower.startsWith("https://") || lower.startsWith("http://") then url
-      else if url.startsWith("//") then s"https:$url"
-      else s"https://$url"
-    val uri: URI = URI(absolute)
-    val host: String = Option(uri.getHost).map(_.toLowerCase).getOrElse("")
-    val path: Seq[String] =
-      Option(uri.getRawPath).getOrElse("").split('/').toSeq.filter(_.nonEmpty).map(decode)
-    if isHost(host, "player.vimeo.com") then
-      path match
-        case kind +: id +: _ if kind.equalsIgnoreCase("video") && vimeoId(id) => Some(url)
-        case _ => None
-    else if isHost(host, "vimeo.com") then
-      path match
-        case id +: Nil if vimeoId(id) => Some(s"https://player.vimeo.com/video/$id")
-        case _ => None
-    else if isHost(host, "youtube-nocookie.com") then
-      path match
-        case kind +: id +: _ if kind.equalsIgnoreCase("embed") && youtubeId(id) => Some(url)
-        case _ => None
-    else if isHost(host, "youtu.be") then
-      path match
-        case id +: Nil if youtubeId(id) => Some(s"https://www.youtube.com/embed/$id")
-        case _ => None
-    else if isHost(host, "youtube.com") then
-      path match
-        case kind +: id +: _ if kind.equalsIgnoreCase("embed") && youtubeId(id) => Some(url)
-        case kind +: _ if kind.equalsIgnoreCase("watch") =>
-          val pairs: Seq[String] = Option(uri.getRawQuery).fold(Seq.empty)(_.split('&').toSeq)
-          pairs.flatMap: pair =>
-            val (key, rest) = pair.span(_ != '=')
-            if decode(key) == "v" && rest.startsWith("=") then
-              val value: String = decode(rest.drop(1))
-              Option.when(youtubeId(value))(value)
-            else None
-          .headOption
-          .map(id => s"https://www.youtube.com/embed/$id")
-        case _ => None
-    else None
 
   private def isHost(host: String, name: String): Boolean =
     val bare: String = host.stripPrefix("www.")
