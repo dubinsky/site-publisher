@@ -57,38 +57,36 @@ object TeiMarkup extends Markup(
     errorReporter: PageErrorReporter
   ): Markup.Processed =
     val footnoteCorrelationIds: IdGenerator = IdGenerator("")
-    // Title while the root is still `store` / `collection`. The returned title is
-    // the renamed tree; the body is emptied of store chrome before the walk.
-    val rawTitle: Option[Xml.Element] = documentTitle(xml)
-    val title: Option[Xml.Element] = rawTitle.map(convertNames(_, errorReporter))
-    val stripped: Xml.Element = rawTitle.fold(xml)(stripTitle(xml, _))
-    val body: Xml.Element = DialectWalk.transform(stripped)(convertStoreChrome)
-    val headerBiblIds: Set[String] = headerListBiblEntryIds(body)
-    val biblIds: Set[String] = listBiblIds(body, headerBiblIds)
-    // Header is still on this tree; collection documents drop it later.
-    // Endnotes inside it stay notes: the document-header table renders the ones on its cells.
-    val hands: Map[String, TeiHand.Hand] = TeiHand.collect(body)
-    val reportedHands: mutable.Set[String] = mutable.Set.empty
-    val blankPages: Set[String] = Pb.noTranscription(body)
-    // One walk: rename this element, finish its children, then build IR.
-    // `Emit` inserts the IR nodes without visiting them, so `class` stays `class`.
-    val withIr: Xml.Element = body.rewrite(
-      (element, parent) =>
-        walk(
-          element,
-          parent,
-          inHeader = false,
-          footnoteCorrelationIds,
-          headerBiblIds,
-          biblIds,
-          hands,
-          reportedHands,
-          errorReporter,
-          blankPages
+    DialectConvert.process(
+      xml,
+      documentTitle,
+      title => convertNames(title, errorReporter),
+      stripTitle,
+      stripped => DialectWalk.transform(stripped)(convertStoreChrome),
+      body =>
+        val headerBiblIds: Set[String] = headerListBiblEntryIds(body)
+        val biblIds: Set[String] = listBiblIds(body, headerBiblIds)
+        val hands: Map[String, TeiHand.Hand] = TeiHand.collect(body)
+        val reportedHands: mutable.Set[String] = mutable.Set.empty
+        val blankPages: Set[String] = Pb.noTranscription(body)
+        body.rewrite(
+          (element, parent) =>
+            walk(
+              element,
+              parent,
+              inHeader = false,
+              footnoteCorrelationIds,
+              headerBiblIds,
+              biblIds,
+              hands,
+              reportedHands,
+              errorReporter,
+              blankPages
+            ),
+          stopAtCode = false
         ),
-      stopAtCode = false
+      markHeadedDivs
     )
-    Markup.Processed(markHeadedDivs(withIr), title)
 
   /** One walk of the raw tree. Tracks the open `pb` and records `persName` forms. */
   private[publish] def nameMentions(xml: Xml.Element): Seq[NameMention] =
@@ -379,15 +377,9 @@ object TeiMarkup extends Markup(
   private def convertListBibl(element: Xml.Element, headerBiblIds: Set[String]): Xml.Element =
     if !element.isNamed("listBibl") || BibliographyItem.isList(element) then element
     else if entryIds(element).exists(headerBiblIds.contains) then element
-    else
-      val children: Xml.Nodes = element.getChildren.map: node =>
-        node.asElement.filter(isBibliographyEntry) match
-          case Some(entry) =>
-            val withId: Xml.Element = entry.xmlId.fold(entry)(entry.setId)
-            withId.add(BibliographyItem.ItemClass)
-          case None =>
-            node
-      element.add(Citation.ListClass).setChildren(children)
+    else Citation.markList(element, isBibliographyEntry, entry =>
+      entry.xmlId.fold(entry)(entry.setId).add(BibliographyItem.ItemClass)
+    )
 
   private def isBibliographyEntry(element: Xml.Element): Boolean =
     val name: String = element.getName.qName
@@ -513,9 +505,7 @@ object TeiMarkup extends Markup(
       val dt: Xml.Element = asDt(label)
       val dd: Option[Xml.Element] = item.map(asDd)
       val id: Option[String] =
-        label.xmlId.orElse(item.flatMap(_.xmlId)).orElse:
-          val text: String = dt.getText.trim
-          Option.when(text.nonEmpty)(IdGenerator.toId(text))
+        Glossary.termId(label.xmlId.orElse(item.flatMap(_.xmlId)), dt.getText)
       result = result :+ Glossary.item(id, dt +: dd.toSeq)
 
     nodes.foreach: node =>
@@ -551,10 +541,7 @@ object TeiMarkup extends Markup(
     else
       val lang: Option[String] =
         tei2Html.get(element, XmlAttribute.Lang).map(_.trim).filter(_.nonEmpty)
-      var code: Xml.Element = element
-      lang.foreach: name =>
-        val cls: String = s"language-${name.toLowerCase}"
-        if !code.hasClass(cls) then code = code.addClass(cls)
+      val code: Xml.Element = LanguageClass.of(element, lang)
       val wrapped: Xml.Element =
         if code.getText.contains('\n') then Xml.element(XmlElement.Pre).setChildren(Seq(code))
         else code

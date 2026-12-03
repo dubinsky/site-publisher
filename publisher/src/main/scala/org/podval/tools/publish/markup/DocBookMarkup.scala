@@ -48,27 +48,31 @@ object DocBookMarkup extends Markup(
     given Language.Spec = errorReporter.languageSpec
     val footnoteCorrelationIds: IdGenerator = IdGenerator("")
     val coNumbers: IdGenerator = IdGenerator("")
-    val rawTitle: Option[Xml.Element] = documentTitle(xml)
-    val title: Option[Xml.Element] = rawTitle.map: element =>
-      DialectWalk.transform(element)(el => convertSpecial(db2Html.convert(el), renameSections = true))
-    val stripped: Xml.Element = rawTitle.fold(xml)(stripDocumentTitle(xml, _))
-    val footnoteIds: Set[String] = footnoteDefinitionIds(stripped)
-    val biblIds: Set[String] = bibliographyEntryIds(stripped)
-    // One walk. `Emit` keeps IR `class` values from being renamed on a second visit.
-    val withIr: Xml.Element = stripped.rewrite(
-      (element, parent) =>
-        walk(
-          element,
-          parent,
-          isRoot = parent.isEmpty,
-          footnoteCorrelationIds,
-          coNumbers,
-          footnoteIds,
-          biblIds
+    DialectConvert.process(
+      xml,
+      documentTitle,
+      element =>
+        DialectWalk.transform(element)(el => convertSpecial(db2Html.convert(el), renameSections = true)),
+      stripDocumentTitle,
+      identity,
+      stripped =>
+        val footnoteIds: Set[String] = footnoteDefinitionIds(stripped)
+        val biblIds: Set[String] = bibliographyEntryIds(stripped)
+        stripped.rewrite(
+          (element, parent) =>
+            walk(
+              element,
+              parent,
+              isRoot = parent.isEmpty,
+              footnoteCorrelationIds,
+              coNumbers,
+              footnoteIds,
+              biblIds
+            ),
+          stopAtCode = false
         ),
-      stopAtCode = false
+      markHeadedDivs
     )
-    Markup.Processed(markHeadedDivs(withIr), title)
 
   private def walk(
     element: Xml.Element,
@@ -282,9 +286,7 @@ object DocBookMarkup extends Markup(
     val dd: Option[Xml.Element] = definition.map: defn =>
       Xml.element(XmlElement.Dd).setChildren(defn.getChildren.filterNot(_.isWhitespace))
     val id: Option[String] =
-      entry.xmlId.orElse(term.flatMap(_.xmlId)).orElse:
-        val text: String = dt.getText.trim
-        Option.when(text.nonEmpty)(IdGenerator.toId(text))
+      Glossary.termId(entry.xmlId.orElse(term.flatMap(_.xmlId)), dt.getText)
     Glossary.item(id, dt +: dd.toSeq)
 
   private def convertVariableList(element: Xml.Element): Xml.Element =
@@ -389,14 +391,13 @@ object DocBookMarkup extends Markup(
       element
     else if entryIds(element).isEmpty then
       Citation.listPlaceholder.setId(element.xmlId)
-    else
-      val children: Xml.Nodes = element.getChildren.map: node =>
-        node.asElement.filter(isBibliographyEntry) match
-          case Some(entry) =>
-            val withId: Xml.Element = entry.copyXmlId
-            withId.getId.filter(_.nonEmpty).fold(withId)(_ => withId.add(BibliographyItem.ItemClass))
-          case None => node
-      element.add(Citation.ListClass).setChildren(children)
+    else Citation.markList(
+      element,
+      isBibliographyEntry,
+      entry =>
+        val withId: Xml.Element = entry.copyXmlId
+        withId.getId.filter(_.nonEmpty).fold(withId)(_ => withId.add(BibliographyItem.ItemClass))
+    )
 
   private def isBibliographyEntry(element: Xml.Element): Boolean =
     val name: String = element.getName.qName
@@ -435,9 +436,7 @@ object DocBookMarkup extends Markup(
         None
 
   private def withLanguage(element: Xml.Element, language: Option[String]): Xml.Element =
-    language.fold(element): name =>
-      val cls: String = s"language-${name.toLowerCase}"
-      if element.hasClass(cls) then element else element.addClass(cls)
+    LanguageClass.of(element, language)
 
   private def wrapIfMultiline(code: Xml.Element): Xml.Element =
     if code.getText.contains('\n') then Xml.element(XmlElement.Pre).setChildren(Seq(code)) else code

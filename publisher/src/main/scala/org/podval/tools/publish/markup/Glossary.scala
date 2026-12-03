@@ -1,5 +1,6 @@
 package org.podval.tools.publish.markup
 
+import org.podval.tools.publish.util.IdGenerator
 import org.podval.xml.{CssClass, Xml, XmlElement}
 
 // Details of the glossary internal representation.
@@ -21,6 +22,9 @@ object Glossary:
     .add(ItemClass)
     .setId(id)
     .setChildren(children)
+
+  def termId(explicit: Option[String], text: String): Option[String] =
+    explicit.orElse(Option.when(text.trim.nonEmpty)(IdGenerator.toId(text)))
 
   def definitions(
     xml: Xml.Element

@@ -51,6 +51,17 @@ object Citation:
   def listPlaceholder: Xml.Element =
     Xml.element(XmlElement.Div).add(ListClass)
 
+  def markList(
+    element: Xml.Element,
+    isEntry: Xml.Element => Boolean,
+    markEntry: Xml.Element => Xml.Element
+  ): Xml.Element =
+    val children: Xml.Nodes = element.getChildren.map: node =>
+      node.asElement.filter(isEntry) match
+        case Some(entry) => markEntry(entry)
+        case None => node
+    element.add(ListClass).setChildren(children)
+
   def toHtmlString(element: Xml.Element): String =
     HtmlXmlWriterConfig.render(element)
 
