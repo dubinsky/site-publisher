@@ -32,7 +32,7 @@ object LanguageCode:
       if Set("ar", "ota", "fa", "he", "yi").contains(primary) || code.contains("-Arab-AR") then "rtl"
       else "ltr"
 
-  /** `PageHeader.scriptOf`. Not the direction rule: `ar-Latn-…` is still the Arabic blocks. */
+  /** `PageHeader.hasDocumentScript`. Not the direction rule: `ar-Latn-…` is still the Arabic blocks. */
   def scriptFamily(code: String): Character.UnicodeBlock => Boolean =
     val primary: String = hyphenPrimary(code)
     if primary == "he" || primary == "yi" then block => block.eq(Character.UnicodeBlock.HEBREW)

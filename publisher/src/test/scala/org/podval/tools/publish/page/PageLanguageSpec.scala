@@ -574,25 +574,27 @@ final class PageLanguageSpec extends AnyFunSuite:
         |---
         |Words.
         |""".stripMargin
-    val cases: Seq[(String, String, String)] = Seq(
-      ("ar", "ar", "en"),
-      ("HE", "HE", "en"),
-      ("he", "he", "he"),
-      ("yi", "yi", "yi")
+    val cases: Seq[(String, String, String, String)] = Seq(
+      ("ar", "ar", "rtl", "en"),
+      ("HE", "HE", "rtl", "en"),
+      ("he", "he", "rtl", "he"),
+      ("yi", "yi", "rtl", "yi"),
+      ("Hebrew", "he", "rtl", "he"),
+      ("ar-Latn-EG", "ar-Latn-EG", "ltr", "en")
     )
-    cases.foreach { case (siteLang, htmlLang, interfaceCode) =>
+    cases.foreach { case (siteLang, htmlLang, dir, interfaceCode) =>
       withFiles(Map(
         "_site_config.yml" -> siteConfig.replace("lang: ru", s"lang: $siteLang"),
         "plain.md" -> plain
       )): (_, target) =>
         val page: String = html(target, "plain.html")
         val root: String = openTag(page, "<html")
-        assert(root.contains(s"""lang="$htmlLang""""), root)
-        assert(root.contains("""dir="rtl""""), root)
+        assert(root.contains(s"""<html lang="$htmlLang""""), root)
+        assert(root.contains(s"""dir="$dir""""), root)
         assert(root.contains(s"""data-interface-lang="$interfaceCode""""), root)
         if interfaceCode == "en" then
           val header: String = openTag(page, """class="site-header"""")
           assert(header.contains("""lang="en""""), header)
-          assert(header.contains("""dir="rtl""""), header)
+          assert(header.contains(s"""dir="$dir""""), header)
     }
   }
