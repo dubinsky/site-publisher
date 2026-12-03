@@ -25,9 +25,9 @@ object WikiLink:
 
   private object TranscludeClass extends CssClass("transclude")
 
-  private[publish] val startTransclusion: String = "![["
+  private[markup] val startTransclusion: String = "![["
   private[markup] val startLink: String = "[["
-  private[publish] val end: String = "]]"
+  private[markup] val end: String = "]]"
 
   def isTranscluded(element: Xml.Element): Boolean = element.has(TranscludeClass)
 
@@ -41,7 +41,7 @@ object WikiLink:
   private[markup] def wikiLinkStart(transclude: Boolean): String =
     if transclude then startTransclusion else startLink
 
-  private[publish] def wikiLinkText(transclude: Boolean, text: String): String =
+  private[markup] def wikiLinkText(transclude: Boolean, text: String): String =
     s"${wikiLinkStart(transclude)}$text$end"
 
   def linkText(element: Xml.Element, text: String): String =

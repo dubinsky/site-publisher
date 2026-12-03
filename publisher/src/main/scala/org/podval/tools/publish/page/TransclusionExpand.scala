@@ -397,8 +397,8 @@ object TransclusionExpand:
         val heading: String = sourceContent.toc.flatten.find(_.id == id).map(_.title).getOrElse(id)
         s"$pageTitle § $heading"
       case Region.Block(id) => s"$pageTitle § ^$id"
-    val defaultText: String = WikiLink.wikiLinkText(transclude = true, href)
-    val inner: String = anchor.getText.trim.stripPrefix(WikiLink.startTransclusion).stripSuffix(WikiLink.end).trim
+    val defaultText: String = s"![[$href]]"
+    val inner: String = anchor.getText.trim.stripPrefix("![[").stripSuffix("]]").trim
     if inner.nonEmpty && inner != href && anchor.getText.trim != defaultText then
       region match
         case Region.Whole | Region.Preamble => inner
