@@ -23,28 +23,30 @@ final class DocumentHeader(
       transcribers.isEmpty && translators.isEmpty
 
 object DocumentHeader:
+  def fromRoot(xml: Xml.Element): DocumentHeader =
+    val header: Option[Xml.Element] = child(xml, "teiHeader")
+    val titleStmt: Option[Xml.Element] = header.flatMap(child(_, "fileDesc")).flatMap(child(_, "titleStmt"))
+    val profileDesc: Option[Xml.Element] = header.flatMap(child(_, "profileDesc"))
+    val date: Option[Xml.Element] = profileDesc.flatMap(child(_, "creation")).flatMap(child(_, "date"))
+    val (filedDate, citationWhen, temporalDate) =
+      date.fold((TeiDate.emptyFiling, Option.empty[String], false))(TeiDate.filed)
+    new DocumentHeader(
+      description = profileDesc.flatMap(child(_, "abstract")),
+      date = date,
+      filedDate = filedDate,
+      citationWhen = citationWhen,
+      temporalDate = temporalDate,
+      authors = titleStmt.toSeq.flatMap(children(_, "author")),
+      addressee = profileDesc.flatMap(addresseeOf),
+      transcribers = editors(titleStmt, "transcriber"),
+      translators = editors(titleStmt, "translator"),
+      lang = textLang(xml),
+      pbs = Pb.harvest(xml),
+      hasBodyText = bodyText(xml)
+    )
+
   def harvest(xml: Xml.Element): Option[DocumentHeader] =
-    Option.when(xml.isNamed("TEI")):
-      val header: Option[Xml.Element] = child(xml, "teiHeader")
-      val titleStmt: Option[Xml.Element] = header.flatMap(child(_, "fileDesc")).flatMap(child(_, "titleStmt"))
-      val profileDesc: Option[Xml.Element] = header.flatMap(child(_, "profileDesc"))
-      val date: Option[Xml.Element] = profileDesc.flatMap(child(_, "creation")).flatMap(child(_, "date"))
-      val (filedDate, citationWhen, temporalDate) =
-        date.fold((TeiDate.emptyFiling, Option.empty[String], false))(TeiDate.filed)
-      new DocumentHeader(
-        description = profileDesc.flatMap(child(_, "abstract")),
-        date = date,
-        filedDate = filedDate,
-        citationWhen = citationWhen,
-        temporalDate = temporalDate,
-        authors = titleStmt.toSeq.flatMap(children(_, "author")),
-        addressee = profileDesc.flatMap(addresseeOf),
-        transcribers = editors(titleStmt, "transcriber"),
-        translators = editors(titleStmt, "translator"),
-        lang = textLang(xml),
-        pbs = Pb.harvest(xml),
-        hasBodyText = bodyText(xml)
-      )
+    Option.when(xml.isNamed("TEI"))(fromRoot(xml))
 
   /** True when any non-whitespace text sits outside `teiHeader`. */
   private def bodyText(xml: Xml.Element): Boolean =

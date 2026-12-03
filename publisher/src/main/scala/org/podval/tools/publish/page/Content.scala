@@ -153,7 +153,7 @@ object Content:
     firstReading: Boolean
   ): (Option[Xml.Element], Content) =
     if TeiMarkup.isStoreRoot(xml) then
-      val merged: StoreIndex = StoreIndex(xml).get
+      val merged: StoreIndex = StoreIndex.fromRoot(xml)
       val label: IndexLabel =
         resolveLabel(source, merged.ref, merged.plural, authored = merged.names.nonEmpty)
       val store: StoreContent = new StoreContent(merged.copy(label = Some(label)))
@@ -170,7 +170,7 @@ object Content:
       (store.title, store)
     else xml.getName.localName match
       case "entityLists" =>
-        val harvested: EntityListSpec.Index = EntityListSpec.harvest(xml).get
+        val harvested: EntityListSpec.Index = EntityListSpec.fromRoot(xml)
         val label: IndexLabel =
           resolveLabel(source, harvested.ref, harvested.plural, authored = harvested.title.exists(_.trim.nonEmpty))
         val index: EntityListSpec.Decoded = EntityListSpec.decoded(harvested, label)
@@ -187,7 +187,7 @@ object Content:
         )
         (lists.title, lists)
       case "TEI" =>
-        val header: DocumentHeader = DocumentHeader.harvest(xml).get
+        val header: DocumentHeader = DocumentHeader.fromRoot(xml)
         if firstReading then
           TeiMarkup.reportSourceErrors(xml, source, namesWithoutRef = true)
         val mentions: Seq[NameMention] = NameMentions.harvest(xml)

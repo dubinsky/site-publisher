@@ -35,6 +35,8 @@ object EntityListSpec:
   def decoded(raw: Index, label: IndexLabel): Decoded =
     Decoded(label, raw.title, raw.describedBy, raw.lists)
 
+  def fromRoot(xml: Xml.Element): Index =
+    Index.codec.decode(xml).fold(err => throw err, identity)
+
   def harvest(xml: Xml.Element): Option[Index] =
-    Option.when(xml.isNamed("entityLists")):
-      Index.codec.decode(xml).fold(err => throw err, identity)
+    Option.when(xml.isNamed("entityLists"))(fromRoot(xml))

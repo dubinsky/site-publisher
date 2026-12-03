@@ -139,14 +139,16 @@ object StoreIndex:
       found.partitionMap((text, selector) => StoreFile.parse(text).map(file => (file, selector)))
     (accepted, rejected)
 
+  def fromRoot(xml: Xml.Element): StoreIndex =
+    val decoded: StoreIndex = codec.unsafeDecode(xml)
+    val mergedNames: Seq[Name] =
+      if decoded.names.nonEmpty then decoded.names
+      else decoded.n.map(_.trim).filter(_.nonEmpty).map(Name(_, Language.Spec.empty)).toSeq
+    decoded.copy(
+      names = mergedNames,
+      description = decoded.description.filter(_.getChildren.nonEmpty),
+      body = decoded.body.filter(_.getChildren.nonEmpty)
+    )
+
   def apply(xml: Xml.Element): Option[StoreIndex] =
-    Option.when(TeiMarkup.isStoreRoot(xml)):
-      val decoded: StoreIndex = codec.unsafeDecode(xml)
-      val mergedNames: Seq[Name] =
-        if decoded.names.nonEmpty then decoded.names
-        else decoded.n.map(_.trim).filter(_.nonEmpty).map(Name(_, Language.Spec.empty)).toSeq
-      decoded.copy(
-        names = mergedNames,
-        description = decoded.description.filter(_.getChildren.nonEmpty),
-        body = decoded.body.filter(_.getChildren.nonEmpty)
-      )
+    Option.when(TeiMarkup.isStoreRoot(xml))(fromRoot(xml))
