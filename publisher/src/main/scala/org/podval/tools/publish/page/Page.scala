@@ -161,7 +161,7 @@ abstract class Page(
       val named: Option[String] =
         Option.when(store.isDefined):
           val raw: String = names.doFind(site.languageSpec).name
-          if store.exists(_.ref.isDefined) then site.languageSpec.language.get.sentenceCase(raw) else raw
+          if store.exists(_.pluralTerm.isDefined) then site.languageSpec.language.get.sentenceCase(raw) else raw
         .orElse(doc.flatMap(_.listTitle))
       named match
         case Some(name) =>

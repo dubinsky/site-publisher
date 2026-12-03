@@ -1,6 +1,6 @@
 package org.podval.tools.publish.page
 
-import org.podval.metadata.{Language, Name, Names, Term}
+import org.podval.metadata.{Language, Name, Names}
 import org.podval.store.{Alias as StoreAlias, By, Path, Selector, Store, Stores, selector}
 
 /** `org.podval.store` view of pages. A `PageNode` is the store; `Page` is not. */
@@ -30,13 +30,12 @@ object StoreTree:
   def by(page: Page): Option[By[Store]] = node(page).axes.headOption
 
   def namesOf(page: Page): Names =
-    page.store.flatMap(_.ref) match
-      case Some(id) =>
-        val term: Term = page.site.terms.getById(id)
+    page.store.flatMap(_.pluralTerm) match
+      case Some(term) =>
         val spec: Language.Spec = page.site.languageSpec
         if term.plural(spec).isEmpty then
           throw IllegalArgumentException(
-            s"No plural for term $id ($spec) in ${page.sourcePath.fold(page.path.toString)(_.toString)}"
+            s"No plural for term ${term.id} ($spec) in ${page.sourcePath.fold(page.path.toString)(_.toString)}"
           )
         val copied: Seq[Name] = term.names.names.filter(_.plural.isDefined).map: name =>
           Name(name.plural.get, name.languageSpec)

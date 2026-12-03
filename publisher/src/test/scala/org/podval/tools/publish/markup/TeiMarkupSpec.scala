@@ -289,6 +289,41 @@ final class TeiMarkupSpec extends AnyFunSuite:
     assert(index.parts.head.title.exists(_.getText.contains("Materials")), index.parts.head.title.map(_.getText))
   }
 
+  test("pageType is book, omitted manuscript, or Unknown folio") {
+    assert(PageType.parse(Some("book")) == PageType.Book)
+    assert(PageType.parse(None) == PageType.Manuscript)
+    assert(PageType.parse(Some("manuscript")) == PageType.Manuscript)
+    assert(PageType.parse(Some("folio")) == PageType.Unknown("folio"))
+    assert(PageType.parse(Some("")) == PageType.Manuscript)
+    assert(PageType.parse(Some("   ")) == PageType.Manuscript)
+    assert(PageType.parse(Some(" book ")) == PageType.Book)
+    assert(PageType.parse(Some(" folio ")) == PageType.Unknown("folio"))
+    assert(PageType.parse(Some("BOOK")) == PageType.Unknown("BOOK"))
+    assert(PageType.Unknown("folio").displayName("000-2") == "000об")
+    assert(PageType.Book.displayName("084-2") == "084-2")
+
+    val omitted: StoreIndex = StoreIndex(parse("<collection/>")).get
+    assert(omitted.pageType == PageType.Manuscript, omitted.pageType)
+    assert(omitted.pageTypeName.isEmpty)
+
+    val empty: StoreIndex = StoreIndex(parse("""<collection pageType=""/>""")).get
+    assert(empty.pageType == PageType.Manuscript, empty.pageType)
+    assert(empty.pageTypeName.contains(""))
+
+    val spaces: StoreIndex = StoreIndex(parse("""<collection pageType="   "/>""")).get
+    assert(spaces.pageType == PageType.Manuscript, spaces.pageType)
+
+    val paddedBook: StoreIndex = StoreIndex(parse("""<collection pageType=" book "/>""")).get
+    assert(paddedBook.pageType == PageType.Book, paddedBook.pageType)
+
+    val folio: StoreIndex = StoreIndex(parse("""<collection pageType="folio"/>""")).get
+    assert(folio.pageType == PageType.Unknown("folio"), folio.pageType)
+    assert(folio.pageTypeName.contains("folio"))
+
+    val padded: StoreIndex = StoreIndex(parse("""<collection pageType=" folio "/>""")).get
+    assert(padded.pageType == PageType.Unknown("folio"), padded.pageType)
+  }
+
   test("collection part title keeps inline markup") {
     val index = StoreIndex(parse(
       """<collection>

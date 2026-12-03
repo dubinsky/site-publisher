@@ -242,7 +242,7 @@ object PageHeader:
           val names = page.names
           names.find(page.site.languageSpec).orElse(names.names.headOption).map: found =>
             val shown: String =
-              if store.ref.isDefined then page.site.languageSpec.language.get.sentenceCase(found.name)
+              if store.pluralTerm.isDefined then page.site.languageSpec.language.get.sentenceCase(found.name)
               else found.name
             storeNameXml(found, shown)
         val name: Xml.Nodes = nameFromTree.fold(Seq(Xml.text(pageDisplayName(page))))(n => Seq(n))
@@ -295,7 +295,7 @@ object PageHeader:
     page.store match
       case Some(store) =>
         val raw: String = page.names.doFind(page.site.languageSpec).name
-        if store.ref.isDefined then page.site.languageSpec.language.get.sentenceCase(raw) else raw
+        if store.pluralTerm.isDefined then page.site.languageSpec.language.get.sentenceCase(raw) else raw
       case None =>
         page match
           case _: EntityListPage => page.title

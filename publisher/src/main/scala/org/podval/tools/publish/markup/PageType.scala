@@ -2,11 +2,14 @@ package org.podval.tools.publish.markup
 
 /** Collection `pageType`: manuscript recto/verso names (`000` / `000об`) vs book page numbers. */
 enum PageType derives CanEqual:
-  case Manuscript, Book
+  case Book
+  case Manuscript
+  /** Trimmed token that is neither `book` nor `manuscript`. Display uses manuscript rules. */
+  case Unknown(token: String)
 
   def displayName(n: String): String = this match
-    case PageType.Book => n
-    case PageType.Manuscript => PageType.manuscriptDisplayName(n).getOrElse(n)
+    case Book => n
+    case Manuscript | Unknown(_) => PageType.manuscriptDisplayName(n).getOrElse(n)
 
 object PageType:
   val defaultName: String = "manuscript"
@@ -14,11 +17,10 @@ object PageType:
 
   def parse(value: Option[String]): PageType =
     value.map(_.trim).filter(_.nonEmpty) match
+      case None => Manuscript
       case Some(name) if name == bookName => Book
-      case _ => Manuscript
-
-  def isKnown(value: String): Boolean =
-    value == defaultName || value == bookName
+      case Some(name) if name == defaultName => Manuscript
+      case Some(token) => Unknown(token)
 
   private val frontSuffix: String = "-1"
   private val backSuffix: String = "-2"

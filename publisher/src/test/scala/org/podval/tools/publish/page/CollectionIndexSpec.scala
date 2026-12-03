@@ -390,6 +390,82 @@ final class CollectionIndexSpec extends AnyFunSuite:
       assert(index.contains("""href="/book/084.html#p84""""), index)
       assert(index.contains(">84<"), index)
       assert(!index.contains("об"), index)
+      val errors: String = html(target, "errors.html")
+      assert(!errors.contains("unknown pageType"), errors)
+  }
+
+  test("omitted pageType is manuscript and a folio typo reports the trimmed token") {
+    withSite(Map(
+      "folio.xml" ->
+        """<collection pageType="folio">
+          |  <title>Folio</title>
+          |</collection>
+          |""".stripMargin,
+      "folio/000.xml" -> tei(
+        abstractText = "A folio",
+        pbs = """<pb n="000-2"/>""",
+        body = "folio"
+      ),
+      "padded.xml" ->
+        """<collection pageType=" folio ">
+          |  <title>Padded</title>
+          |</collection>
+          |""".stripMargin,
+      "padded/000.xml" -> tei(
+        abstractText = "Padded typo",
+        pbs = """<pb n="000-2"/>""",
+        body = "padded"
+      ),
+      "blank.xml" ->
+        """<collection pageType="">
+          |  <title>Blank</title>
+          |</collection>
+          |""".stripMargin,
+      "blank/000.xml" -> tei(
+        abstractText = "Blank type",
+        pbs = """<pb n="000-2"/>""",
+        body = "blank"
+      ),
+      "spaces.xml" ->
+        """<collection pageType="   ">
+          |  <title>Spaces</title>
+          |</collection>
+          |""".stripMargin,
+      "spaces/000.xml" -> tei(
+        abstractText = "Spaces type",
+        pbs = """<pb n="000-2"/>""",
+        body = "spaces"
+      ),
+      "padded-book.xml" ->
+        """<collection pageType=" book ">
+          |  <title>Padded book</title>
+          |</collection>
+          |""".stripMargin,
+      "padded-book/084.xml" -> tei(
+        abstractText = "Padded book",
+        pbs = """<pb n="084-2"/>""",
+        body = "padded book"
+      )
+    )): (_, target) =>
+      assert(html(target, "col/index.html").contains(">000об<"))
+      assert(html(target, "folio/index.html").contains(">000об<"))
+      assert(html(target, "padded/index.html").contains(">000об<"))
+      assert(html(target, "blank/index.html").contains(">000об<"))
+      assert(html(target, "spaces/index.html").contains(">000об<"))
+      val paddedBook: String = html(target, "padded-book/index.html")
+      assert(paddedBook.contains(">084-2<"), paddedBook)
+      assert(!paddedBook.contains("084об"), paddedBook)
+      val errors: String = html(target, "errors.html")
+      assert(errors.contains("unknown pageType 'folio' (/folio.xml)"), errors)
+      assert(errors.contains("unknown pageType 'folio' (/padded.xml)"), errors)
+      assert(errors.split("unknown pageType 'folio'").length - 1 == 2, errors)
+      assert(!errors.contains("unknown pageType ' folio '"), errors)
+      assert(!errors.contains("unknown pageType ''"), errors)
+      assert(!errors.contains("unknown pageType '   '"), errors)
+      assert(!errors.contains("unknown pageType ' book '"), errors)
+      assert(!errors.contains("/blank.xml"), errors)
+      assert(!errors.contains("/spaces.xml"), errors)
+      assert(!errors.contains("/padded-book.xml"), errors)
   }
 
   test("language suffix must match text xml:lang") {

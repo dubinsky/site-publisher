@@ -65,7 +65,7 @@ object StoreIndexes:
       case Some(store) =>
         val raw: String = page.names.doFind(page.site.languageSpec).name
         val name: String =
-          if store.ref.isDefined then page.site.languageSpec.language.get.sentenceCase(raw) else raw
+          if store.pluralTerm.isDefined then page.site.languageSpec.language.get.sentenceCase(raw) else raw
         val title: String = store.title.map(_.getText.trim).filter(_.nonEmpty).getOrElse("")
         if title.isEmpty then s"$name:" else s"$name: $title"
       case None =>

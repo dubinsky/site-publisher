@@ -1,8 +1,8 @@
 package org.podval.tools.publish.page
 
-import org.podval.metadata.{Language, Name}
-import org.podval.tools.publish.markup.{CollectionPart, DocumentHeader, EntityKind, Footnote, Ids, Link, LinkKind,
-  Markup, PageType, StoreIndex, TeiMarkup, Toc, WikiBlocks, WikiLink, EntityListSpec}
+import org.podval.metadata.{Language, Name, Term}
+import org.podval.tools.publish.markup.{CollectionPart, DocumentHeader, EntityKind, EntityListSpec, Footnote, Ids,
+  IndexLabel, Link, LinkKind, Markup, PageType, StoreIndex, TeiMarkup, Toc, WikiBlocks, WikiLink}
 import org.podval.tools.publish.site.{PageError, Path}
 import org.podval.xml.{Xml, XmlAttribute, XmlElement}
 
@@ -148,10 +148,11 @@ object Content:
   ): (Option[Xml.Element], Content) =
     if TeiMarkup.isStoreRoot(xml) then
       val merged: StoreIndex = StoreIndex(xml).get
-      val accepted: Boolean = checkLabelRef(source, merged.ref, merged.plural, merged.names.nonEmpty)
-      val index: StoreIndex =
-        if accepted then merged else merged.copy(ref = None, plural = false)
-      val store: StoreContent = new StoreContent(index)
+      val label: IndexLabel = checkLabelRef(source, merged.ref, merged.plural, merged.names.nonEmpty)
+      val index: StoreIndex = label match
+        case IndexLabel.NoLabel => merged.copy(ref = None, plural = false)
+        case IndexLabel.PluralTerm(_) => merged
+      val store: StoreContent = new StoreContent(index, label)
       if firstReading then
         (store.title.toSeq ++ store.description.toSeq ++ store.body.toSeq).foreach: fragment =>
           TeiMarkup.reportSourceErrors(fragment, source, namesWithoutRef = true)
@@ -166,17 +167,22 @@ object Content:
     else xml.getName.localName match
       case "entityLists" =>
         val harvested: EntityListSpec.Index = EntityListSpec.harvest(xml).get
-        val accepted: Boolean =
+        val label: IndexLabel =
           checkLabelRef(source, harvested.ref, harvested.plural, harvested.title.exists(_.trim.nonEmpty))
-        val index: EntityListSpec.Index =
-          if accepted then harvested else harvested.copy(ref = None, plural = false)
-        val fromRef: Option[String] = index.ref.map: id =>
-          given Language.Spec = source.languageSpec
-          source.page.site.terms.pluralHeading(id)
-        val text: Option[String] = fromRef.filter(_.nonEmpty).orElse(index.title.filter(_.nonEmpty))
+        val index: EntityListSpec.Index = label match
+          case IndexLabel.NoLabel => harvested.copy(ref = None, plural = false)
+          case IndexLabel.PluralTerm(_) => harvested
+        val text: Option[String] = label match
+          case IndexLabel.PluralTerm(term) =>
+            given Language.Spec = source.languageSpec
+            val heading: String = source.page.site.terms.pluralHeading(term.id)
+            Option(heading).filter(_.nonEmpty).orElse(index.title.filter(_.nonEmpty))
+          case IndexLabel.NoLabel =>
+            index.title.filter(_.nonEmpty)
         val lists: EntityListsContent = new EntityListsContent(
           title = text.map(value => Xml.element(XmlElement.Title).setText(value)),
-          index = index
+          index = index,
+          label = label
         )
         (lists.title, lists)
       case "TEI" =>
@@ -210,27 +216,21 @@ object Content:
     ref: Option[String],
     plural: Boolean,
     authored: Boolean
-  ): Boolean =
-    val message: Option[String] =
-      if plural && ref.isEmpty then Some("plural without ref")
-      else ref match
-        case None => None
-        case Some(_) if !plural => Some("ref without plural")
-        case Some(_) if authored => Some("ref with names")
-        case Some(id) =>
-          val known: Boolean =
-            try
-              source.page.site.terms.getById(id)
-              true
-            catch case _: IllegalArgumentException => false
-          if known then None else Some(s"Unknown term: $id")
-    message match
-      case None => true
-      case Some(text) =>
-        // A year/tree/flat re-home parses this file again. Keep the scan's row.
-        if !source.page.site.errors.has(source.sourcePath, PageError.BadLabel, "") then
-          source.error(PageError.BadLabel, text)
-        false
+  ): IndexLabel =
+    def reject(text: String): IndexLabel =
+      // A year/tree/flat re-home parses this file again. Keep the scan's row.
+      if !source.page.site.errors.has(source.sourcePath, PageError.BadLabel, "") then
+        source.error(PageError.BadLabel, text)
+      IndexLabel.NoLabel
+    if plural && ref.isEmpty then reject("plural without ref")
+    else ref match
+      case None => IndexLabel.NoLabel
+      case Some(_) if !plural => reject("ref without plural")
+      case Some(_) if authored => reject("ref with names")
+      case Some(id) =>
+        source.page.site.terms.terms.find(_.id == id) match
+          case Some(term) => IndexLabel.PluralTerm(term)
+          case None => reject(s"Unknown term: $id")
 
   private def isStableEntity(xml: Xml.Element): Boolean =
     xml.get("stable").exists(_.trim == "true")
@@ -295,9 +295,12 @@ final class MarkupContent(
 ) extends AuthoredContent(prepared)
 
 final class StoreContent(
-  val index: StoreIndex
+  val index: StoreIndex,
+  val label: IndexLabel
 ) extends Content:
-  def ref: Option[String] = index.ref
+  def pluralTerm: Option[Term] = label match
+    case IndexLabel.PluralTerm(term) => Some(term)
+    case IndexLabel.NoLabel => None
   def selector: Option[String] = index.selector
   def hrefs: Seq[String] = index.hrefs
   def hrefSelectors: Seq[Option[String]] = index.hrefSelectors
@@ -311,7 +314,6 @@ final class StoreContent(
   def alias: Option[String] = index.alias
   def parts: Seq[CollectionPart] = index.parts
   def pageType: PageType = index.pageType
-  def pageTypeName: Option[String] = index.pageTypeName
 
   /** Rejected text is a list even when every name was rejected.
     * Whitespace-only text is neither a name nor a rejection.
@@ -386,8 +388,9 @@ final class StoreContent(
           )
 
 object StoreContent:
+  /** This helper does not resolve a label. */
   def parse(xml: Xml.Element): StoreContent =
-    new StoreContent(StoreIndex(xml).get)
+    new StoreContent(StoreIndex(xml).get, IndexLabel.NoLabel)
 
   def selectorHops(
     indexed: Seq[String],
@@ -418,7 +421,8 @@ object StoreContent:
 
 final class EntityListsContent(
   val title: Option[Xml.Element],
-  val index: EntityListSpec.Index
+  val index: EntityListSpec.Index,
+  val label: IndexLabel
 ) extends Content:
   override def xml: Xml.Element = Xml.element("entityLists")
 
