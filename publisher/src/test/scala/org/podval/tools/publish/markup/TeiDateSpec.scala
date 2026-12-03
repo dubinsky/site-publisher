@@ -321,7 +321,7 @@ final class TeiDateSpec extends AnyFunSuite:
   }
 
   private def file(xml: String): TeiDate.Filing =
-    TeiDate.filingYears(parse(xml))
+    TeiDate.filed(parse(xml))._1
 
   private def enRange(start: String, end: String): String =
     s"$start \u2013 $end"

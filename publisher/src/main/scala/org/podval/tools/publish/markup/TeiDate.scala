@@ -232,8 +232,6 @@ object TeiDate:
 
   def emptyFiling: Filing = undated("")
 
-  def filingYears(date: Xml.Element): Filing = filed(date)._1
-
   /** One read of the temporal attributes: the filing, the `@when` token, and whether any is set. */
   private[markup] def filed(date: Xml.Element): (Filing, Option[String], Boolean) =
     val values: Map[String, String] = temporalValues(date)

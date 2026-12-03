@@ -208,7 +208,7 @@ object Content:
                 val expected: String = TeiMarkup.expectedEntityFileName(display)
                 val id: String = source.sourcePath.fileName
                 // `@stable` keeps a published id when the heading differs. `1` matches `@missing`.
-                if expected != id && !isStableEntity(xml) then
+                if expected != id && !Pb.truth(xml.get("stable")) then
                   source.error(PageError.MisnamedEntity, s"should be named '$expected'")
             val processed: Markup.Processed = source.markup.process(xml, source)
             (processed.title, EntityContent(kind, role, displayName, geo, PageContent.prepareAuthored(source, processed.body)))
@@ -237,9 +237,6 @@ object Content:
         source.page.site.terms.terms.find(_.id == id) match
           case Some(term) => IndexLabel.PluralTerm(term)
           case None => reject(s"Unknown term: $id")
-
-  private def isStableEntity(xml: Xml.Element): Boolean =
-    Pb.truth(xml.get("stable"))
 
   private def entityName(xml: Xml.Element, kind: EntityKind): Option[String] =
     xml.childElements
