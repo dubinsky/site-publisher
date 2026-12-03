@@ -338,8 +338,8 @@ final class SectionSpec extends AnyFunSuite:
     assert(rendered.contains("B1"))
   }
 
-  // A blank heading used to call setId(""), which stores nothing. The identified
-  // anchor then made Ids.apply throw, so the page never rendered.
+  // An empty heading is PageError.NoTitle. The id="inside" anchor is what used to be
+  // gathered under a section that had no id.
   test("empty heading renders with a generated section id") {
     val path: NioPath = NioFiles.createTempDirectory("site-publisher-blank-heading")
     try
