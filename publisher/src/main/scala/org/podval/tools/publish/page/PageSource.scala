@@ -59,12 +59,18 @@ final class PageSource(
 
   private var contentVar: Option[SoftReference[PageContent]] = None
   private var pinned: Option[PageContent] = None
+  private var permalinkReported: Boolean = false
 
   def cache(
     frontMatter: FrontMatter,
     xml: Xml.Element,
     firstReading: Boolean = true
   ): PageContent =
+    frontMatter.permalink match
+      case Some(FrontMatter.Permalink.Relative(raw)) if !permalinkReported =>
+        permalinkReported = true
+        error(PageError.Permalink, s"permalink must be absolute: $raw")
+      case _ =>
     val result: PageContent = PageContent(this, frontMatter, xml, firstReading)
     contentVar = Some(SoftReference(result))
     result

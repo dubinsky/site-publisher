@@ -1,5 +1,7 @@
 package org.podval.tools.publish.page
 
+import org.podval.tools.publish.markup.LanguageCode
+import org.podval.tools.publish.site.{Href, Path}
 import org.podval.tools.publish.util.{Date, Icon, SchemaUtil}
 import zio.blocks.chunk.Chunk
 import zio.blocks.schema.yaml.{Yaml, YamlCodec, YamlFormat, YamlReader, YamlTag, YamlWriter}
@@ -34,12 +36,12 @@ object FrontMatter:
     title: Option[String] = None,
     description: Option[String] = None,
     author: Option[String] = None,
-    lang: Option[String] = None,
+    lang: Option[LanguageCode] = None,
     math: Boolean = false,
     tags: List[String] = List.empty,
     categories: List[String] = List.empty,
     aliases: List[String] = List.empty,
-    permalink: Option[String] = None,
+    permalink: Option[FrontMatter.Permalink] = None,
     post: Boolean = false,
     postTitle: Option[String] = None,
     date: Option[Date] = None,
@@ -58,6 +60,24 @@ object FrontMatter:
     citation: Boolean = true,
   )
 
+  enum Permalink derives CanEqual:
+    case Absolute(path: Path)
+    case Relative(raw: String)
+
+  object Permalink:
+    def codec: YamlCodec[Permalink] = new YamlCodec[Permalink]:
+      def encodeValue(value: Permalink): Yaml = value match
+        case Absolute(path) => Yaml.Scalar(path.toString)
+        case Relative(raw) => Yaml.Scalar(raw)
+
+      def decodeValue(yaml: Yaml): Permalink = yaml match
+        case Yaml.Scalar(value, _) =>
+          val raw: String = value.trim
+          if raw.isEmpty then error("blank permalink")
+          else if Href.parse(raw).absolute then Absolute(Path.root.resolveAlias(raw))
+          else Relative(raw)
+        case _ => error("Expected scalar value")
+
   val standAloneExtensions: Seq[String] = Seq("yaml", "yml")
   def isStandAloneExtension(extension: Option[String]): Boolean = extension.exists(standAloneExtensions.contains)
 
@@ -73,6 +93,8 @@ object FrontMatter:
     .deriving(YamlFormat.deriver)
     .instance(TypeId.of[Date], Date.codec)
     .instance(TypeId.of[Icon.Style], Icon.Style.codec)
+    .instance(TypeId.of[Permalink], Permalink.codec)
+    .instance(TypeId.of[LanguageCode], LanguageCode.codec)
     .derive
 
   private def knownEntries(fields: Fields): Chunk[(Yaml, Yaml)] =
@@ -149,9 +171,20 @@ object FrontMatter:
       then Right(empty)
       else decode(input)
 
+  // A quoted blank is a scalar. Derived Option treats only null as absent.
+  private def absentBlankScalars(yaml: Yaml): Yaml = yaml match
+    case Yaml.Mapping(entries) =>
+      Yaml.Mapping(entries.map:
+        case (key @ Yaml.Scalar(name, _), Yaml.Scalar(raw, _))
+          if (name == "lang" || name == "permalink") && raw.trim.isEmpty =>
+          (key, Yaml.NullValue)
+        case entry => entry
+      )
+    case other => other
+
   private def decode(input: String): Either[String, FrontMatter] =
     try
-      val yaml: Yaml = YamlReader.read(input)
+      val yaml: Yaml = absentBlankScalars(YamlReader.read(input))
       val fields: Fields = codec.decodeValue(yaml)
       val extraKeys: Chunk[(Yaml, Yaml)] = yaml match
         case Yaml.Mapping(entries) => entries.filter(_._1 match

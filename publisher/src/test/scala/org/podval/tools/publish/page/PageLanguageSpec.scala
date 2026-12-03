@@ -1,5 +1,7 @@
 package org.podval.tools.publish.page
 
+import org.podval.metadata.Language
+import org.podval.tools.publish.markup.LanguageCode
 import org.podval.tools.publish.site.{Site, SiteOptions}
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
@@ -597,4 +599,18 @@ final class PageLanguageSpec extends AnyFunSuite:
           assert(header.contains("""lang="en""""), header)
           assert(header.contains(s"""dir="$dir""""), header)
     }
+  }
+
+  test("front matter lang decodes known, raw, and blank") {
+    val known: FrontMatter = FrontMatter.parse(Some("lang: ru\n")).toOption.get
+    assert(known.lang.contains(LanguageCode.Known(Language.Russian)))
+    val raw: FrontMatter = FrontMatter.parse(Some("lang: not-a-language\n")).toOption.get
+    assert(raw.lang.contains(LanguageCode.Raw("not-a-language")))
+    val kept: FrontMatter = FrontMatter.parse(Some("lang: NOT-A-LANGUAGE\n")).toOption.get
+    assert(kept.lang.contains(LanguageCode.Raw("NOT-A-LANGUAGE")))
+    val blank: FrontMatter = FrontMatter.parse(Some("title: Hello\nlang: \"\"\n")).toOption.get
+    assert(blank.title.contains("Hello"))
+    assert(blank.lang.isEmpty)
+    val spaces: FrontMatter = FrontMatter.parse(Some("lang: \"   \"\n")).toOption.get
+    assert(spaces.lang.isEmpty)
   }

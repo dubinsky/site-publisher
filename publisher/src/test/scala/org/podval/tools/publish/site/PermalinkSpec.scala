@@ -1,5 +1,6 @@
 package org.podval.tools.publish.site
 
+import org.podval.tools.publish.page.FrontMatter
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
 import java.io.File
@@ -114,6 +115,19 @@ final class PermalinkSpec extends AnyFunSuite:
       val errors: String = html(target, "errors.html")
       assert(errors.contains("id=\"permalink\""), errors)
       assert(errors.split("permalink must be absolute: not-absolute").length - 1 == 1, errors)
+  }
+
+  test("permalink decodes absolute, relative, and blank") {
+    val relative: FrontMatter = FrontMatter.parse(Some("permalink: not-absolute\n")).toOption.get
+    assert(relative.permalink.contains(FrontMatter.Permalink.Relative("not-absolute")))
+    val absolute: FrontMatter = FrontMatter.parse(Some("permalink: /about.html\n")).toOption.get
+    val path: Path = Path.root.resolveAlias("/about.html")
+    assert(absolute.permalink.contains(FrontMatter.Permalink.Absolute(path)))
+    val blank: FrontMatter = FrontMatter.parse(Some("title: Hello\npermalink: \"\"\n")).toOption.get
+    assert(blank.title.contains("Hello"))
+    assert(blank.permalink.isEmpty)
+    val spaces: FrontMatter = FrontMatter.parse(Some("permalink: \"   \"\n")).toOption.get
+    assert(spaces.permalink.isEmpty)
   }
 
   test("permalink /about.html publishes /about.html, not /about.html.html") {

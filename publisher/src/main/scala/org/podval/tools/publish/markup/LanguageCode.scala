@@ -1,6 +1,7 @@
 package org.podval.tools.publish.markup
 
 import org.podval.metadata.Language
+import zio.blocks.schema.yaml.{Yaml, YamlCodec}
 
 enum LanguageCode derives CanEqual:
   case Known(language: Language)
@@ -14,6 +15,15 @@ object LanguageCode:
   /** Blank is absent. Does not default to English and does not lowercase. */
   def parse(raw: Option[String]): Option[LanguageCode] =
     raw.map(_.trim).filter(_.nonEmpty).map(parseToken)
+
+  def codec: YamlCodec[LanguageCode] = new YamlCodec[LanguageCode]:
+    def encodeValue(code: LanguageCode): Yaml = Yaml.Scalar(code.code)
+
+    def decodeValue(yaml: Yaml): LanguageCode = yaml match
+      case Yaml.Scalar(value, _) => parse(Some(value)) match
+        case Some(code) => code
+        case None => error("blank language")
+      case _ => error("Expected scalar value")
 
   def parseToken(token: String): LanguageCode =
     val primary: String = token.takeWhile(c => c != '-' && c != '_')
