@@ -31,7 +31,6 @@ final class BackLinks:
     page: MarkupPage,
     pageBackLinks: Seq[(MarkupPage, List[BackLink])]
   ): Seq[Xml.Element] =
-    given Language.Spec = page.site.languageSpec
     val grouped: Map[Option[Page], Seq[(MarkupPage, List[BackLink])]] =
       pageBackLinks.groupBy((from, _) => StoreIndexes.collectionOf(from))
     val collectionOrder: Seq[Page] =

@@ -128,7 +128,7 @@ object StoreIndexes:
       case _ =>
         collections.sortBy(_.publishedPath.toString)
 
-  def collectionGroup(collection: Page, body: Xml.Nodes)(using Language.Spec): Xml.Element =
+  def collectionGroup(collection: Page, body: Xml.Nodes): Xml.Element =
     li(
       className := "backlinks-collection",
       a(

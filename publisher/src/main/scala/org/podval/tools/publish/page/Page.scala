@@ -175,26 +175,21 @@ abstract class Page(
   private[publish] def archiveUnder(root: Page): Option[Page] =
     storeChain.dropWhile(_.path == root.path).headOption
 
+  private def nameLabel(name: String): String =
+    val titleText: String = title.trim
+    if titleText.isEmpty || titleText == name || titleText == titleFromPath then name
+    else s"$name: $titleText"
+
   private[publish] def storeName: Option[StoreName] = store.map: content =>
     val raw: String = names.doFind(site.languageSpec).name
     val lexicon: String =
       if content.pluralTerm.isDefined then site.languageSpec.language.get.sentenceCase(raw) else raw
-    val titleText: String = title.trim
-    val label: String =
-      if titleText.isEmpty || titleText == lexicon || titleText == titleFromPath then lexicon
-      else s"$lexicon: $titleText"
-    StoreName(lexicon, label)
+    StoreName(lexicon, nameLabel(lexicon))
 
   /** Directory listing label: store `name: title` when the child is a store; first TEI name for an entity. */
   final def listTitle: String =
     entityDisplayName.orElse(storeName.map(_.label)).getOrElse:
-      doc.flatMap(_.listTitle) match
-        case Some(name) =>
-          val t: String = title.trim
-          if t.isEmpty || t == name || t == titleFromPath then name
-          else s"$name: $t"
-        case None =>
-          title
+      doc.flatMap(_.listTitle).fold(title)(nameLabel)
 
   final def listRef(cls: Option[String] = None): Xml.Element =
     val pageLink: Link = Link(this, fragment = None, isIntrapage = false)

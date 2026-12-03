@@ -231,10 +231,10 @@ object PageHeader:
         ).addClass("store-current")
       case None =>
         val named: Option[StoreName] = page.storeName
-        val nameFromTree: Option[Xml.Element] = page.store.flatMap: _ =>
+        val nameFromTree: Option[Xml.Element] = named.flatMap: item =>
           val names = page.names
           names.find(page.site.languageSpec).orElse(names.names.headOption).map: found =>
-            storeNameXml(found, named.fold(found.name)(_.lexicon))
+            storeNameXml(found, item.lexicon)
         val name: Xml.Nodes = nameFromTree.fold(Seq(Xml.text(pageDisplayName(page))))(n => Seq(n))
         val titleNodes: Xml.Nodes =
           if named.exists(item => item.label == item.lexicon) then Seq.empty else storeTitleInner(page)

@@ -98,7 +98,6 @@ final class TransclusionEdges:
         ))
 
   private def grouped(page: MarkupPage, hosts: Seq[MarkupPage]): Seq[Xml.Element] =
-    given Language.Spec = page.site.languageSpec
     val byCollection: Map[Option[Page], Seq[MarkupPage]] =
       hosts.groupBy(from => StoreIndexes.collectionOf(from))
     val collectionOrder: Seq[Page] =
