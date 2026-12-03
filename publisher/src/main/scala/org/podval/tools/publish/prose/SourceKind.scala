@@ -4,7 +4,7 @@ import org.podval.tools.publish.markup.{Markup, XmlMarkup}
 
 enum SourceKind derives CanEqual:
   case Prose(formatter: ProseFormatter)
-  case Xml(markup: Markup) // Markup.forElement on the root local name; unknown root is not this
+  case Xml(markup: Markup)
   case Other
 
 object SourceKind:
