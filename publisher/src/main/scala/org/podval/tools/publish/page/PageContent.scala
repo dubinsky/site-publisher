@@ -377,12 +377,14 @@ final class PageContent private(
     isChunked: Boolean,
     attachTips: Boolean
   ): Xml.Element =
+    // The text node is the label and may be gone. `data-wiki-ref` is the key, not the label.
+    val linkRef: String = element.get("data-wiki-ref").filter(_.nonEmpty).getOrElse(ref)
     val kind: Option[LinkKind] = LinkKind.of(element)
-    source.page.site.pages.resolve(ref, kind, source.page) match
+    source.page.site.pages.resolve(linkRef, kind, source.page) match
       case None =>
         // Report error for the full page only, not for chunks.
         if !isChunked then
-          source.error(PageError.Unresolved, s"unresolved internal link '$ref' of kind $kind: $element")
+          source.error(PageError.Unresolved, s"unresolved internal link '$linkRef' of kind $kind: $element")
         element.add(Link.UnresolvedLinkClass)
       case Some(linkTo) =>
         if WikiLink.isTranscluded(element) then element
@@ -398,7 +400,7 @@ final class PageContent private(
           var result: Xml.Element = element.setHref(href)
           if !linkTo.isIntrapage then
             result = NamedWindows.setXmlTarget(result, linkTo.page)
-          if result.getText == WikiLink.linkText(element, ref) then
+          if result.getText == WikiLink.linkText(element, linkRef) then
             result = result.setText(WikiLink.linkText(element, linkTo.title))
           if attachTips then
             val chrome: Option[(String, String)] = linkTo.page match

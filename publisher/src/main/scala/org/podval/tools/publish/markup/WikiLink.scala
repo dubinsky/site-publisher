@@ -31,12 +31,16 @@ object WikiLink:
 
   def isTranscluded(element: Xml.Element): Boolean = element.has(TranscludeClass)
 
-  def make(transclude: Boolean, ref: String, title: Option[String]): Xml.Element = Xml
-    .element(XmlElement.A)
-    .add(WikiLinkClass)
-    .add(Option.when(transclude)(TranscludeClass))
-    .set(XmlAttribute.Href, Option.when(ref.nonEmpty)(ref))
-    .setText(wikiLinkText(transclude, title.getOrElse(ref)))
+  def make(transclude: Boolean, ref: String, title: Option[String]): Xml.Element =
+    val label: String = title.getOrElse(ref)
+    Xml
+      .element(XmlElement.A)
+      .add(WikiLinkClass)
+      .add(Option.when(transclude)(TranscludeClass))
+      .set(XmlAttribute.Href, Option.when(ref.nonEmpty)(ref))
+      .set("data-wiki-ref", ref)
+      .set("data-wiki-label", label)
+      .setText(wikiLinkText(transclude, label))
 
   private[markup] def wikiLinkStart(transclude: Boolean): String =
     if transclude then startTransclusion else startLink
@@ -56,7 +60,7 @@ object WikiLink:
       case Some(extension) if Media.isImage(extension) =>
         // Note: FlexMark inlines image links for the ![]() references, so I do not get to do it -
         // and it does not process image sizes...
-        val (width: Option[Int], height: Option[Int]) = imageSize(wikiEmbedInner(element))
+        val (width: Option[Int], height: Option[Int]) = imageSize(element.get("data-wiki-label").getOrElse(""))
         Some(Xml
           .element(XmlElement.Img)
           .set(XmlAttribute.Src, path)
@@ -85,7 +89,7 @@ object WikiLink:
     if name.isEmpty || name == path || ext.exists(Media.isAsset) then fileName
     else name
 
-  // Obsidian `![[image|WIDTH]]` / `![[image|WIDTHxHEIGHT]]` (pixels). Alias is the wiki-link text.
+  // Obsidian `![[image|WIDTH]]` / `![[image|WIDTHxHEIGHT]]` (pixels). Size is `data-wiki-label`.
   private val imageSizeBoth = raw"(\d+)[xX](\d+)".r
   private val imageSizeWidth = raw"(\d+)".r
 

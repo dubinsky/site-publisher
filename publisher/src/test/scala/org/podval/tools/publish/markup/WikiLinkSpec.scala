@@ -1,8 +1,13 @@
 package org.podval.tools.publish.markup
 
+import org.podval.tools.publish.page.Page
+import org.podval.tools.publish.site.{Site, SiteOptions}
+import org.podval.tools.publish.util.Files
 import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlAttribute, XmlElement}
 import org.scalatest.funsuite.AnyFunSuite
 import zio.blocks.chunk.Chunk
+import java.io.File
+import java.nio.file.{Files as NioFiles, Path as NioPath}
 
 final class WikiLinkSpec extends AnyFunSuite:
   private def render(element: Xml.Element): String =
@@ -35,3 +40,79 @@ final class WikiLinkSpec extends AnyFunSuite:
     assert(img.get("width").contains("320"), dumped)
     assert(img.get("height").contains("240"), dumped)
   }
+
+  // href is the label on purpose. Resolution must read data-wiki-ref, not the label and not the text node.
+  test("resolve uses data-wiki-ref when the label differs and the text node is gone") {
+    withSite: site =>
+      val home: Page = site.pages.pages.find(_.title == "Home").get
+      val made: Xml.Element = WikiLink.make(transclude = false, "notes", Some("Visible Label"))
+      assert(made.get("data-wiki-ref").contains("notes"))
+      assert(made.get("data-wiki-label").contains("Visible Label"))
+      val labeled: Xml.Element = made.setHref("Visible Label")
+      val stripped: Xml.Element = labeled.setChildren(Seq.empty)
+      val resolved: Xml.Element = home.content.get.resolveConverted(
+        Xml.element(XmlElement.P).setChildren(Seq(labeled, stripped))
+      )
+      val links: Seq[Xml.Element] = resolved.elements(_.isA)
+      assert(links.size == 2)
+      val kept: Xml.Element = links.head
+      val gone: Xml.Element = links(1)
+      assert(kept.getHref.contains("/notes.html"), kept.getHref.toString)
+      assert(!kept.getHref.exists(_.contains("decoy")))
+      assert(kept.getText == "[[Visible Label]]", kept.getText)
+      assert(!kept.getText.contains("Notes Title"))
+      assert(!kept.has(Link.UnresolvedLinkClass))
+      assert(gone.getHref.contains("/notes.html"), gone.getHref.toString)
+      assert(!gone.getHref.exists(_.contains("decoy")))
+      assert(gone.getText.isEmpty)
+      assert(!gone.has(Link.UnresolvedLinkClass))
+  }
+
+  private def withSite(body: Site => Unit): Unit =
+    val path: NioPath = NioFiles.createTempDirectory("site-publisher-wiki-link")
+    try
+      val dir: File = path.toFile
+      Files.write(
+        File(dir, "_site_config.yml"),
+        """title: Wiki Link Fixture
+          |description: WikiLink resolve tests
+          |url: http://wiki-link.test
+          |author: Test
+          |email: test@wiki-link.test
+          |""".stripMargin
+      )
+      Files.write(
+        File(dir, "index.md"),
+        """---
+          |title: Home
+          |---
+          |Home.
+          |""".stripMargin
+      )
+      Files.write(
+        File(dir, "notes.md"),
+        """---
+          |title: Notes Title
+          |---
+          |Notes.
+          |""".stripMargin
+      )
+      Files.write(
+        File(dir, "decoy.md"),
+        """---
+          |title: Visible Label
+          |---
+          |Decoy.
+          |""".stripMargin
+      )
+      val target: File = File(dir, "_site")
+      val site: Site = Site(SiteOptions(
+        sourceDirectoryPath = dir.getAbsolutePath,
+        targetDirectoryNameOpt = Some(target.getAbsolutePath),
+        treatErrorsAsWarnings = true,
+        logLevelOpt = Some("WARN")
+      ))
+      site.generate()
+      body(site)
+    finally
+      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
