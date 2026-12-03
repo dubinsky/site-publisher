@@ -2,7 +2,7 @@ package org.podval.tools.publish.site
 
 import org.podval.tools.publish.markup.{DocBookMarkup, EntityKind, Markup, TeiMarkup, XmlMarkup}
 import org.podval.tools.publish.page.FrontMatter
-import org.podval.tools.publish.prose.{ProseFormatter, ProseKind}
+import org.podval.tools.publish.prose.{ProseFormatter, ProseKind, SourceKind}
 import org.podval.tools.publish.util.Files
 import org.podval.xml.{Xml, XmlParser, XmlWriterConfig}
 import java.io.File
@@ -44,7 +44,8 @@ object PrettyPrint:
 
   private def file(site: Site, root: NioPath, path: Seq[String], child: File): Counts =
     val (name, extension) = Files.nameAndExtension(child.getName)
-    if !prettyExtension(extension) then Counts()
+    val kind: SourceKind = SourceKind.classify(extension)
+    if kind == SourceKind.Other && !extension.contains(XmlMarkup.extension) then Counts()
     else if !inside(root, child) then
       warn(site, child, "path realpath is outside the source directory")
       Counts().incConsidered.incOutside
@@ -54,32 +55,23 @@ object PrettyPrint:
         site.log.debug(s"asset pass-through: ${relative(site, child)}")
         Counts()
       else
-        format(site, child, sourcePath, extension)
-
-  /** XML, or a markup that has a prose formatter. Extensions live on the `Markup` instance. */
-  private def prettyExtension(extension: Option[String]): Boolean =
-    extension.contains(XmlMarkup.extension) || formatter(extension).isDefined
-
-  private def formatter(extension: Option[String]): Option[ProseFormatter] =
-    extension.flatMap(Markup.forExtension).flatMap(_.proseFormatter)
+        format(site, child, kind)
 
   private def sidecar(site: Site, markup: Path): Option[Path] =
     FrontMatter.standAloneExtensions
       .map(markup.withExtension)
       .find(path => site.sourceFile(path).isFile)
 
-  private def format(site: Site, file: File, sourcePath: Path, extension: Option[String]): Counts =
+  private def format(site: Site, file: File, kind: SourceKind): Counts =
     val relativePath: String = relative(site, file)
     Files.readUtf8(file) match
       case Left(error) =>
         warn(site, file, error.getMessage)
         Counts().incConsidered.incBadUtf8
-      case Right(text) if extension.contains(XmlMarkup.extension) =>
-        formatXml(site, file, relativePath, text)
       case Right(text) =>
-        formatter(extension) match
-          case None => Counts()
-          case Some(prose) => formatProse(site, file, relativePath, text, prose)
+        kind match
+          case SourceKind.Prose(prose) => formatProse(site, file, relativePath, text, prose)
+          case _ => formatXml(site, file, relativePath, text)
 
   private def formatProse(site: Site, file: File, relativePath: String, text: String, prose: ProseFormatter): Counts =
     val kind: Counts = prose.kind match
@@ -105,14 +97,15 @@ object PrettyPrint:
         warn(site, file, error.toString)
         Counts().incConsidered.incMalformed
       case Right(document) =>
-        Markup.forElement(document.root.getName.localName) match
-          case None =>
-            warn(site, file, s"unknown root ${document.root.getName.qName}")
-            Counts().incConsidered.incUnknownRoot
-          case Some(markup) =>
-            val rendered: String = writerConfig(markup, document.root.getName.localName).render(document)
+        val localName: String = document.root.getName.localName
+        SourceKind.classify(Some(XmlMarkup.extension), Some(localName)) match
+          case SourceKind.Xml(markup) =>
+            val rendered: String = writerConfig(markup, localName).render(document)
             val output: String = rawPrefix + rendered
             finish(site, file, relativePath, text, output, kindOf(markup, document.root))
+          case _ =>
+            warn(site, file, s"unknown root ${document.root.getName.qName}")
+            Counts().incConsidered.incUnknownRoot
 
   private def finish(
     site: Site,

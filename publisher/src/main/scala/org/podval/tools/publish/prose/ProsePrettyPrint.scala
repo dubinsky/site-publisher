@@ -1,12 +1,9 @@
 package org.podval.tools.publish.prose
 
-import org.eclipse.jgit.ignore.IgnoreNode
-import org.eclipse.jgit.ignore.IgnoreNode.MatchResult
-import org.podval.tools.publish.markup.Markup
 import org.podval.tools.publish.page.FrontMatter
+import org.podval.tools.publish.site.Ignore
 import org.podval.tools.publish.util.{Files, Options}
-import java.io.{ByteArrayInputStream, File}
-import java.nio.charset.StandardCharsets
+import java.io.File
 import java.nio.file.{Files as NioFiles, Path as NioPath}
 import scala.jdk.CollectionConverters.*
 import scala.util.Try
@@ -29,11 +26,17 @@ object ProsePrettyPrint:
         Console.err.println("usage: pretty-print [--width=N] [--sentence-per-line=true|false] FILE...")
         2
       case Right(prose) =>
-        val skipped: Boolean = options.positionals.map(path => visit(new File(path), prose, home, None)).exists(identity)
+        val skipped: Boolean = options.positionals.map(path => visit(new File(path), prose, home)).exists(identity)
         if skipped then 1 else 0
 
   /** @return true when a considered file was skipped. */
-  private def visit(file: File, options: ProseOptions, home: NioPath, ignore: Option[IgnoreNode]): Boolean =
+  private def visit(
+    file: File,
+    options: ProseOptions,
+    home: NioPath,
+    ignore: Option[Ignore] = None,
+    root: Option[NioPath] = None
+  ): Boolean =
     if !file.exists then
       skip(file.getPath, "unreadable")
       true
@@ -41,29 +44,31 @@ object ProsePrettyPrint:
       skip(relative(file), "memory")
       true
     else if file.isDirectory then
-      val root: NioPath = Try(file.toPath.toRealPath()).getOrElse(file.toPath.toAbsolutePath)
-      val rules: IgnoreNode = ignore.getOrElse(siteIgnore(file))
+      val here: NioPath = Try(file.toPath.toRealPath()).getOrElse(file.toPath.toAbsolutePath)
+      val rules: Ignore = ignore.getOrElse(Ignore.load(file, includeDrafts = false))
+      val base: NioPath = root.getOrElse(here)
       val stream = NioFiles.list(file.toPath)
       try
         stream.iterator.asScala.foldLeft(false): (failed, child) =>
           val childFile: File = child.toFile
-          val escaped: Boolean = !inside(root, childFile)
-          if escaped then
+          if !inside(here, childFile) then
             skip(childFile.getPath, "outside")
             true
-          else if ignored(rules, root, childFile) then failed
-          else failed || visit(childFile, options, home, Some(rules))
+          else if rules.isIgnored(ignorePath(base, childFile), childFile.isDirectory) then
+            failed
+          else
+            failed || visit(childFile, options, home, Some(rules), Some(base))
       finally stream.close()
     else
       val extension: Option[String] = Files.nameAndExtension(file.getName)._2
-      extension.flatMap(Markup.forExtension).flatMap(_.proseFormatter) match
-        case None =>
+      SourceKind.classify(extension) match
+        case SourceKind.Prose(prose) =>
+          formatFile(file, options, prose)
+        case _ =>
           if ignore.isEmpty then
             skip(file.getPath, "not-prose")
             true
           else false
-        case Some(prose) =>
-          formatFile(file, options, prose)
 
   private def formatFile(file: File, options: ProseOptions, prose: ProseFormatter): Boolean =
     Files.readUtf8(file) match
@@ -93,17 +98,9 @@ object ProsePrettyPrint:
                 println(s"$verb ${file.getPath}")
                 false
 
-  private def siteIgnore(directory: File): IgnoreNode =
-    val file: File = new File(directory, "_site_ignore")
-    val rules: String = if file.isFile then NioFiles.readString(file.toPath) else ""
-    val node = new IgnoreNode()
-    node.parse(new ByteArrayInputStream(rules.getBytes(StandardCharsets.UTF_8)))
-    node
-
-  private def ignored(node: IgnoreNode, root: NioPath, file: File): Boolean =
-    val path: String = "/" + root.relativize(file.toPath.toAbsolutePath).toString.replace('\\', '/')
-    given CanEqual[MatchResult, MatchResult] = CanEqual.derived
-    node.isIgnored(path, file.isDirectory) == MatchResult.IGNORED
+  private def ignorePath(root: NioPath, file: File): String =
+    val relative: String = root.relativize(file.toPath.toAbsolutePath).toString.replace('\\', '/')
+    s"/$relative"
 
   def isMemory(file: File, home: NioPath): Boolean =
     val root: NioPath = home.resolve(".grok").resolve("memory-v2")

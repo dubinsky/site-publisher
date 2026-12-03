@@ -46,6 +46,17 @@ final class ProsePrettyPrintSpec extends AnyFunSuite:
       assert(Files.readString(file) == "Hello world. Next.\n")
   }
 
+  test("a directory walk skips README.md and a named README still reflows") {
+    withDir: dir =>
+      val readme: Path = dir.resolve("README.md")
+      Files.writeString(readme, "Hello world. Next.\n")
+      Files.writeString(dir.resolve("_site_ignore"), "\n")
+      assert(ProsePrettyPrint.run(Array(dir.toString)) == 0)
+      assert(Files.readString(readme) == "Hello world. Next.\n")
+      assert(ProsePrettyPrint.run(Array(readme.toString)) == 0)
+      assert(Files.readString(readme).contains("Hello world.\nNext."))
+  }
+
   test("a directory honors _site_ignore and a malformed file fails") {
     withDir: dir =>
       Files.writeString(dir.resolve("_site_ignore"), "skip.md\n")

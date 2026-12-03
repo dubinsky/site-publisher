@@ -111,7 +111,7 @@ final class Site(options: SiteOptions) extends HeadContribution:
 
   // Components
   val pages: Pages = Pages(this)
-  val ignore: Ignore = Ignore(this)
+  val ignore: Ignore = Ignore.load(sourceDirectory, options.draftsDirectoryName.isDefined)
   val git: Git = Git(sourceDirectory)
   val backLinks: BackLinks = BackLinks()
   val transclusions: TransclusionEdges = TransclusionEdges()

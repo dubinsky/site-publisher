@@ -2,10 +2,10 @@ package org.podval.tools.publish.site
 
 import org.eclipse.jgit.ignore.IgnoreNode
 import org.eclipse.jgit.ignore.IgnoreNode.MatchResult
-import org.podval.tools.publish.util.Files
+import org.podval.tools.publish.util.{Files, ObsidianConfig}
 import java.io.{ByteArrayInputStream, File}
 
-final class Ignore(site: Site):
+final class Ignore private (directory: File, includeDrafts: Boolean):
   val rules: String =
     fromGitIgnore ++
     Ignore.internal ++
@@ -13,22 +13,22 @@ final class Ignore(site: Site):
     fromSiteIgnore
 
   private def fromGitIgnore: String =
-    val gitIgnoreFile = File(site.sourceDirectory, ".gitignore")
+    val gitIgnoreFile = File(directory, ".gitignore")
     if !gitIgnoreFile.exists
     then "# there is no '.gitignore' file\n"
     else "# from '.gitignore' file\n" ++ Files.read(gitIgnoreFile)
 
   private def fromSiteIgnore: String =
-    val siteIgnoreFile = File(site.sourceDirectory, "_site_ignore")
+    val siteIgnoreFile = File(directory, "_site_ignore")
     if !siteIgnoreFile.exists
     then "# there is no '_site_ignore' file\n"
     else "# from '_site_ignore' file\n" ++ Files.read(siteIgnoreFile)
 
   private def internalIncludes: String =
     "# internal un-ignore rules\n" ++
-    s"!/${site.postsDirectoryName}\n" ++
-    site.draftsDirectoryName.fold("")(name => s"!/$name\n") ++
-    site.dailyNotesDirectoryName.fold("")(name => s"!/$name\n") ++
+    s"!/${Ignore.postsDirectoryName}\n" ++
+    (if includeDrafts then s"!/${Ignore.draftsDirectoryName}\n" else "") ++
+    ObsidianConfig(directory).daysFolder.fold("")(name => s"!/$name\n") ++
     "\n"
 
   private val ignoreNode: IgnoreNode = new IgnoreNode()
@@ -39,6 +39,12 @@ final class Ignore(site: Site):
     ignoreNode.isIgnored(path, isDirectory) == MatchResult.IGNORED
 
 object Ignore:
+  private val postsDirectoryName: String = "_posts"
+  private val draftsDirectoryName: String = "_drafts"
+
+  def load(directory: File, includeDrafts: Boolean): Ignore =
+    new Ignore(directory, includeDrafts)
+
   private def internal: String =
     """
       |# internal ignore rules
