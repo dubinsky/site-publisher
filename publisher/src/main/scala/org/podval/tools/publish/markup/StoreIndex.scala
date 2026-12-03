@@ -32,14 +32,57 @@ final case class StoreIndex(
 
   def pageType: PageType = PageType.parse(pageTypeName)
 
-  def title: Option[Xml.Element] =
+  def title: Option[Xml.Element] = StoreIndex.selectTitle(titles)
+
+  def displayName(lang: String): Option[String] = StoreIndex.displayName(names, lang)
+
+object StoreIndex:
+  final case class Decoded(
+    label: IndexLabel,
+    n: Option[String],
+    alias: Option[String],
+    pageTypeName: Option[String],
+    names: Seq[Name],
+    titles: Seq[Xml.Element],
+    description: Option[Xml.Element],
+    body: Option[Xml.Element],
+    parts: Seq[CollectionPart],
+    axis: Option[Axis],
+    hrefs: Seq[String],
+    hrefSelectors: Seq[Option[String]],
+    rejectedFiles: Seq[String],
+    isCollection: Boolean
+  ) derives CanEqual:
+    def selector: Option[String] = axis.flatMap(_.selector)
+    def pageType: PageType = PageType.parse(pageTypeName)
+    def title: Option[Xml.Element] = StoreIndex.selectTitle(titles)
+    def displayName(lang: String): Option[String] = StoreIndex.displayName(names, lang)
+
+  def selectTitle(titles: Seq[Xml.Element]): Option[Xml.Element] =
     val nonempty: Seq[Xml.Element] = titles.filter(_.getText.trim.nonEmpty)
     nonempty.find(_.get(XmlAttribute.Type).contains("main")).orElse(nonempty.headOption)
 
-  def displayName(lang: String): Option[String] =
+  def displayName(names: Seq[Name], lang: String): Option[String] =
     names.find(_.languageSpec.language.exists(_.name == lang)).orElse(names.headOption).map(_.name)
 
-object StoreIndex:
+  def decoded(raw: StoreIndex, label: IndexLabel): Decoded =
+    Decoded(
+      label = label,
+      n = raw.n,
+      alias = raw.alias,
+      pageTypeName = raw.pageTypeName,
+      names = raw.names,
+      titles = raw.titles,
+      description = raw.description,
+      body = raw.body,
+      parts = raw.parts,
+      axis = raw.axis,
+      hrefs = raw.hrefs,
+      hrefSelectors = raw.hrefSelectors,
+      rejectedFiles = raw.rejectedFiles,
+      isCollection = raw.isCollection
+    )
+
   @Modifier.config(XmlCodec.Element, "by")
   @Modifier.config(XmlCodec.IgnoreUnknown, "")
   final case class Axis(

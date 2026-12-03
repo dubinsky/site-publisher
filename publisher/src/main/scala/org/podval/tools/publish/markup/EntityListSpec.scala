@@ -25,6 +25,16 @@ object EntityListSpec:
     given schema: Schema[Index] = Schema.derived
     val codec: XmlCodec[Index] = XmlCodec.derived(EntityList.codec)
 
+  final case class Decoded(
+    label: IndexLabel,
+    title: Option[String],
+    describedBy: Option[Xml.Element],
+    lists: Seq[EntityList]
+  ) derives CanEqual
+
+  def decoded(raw: Index, label: IndexLabel): Decoded =
+    Decoded(label, raw.title, raw.describedBy, raw.lists)
+
   def harvest(xml: Xml.Element): Option[Index] =
     Option.when(xml.isNamed("entityLists")):
       Index.codec.decode(xml).fold(err => throw err, identity)

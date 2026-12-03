@@ -150,30 +150,26 @@ object Content:
   ): (Option[Xml.Element], Content) =
     if TeiMarkup.isStoreRoot(xml) then
       val merged: StoreIndex = StoreIndex(xml).get
-      val label: IndexLabel = checkLabelRef(source, merged.ref, merged.plural, merged.names.nonEmpty)
-      val index: StoreIndex = label match
-        case IndexLabel.NoLabel => merged.copy(ref = None, plural = false)
-        case IndexLabel.PluralTerm(_) => merged
-      val store: StoreContent = new StoreContent(index, label)
+      val label: IndexLabel =
+        resolveLabel(source, merged.ref, merged.plural, authored = merged.names.nonEmpty)
+      val store: StoreContent = new StoreContent(StoreIndex.decoded(merged, label))
       if firstReading then
         (store.title.toSeq ++ store.description.toSeq ++ store.body.toSeq).foreach: fragment =>
           TeiMarkup.reportSourceErrors(fragment, source, namesWithoutRef = true)
       // Not gated on `firstReading`: a re-home parses again with `firstReading` true.
       // `has` keeps one row on that path and on a soft-reference re-read.
       val prefix: String = "store file '"
-      if index.rejectedFiles.nonEmpty &&
+      if store.rejectedFiles.nonEmpty &&
          !source.page.site.errors.has(source.sourcePath, PageError.FileName, prefix) then
-        index.rejectedFiles.foreach: text =>
+        store.rejectedFiles.foreach: text =>
           source.error(PageError.FileName, s"store file '$text' is not a file name")
       (store.title, store)
     else xml.getName.localName match
       case "entityLists" =>
         val harvested: EntityListSpec.Index = EntityListSpec.harvest(xml).get
         val label: IndexLabel =
-          checkLabelRef(source, harvested.ref, harvested.plural, harvested.title.exists(_.trim.nonEmpty))
-        val index: EntityListSpec.Index = label match
-          case IndexLabel.NoLabel => harvested.copy(ref = None, plural = false)
-          case IndexLabel.PluralTerm(_) => harvested
+          resolveLabel(source, harvested.ref, harvested.plural, authored = harvested.title.exists(_.trim.nonEmpty))
+        val index: EntityListSpec.Decoded = EntityListSpec.decoded(harvested, label)
         val text: Option[String] = label match
           case IndexLabel.PluralTerm(term) =>
             given Language.Spec = source.languageSpec
@@ -183,8 +179,7 @@ object Content:
             index.title.filter(_.nonEmpty)
         val lists: EntityListsContent = new EntityListsContent(
           title = text.map(value => Xml.element(XmlElement.Title).setText(value)),
-          index = index,
-          label = label
+          index = index
         )
         (lists.title, lists)
       case "TEI" =>
@@ -217,7 +212,7 @@ object Content:
             (processed.title, MarkupContent(PageContent.prepareAuthored(source, processed.body)))
 
   /** `ref` and `plural` are a pair. Decode has no source path, so the page error carries it. */
-  private def checkLabelRef(
+  private def resolveLabel(
     source: PageSource,
     ref: Option[String],
     plural: Boolean,
@@ -300,10 +295,9 @@ final class MarkupContent(
 ) extends AuthoredContent(prepared)
 
 final class StoreContent(
-  val index: StoreIndex,
-  val label: IndexLabel
+  val index: StoreIndex.Decoded
 ) extends Content:
-  def pluralTerm: Option[Term] = label match
+  def pluralTerm: Option[Term] = index.label match
     case IndexLabel.PluralTerm(term) => Some(term)
     case IndexLabel.NoLabel => None
   def selector: Option[String] = index.selector
@@ -420,8 +414,7 @@ object StoreContent:
 
 final class EntityListsContent(
   val title: Option[Xml.Element],
-  val index: EntityListSpec.Index,
-  val label: IndexLabel
+  val index: EntityListSpec.Decoded
 ) extends Content:
   override def xml: Xml.Element = Xml.element("entityLists")
 

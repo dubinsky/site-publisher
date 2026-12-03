@@ -945,7 +945,7 @@ final class Pages(site: Site):
         keptPages.foreach(_.setSiblings(keptPages))
         addMentionsFiles(page, lists.index)
 
-  private def addMentionsFiles(catalog: Page, index: EntityListSpec.Index): Unit =
+  private def addMentionsFiles(catalog: Page, index: EntityListSpec.Decoded): Unit =
     EntityLists.kept(index, pages).foreach: (spec, members) =>
       if spec.kind == EntityKind.Person then
         val jsonPath: Path = EntityLists.listPath(catalog, spec).withExtension("json")

@@ -432,6 +432,7 @@ final class StoreIndexesSpec extends AnyFunSuite:
         assert(hits.head.contains(s"bad label: $phrase"), hits.head)
 
     fails("plural.xml", """<store plural="yes"/>""", "plural without ref")
+    fails("lists.xml", """<entityLists plural="yes"/>""", "plural without ref")
     fails("ref-only.xml", """<store ref="book"/>""", "ref without plural")
     fails(
       "named.xml",
