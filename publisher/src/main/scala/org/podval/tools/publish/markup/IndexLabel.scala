@@ -10,7 +10,6 @@ enum IndexLabel derives CanEqual:
   case PluralTerm(term: Term)
 
 object IndexLabel:
-  // StoreIndex derivation still needs a field schema. The field is transient.
   given schema: Schema[IndexLabel] = Schema[Unit].transform(
     to = _ => throw IllegalArgumentException("IndexLabel is transient"),
     from = _ => ()

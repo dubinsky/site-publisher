@@ -17,7 +17,6 @@ object PageType:
   val defaultName: String = "manuscript"
   val bookName: String = "book"
 
-  // Manuscript is empty attribute text. StoreIndex.codec omits that attribute.
   given schema: Schema[PageType] = Schema[String].transform(
     to = raw => parse(Some(raw)),
     from = {

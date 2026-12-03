@@ -84,7 +84,6 @@ object StoreIndex:
 
     override def encodeNamed(name: String, value: StoreIndex): Xml.Element =
       val derived: Xml.Element = derivedCodec.encodeNamed(name, value)
-      // Manuscript is the default, including "", whitespace, and the word manuscript.
       val encoded: Xml.Element =
         if value.pageType != PageType.Manuscript then derived
         else derived.setAttributes(derived.getAttributes.filterNot((attr, _) => attr.localName == "pageType"))
