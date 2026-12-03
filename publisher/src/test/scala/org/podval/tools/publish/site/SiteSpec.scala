@@ -2,7 +2,7 @@ package org.podval.tools.publish.site
 
 import org.apache.pdfbox.Loader
 import org.apache.pdfbox.text.PDFTextStripper
-import org.podval.tools.publish.util.{Files, Git, PdfNamedDestinations, SiteOptions}
+import org.podval.tools.publish.util.{Files, Git, PdfNamedDestinations}
 import org.scalatest.BeforeAndAfterAll
 import org.scalatest.funsuite.AnyFunSuite
 import java.io.File

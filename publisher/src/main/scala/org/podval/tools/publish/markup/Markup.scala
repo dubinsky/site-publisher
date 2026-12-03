@@ -51,42 +51,14 @@ abstract class Markup(
     def record(kind: PageError.Kind, message: String, cause: Option[Throwable] = None): Unit =
       if recordErrors then site.error(sourcePath, kind, message, cause)
 
+    def malformed(error: Throwable, body: String): Xml.Element =
+      Xml
+        .element(name)
+        .addClass(s"malformed-$name")
+        .setText(s"malformed $name: $error\n$body")
+
     val sourceFile: File = site.sourceFile(sourcePath)
-    val sourceContent: String = Files.read(sourceFile)
-    val (frontMatterInternalContent: Option[String], content: String) = FrontMatter.split(sourceContent)
-    val frontMatterStandAloneContent: Option[String] = frontMatterStandAlone.map(site.sourceFile).map(Files.read)
-
-    if frontMatterInternalContent.isDefined && frontMatterStandAloneContent.isDefined then
-      record(
-        PageError.AmbiguousFrontMatter,
-        s"Ambiguous FrontMatter: both internal [$frontMatterInternalContent] and standalone [$frontMatterStandAloneContent] found"
-      )
-
-    val frontMatterContent: Option[String] = frontMatterInternalContent.orElse(frontMatterStandAloneContent)
-
-    val frontMatter: FrontMatter = FrontMatter.parse(frontMatterContent) match
-      case Right(frontMatter) =>
-        if firstReading && frontMatter.asset && frontMatterInternalContent.isDefined then
-          record(
-            PageError.InvalidAsset,
-            "asset: true is only valid in standalone front matter"
-          )
-        frontMatter
-      case Left(error) =>
-        if firstReading then
-          record(
-            PageError.MalformedFrontMatter,
-            s"Malformed FrontMatter: [$frontMatterContent]",
-            Some(error)
-          )
-
-        FrontMatter.empty
-
-    val xmlString: String = xmlContent(content, sourceFile)
-
-    val xml: Xml.Element = XmlParser.parse(xmlString, isXml = rendersToXml) match
-      case Right(xml) =>
-        xml
+    Files.readUtf8(sourceFile) match
       case Left(error) =>
         if firstReading then
           record(
@@ -94,13 +66,66 @@ abstract class Markup(
             s"malformed XML ($name)",
             Some(error)
           )
+        (FrontMatter.empty, malformed(error, ""))
+      case Right(sourceContent) =>
+        val (frontMatterInternalContent: Option[String], content: String) = FrontMatter.split(sourceContent)
+        val frontMatterStandAloneContent: Option[String] =
+          frontMatterStandAlone.map(site.sourceFile).flatMap: file =>
+            Files.readUtf8(file) match
+              case Right(text) => Some(text)
+              case Left(error) =>
+                if firstReading then
+                  record(
+                    PageError.MalformedFrontMatter,
+                    s"Malformed FrontMatter: not UTF-8",
+                    Some(error)
+                  )
+                None
+        val standAloneBad: Boolean = frontMatterStandAlone.isDefined && frontMatterStandAloneContent.isEmpty
 
-        Xml
-          .element(name)
-          .addClass(s"malformed-$name")
-          .setText(s"malformed $name: $error\n$xmlString")
+        if frontMatterInternalContent.isDefined && frontMatterStandAloneContent.isDefined then
+          record(
+            PageError.AmbiguousFrontMatter,
+            s"Ambiguous FrontMatter: both internal [$frontMatterInternalContent] and standalone [$frontMatterStandAloneContent] found"
+          )
 
-    (frontMatter, xml)
+        val frontMatterContent: Option[String] = frontMatterInternalContent.orElse(frontMatterStandAloneContent)
+
+        val frontMatter: FrontMatter =
+          if standAloneBad && frontMatterInternalContent.isEmpty then FrontMatter.empty
+          else
+            FrontMatter.parse(frontMatterContent) match
+              case Right(frontMatter) =>
+                if firstReading && frontMatter.asset && frontMatterInternalContent.isDefined then
+                  record(
+                    PageError.InvalidAsset,
+                    "asset: true is only valid in standalone front matter"
+                  )
+                frontMatter
+              case Left(error) =>
+                if firstReading then
+                  record(
+                    PageError.MalformedFrontMatter,
+                    s"Malformed FrontMatter: [$frontMatterContent]",
+                    Some(error)
+                  )
+                FrontMatter.empty
+
+        val xmlString: String = xmlContent(content, sourceFile)
+
+        val xml: Xml.Element = XmlParser.parse(xmlString, isXml = rendersToXml) match
+          case Right(xml) =>
+            xml
+          case Left(error) =>
+            if firstReading then
+              record(
+                PageError.MalformedXml,
+                s"malformed XML ($name)",
+                Some(error)
+              )
+            malformed(error, xmlString)
+
+        (frontMatter, xml)
 
 object Markup:
   final case class Processed(body: Xml.Element, title: Option[Xml.Element])

@@ -1,6 +1,7 @@
 package org.podval.tools.publish.site
 
-import org.podval.tools.publish.util.{Files, Http, SiteOptions}
+import org.podval.tools.publish.layout.SiteLayout
+import org.podval.tools.publish.util.{Files, Http}
 import org.scalatest.funsuite.AnyFunSuite
 import java.io.File
 import java.net.URI
@@ -60,8 +61,8 @@ final class SiteOutputSpec extends AnyFunSuite:
       site.generate()
       assert(!marker.exists)
       assert(File(target, "index.html").isFile)
-      assert(!sidecar(target, Site.stagingDirectoryName(target.getName)).exists)
-      assert(!sidecar(target, Site.previousDirectoryName(target.getName)).exists)
+      assert(!sidecar(target, SiteLayout.stagingDirectoryName(target.getName)).exists)
+      assert(!sidecar(target, SiteLayout.previousDirectoryName(target.getName)).exists)
   }
 
   test("unknown config key leaves the generated target in place") {
@@ -79,7 +80,7 @@ final class SiteOutputSpec extends AnyFunSuite:
     withSite(pdfPage): (_, target, site) =>
       site.serve()
       assert(site.isServing)
-      assert(!sidecar(target, Site.stagingDirectoryName(target.getName)).exists)
+      assert(!sidecar(target, SiteLayout.stagingDirectoryName(target.getName)).exists)
       val expected: Array[Byte] = NioFiles.readAllBytes(File(target, "index.html").toPath)
       val stream = URI.create(s"http://${Http.localhost}:${site.httpServerPort}/").toURL.openStream()
       val actual: Array[Byte] =
@@ -94,5 +95,5 @@ final class SiteOutputSpec extends AnyFunSuite:
       assert(!site.isServing)
       assert(File(target, "index.pdf").isFile)
       assert(File(target, "index.html").isFile)
-      assert(!sidecar(target, Site.stagingDirectoryName(target.getName)).exists)
+      assert(!sidecar(target, SiteLayout.stagingDirectoryName(target.getName)).exists)
   }

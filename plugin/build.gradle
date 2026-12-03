@@ -8,6 +8,9 @@ plugins {
 description = 'Gradle plugin that runs org.podval.tools.publisher via JavaExec'
 group = 'org.podval.tools'
 
+// Shared with the publisher. Compiled here so the daemon does not load that project.
+sourceSets.main.java.srcDir '../layout/src/main/java'
+
 podvalPublish {
   name = 'Podval Site Publisher Gradle Plugin'
   inceptionYear = '2026'

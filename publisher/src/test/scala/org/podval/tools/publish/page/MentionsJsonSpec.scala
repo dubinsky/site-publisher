@@ -3,8 +3,8 @@ package org.podval.tools.publish.page
 import org.eclipse.jgit.api.{Git as JGit}
 import org.eclipse.jgit.lib.PersonIdent
 import org.podval.tools.publish.markup.{EntityKind, EntityListSpec}
-import org.podval.tools.publish.site.{Seo, Site}
-import org.podval.tools.publish.util.{Files, Json, SiteOptions}
+import org.podval.tools.publish.site.{Seo, Site, SiteOptions}
+import org.podval.tools.publish.util.{Files, Json}
 import org.podval.xml.{Xml, XmlError, XmlParser}
 import org.scalatest.funsuite.AnyFunSuite
 import java.io.File

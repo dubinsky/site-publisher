@@ -1,6 +1,6 @@
 package org.podval.tools.publish.site
 
-import org.podval.tools.publish.util.{Files, SiteOptions}
+import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
 import java.io.File
 import java.nio.file.{Files as NioFiles, Path as NioPath}
@@ -138,4 +138,38 @@ final class PageScanSpec extends AnyFunSuite:
       assert(errors.contains("/_posts/extra/2026-05-02-hello.md collides with /2026/05/02/hello.html"), errors)
       assert(page.contains("FROM-ORIGINAL"), page)
       assert(!page.contains("FROM-INTRUDER"), page)
+  }
+
+  test("non-UTF-8 markup records malformed XML once and still writes the site") {
+    val path: NioPath = NioFiles.createTempDirectory("site-publisher-bad-utf8")
+    try
+      val dir: File = path.toFile
+      Files.write(
+        File(dir, "_site_config.yml"),
+        """title: Bad UTF-8
+          |description: D
+          |url: http://utf8.test
+          |author: A
+          |email: a@utf8.test
+          |""".stripMargin
+      )
+      Files.write(File(dir, "index.md"), "Home stays.\n")
+      NioFiles.write(File(dir, "bad.md").toPath, Array[Byte](0xff.toByte, 0xfe.toByte))
+      val target: File = File(dir, "_site")
+      val site: Site = Site(SiteOptions(
+        sourceDirectoryPath = dir.getAbsolutePath,
+        targetDirectoryNameOpt = Some(target.getAbsolutePath),
+        treatErrorsAsWarnings = true,
+        logLevelOpt = Some("WARN")
+      ))
+      site.generate()
+      val errors: String = html(target, "errors.html")
+      val home: String = html(target, "index.html")
+      assert(home.contains("Home stays."), home)
+      assert(errors.contains("""id="malformed-xml""""), errors)
+      assert(errors.contains("/bad.md"), errors)
+      val recorded: Int = errors.split("malformed XML \\(Markdown\\)", -1).length - 1
+      assert(recorded == 1, errors)
+    finally
+      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
   }

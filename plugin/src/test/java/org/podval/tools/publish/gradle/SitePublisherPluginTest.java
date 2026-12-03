@@ -1,5 +1,6 @@
 package org.podval.tools.publish.gradle;
 
+import org.podval.tools.publish.layout.SiteLayout;
 import org.gradle.testkit.runner.BuildResult;
 import org.gradle.testkit.runner.GradleRunner;
 import org.gradle.testkit.runner.TaskOutcome;
@@ -25,9 +26,9 @@ final class SitePublisherPluginTest {
     File source = new File("/tmp/site-src").getAbsoluteFile();
     File nested = new File(source, "_site");
     assertEquals("_site", SitePublisherPlugin.relativize(source, nested));
-    assertEquals(nested.getAbsoluteFile(), SitePublisherPlugin.resolveTarget(source, "_site"));
+    assertEquals(nested.getAbsoluteFile(), SiteLayout.resolveTarget(source, "_site"));
     File abs = new File("/abs/out").getAbsoluteFile();
-    assertEquals(abs, SitePublisherPlugin.resolveTarget(source, abs.getPath()));
+    assertEquals(abs, SiteLayout.resolveTarget(source, abs.getPath()));
     assertNull(SitePublisherPlugin.relativize(source, abs));
     assertEquals(
       List.of(

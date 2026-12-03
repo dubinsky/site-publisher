@@ -1,6 +1,7 @@
-package org.podval.tools.publish.util
+package org.podval.tools.publish.site
 
 import org.podval.tools.publish.prose.ProseOptions
+import org.podval.tools.publish.util.Options
 
 final class SiteOptions(
   val sourceDirectoryPath: String,

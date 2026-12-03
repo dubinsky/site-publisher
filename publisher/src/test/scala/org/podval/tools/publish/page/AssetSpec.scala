@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
-import org.podval.tools.publish.site.{Path, Site}
-import org.podval.tools.publish.util.{Files, SiteOptions}
+import org.podval.tools.publish.site.{Path, Site, SiteOptions}
+import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
 import java.io.File
 import java.nio.file.{Files as NioFiles, Path as NioPath}

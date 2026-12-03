@@ -1,7 +1,7 @@
 package org.podval.tools.publish.site
 
 import org.podval.tools.publish.page.StoreTree
-import org.podval.tools.publish.util.{Files, SiteOptions}
+import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
 import java.io.File
 import java.nio.charset.StandardCharsets

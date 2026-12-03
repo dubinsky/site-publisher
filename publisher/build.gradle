@@ -15,6 +15,9 @@ scalaBackend {
 description = 'Generate, serve and publish websites'
 group = 'org.podval.tools'
 
+// Shared with the plugin. The plugin must not depend on this project.
+sourceSets.main.java.srcDir '../layout/src/main/java'
+
 podvalPublish {
   name = 'Podval Site Publisher'
   inceptionYear = '2026'

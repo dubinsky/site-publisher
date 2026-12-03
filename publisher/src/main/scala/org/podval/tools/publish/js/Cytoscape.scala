@@ -12,7 +12,7 @@ object Cytoscape extends JSLibrary:
   )
 
   override def inlineJs: Some[String] = Some:
-    val cytoscape: String = Js.quote(s"$cdn/cytoscape.esm.min.mjs")
+    val cytoscape: String = Js.quote(JSLibrary.join(cdn, "cytoscape.esm.min.mjs"))
     val graph: String = Js.quote(scriptPath)
     s"""import cytoscape from $cytoscape;
        |import { run } from $graph;

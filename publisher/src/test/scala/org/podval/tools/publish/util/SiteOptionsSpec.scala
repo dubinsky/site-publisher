@@ -1,6 +1,6 @@
 package org.podval.tools.publish.util
 
-import org.podval.tools.publish.site.Site
+import org.podval.tools.publish.site.{Site, SiteOptions}
 import org.scalatest.funsuite.AnyFunSuite
 
 final class SiteOptionsSpec extends AnyFunSuite:

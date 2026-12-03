@@ -6,7 +6,7 @@ object Pele extends JSLibrary:
   override def isModule: Boolean = true
 
   override def inlineJs: Some[String] = Some:
-    val pele: String = Js.quote(s"$cdn/pele.js")
+    val pele: String = Js.quote(JSLibrary.join(cdn, "pele.js"))
     s"""import { mount } from $pele;
        |document.querySelectorAll("code.language-mermaid").forEach(function (el) {
        |  mount(el, el.textContent);

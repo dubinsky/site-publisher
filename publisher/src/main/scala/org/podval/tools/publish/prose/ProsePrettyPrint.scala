@@ -66,8 +66,7 @@ object ProsePrettyPrint:
           formatFile(file, options, prose)
 
   private def formatFile(file: File, options: ProseOptions, prose: ProseFormatter): Boolean =
-    val bytes: Array[Byte] = NioFiles.readAllBytes(file.toPath)
-    ProseIO.decodeUtf8(bytes) match
+    Files.readUtf8(file) match
       case Left(_) =>
         skip(file.getPath, "bad-utf8")
         true
@@ -80,7 +79,7 @@ object ProsePrettyPrint:
             skip(file.getPath, failure.reason)
             true
           case Right(output) =>
-            if output != text then ProseIO.replace(file, output)
+            if output != text then Files.replaceUtf8(file, output)
             val verb: String = if output == text then "unchanged" else "wrote"
             println(s"$verb ${file.getPath}")
             false

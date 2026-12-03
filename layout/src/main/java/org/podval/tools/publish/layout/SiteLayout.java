@@ -1,0 +1,23 @@
+package org.podval.tools.publish.layout;
+
+import java.io.File;
+
+public final class SiteLayout {
+  private SiteLayout() {}
+
+  public static String stagingDirectoryName(String targetName) {
+    return "." + targetName + ".site-publisher-staging";
+  }
+
+  public static String previousDirectoryName(String targetName) {
+    return "." + targetName + ".site-publisher-previous";
+  }
+
+  // Absolute `--target-directory-name` is used as-is: `File(parent, child)` on Unix
+  // would otherwise treat `/abs` as a path under the source tree.
+  public static File resolveTarget(File sourceDirectory, String targetDirectoryName) {
+    File named = new File(targetDirectoryName);
+    File target = named.isAbsolute() ? named : new File(sourceDirectory, targetDirectoryName);
+    return target.getAbsoluteFile();
+  }
+}

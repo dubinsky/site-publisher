@@ -3,7 +3,7 @@ package org.podval.tools.publish.site
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.classic.{Logger as LogBackLogger}
 import ch.qos.logback.core.read.ListAppender
-import org.podval.tools.publish.util.{Files, Json, SiteOptions}
+import org.podval.tools.publish.util.{Files, Json}
 import org.scalatest.funsuite.AnyFunSuite
 import org.slf4j.LoggerFactory
 import java.io.File

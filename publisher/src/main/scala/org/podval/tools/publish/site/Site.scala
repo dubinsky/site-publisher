@@ -4,9 +4,10 @@ import org.podval.metadata.{Language, Term, TermCatalog}
 import org.podval.tools.publish.js.HeadContribution
 import org.podval.tools.publish.markup.{AsciiDocMarkup, LanguageCode, Link, TeiCalendar}
 import org.podval.tools.publish.prose.ProseOptions
+import org.podval.tools.publish.layout.SiteLayout
 import org.podval.tools.publish.page.{AuthoredHarvest, EmbeddedAsset, Errors, MarkupPage, PdfPage, Posts, SiteChrome,
   Tags}
-import org.podval.tools.publish.util.{Files, Git, Http, Logging, Media, ObsidianConfig, SiteOptions}
+import org.podval.tools.publish.util.{Files, Git, Http, Logging, Media, ObsidianConfig}
 import org.podval.xml.{Xml, XmlParser}
 import org.podval.xml.dsl.{*, given}
 import com.sun.net.httpserver.HttpServer
@@ -43,11 +44,7 @@ final class Site(options: SiteOptions) extends HeadContribution:
 
   def sourceFile(sourcePath: Path): File = sourcePath.file(sourceDirectory)
 
-  // Absolute `--target-directory-name` is used as-is: `File(parent, child)` on Unix
-  // would otherwise treat `/abs` as a path under the source tree.
-  val targetDirectory: File =
-    val named: File = File(options.targetDirectoryName)
-    (if named.isAbsolute then named else File(sourceDirectory, options.targetDirectoryName)).getAbsoluteFile
+  val targetDirectory: File = SiteLayout.resolveTarget(sourceDirectory, options.targetDirectoryName)
   // Write root: staging during generate, the public target after a successful swap.
   private var outputDirectoryVar: File = targetDirectory
   // Before config decode: a bad `_site_config.yml` throws from this constructor, and a crash
@@ -185,7 +182,7 @@ final class Site(options: SiteOptions) extends HeadContribution:
 
       if config.checkLinks then log.info("Checking external links")
 
-      val staging: File = sidecar(Site.stagingDirectoryName(targetDirectory.getName))
+      val staging: File = sidecar(SiteLayout.stagingDirectoryName(targetDirectory.getName))
       if staging.exists() then Files.deleteDirectory(staging)
       staging.mkdirs()
       require(staging.isDirectory, s"Cannot create staging directory: $staging")
@@ -211,7 +208,7 @@ final class Site(options: SiteOptions) extends HeadContribution:
       Files.replaceDirectory(
         staging,
         targetDirectory,
-        sidecar(Site.previousDirectoryName(targetDirectory.getName))
+        sidecar(SiteLayout.previousDirectoryName(targetDirectory.getName))
       )
       outputDirectoryVar = targetDirectory
       swapped = true
@@ -226,15 +223,15 @@ final class Site(options: SiteOptions) extends HeadContribution:
           stopHttpServer()
           val parent: File = targetDirectory.getParentFile
           if parent != null then
-            val staging: File = File(parent, Site.stagingDirectoryName(targetDirectory.getName))
+            val staging: File = File(parent, SiteLayout.stagingDirectoryName(targetDirectory.getName))
             if staging.exists() then Files.deleteDirectory(staging)
           outputDirectoryVar = targetDirectory
 
   private def recoverInterruptedSwap(): Unit =
     Files.recoverInterruptedSwap(
       targetDirectory,
-      sidecar(Site.previousDirectoryName(targetDirectory.getName)),
-      sidecar(Site.stagingDirectoryName(targetDirectory.getName))
+      sidecar(SiteLayout.previousDirectoryName(targetDirectory.getName)),
+      sidecar(SiteLayout.stagingDirectoryName(targetDirectory.getName))
     )
 
   private def sidecar(directoryName: String): File =
@@ -355,13 +352,6 @@ object Site:
       .map(_.trim)
       .filter(_.nonEmpty)
       .getOrElse("unknown")
-
-  // keep in lockstep with SitePublisherPlugin
-  private[site] def stagingDirectoryName(targetName: String): String =
-    s".$targetName.site-publisher-staging"
-
-  private[site] def previousDirectoryName(targetName: String): String =
-    s".$targetName.site-publisher-previous"
 
   /** Built-in catalog, plus `{source}/_terms.xml` when that file exists. A bad file throws. */
   private[site] def loadTerms(directory: File): TermCatalog =

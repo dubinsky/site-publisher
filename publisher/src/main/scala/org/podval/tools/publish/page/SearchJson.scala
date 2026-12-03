@@ -74,7 +74,8 @@ object SearchJson:
 
   private def readXml(page: FullMarkupPage): Option[Xml.Element] =
     page.sourcePath.flatMap: source =>
-      XmlParser.parseXml(Files.read(page.site.sourceFile(source))).toOption
+      Files.readUtf8(page.site.sourceFile(source)).toOption.flatMap: text =>
+        XmlParser.parseXml(text).toOption
 
   private def collectionText(store: StoreContent): String =
     val title: String = store.title.fold("")(PlainText.visible(_, skipNotes = true, skipTips = false))

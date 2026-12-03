@@ -1,11 +1,11 @@
 package org.podval.tools.publish.site
 
 import org.podval.tools.publish.markup.{DocBookMarkup, EntityKind, Markup, TeiMarkup, XmlMarkup}
-import org.podval.tools.publish.prose.{FrontMatterPeel, ProseFormatter, ProseIO, ProseKind}
+import org.podval.tools.publish.prose.{FrontMatterPeel, ProseFormatter, ProseKind}
 import org.podval.tools.publish.util.Files
 import org.podval.xml.{Xml, XmlParser, XmlWriterConfig}
 import java.io.File
-import java.nio.file.{Files as NioFiles, Path as NioPath}
+import java.nio.file.Path as NioPath
 
 /** Rewrite authored TEI, DocBook, Markdown, and AsciiDoc sources in place. Does not load the page graph. */
 object PrettyPrint:
@@ -69,8 +69,7 @@ object PrettyPrint:
 
   private def format(site: Site, file: File, sourcePath: Path, extension: Option[String]): Counts =
     val relativePath: String = relative(site, file)
-    val bytes: Array[Byte] = NioFiles.readAllBytes(file.toPath)
-    ProseIO.decodeUtf8(bytes) match
+    Files.readUtf8(file) match
       case Left(error) =>
         warn(site, file, error.getMessage)
         Counts().incConsidered.incBadUtf8
@@ -126,7 +125,7 @@ object PrettyPrint:
       site.log.debug(s"unchanged $relativePath")
       Counts().incConsidered.incUnchanged.plus(kind)
     else
-      ProseIO.replace(file, output)
+      Files.replaceUtf8(file, output)
       site.log.info(s"pretty-print $relativePath")
       Counts().incConsidered.incWrote.plus(kind)
 

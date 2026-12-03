@@ -1,8 +1,9 @@
 package org.podval.tools.publish.util
 
-import java.io.{File, InputStream}
-import java.nio.charset.StandardCharsets
-import java.nio.file.{StandardCopyOption, StandardOpenOption, Files as NFiles}
+import java.io.{File, IOException, InputStream}
+import java.nio.ByteBuffer
+import java.nio.charset.{CharacterCodingException, CodingErrorAction, StandardCharsets}
+import java.nio.file.{Path as NioPath, StandardCopyOption, StandardOpenOption, Files as NFiles}
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import scala.util.control.NonFatal
 
@@ -17,7 +18,32 @@ object Files:
 
   def nameAndExtension(fullName: String): (String, Option[String]) = Strings.split(fullName, '.')
 
-  def read(file: File): String = new String(NFiles.readAllBytes(file.toPath))
+  def readUtf8(file: File): Either[CharacterCodingException, String] =
+    val decoder = StandardCharsets.UTF_8.newDecoder()
+      .onMalformedInput(CodingErrorAction.REPORT)
+      .onUnmappableCharacter(CodingErrorAction.REPORT)
+    try Right(decoder.decode(ByteBuffer.wrap(NFiles.readAllBytes(file.toPath))).toString)
+    catch case error: CharacterCodingException => Left(error)
+
+  def read(file: File): String =
+    readUtf8(file).fold(error => throw IOException(s"not UTF-8: $file", error), identity)
+
+  def replaceUtf8(file: File, output: String): Unit =
+    val path: NioPath = file.toPath
+    val temp: NioPath = path.resolveSibling(path.getFileName.toString + ".pretty-print.tmp")
+    try
+      NFiles.writeString(
+        temp,
+        output,
+        StandardCharsets.UTF_8,
+        StandardOpenOption.CREATE,
+        StandardOpenOption.TRUNCATE_EXISTING
+      )
+      NFiles.move(temp, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+    catch
+      case error: Exception =>
+        NFiles.deleteIfExists(temp)
+        throw error
 
   def write(toFile: File, content: String): Unit =
     toFile.getParentFile.mkdirs()

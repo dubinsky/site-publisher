@@ -20,7 +20,7 @@ abstract class JSLibrary extends HeadContribution:
 
   /** Stylesheet links. The default is one link from [[stylesheet]]. */
   def styleLinks: List[Xml.Element] =
-    stylesheet.toList.map(path => link(rel := "stylesheet", href := s"$cdn$path"))
+    stylesheet.toList.map(path => link(rel := "stylesheet", href := JSLibrary.join(cdn, path)))
 
   def imports: List[String] = List.empty
 
@@ -36,7 +36,7 @@ abstract class JSLibrary extends HeadContribution:
   /** Script tags for this library (imports + inline, order from [[inlineBeforeImports]]). */
   final def scripts: List[Xml.Element] =
     val imports: List[Xml.Element] = this.imports.map: path =>
-      script().externalJs(s"$cdn/$path")
+      script().externalJs(JSLibrary.join(cdn, path))
 
     val inlineJs: List[Xml.Element] = this.inlineJs.toList.map: code =>
       if isModule
@@ -53,6 +53,11 @@ abstract class JSLibrary extends HeadContribution:
       script().inlineJs(code)
 
 object JSLibrary:
+  def join(cdn: String, path: String): String =
+    val base: String = cdn.stripSuffix("/")
+    val rest: String = path.dropWhile(_ == '/')
+    if base.isEmpty then s"/$rest" else s"$base/$rest"
+
   val preferCloudFlare: Boolean = true
 
   // search: https://cdnjs.com/

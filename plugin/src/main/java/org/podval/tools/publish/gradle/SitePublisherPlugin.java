@@ -1,5 +1,6 @@
 package org.podval.tools.publish.gradle;
 
+import org.podval.tools.publish.layout.SiteLayout;
 import org.gradle.api.Plugin;
 import org.gradle.api.Project;
 import org.gradle.api.artifacts.Configuration;
@@ -113,7 +114,7 @@ public final class SitePublisherPlugin implements Plugin<Project> {
       DirectoryProperty sourceDirectory = extension.getSourceDirectory();
       Provider<String> targetDirectoryName = extension.getTargetDirectoryName();
       Provider<File> targetDirectory = project.provider(() ->
-        resolveTarget(sourceDirectory.get().getAsFile(), targetDirectoryName.get())
+        SiteLayout.resolveTarget(sourceDirectory.get().getAsFile(), targetDirectoryName.get())
       );
 
       task.getInputs().files(project.provider(() ->
@@ -137,12 +138,6 @@ public final class SitePublisherPlugin implements Plugin<Project> {
     });
   }
 
-  static File resolveTarget(File sourceDirectory, String targetDirectoryName) {
-    File named = new File(targetDirectoryName);
-    File target = named.isAbsolute() ? named : new File(sourceDirectory, targetDirectoryName);
-    return target.getAbsoluteFile();
-  }
-
   static ConfigurableFileTree sourceTree(Project project, File sourceDirectory, File targetDirectory) {
     ConfigurableFileTree tree = project.fileTree(sourceDirectory);
     tree.exclude("build/**");
@@ -160,8 +155,8 @@ public final class SitePublisherPlugin implements Plugin<Project> {
     File parent = targetDirectory.getParentFile();
     if (parent != null) {
       String targetName = targetDirectory.getName();
-      directories.add(new File(parent, stagingDirectoryName(targetName)));
-      directories.add(new File(parent, previousDirectoryName(targetName)));
+      directories.add(new File(parent, SiteLayout.stagingDirectoryName(targetName)));
+      directories.add(new File(parent, SiteLayout.previousDirectoryName(targetName)));
     }
     List<String> excludes = new ArrayList<>();
     for (File directory : directories) {
@@ -172,15 +167,6 @@ public final class SitePublisherPlugin implements Plugin<Project> {
       }
     }
     return excludes;
-  }
-
-  // keep in lockstep with Site
-  static String stagingDirectoryName(String targetName) {
-    return "." + targetName + ".site-publisher-staging";
-  }
-
-  static String previousDirectoryName(String targetName) {
-    return "." + targetName + ".site-publisher-previous";
   }
 
   /** Relative path of {@code child} under {@code parent}, or {@code null} if it is not a descendant. */

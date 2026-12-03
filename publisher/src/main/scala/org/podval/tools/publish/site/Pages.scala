@@ -1026,11 +1026,17 @@ object Pages:
     * Internal `---` plus a sidecar stays markup so `AmbiguousFrontMatter` is reported when the file is read.
     */
   def isAssetPassThrough(site: Site, markupPath: Path, sidecar: Option[Path]): Boolean =
-    val asset: Boolean = sidecar
-      .flatMap(path => FrontMatter.parse(Some(Files.read(site.sourceFile(path)))).toOption)
-      .exists(_.asset)
-    val internal: Boolean = asset && FrontMatter.split(Files.read(site.sourceFile(markupPath)))._1.isDefined
-    asset && !internal
+    val read: Option[(String, Option[String])] =
+      Files.readUtf8(site.sourceFile(markupPath)).toOption.flatMap: markup =>
+        sidecar match
+          case None => Some((markup, None))
+          case Some(path) =>
+            Files.readUtf8(site.sourceFile(path)).toOption.map(text => (markup, Some(text)))
+    read.exists: (markup, sidecarText) =>
+      val asset: Boolean = sidecarText
+        .flatMap(text => FrontMatter.parse(Some(text)).toOption)
+        .exists(_.asset)
+      asset && FrontMatter.split(markup)._1.isEmpty
 
   private final class ForMarkup(
     val markup: Path,
