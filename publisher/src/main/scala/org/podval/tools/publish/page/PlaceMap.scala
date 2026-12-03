@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
 import org.podval.metadata.{Language, TermCatalog}
-import org.podval.tools.publish.markup.EntityKind
+import org.podval.tools.publish.markup.{EntityKind, Geo}
 import org.podval.tools.publish.site.{Messages, PageError, Path, Site}
 import org.podval.tools.publish.util.Files
 import org.podval.xml.{Xml, XmlElement}
@@ -9,20 +9,6 @@ import java.io.File
 import java.text.Collator
 import java.util.Locale
 import scala.annotation.tailrec
-
-/** Latitude, then longitude, in range. The same pair TEI `geo` stores. */
-final case class Geo(lat: Double, lon: Double) derives CanEqual
-
-object Geo:
-  def parse(text: String): Option[Geo] =
-    text.trim.split("\\s+").toList match
-      case latText :: lonText :: Nil =>
-        for
-          lat <- latText.toDoubleOption
-          lon <- lonText.toDoubleOption
-          if lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180
-        yield Geo(lat, lon)
-      case _ => None
 
 /** The `/map` page draws this when any place has a TEI `geo` (latitude, then longitude).
   * Circle area follows how many cases name the place. A case is a collection whose parent

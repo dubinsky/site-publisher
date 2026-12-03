@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
 import org.podval.metadata.{Language, Name, Term}
-import org.podval.tools.publish.markup.{CollectionPart, DocumentHeader, EntityKind, EntityListSpec, Footnote, Ids,
+import org.podval.tools.publish.markup.{CollectionPart, DocumentHeader, EntityKind, EntityListSpec, Footnote, Geo, Ids,
   IndexLabel, Link, LinkKind, Markup, NameMention, PageType, Pb, StoreIndex, TeiMarkup, Toc, WikiBlocks, WikiLink}
 import org.podval.tools.publish.site.{PageError, Path}
 import org.podval.xml.{Xml, XmlAttribute, XmlElement}
@@ -196,7 +196,15 @@ object Content:
             val displayName: Option[String] = entityName(xml, kind)
             val geo: Option[Geo] =
               if kind != EntityKind.Place then None
-              else xml.gather(el => Option.when(el.isNamed("geo"))(el.getText)).flatMap(Geo.parse).headOption
+              else
+                val texts: Seq[String] =
+                  xml.gather(el => Option.when(el.isNamed("geo"))(el.getText.trim)).filter(_.nonEmpty).toSeq
+                val (good, bad) = texts.partition(text => Geo.parse(text).isDefined)
+                if firstReading then
+                  bad.foreach: text =>
+                    if !source.page.site.errors.has(source.sourcePath, PageError.BadGeo, "") then
+                      source.error(PageError.BadGeo, s"bad geo: $text")
+                good.flatMap(Geo.parse).headOption
             if firstReading then
               TeiMarkup.reportSourceErrors(xml, source, namesWithoutRef = false)
               displayName.foreach: display =>

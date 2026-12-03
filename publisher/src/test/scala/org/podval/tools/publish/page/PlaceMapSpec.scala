@@ -1,5 +1,6 @@
 package org.podval.tools.publish.page
 
+import org.podval.tools.publish.markup.Geo
 import org.podval.tools.publish.site.{CollectionAliases, PageError, Path, Site, SiteOptions}
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
@@ -142,6 +143,57 @@ final class PlaceMapSpec extends AnyFunSuite:
     withSite(source = renamed): (_, target) =>
       val page: String = html(target, "map.html")
       assert(page.contains("Вильна, 2"), page)
+  }
+
+  test("an unparseable place geo is bad-geo and is omitted from the map") {
+    val badBase: String =
+      """# creek
+        |25.0 55.0
+        |not-a-point
+        |25.2 55.1
+        |
+        |# coast
+        |24.0 57.0
+        |24.5 57.2
+        |""".stripMargin
+    val source: Map[String, String] = files + (
+      "_place-map-base.txt" -> badBase,
+      "name/Nowhere.xml" ->
+        """<place>
+          |  <placeName>Nowhere</placeName>
+          |  <location><geo>nope</geo></location>
+          |</place>
+          |""".stripMargin
+    )
+    withSite(includeBase = false, source = source): (_, target) =>
+      val errors: String = html(target, "errors.html")
+      val badStart: Int = errors.indexOf("""id="bad-geo"""")
+      assert(badStart >= 0, errors)
+      val badUl: Int = errors.indexOf("<ul", badStart)
+      val badEnd: Int = errors.indexOf("</ul>", badUl)
+      val badItems: String = errors.substring(badUl, badEnd)
+      assert(badItems.contains("bad geo: nope"), badItems)
+      assert(badItems.contains("/name/Nowhere.xml"), badItems)
+      assert(badItems.indexOf("bad geo: nope") == badItems.lastIndexOf("bad geo: nope"), badItems)
+      assert(!badItems.contains("not a coordinate"), badItems)
+      val mapStart: Int = errors.indexOf("""id="place-map"""")
+      assert(mapStart >= 0, errors)
+      val mapUl: Int = errors.indexOf("<ul", mapStart)
+      val mapEnd: Int = errors.indexOf("</ul>", mapUl)
+      val mapItems: String = errors.substring(mapUl, mapEnd)
+      assert(mapItems.contains("not a coordinate: not-a-point"), mapItems)
+      assert(mapItems.contains("/_place-map-base.txt"), mapItems)
+      assert(!mapItems.contains("bad geo:"), mapItems)
+      assert(!mapItems.contains("nope"), mapItems)
+      val page: String = html(target, "map.html")
+      val svgEnd: Int = page.indexOf("</svg>")
+      assert(svgEnd > 0, page)
+      val svg: String = page.substring(0, svgEnd)
+      assert(svg.contains("""href="/name/Вильна.html""""), svg)
+      assert(svg.contains("place-map-dot"), svg)
+      assert(!svg.contains("""href="/name/Nowhere.html""""), svg)
+      assert(!svg.contains("Nowhere"), svg)
+      assert(!page.contains("Nowhere"), page)
   }
 
   test("no parseable geo omits the map and the alias") {
