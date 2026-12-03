@@ -64,10 +64,9 @@ final class Site(options: SiteOptions) extends HeadContribution:
   Files.requireFile(configFile)
 
   val config: Config = Config.decode(Files.read(configFile)) match
-    case Left(error) =>
+    case Left(message) =>
       throw IllegalArgumentException(
-        s"Malformed Config (org.podval.tools.publisher ${Site.publisherVersion}): ${error.getMessage}",
-        error
+        s"Malformed Config (org.podval.tools.publisher ${Site.publisherVersion}): $message"
       )
     case Right(result) => result
 
@@ -134,7 +133,9 @@ final class Site(options: SiteOptions) extends HeadContribution:
   ): Unit = errors.error(PageError(sourcePath, kind, message, cause))
 
   // Logging
-  Logging.configureLogBack(level = options.logLevel)
+  Logging.parseLevel(options.logLevel) match
+    case Right(level) => Logging.configureLogBack(level)
+    case Left(flag) => throw IllegalArgumentException(s"bad --$flag")
   val log: Logger = LoggerFactory.getLogger(this.getClass)
 
   log.info(s"source directory: $sourceDirectory")
@@ -368,12 +369,16 @@ object Site:
     Files.readResource("/org/podval/tools/publish/site/siteSettings.js")
 
   def main(args: Array[String]): Unit =
-    val options: SiteOptions = SiteOptions.forArgs(args)
-    rejectPrettyPrintWithServe(options)
-    val site: Site = Site(options)
-    if options.prettyPrint then site.prettyPrint()
-    else if options.serve then site.serve()
-    else site.generate()
+    SiteOptions.forArgs(args) match
+      case Left(flag) =>
+        Console.err.println(s"bad --$flag")
+        sys.exit(2)
+      case Right(options) =>
+        Site.rejectPrettyPrintWithServe(options)
+        val site: Site = Site(options)
+        if options.prettyPrint then site.prettyPrint()
+        else if options.serve then site.serve()
+        else site.generate()
 
   def rejectPrettyPrintWithServe(options: SiteOptions): Unit =
     if options.prettyPrint && options.serve then

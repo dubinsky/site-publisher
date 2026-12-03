@@ -3,7 +3,7 @@ package org.podval.tools.publish.site
 import org.podval.tools.publish.markup.TeiCalendar
 import org.podval.tools.publish.util.SchemaUtil
 import zio.blocks.schema.Schema
-import zio.blocks.schema.yaml.{Yaml, YamlCodec, YamlCodecError, YamlFormat, YamlReader}
+import zio.blocks.schema.yaml.{Yaml, YamlCodec, YamlFormat, YamlReader}
 import java.time.{DateTimeException, ZoneId}
 import scala.util.control.NonFatal
 
@@ -55,55 +55,118 @@ object Config:
     val link: Option[String] = None
   )
 
-  // Stock `Schema[ZoneId]` trims. A padded id must stay a decode error. The calendar name is trimmed.
-  private given Schema[ZoneId] = Schema[String].transform(
-    to = raw =>
-      try ZoneId.of(raw)
-      catch case _: DateTimeException =>
-        throw IllegalArgumentException(s"Unknown timezone '$raw'")
-    ,
-    from = _.getId
+  // Timezone and calendar stay strings so a bad value is an `Either`, not a throw inside `Schema.transform`.
+  private final class Fields(
+    val title: String,
+    val description: String,
+    val url: String,
+    val author: String,
+    val email: String,
+    val math: Boolean = false,
+    val timezone: Option[String] = None,
+    val lang: Option[String] = None,
+    val favicon: Option[String] = None,
+    val attribution: Option[Attribution] = None,
+    val license: Option[License] = None,
+    val googleAnalytics: Option[String] = None,
+    val paginatePosts: Option[Int] = None,
+    val headerPages: List[String] = List.empty,
+    val home: Option[String] = None,
+    val facsimilesUrl: Option[String] = None,
+    val namedWindows: Boolean = false,
+    val checkLinks: Boolean = false,
+    val teiDefaultCalendar: Option[String] = None,
+    val graph: Graph = Graph(),
+    val search: Search = Search()
   )
 
-  private given Schema[TeiCalendar] = Schema[String].transform(
-    to = raw =>
-      val name: String = raw.trim
-      name match
-        case "julian" => TeiCalendar.Julian
-        case "gregorian" => TeiCalendar.Gregorian
-        case other =>
-          throw IllegalArgumentException(
-            s"Unknown tei-default-calendar '$other' (expected julian or gregorian)"
-          )
-    ,
-    from = _.xmlId
-  )
+  private val schema: Schema[Fields] = Schema.derived
 
-  private val schema: Schema[Config] = Schema.derived
-
-  private val codec: YamlCodec[Config] = schema
+  private val codec: YamlCodec[Fields] = schema
     .deriving(YamlFormat.deriver)
     .derive
 
-  def encodeToString(config: Config): String = codec.encodeToString(config)
+  def encodeToString(config: Config): String = codec.encodeToString(Fields(
+    title = config.title,
+    description = config.description,
+    url = config.url,
+    author = config.author,
+    email = config.email,
+    math = config.math,
+    timezone = config.timezone.map(_.getId),
+    lang = config.lang,
+    favicon = config.favicon,
+    attribution = config.attribution,
+    license = config.license,
+    googleAnalytics = config.googleAnalytics,
+    paginatePosts = config.paginatePosts,
+    headerPages = config.headerPages,
+    home = config.home,
+    facsimilesUrl = config.facsimilesUrl,
+    namedWindows = config.namedWindows,
+    checkLinks = config.checkLinks,
+    teiDefaultCalendar = config.teiDefaultCalendar.map(_.xmlId),
+    graph = config.graph,
+    search = config.search
+  ))
 
   /** Decode `_site_config.yml`. An unknown key, including under `graph`, `search`, `attribution`, or
     * `license`, is an error.
     */
-  def decode(input: String): Either[Throwable, Config] =
-    try
-      val yaml: Yaml = YamlReader.read(input)
-      val unknown: List[String] = SchemaUtil.unknownKeys(yaml, schema)
-      if unknown.nonEmpty then Left(IllegalArgumentException(s"Unknown config keys: ${unknown.mkString(", ")}"))
-      else
-        val config: Config = codec.decodeValue(omitBlankCalendar(yaml))
-        configError(config) match
-          case Some(message) => Left(IllegalArgumentException(message))
-          case None => Right(config)
-    catch
-      case error: YamlCodecError =>
-        Left(IllegalArgumentException(error.getMessage))
-      case error: Throwable if NonFatal(error) => Left(error)
+  def decode(input: String): Either[String, Config] =
+    val decoded: Either[String, Fields] =
+      try
+        val yaml: Yaml = YamlReader.read(input)
+        val unknown: List[String] = SchemaUtil.unknownKeys(yaml, schema)
+        if unknown.nonEmpty then Left(s"Unknown config keys: ${unknown.mkString(", ")}")
+        else Right(codec.decodeValue(omitBlankCalendar(yaml)))
+      catch case error: Throwable if NonFatal(error) =>
+        Left(error.getMessage)
+    decoded.flatMap: fields =>
+      for
+        timezone <- fields.timezone.fold[Either[String, Option[ZoneId]]](Right(None))(raw =>
+          zoneId(raw).map(Some(_))
+        )
+        teiDefaultCalendar <- fields.teiDefaultCalendar.fold[Either[String, Option[TeiCalendar]]](Right(None))(raw =>
+          calendar(raw).map(Some(_))
+        )
+        _ <- attributionError(fields.attribution).toLeft(())
+        _ <- licenseError(fields.license).toLeft(())
+      yield Config(
+        title = fields.title,
+        description = fields.description,
+        url = fields.url,
+        author = fields.author,
+        email = fields.email,
+        math = fields.math,
+        timezone = timezone,
+        lang = fields.lang,
+        favicon = fields.favicon,
+        attribution = fields.attribution,
+        license = fields.license,
+        googleAnalytics = fields.googleAnalytics,
+        paginatePosts = fields.paginatePosts,
+        headerPages = fields.headerPages,
+        home = fields.home,
+        facsimilesUrl = fields.facsimilesUrl,
+        namedWindows = fields.namedWindows,
+        checkLinks = fields.checkLinks,
+        teiDefaultCalendar = teiDefaultCalendar,
+        graph = fields.graph,
+        search = fields.search
+      )
+
+  // Stock `Schema[ZoneId]` trims. A padded id must stay a decode error. The calendar name is trimmed.
+  private def zoneId(raw: String): Either[String, ZoneId] =
+    try Right(ZoneId.of(raw))
+    catch case _: DateTimeException => Left(s"Unknown timezone '$raw'")
+
+  private def calendar(raw: String): Either[String, TeiCalendar] =
+    val name: String = raw.trim
+    name match
+      case "julian" => Right(TeiCalendar.Julian)
+      case "gregorian" => Right(TeiCalendar.Gregorian)
+      case other => Left(s"Unknown tei-default-calendar '$other' (expected julian or gregorian)")
 
   // A whitespace-only calendar is omitted. A blank timezone is left for `ZoneId.of`.
   private def omitBlankCalendar(yaml: Yaml): Yaml = yaml match
@@ -115,15 +178,12 @@ object Config:
     case other => other
 
   // Trim is checked here and applied at render. The YAML text is left as written.
-  private def configError(config: Config): Option[String] =
-    attributionError(config).orElse(licenseError(config))
-
-  private def attributionError(config: Config): Option[String] = config.attribution.flatMap: attribution =>
+  private def attributionError(attribution: Option[Attribution]): Option[String] = attribution.flatMap: attribution =>
     if attribution.name.trim.isEmpty then Some("attribution.name is blank")
     else if attribution.url.exists(_.trim.isEmpty) then Some("attribution.url is blank")
     else None
 
-  private def licenseError(config: Config): Option[String] = config.license.flatMap: license =>
+  private def licenseError(license: Option[License]): Option[String] = license.flatMap: license =>
     if license.name.trim.isEmpty then Some("license.name is blank")
     else if license.link.exists(_.trim.isEmpty) then Some("license.link is blank")
     else None

@@ -4,8 +4,18 @@ import org.podval.tools.publish.site.{Site, SiteOptions}
 import org.scalatest.funsuite.AnyFunSuite
 
 final class SiteOptionsSpec extends AnyFunSuite:
+  private def parsed(args: String*): SiteOptions =
+    SiteOptions.forArgs(args.toArray) match
+      case Right(options) => options
+      case Left(flag) => fail(s"bad --$flag")
+
+  private def rejected(args: String*): String =
+    SiteOptions.forArgs(args.toArray) match
+      case Left(flag) => flag
+      case Right(_) => fail("expected a bad flag")
+
   test("positional source directory and defaults") {
-    val options: SiteOptions = SiteOptions.forArgs(Array("/path/to/source"))
+    val options: SiteOptions = parsed("/path/to/source")
     assert(options.sourceDirectoryPath == "/path/to/source")
     assert(options.targetDirectoryName == "_site")
     assert(options.draftsDirectoryName.isEmpty)
@@ -16,7 +26,7 @@ final class SiteOptionsSpec extends AnyFunSuite:
   }
 
   test("--name=value and boolean flags without a value") {
-    val options: SiteOptions = SiteOptions.forArgs(Array(
+    val options: SiteOptions = parsed(
       "/src",
       "--target-directory-name=/abs/out",
       "--log-level=DEBUG",
@@ -24,7 +34,7 @@ final class SiteOptionsSpec extends AnyFunSuite:
       "--treat-errors-as-warnings",
       "--production",
       "--serve"
-    ))
+    )
     assert(options.sourceDirectoryPath == "/src")
     assert(options.targetDirectoryName == "/abs/out")
     assert(options.logLevel == "DEBUG")
@@ -35,45 +45,54 @@ final class SiteOptionsSpec extends AnyFunSuite:
   }
 
   test("--include-drafts=false is off") {
-    val options: SiteOptions = SiteOptions.forArgs(Array("/src", "--include-drafts=false"))
+    val options: SiteOptions = parsed("/src", "--include-drafts=false")
     assert(options.draftsDirectoryName.isEmpty)
   }
 
   test("--serve=false is off") {
-    val options: SiteOptions = SiteOptions.forArgs(Array("/src", "--serve=false"))
+    val options: SiteOptions = parsed("/src", "--serve=false")
     assert(!options.serve)
   }
 
   test("--pretty-print and --pretty-print=false") {
-    val on: SiteOptions = SiteOptions.forArgs(Array("/src", "--pretty-print"))
+    val on: SiteOptions = parsed("/src", "--pretty-print")
     assert(on.prettyPrint)
     assert(!on.serve)
-    val off: SiteOptions = SiteOptions.forArgs(Array("/src", "--pretty-print=false"))
+    val off: SiteOptions = parsed("/src", "--pretty-print=false")
     assert(!off.prettyPrint)
   }
 
+  test("--pretty-print=yes is rejected") {
+    assert(rejected("/src", "--pretty-print=yes") == "pretty-print")
+  }
+
+  test("--pretty-print=True is on") {
+    assert(parsed("/src", "--pretty-print=True").prettyPrint)
+  }
+
+  test("--log-level=loud is rejected") {
+    assert(rejected("/src", "--log-level=loud") == "log-level")
+  }
+
   test("--width=0 and --sentence-per-line=false") {
-    val options: SiteOptions = SiteOptions.forArgs(Array(
+    val options: SiteOptions = parsed(
       "/src", "--width=0", "--sentence-per-line=false", "--pretty-print", "--serve"
-    ))
+    )
     assert(options.width == 0)
     assert(!options.sentencePerLine)
     assert(options.prettyPrint)
     assert(options.serve)
-    val defaults: SiteOptions = SiteOptions.forArgs(Array("/src"))
+    val defaults: SiteOptions = parsed("/src")
     assert(defaults.width == 120)
     assert(defaults.sentencePerLine)
   }
 
   test("a bad width is rejected") {
-    val caught: IllegalArgumentException = intercept[IllegalArgumentException] {
-      SiteOptions.forArgs(Array("/src", "--width"))
-    }
-    assert(caught.getMessage.contains("width"))
+    assert(rejected("/src", "--width") == "width")
   }
 
   test("--pretty-print with --serve is rejected before a site is built") {
-    val options: SiteOptions = SiteOptions.forArgs(Array("/src", "--pretty-print", "--serve"))
+    val options: SiteOptions = parsed("/src", "--pretty-print", "--serve")
     val caught: IllegalArgumentException = intercept[IllegalArgumentException] {
       Site.rejectPrettyPrintWithServe(options)
     }
@@ -85,5 +104,5 @@ final class SiteOptionsSpec extends AnyFunSuite:
     assert(raw.positional(0) == "/src")
     assert(raw.option("log-level").contains("WARN"))
     assert(raw.option("missing").isEmpty)
-    assert(!raw.booleanOption("production"))
+    assert(raw.booleanOption("production") == Right(false))
   }

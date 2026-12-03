@@ -1,7 +1,7 @@
 package org.podval.tools.publish.site
 
 import org.podval.tools.publish.prose.ProseOptions
-import org.podval.tools.publish.util.Options
+import org.podval.tools.publish.util.{Logging, Options}
 
 final class SiteOptions(
   val sourceDirectoryPath: String,
@@ -20,24 +20,31 @@ final class SiteOptions(
   def logLevel: String = logLevelOpt.getOrElse("INFO")
 
 object SiteOptions:
-  def forArgs(args: Array[String]): SiteOptions = forOptions(
+  def forArgs(args: Array[String]): Either[String, SiteOptions] = forOptions(
     Options(args, environmentVariablesPrefix = "SITE_PUBLISHER")
   )
-    
-  def forOptions(options: Options): SiteOptions =
-    val prose: ProseOptions = ProseOptions.from(options) match
-      case Right(parsed) => parsed
-      case Left(flag) => throw IllegalArgumentException(s"bad --$flag")
-    SiteOptions(
+
+  def forOptions(options: Options): Either[String, SiteOptions] =
+    for
+      prose <- ProseOptions.from(options)
+      includeDrafts <- options.booleanOption("include-drafts")
+      treatErrorsAsWarnings <- options.booleanOption("treat-errors-as-warnings")
+      production <- options.booleanOption("production")
+      serve <- options.booleanOption("serve")
+      prettyPrint <- options.booleanOption("pretty-print")
+      logLevel <- (options.option("log-level") match
+        case None => Right(None: Option[String])
+        case Some(token) => Logging.parseLevel(token).map(_ => Some(token))
+      )
+    yield SiteOptions(
       sourceDirectoryPath = options.positional(0),
       targetDirectoryNameOpt = options.option("target-directory-name"),
-      includeDrafts = options.booleanOption("include-drafts"),
-      treatErrorsAsWarnings = options.booleanOption("treat-errors-as-warnings"),
-      production = options.booleanOption("production"),
-      serve = options.booleanOption("serve"),
-      logLevelOpt = options.option("log-level"),
-      prettyPrint = options.booleanOption("pretty-print"),
+      includeDrafts = includeDrafts,
+      treatErrorsAsWarnings = treatErrorsAsWarnings,
+      production = production,
+      serve = serve,
+      logLevelOpt = logLevel,
+      prettyPrint = prettyPrint,
       width = prose.width,
       sentencePerLine = prose.sentencePerLine
     )
-  

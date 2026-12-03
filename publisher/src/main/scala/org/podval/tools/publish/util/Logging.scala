@@ -11,11 +11,12 @@ import org.slf4j.{Logger, LoggerFactory}
 import scala.jdk.CollectionConverters.SeqHasAsJava
 
 object Logging:
-  def configureLogBack(level: String): Unit = LoggerFactory.getILoggerFactory match
-    case loggerContext: LoggerContext => configureLogback(
-      loggerContext,
-      Level.valueOf(level.toUpperCase)
-    )
+  def parseLevel(level: String): Either[String, Level] =
+    try Right(Level.valueOf(level.toUpperCase))
+    catch case _: IllegalArgumentException => Left("log-level")
+
+  def configureLogBack(level: Level): Unit = LoggerFactory.getILoggerFactory match
+    case loggerContext: LoggerContext => configureLogback(loggerContext, level)
     case _ =>
 
   private def configureLogback(

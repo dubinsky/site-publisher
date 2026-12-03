@@ -9,19 +9,17 @@ final class ConfigSpec extends AnyFunSuite:
 
   private def decode(yaml: String): Config =
     Config.decode(yaml) match
-      case Left(error) => fail(error.getMessage)
+      case Left(message) => fail(message)
       case Right(config) => config
 
   private def reject(yaml: String): String =
     Config.decode(yaml) match
-      case Left(error) => error.getMessage
+      case Left(message) => message
       case Right(_) => fail("expected an unknown config key")
 
   private def decodeError(yaml: String): String =
     Config.decode(yaml) match
-      case Left(error: IllegalArgumentException) => error.getMessage
-      case Left(error) =>
-        fail(s"expected IllegalArgumentException, got ${error.getClass.getName}: ${error.getMessage}")
+      case Left(message) => message
       case Right(_) => fail("expected decode to fail")
 
   private val required: String =
