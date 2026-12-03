@@ -1,5 +1,6 @@
 package org.podval.tools.publish.site
 
+import org.podval.tools.publish.markup.WikiLink
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
 import java.io.File
@@ -58,8 +59,39 @@ final class CategorySpec extends AnyFunSuite:
     assert(Categories.linkTarget("[[Books|library]]").contains("Books"))
     assert(Categories.linkTarget("  Books  ").contains("Books"))
     assert(Categories.linkTarget("[[Books#Favorites]]").contains("Books#Favorites"))
+    assert(Categories.linkTarget("![[Books]]").contains("Books"))
+    assert(Categories.linkTarget("![[Books|library]]").contains("Books"))
     assert(Categories.linkTarget("").isEmpty)
     assert(Categories.linkTarget("[[]]").isEmpty)
+    assert(Categories.linkTarget("![[]]").isEmpty)
+    val transcluded: WikiLink.Target = WikiLink.parseTarget("![[Note]]").get
+    assert(transcluded.transclude)
+    assert(transcluded.ref == "Note")
+    assert(transcluded.label.isEmpty)
+    val labeled: WikiLink.Target = WikiLink.parseTarget("[[Note|label]]").get
+    assert(!labeled.transclude)
+    assert(labeled.ref == "Note")
+    assert(labeled.label.contains("label"))
+    assert(WikiLink.parseTarget("Note").isEmpty)
+  }
+
+  test("a category value ![[Note]] resolves") {
+    withSite(Map(
+      "_site_config.yml" -> config,
+      "index.md" -> "Home.\n",
+      "Note.md" -> "The note.\n",
+      "Amy.md" -> note(
+        """categories:
+          |  - "![[Note]]"
+          |""".stripMargin,
+        "Amy.\n"
+      )
+    )): (_, target) =>
+      val members: String = between(html(target, "Note.html"), "category-members", "</article>")
+      assert(members.contains("Amy"), members)
+      val amy: String = between(html(target, "Amy.html"), "page-meta", "page-body")
+      assert(amy.contains("href=\"/Note.html\""), amy)
+      assert(!amy.contains("![[Note]]"), amy)
   }
 
   test("membership lists authored hubs, chips, graph links, and drops base embeds") {

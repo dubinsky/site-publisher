@@ -28,7 +28,7 @@ object PageHeader:
       !page.isPost &&
       !page.isDirectory &&
       !isConfiguredHome(page) &&
-      !isCollectionDocument(page) &&
+      !page.isCollectionDocument &&
       page.frontMatter.citation
 
   // The page `config.home` resolves to. Not `Seo.isHome` (the generated index path).
@@ -53,7 +53,7 @@ object PageHeader:
   private def isCollector(page: Page): Boolean =
     page.store.isDefined ||
       page.isInstanceOf[EntityListPage] ||
-      (collectorAncestors(page).nonEmpty && !page.doc.exists(_.asMarkup.isDefined))
+      (page.storeAncestors.nonEmpty && !page.doc.exists(_.asMarkup.isDefined))
 
   def pageHeader(page: MarkupPage): Xml.Element = pageHeader(page, page)
 
@@ -130,7 +130,7 @@ object PageHeader:
     * crumb on that path instead of a second line. */
   private def collectorHeaderXml(page: MarkupPage, rendered: MarkupPage): Xml.Element =
     given Language.Spec = page.site.languageSpec
-    val untitledDocument: Boolean = isCollectionDocument(page) && !hasBibliographicTitle(page)
+    val untitledDocument: Boolean = page.isCollectionDocument && !hasBibliographicTitle(page)
     val head: Seq[Xml.Node] = if untitledDocument then Seq.empty else Seq(currentHead(page))
     val index: Option[StoreContent] = page.store
     val description: Xml.Nodes = index.flatMap(_.description).toSeq.map: xml =>
@@ -164,14 +164,6 @@ object PageHeader:
       page.source.getOrElse(PageErrorReporter.Silent)
     ))
 
-  private[page] def collectorAncestors(page: Page): Seq[Page] =
-    def loop(opt: Option[Page]): List[Page] = opt match
-      case None => Nil
-      case Some(parent) =>
-        val rest: List[Page] = loop(parent.parent)
-        if parent.store.isDefined then rest :+ parent else rest
-    loop(page.parent)
-
   /** One wrapping line. A store with `ref` and `plural="yes"` uses the sentence-cased lexicon plural.
     * A nameless store whose file name is a selector id does not.
     * `current` is the document itself: not a link, `aria-current="page"`. */
@@ -190,7 +182,7 @@ object PageHeader:
 
   /** Drop the ancestor that is the site's only root store. A second root puts the crumb back. */
   private[page] def visibleAncestors(page: Page): Seq[Page] =
-    val ancestors: Seq[Page] = collectorAncestors(page)
+    val ancestors: Seq[Page] = page.storeAncestors
     page.site.pages.pages.filter(StoreIndexes.isRootStore) match
       case Seq(root) => ancestors.filterNot(_.path == root.path)
       case _ => ancestors
@@ -238,18 +230,18 @@ object PageHeader:
           documentLangGroup(page, Seq(Xml.text(text)), block = false)
         ).addClass("store-current")
       case None =>
-        val nameFromTree: Option[Xml.Element] = page.store.flatMap: store =>
+        val named: Option[StoreName] = page.storeName
+        val nameFromTree: Option[Xml.Element] = page.store.flatMap: _ =>
           val names = page.names
           names.find(page.site.languageSpec).orElse(names.names.headOption).map: found =>
-            val shown: String =
-              if store.pluralTerm.isDefined then page.site.languageSpec.language.get.sentenceCase(found.name)
-              else found.name
-            storeNameXml(found, shown)
+            storeNameXml(found, named.fold(found.name)(_.lexicon))
         val name: Xml.Nodes = nameFromTree.fold(Seq(Xml.text(pageDisplayName(page))))(n => Seq(n))
+        val titleNodes: Xml.Nodes =
+          if named.exists(item => item.label == item.lexicon) then Seq.empty else storeTitleInner(page)
         headingLine(
           selector = selectorName(page),
           name = name,
-          title = storeTitleInner(page),
+          title = titleNodes,
           spec = page.site.languageSpec,
           terms = page.site.terms
         ).addClass("store-current")
@@ -292,14 +284,10 @@ object PageHeader:
     selector.toLanguageString(using spec)
 
   private[page] def pageDisplayName(page: Page): String =
-    page.store match
-      case Some(store) =>
-        val raw: String = page.names.doFind(page.site.languageSpec).name
-        if store.pluralTerm.isDefined then page.site.languageSpec.language.get.sentenceCase(raw) else raw
-      case None =>
-        page match
-          case _: EntityListPage => page.title
-          case _ => page.titleFromPath
+    page.storeName.map(_.lexicon).getOrElse:
+      page match
+        case _: EntityListPage => page.title
+        case _ => page.titleFromPath
 
   private def storeTitleInner(page: MarkupPage): Xml.Nodes =
     page.store.flatMap(_.title).fold(Seq.empty[Xml.Node]): title =>
@@ -549,7 +537,7 @@ object PageHeader:
 
   private def documentHeaderTable(page: MarkupPage): Option[Xml.Element] =
     given Language.Spec = page.site.languageSpec
-    page.doc.flatMap(_.documentHeader).filter(meta => !meta.isEmpty && isCollectionDocument(page)).flatMap: meta =>
+    page.doc.flatMap(_.documentHeader).filter(meta => !meta.isEmpty && page.isCollectionDocument).flatMap: meta =>
       val description: Xml.Element =
         val cell: Xml.Element = valueTd(convertedNodes(page, meta.description.fold(Seq.empty[Xml.Node])(_.getChildren)))
         meta.description.flatMap(xmlLang).fold(cell)(cell.set(XmlAttribute.Lang, _))
@@ -564,10 +552,6 @@ object PageHeader:
       Option.when(rows.nonEmpty)(
         Xml.element(XmlElement.Table).addClass("document-header").setChildren(rows)
       )
-
-  private[page] def isCollectionDocument(page: Page): Boolean =
-    page.store.isEmpty &&
-      collectorAncestors(page).exists(_.store.exists(_.isCollection))
 
   /** A line whose converted value has no text is omitted. `?` and other authored text stay. */
   private def headerRow(heading: String, cell: Xml.Element): Option[Xml.Element] =

@@ -239,8 +239,10 @@ final class StoreIndexesSpec extends AnyFunSuite:
       assert(tree.contains("<title>Дерево | Archive Fixture</title>"), tree)
       assert(tree.contains("""class="tree-index""""), tree)
       assert(tree.contains("<em>архив</em>"), tree)
-      assert(tree.contains("Книги:"), tree)
-      assert(tree.contains("rgia:"), tree)
+      assert(tree.contains("Книги"), tree)
+      assert(!tree.contains("Книги:"), tree)
+      assert(tree.contains(">rgia<"), tree)
+      assert(!tree.contains("rgia:"), tree)
       assert(!tree.contains("Rgia"), tree)
       assert(tree.contains("<em>книга</em>"), tree)
       assert(tree.contains("Державин: Переписка"), tree)
@@ -318,14 +320,43 @@ final class StoreIndexesSpec extends AnyFunSuite:
       val tree: String = html(target, "archive-collections.html")
       assert(tree.contains("<title>Tree | Archive Fixture</title>"), tree)
       assert(tree.contains("<em>archive</em>"), tree)
-      assert(tree.contains("Books:"), tree)
-      assert(tree.contains("rgia:"), tree)
+      assert(tree.contains("Books"), tree)
+      assert(!tree.contains("Books:"), tree)
+      assert(tree.contains(">rgia<"), tree)
+      assert(!tree.contains("rgia:"), tree)
       assert(!tree.contains("Rgia"), tree)
       assert(tree.contains("<em>book</em>"), tree)
       assert(!tree.contains("<em>архив</em>"), tree)
       val flat: String = html(target, "archive-index.html")
       assert(flat.contains("<title>Collections | Archive Fixture</title>"), flat)
       assert(flat.contains("archive Books / book Державин"), flat)
+  }
+
+  test("a plural store whose title equals its name uses one label in the tree and the directory") {
+    withSite(Map(
+      "archive/books.xml" ->
+        """<store ref="book" plural="yes">
+          |  <title>Книги</title>
+          |  <by selector="book">
+          |    <file>derzhavin.xml</file>
+          |  </by>
+          |</store>
+          |""".stripMargin
+    )): (_, target) =>
+      val tree: String = html(target, "archive-collections.html")
+      val directory: String = html(target, "archive/index.html")
+      val books: String = html(target, "archive/books/index.html")
+      assert(tree.contains(">Книги</a>"), tree)
+      assert(!tree.contains("Книги:"), tree)
+      assert(!tree.contains("Книги: Книги"), tree)
+      assert(directory.contains("Книги"), directory)
+      assert(!directory.contains("Книги:"), directory)
+      val at: Int = books.indexOf("""class="store-current"""")
+      assert(at >= 0, books)
+      val line: String = books.substring(at, books.indexOf("</l>", at))
+      assert(line.contains("Книги"), line)
+      assert(!line.contains("Книги:"), line)
+      assert(!line.contains(": "), line)
   }
 
   test("does not rewrite /collections; one root stays off the path without that alias") {

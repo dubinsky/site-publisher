@@ -274,7 +274,7 @@ final class DocumentContent(
   )
 
   override def selectedXml(selected: Xml.Element, page: Page): Xml.Element =
-    if !page.parent.exists(_.store.exists(_.isCollection)) then selected
+    if !page.isCollectionDocument then selected
     else if !selected.isNamed("TEI") then selected
     else selected.setChildren(selected.getChildren.filterNot(node =>
       node.asElement.exists(_.isNamed("teiHeader"))
@@ -388,10 +388,6 @@ final class StoreContent(
           )
 
 object StoreContent:
-  /** This helper does not resolve a label. */
-  def parse(xml: Xml.Element): StoreContent =
-    new StoreContent(StoreIndex(xml).get, IndexLabel.NoLabel)
-
   def selectorHops(
     indexed: Seq[String],
     selectors: Seq[String],

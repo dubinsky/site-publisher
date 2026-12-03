@@ -184,10 +184,7 @@ final class YearIndexPage(
     (archiveId(page), pathLabel(page), sourceOf(page))
 
   private def archiveOf(page: Page): Option[Page] =
-    (PageHeader.collectorAncestors(page) :+ page)
-      .filter(_.store.isDefined)
-      .dropWhile(_.path == root.path)
-      .headOption
+    page.archiveUnder(root)
 
   private def archiveLabel(archive: Option[Page]): String =
     archive.map(PageHeader.pageDisplayName).filter(_.nonEmpty).getOrElse:
@@ -195,9 +192,7 @@ final class YearIndexPage(
       Messages.text("years.noArchive")
 
   private def archiveId(page: Page): String =
-    val chain: Seq[Page] =
-      (PageHeader.collectorAncestors(page) :+ page).filter(_.store.isDefined)
-    chain.dropWhile(_.path == root.path).headOption.flatMap(_.sourcePath.map(_.fileName)).getOrElse("")
+    archiveOf(page).flatMap(_.sourcePath.map(_.fileName)).getOrElse("")
 
   private def pathLabel(page: Page): String =
     StoreIndexes.pathHeaderHorizontal(page, root)

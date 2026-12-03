@@ -328,6 +328,34 @@ final class EntitySpec extends AnyFunSuite:
       assert(!tei.contains("xmlns=\"\""), tei)
   }
 
+  test("a nested TEI file under a collection is a collection document") {
+    withSite(Map(
+      "_site_config.yml" -> (siteConfig + "named-windows: true\n"),
+      "col.xml" ->
+        """<collection n="1"><title>C</title></collection>""".stripMargin,
+      "col/nest/003.xml" ->
+        """<TEI xmlns="http://www.tei-c.org/ns/1.0">
+          |  <teiHeader>
+          |    <fileDesc><titleStmt><title>003</title></titleStmt></fileDesc>
+          |    <profileDesc><abstract>Nested abstract.</abstract></profileDesc>
+          |  </teiHeader>
+          |  <text xml:lang="ru"><body><p>hello</p></body></text>
+          |</TEI>
+          |""".stripMargin
+    )): (site, target) =>
+      val page: Page = site.pages.pages.find(_.publishedPath.toString == "/col/nest/003.html").get
+      assert(page.isCollectionDocument)
+      assert(page.parent.exists(_.store.isEmpty))
+      val doc: String = html(target, "col/nest/003.html")
+      assert(doc.contains("document-header"), doc)
+      assert(doc.contains("Nested abstract."), doc)
+      assert(doc.contains("""data-window-name="textViewer""""), doc)
+      val post: String = doc.substring(doc.indexOf("page-body"))
+      assert(!post.contains("teiHeader"), post)
+      assert(!post.contains("Nested abstract."), post)
+      assert(post.contains("hello"), post)
+  }
+
   test("stamped TEI uses the site calendar and keeps profileDesc") {
     withSite(Map(
       "_site_config.yml" -> (siteConfig + "tei-default-calendar: julian\n"),

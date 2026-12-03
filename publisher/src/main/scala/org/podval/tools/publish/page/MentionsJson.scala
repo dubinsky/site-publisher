@@ -87,18 +87,8 @@ object MentionsJson:
       .map(_.document)
       .distinct
       .sortBy(_.publishedPath.toString)
-    orderCollections(person.site, collections).map(collectionJson(_, mentions)) ++
+    StoreIndexes.orderCollections(person.site, collections).map(collectionJson(_, mentions)) ++
       caseLess.map(document => pagesOnly(document, mentions))
-
-  /** One root keeps that root's tree order. Any other count is the published path. */
-  private def orderCollections(site: Site, collections: Seq[Page]): Seq[Page] =
-    site.pages.pages.filter(StoreIndexes.isRootStore) match
-      case Seq(root) =>
-        val under: Seq[Page] = StoreIndexes.collectionsUnder(root).filter(collections.contains)
-        val rest: Seq[Page] = collections.filterNot(under.contains).sortBy(_.publishedPath.toString)
-        under ++ rest
-      case _ =>
-        collections.sortBy(_.publishedPath.toString)
 
   private def collectionJson(collection: Page, mentions: Seq[Mention]): String =
     val mine: Seq[Mention] = mentions.filter(m => StoreIndexes.collectionOf(m.document).contains(collection))

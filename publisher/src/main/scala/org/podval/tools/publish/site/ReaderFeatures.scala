@@ -49,7 +49,7 @@ private[publish] object ReaderFeatures:
       val local: LocalFeatures = content.localFeatures
       val page: MarkupPage = content.source.page
       // A collection document publishes the cells instead of teiHeader. Anything else keeps the header.
-      val collectionDocument: Boolean = page.parent.exists(_.store.exists(_.isCollection))
+      val collectionDocument: Boolean = page.isCollectionDocument
       val tree: NodeFeatures =
         if collectionDocument then local.published else local.published.union(local.teiHeaderOnly)
       val nodes: NodeFeatures =

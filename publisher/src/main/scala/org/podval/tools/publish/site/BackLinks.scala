@@ -31,36 +31,19 @@ final class BackLinks:
     page: MarkupPage,
     pageBackLinks: Seq[(MarkupPage, List[BackLink])]
   ): Seq[Xml.Element] =
+    given Language.Spec = page.site.languageSpec
     val grouped: Map[Option[Page], Seq[(MarkupPage, List[BackLink])]] =
       pageBackLinks.groupBy((from, _) => StoreIndexes.collectionOf(from))
-    val collectionKeys: Seq[Page] = grouped.keys.flatten.toSeq
-    val fromTree: Seq[Page] =
-      val roots: Seq[Page] = page.site.pages.pages.filter(StoreIndexes.isRootStore)
-      roots match
-        case Seq(root) => StoreIndexes.collectionsUnder(root).filter(collectionKeys.contains)
-        case _ => Seq.empty
-    val leftover: Seq[Page] =
-      collectionKeys.filterNot(fromTree.contains).sortBy(_.publishedPath.toString)
-    val collectionOrder: Seq[Page] = fromTree ++ leftover
+    val collectionOrder: Seq[Page] =
+      StoreIndexes.orderCollections(page.site, grouped.keys.flatten.toSeq)
     collectionOrder.flatMap: collection =>
       grouped.get(Some(collection)).map: members =>
-        collectionGroup(collection, members.sortBy(_._1.title))
+        StoreIndexes.collectionGroup(
+          collection,
+          Seq(ul(members.sortBy(_._1.title).map((from, links) => fromItem(from, links))))
+        )
     ++ grouped.get(None).toSeq.flatMap: members =>
       members.sortBy(_._1.title).map((from, links) => fromItem(from, links))
-
-  private def collectionGroup(
-    collection: Page,
-    members: Seq[(MarkupPage, List[BackLink])]
-  ): Xml.Element =
-    li(className := "backlinks-collection",
-      a(
-        className := "page-ref",
-        href := collection.publishedPath.toString,
-        NamedWindows.targetAttr(collection).map(name => target := name),
-        StoreIndexes.collectionHeader(collection)
-      ),
-      ul(members.map((from, links) => fromItem(from, links)))
-    )
 
   private def fromItem(from: MarkupPage, links: List[BackLink]): Xml.Element =
     // First mention that remains on the page. Header-only mentions stay on the document.

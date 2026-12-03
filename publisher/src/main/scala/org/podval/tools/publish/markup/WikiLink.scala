@@ -4,6 +4,23 @@ import org.podval.tools.publish.util.{Files, Media, Strings}
 import org.podval.xml.{CssClass, Xml, XmlAttribute, XmlElement}
 
 object WikiLink:
+  final case class Target(transclude: Boolean, ref: String, label: Option[String])
+
+  def parseTarget(raw: String): Option[Target] =
+    val trimmed: String = raw.trim
+    val transclude: Boolean = trimmed.startsWith(startTransclusion)
+    val open: String =
+      if transclude then startTransclusion
+      else if trimmed.startsWith(startLink) then startLink
+      else ""
+    if open.isEmpty || !trimmed.endsWith(end) then None
+    else
+      val inner: String = trimmed.substring(open.length, trimmed.length - end.length).trim
+      val (refRaw: String, labelRaw: Option[String]) = Strings.split(inner, '|')
+      val ref: String = refRaw.trim
+      val label: Option[String] = labelRaw.map(_.trim).filter(_.nonEmpty)
+      Option.when(ref.nonEmpty)(Target(transclude, ref, label))
+
   private object WikiLinkClass extends CssClass("wiki-link")
 
   private object TranscludeClass extends CssClass("transclude")

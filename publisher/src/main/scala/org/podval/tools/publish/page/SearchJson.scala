@@ -128,21 +128,11 @@ object SearchJson:
       StoreIndexes.documentPath(page, root)
 
   private def rootStore(page: Page): Option[Page] =
-    (storeAncestors(page) :+ page).find(StoreIndexes.isRootStore)
+    (page.storeAncestors :+ page).find(StoreIndexes.isRootStore)
 
   /** First store under the root. Same chain the year page uses for the archive id. */
   private def archivePage(page: Page): Option[Page] =
-    rootStore(page).flatMap: root =>
-      val chain: Seq[Page] = (storeAncestors(page) :+ page).filter(_.store.isDefined)
-      chain.dropWhile(_.path == root.path).headOption
-
-  private def storeAncestors(page: Page): Seq[Page] =
-    def loop(opt: Option[Page]): List[Page] = opt match
-      case None => Nil
-      case Some(parent) =>
-        val rest: List[Page] = loop(parent.parent)
-        if parent.store.isDefined then rest :+ parent else rest
-    loop(page.parent)
+    rootStore(page).flatMap(root => page.archiveUnder(root))
 
   private def recordJson(record: Record): String =
     val fields: List[String] = List(

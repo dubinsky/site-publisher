@@ -2,7 +2,7 @@ package org.podval.tools.publish.site
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup.{LinkKind, Region, Transclusion, WikiLink}
-import org.podval.tools.publish.page.{FullMarkupPage, MarkupPage, NamedWindows, Page, PageContent, StoreIndexes}
+import org.podval.tools.publish.page.{FullMarkupPage, MarkupPage, Page, PageContent, StoreIndexes}
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
 import scala.collection.mutable
@@ -98,27 +98,16 @@ final class TransclusionEdges:
         ))
 
   private def grouped(page: MarkupPage, hosts: Seq[MarkupPage]): Seq[Xml.Element] =
+    given Language.Spec = page.site.languageSpec
     val byCollection: Map[Option[Page], Seq[MarkupPage]] =
       hosts.groupBy(from => StoreIndexes.collectionOf(from))
-    val collectionKeys: Seq[Page] = byCollection.keys.flatten.toSeq
-    val fromTree: Seq[Page] =
-      val roots: Seq[Page] = page.site.pages.pages.filter(StoreIndexes.isRootStore)
-      roots match
-        case Seq(root) => StoreIndexes.collectionsUnder(root).filter(collectionKeys.contains)
-        case _ => Seq.empty
-    val leftover: Seq[Page] =
-      collectionKeys.filterNot(fromTree.contains).sortBy(_.publishedPath.toString)
-    val collectionOrder: Seq[Page] = fromTree ++ leftover
+    val collectionOrder: Seq[Page] =
+      StoreIndexes.orderCollections(page.site, byCollection.keys.flatten.toSeq)
     collectionOrder.flatMap: collection =>
       byCollection.get(Some(collection)).map: members =>
-        li(className := "backlinks-collection",
-          a(
-            className := "page-ref",
-            href := collection.publishedPath.toString,
-            NamedWindows.targetAttr(collection).map(name => target := name),
-            StoreIndexes.collectionHeader(collection)
-          ),
-          ul(members.sortBy(_.title).map(from => li(from.ref())))
+        StoreIndexes.collectionGroup(
+          collection,
+          Seq(ul(members.sortBy(_.title).map(from => li(from.ref()))))
         )
     ++ byCollection.get(None).toSeq.flatMap: members =>
       members.sortBy(_.title).map(from => li(from.ref()))

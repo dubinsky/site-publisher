@@ -10,6 +10,8 @@ import java.io.File
 import java.net.URI
 import java.time.{Instant, LocalDate, OffsetDateTime}
 
+private[publish] final case class StoreName(lexicon: String, label: String)
+
 abstract class Page(
   val site: Site,
   /** Four paths. There is no fifth URL type.
@@ -155,15 +157,38 @@ abstract class Page(
   def titleDefault: String = titleFromPath
   def titleFromPath: String = path.fileName
 
+  /** Parents that have a store, root first. Not this page. */
+  private[publish] def storeAncestors: Seq[Page] =
+    def loop(opt: Option[Page]): List[Page] = opt match
+      case None => Nil
+      case Some(parent) =>
+        val rest: List[Page] = loop(parent.parent)
+        if parent.store.isDefined then rest :+ parent else rest
+    loop(parent)
+
+  private[publish] def isCollectionDocument: Boolean =
+    store.isEmpty && storeAncestors.exists(_.store.exists(_.isCollection))
+
+  private[publish] def storeChain: Seq[Page] =
+    storeAncestors ++ (if store.isDefined then Seq(this) else Seq.empty)
+
+  private[publish] def archiveUnder(root: Page): Option[Page] =
+    storeChain.dropWhile(_.path == root.path).headOption
+
+  private[publish] def storeName: Option[StoreName] = store.map: content =>
+    val raw: String = names.doFind(site.languageSpec).name
+    val lexicon: String =
+      if content.pluralTerm.isDefined then site.languageSpec.language.get.sentenceCase(raw) else raw
+    val titleText: String = title.trim
+    val label: String =
+      if titleText.isEmpty || titleText == lexicon || titleText == titleFromPath then lexicon
+      else s"$lexicon: $titleText"
+    StoreName(lexicon, label)
+
   /** Directory listing label: store `name: title` when the child is a store; first TEI name for an entity. */
   final def listTitle: String =
-    entityDisplayName.getOrElse:
-      val named: Option[String] =
-        Option.when(store.isDefined):
-          val raw: String = names.doFind(site.languageSpec).name
-          if store.exists(_.pluralTerm.isDefined) then site.languageSpec.language.get.sentenceCase(raw) else raw
-        .orElse(doc.flatMap(_.listTitle))
-      named match
+    entityDisplayName.orElse(storeName.map(_.label)).getOrElse:
+      doc.flatMap(_.listTitle) match
         case Some(name) =>
           val t: String = title.trim
           if t.isEmpty || t == name || t == titleFromPath then name

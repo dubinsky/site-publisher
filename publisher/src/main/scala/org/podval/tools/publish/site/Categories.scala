@@ -1,8 +1,8 @@
 package org.podval.tools.publish.site
 
 import org.podval.metadata.Language
+import org.podval.tools.publish.markup.WikiLink
 import org.podval.tools.publish.page.{AuthoredHarvest, FullMarkupPage, MarkupPage, NamedWindows, Page}
-import org.podval.tools.publish.util.Strings
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
 
@@ -93,14 +93,11 @@ object Categories:
       s"unresolved category '$raw'"
     )
 
-  /** Wiki target inside a `categories` value: `[[Note]]`, `[[Note|label]]`, or a bare name. */
+  /** Wiki target inside a `categories` value: `[[Note]]`, `[[Note|label]]`, `![[Note]]`, or a bare name. */
   private[site] def linkTarget(raw: String): Option[String] =
     val trimmed: String = raw.trim
     if trimmed.isEmpty then None
-    else
-      val inner: String =
-        if trimmed.startsWith("[[") && trimmed.endsWith("]]")
-        then trimmed.substring(2, trimmed.length - 2).trim
-        else trimmed
-      val ref: String = Strings.split(inner, '|')._1.trim
-      Option.when(ref.nonEmpty)(ref)
+    else WikiLink.parseTarget(trimmed).map(_.ref).orElse:
+      val bracket: Boolean =
+        trimmed.endsWith("]]") && (trimmed.startsWith("[[") || trimmed.startsWith("![["))
+      Option.unless(bracket)(trimmed)

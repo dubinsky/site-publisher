@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
-import org.podval.tools.publish.site.{Messages, Path}
+import org.podval.tools.publish.site.{Messages, Path, Site}
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
 
@@ -61,15 +61,7 @@ object StoreIndexes:
     )
 
   private def treeLabel(page: Page): String =
-    page.store match
-      case Some(store) =>
-        val raw: String = page.names.doFind(page.site.languageSpec).name
-        val name: String =
-          if store.pluralTerm.isDefined then page.site.languageSpec.language.get.sentenceCase(raw) else raw
-        val title: String = store.title.map(_.getText.trim).filter(_.nonEmpty).getOrElse("")
-        if title.isEmpty then s"$name:" else s"$name: $title"
-      case None =>
-        page.listTitle
+    page.storeName.map(_.label).getOrElse(page.listTitle)
 
   private def flatItem(root: Page, collection: Page): Xml.Element =
     val header: String = pathHeaderHorizontal(collection, root)
@@ -103,10 +95,9 @@ object StoreIndexes:
     PageHeader.appendArchivePath(pathHeaderHorizontal(page, root), CollectionIndex.baseName(page))
 
   def collectionOf(page: Page): Option[Page] =
-    (PageHeader.collectorAncestors(page) :+ page).findLast(_.store.exists(_.isCollection))
+    (page.storeAncestors :+ page).findLast(_.store.exists(_.isCollection))
 
-  private def storeChain(page: Page): Seq[Page] =
-    (PageHeader.collectorAncestors(page) ++ Seq(page)).filter(_.store.isDefined)
+  private def storeChain(page: Page): Seq[Page] = page.storeChain
 
   def documentsUnder(root: Page, pages: Seq[Page]): Seq[Page] =
     pages.filter: page =>
@@ -114,7 +105,7 @@ object StoreIndexes:
         page.doc.exists(_.publishesTei) &&
         !CollectionIndex.isTranslation(page) &&
         !CollectionIndex.isReading(page) &&
-        PageHeader.collectorAncestors(page).exists(_.path == root.path)
+        page.storeAncestors.exists(_.path == root.path)
 
   def collectionsUnder(root: Page): Seq[Page] =
     def walk(page: Page, stack: List[Page]): Seq[Page] =
@@ -126,3 +117,25 @@ object StoreIndexes:
           StoreTree.childPages(page).flatMap(child => walk(child, entered))
         case None => Seq.empty
     walk(root, Nil)
+
+  /** One root keeps that root's tree order. Any other count is the published path. */
+  def orderCollections(site: Site, collections: Seq[Page]): Seq[Page] =
+    site.pages.pages.filter(isRootStore) match
+      case Seq(root) =>
+        val under: Seq[Page] = collectionsUnder(root).filter(collections.contains)
+        val rest: Seq[Page] = collections.filterNot(under.contains).sortBy(_.publishedPath.toString)
+        under ++ rest
+      case _ =>
+        collections.sortBy(_.publishedPath.toString)
+
+  def collectionGroup(collection: Page, body: Xml.Nodes)(using Language.Spec): Xml.Element =
+    li(
+      className := "backlinks-collection",
+      a(
+        className := "page-ref",
+        href := collection.publishedPath.toString,
+        NamedWindows.targetAttr(collection).map(name => target := name),
+        collectionHeader(collection)
+      ),
+      body
+    )
