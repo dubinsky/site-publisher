@@ -1,8 +1,7 @@
 package org.podval.tools.publish.util
 
 import java.io.{File, IOException, InputStream}
-import java.nio.ByteBuffer
-import java.nio.charset.{CharacterCodingException, CodingErrorAction, StandardCharsets}
+import java.nio.charset.{CharacterCodingException, StandardCharsets}
 import java.nio.file.{Path as NioPath, StandardCopyOption, StandardOpenOption, Files as NFiles}
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import scala.util.control.NonFatal
@@ -19,10 +18,7 @@ object Files:
   def nameAndExtension(fullName: String): (String, Option[String]) = Strings.split(fullName, '.')
 
   def readUtf8(file: File): Either[CharacterCodingException, String] =
-    val decoder = StandardCharsets.UTF_8.newDecoder()
-      .onMalformedInput(CodingErrorAction.REPORT)
-      .onUnmappableCharacter(CodingErrorAction.REPORT)
-    try Right(decoder.decode(ByteBuffer.wrap(NFiles.readAllBytes(file.toPath))).toString)
+    try Right(NFiles.readString(file.toPath, StandardCharsets.UTF_8))
     catch case error: CharacterCodingException => Left(error)
 
   def read(file: File): String =
