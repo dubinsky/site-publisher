@@ -48,7 +48,7 @@ runs:
           exit 0
         fi
         work="$(mktemp -d)"
-        cp "$cf_src/worker.js" "$cf_src/rewrite.js" "$work/"
+        cp "$cf_src/worker.js" "$cf_src/rewrite.js" "$cf_src/language-codes.js" "$work/"
         cp "$json" "$work/collection-aliases.json"
         node "${{ github.action_path }}/generate-wrangler.mjs" \
           "$json" \

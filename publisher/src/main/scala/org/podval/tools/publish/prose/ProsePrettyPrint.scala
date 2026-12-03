@@ -49,15 +49,19 @@ object ProsePrettyPrint:
       val base: NioPath = root.getOrElse(here)
       val stream = NioFiles.list(file.toPath)
       try
-        stream.iterator.asScala.foldLeft(false): (failed, child) =>
+        // `||` would skip the rest of the directory after the first failure.
+        val children = stream.iterator.asScala.toSeq.sortBy(_.getFileName.toString)
+        children.foldLeft(false): (failed, child) =>
           val childFile: File = child.toFile
-          if !inside(here, childFile) then
-            skip(childFile.getPath, "outside")
-            true
-          else if rules.isIgnored(ignorePath(base, childFile), childFile.isDirectory) then
-            failed
-          else
-            failed || visit(childFile, options, home, Some(rules), Some(base))
+          val childFailed: Boolean =
+            if !inside(here, childFile) then
+              skip(childFile.getPath, "outside")
+              true
+            else if rules.isIgnored(ignorePath(base, childFile), childFile.isDirectory) then
+              false
+            else
+              visit(childFile, options, home, Some(rules), Some(base))
+          failed || childFailed
       finally stream.close()
     else
       val extension: Option[String] = Files.nameAndExtension(file.getName)._2
