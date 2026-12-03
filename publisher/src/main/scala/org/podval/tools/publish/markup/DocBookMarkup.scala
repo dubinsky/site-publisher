@@ -412,13 +412,9 @@ object DocBookMarkup extends Markup(
   private def convertCitation(element: Xml.Element): Xml.Element =
     if !element.isNamed("citation") || Citation.isCite(element) then element
     else
-      val raw: String = element.getText.trim
-      val comma: Int = raw.indexOf(',')
-      val (key: String, locator: Option[String]) =
-        if comma < 0 then (raw, None)
-        else (raw.substring(0, comma).trim, Some(raw.substring(comma + 1).trim).filter(_.nonEmpty))
-      if !Citation.isBibKey(key) then element
-      else Citation.cite(Citation.Mode.Parenthetical, Seq(Citation.Item(key, locator)))
+      Citation.parseKeyLocator(element.getText) match
+        case Some(item) => Citation.cite(Citation.Mode.Parenthetical, Seq(item))
+        case None => element
 
   private def convertCiteLink(element: Xml.Element, biblIds: Set[String]): Xml.Element =
     if !element.isA || Citation.isCite(element) || !element.hasClass("biblioref") then element

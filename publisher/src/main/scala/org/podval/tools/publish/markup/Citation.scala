@@ -1,6 +1,7 @@
 package org.podval.tools.publish.markup
 
 import org.podval.xml.{CssClass, HtmlXmlWriterConfig, Xml, XmlAttribute, XmlElement}
+import java.util.Locale
 
 object Citation:
   object CiteClass extends CssClass("citation")
@@ -70,6 +71,52 @@ object Citation:
 
   def isBibKey(token: String): Boolean =
     token.nonEmpty && token.charAt(0).isLetter && token.forall(c => c.isLetterOrDigit || c == '_' || c == '-' || c == ':')
+
+  def parseKeyLocator(raw: String): Option[Item] =
+    val (keyRaw, after) = raw.span(_ != ',')
+    val key: String = keyRaw.trim
+    if !isBibKey(key) then None
+    else if after.isEmpty then Some(Item(key))
+    else
+      val locator: String = after.drop(1).trim
+      Some(Item(key, Option.when(locator.nonEmpty)(locator)))
+
+  /**
+   * AsciiDoc `cite:[key]`, `cite:[key, 33]`, `cite:[key1, key2]`.
+   * A later locator word is not another key, so `preface` is a locator and `lamport94` stays a key.
+   */
+  def parseAsciiDocList(raw: String): Seq[Item] =
+    val parts: Seq[String] = raw.split(',').toSeq.map(_.trim).filter(_.nonEmpty)
+    parts.headOption match
+      case None => Seq.empty
+      case Some(first) =>
+        val (moreKeys, locatorParts) = parts.drop(1).span: token =>
+          !token.exists(_.isWhitespace) && isBibKey(token) && !isLocatorWord(token)
+        val keys: Seq[String] = first +: moreKeys
+        val locator: Option[String] =
+          Option.when(locatorParts.nonEmpty)(locatorParts.mkString(", "))
+        keys.dropRight(1).map(key => Item(key)) :+ Item(keys.last, locator)
+
+  def isLocatorWord(token: String): Boolean =
+    locatorWords.contains(token.toLowerCase(Locale.ROOT))
+
+  // `p.` is not here: the dot already fails `isBibKey`, so `knuth79, p. 12` stays one key.
+  private val locatorWords: Set[String] = Set(
+    "p", "pp", "page", "pages",
+    "chapter", "chap",
+    "preface", "introduction", "appendix",
+    "note",
+    "figure", "fig",
+    "volume", "vol",
+    "line", "lines",
+    "section", "sec",
+    "paragraph", "para",
+    "book", "part",
+    "folio", "fol",
+    "verse",
+    "column", "col",
+    "loc"
+  )
 
   private def itemToElement(item: Item): Xml.Element =
     Xml

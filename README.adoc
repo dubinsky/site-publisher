@@ -1757,6 +1757,9 @@ AsciiDoc:: no `asciidoctor-bibliography` gem.
 - `citenp:[lamport94]` — narrative (author in the sentence)
 - `bibliography::[]` — list placeholder (otherwise the list is appended)
 ----
++
+`cite:[knuth79, lamport94]` stays a key list, while a locator word after the comma (`preface`, `note`, `figure`, and the
+rest of the set) is a locator, not another key.
 
 Markdown:: Pandoc citation syntax (no extra FlexMark extension).
            `me@host.com` is left as an email.

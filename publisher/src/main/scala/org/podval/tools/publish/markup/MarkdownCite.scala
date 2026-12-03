@@ -88,11 +88,4 @@ object MarkdownCite:
   private def parseBracket(inner: String): Seq[Citation.Item] =
     val body: String = inner.stripPrefix("-").trim
     body.split(';').toSeq.map(_.trim).filter(_.nonEmpty).flatMap: piece =>
-      val token: String = piece.stripPrefix("@").trim
-      val comma: Int = token.indexOf(',')
-      if comma == -1 then
-        Option.when(Citation.isBibKey(token))(Citation.Item(token))
-      else
-        val key: String = token.substring(0, comma).trim
-        val locator: String = token.substring(comma + 1).trim
-        Option.when(Citation.isBibKey(key))(Citation.Item(key, Option.when(locator.nonEmpty)(locator)))
+      Citation.parseKeyLocator(piece.stripPrefix("@").trim)

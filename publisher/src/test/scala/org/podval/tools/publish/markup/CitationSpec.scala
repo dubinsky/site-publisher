@@ -58,15 +58,22 @@ final class CitationSpec extends AnyFunSuite:
     finally
       NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
 
-  test("CiteMacro.parseTarget splits keys and locators") {
-    val one: Seq[Citation.Item] = CiteMacro.parseTarget("knuth79")
+  test("parseAsciiDocList keeps a key list and treats a locator word as a locator") {
+    val one: Seq[Citation.Item] = Citation.parseAsciiDocList("knuth79")
     assert(one.map(_.key) == Seq("knuth79"))
     assert(one.head.locator.isEmpty)
-    val located: Seq[Citation.Item] = CiteMacro.parseTarget("knuth79, p. 12")
+    val located: Seq[Citation.Item] = Citation.parseAsciiDocList("knuth79, p. 12")
     assert(located.map(_.key) == Seq("knuth79"))
     assert(located.head.locator.contains("p. 12"))
-    val two: Seq[Citation.Item] = CiteMacro.parseTarget("knuth79, lamport94")
+    val two: Seq[Citation.Item] = Citation.parseAsciiDocList("knuth79, lamport94")
     assert(two.map(_.key) == Seq("knuth79", "lamport94"))
+    assert(two.forall(_.locator.isEmpty))
+    val preface: Seq[Citation.Item] = Citation.parseAsciiDocList("smith, preface")
+    assert(preface.map(_.key) == Seq("smith"))
+    assert(preface.head.locator.contains("preface"))
+    val titled: Seq[Citation.Item] = Citation.parseAsciiDocList("smith, Preface")
+    assert(titled.map(_.key) == Seq("smith"))
+    assert(titled.head.locator.contains("Preface"))
   }
 
   test("CiteMacro.raw joins target and all positional attributes") {
@@ -89,6 +96,8 @@ final class CitationSpec extends AnyFunSuite:
         |
         |cite:[knuth79, p. 12] and cite:[knuth79, lamport94] and citenp:lamport94[].
         |
+        |cite:[smith, preface]
+        |
         |bibliography::[]
         |""".stripMargin,
       File("t.adoc").getAbsoluteFile,
@@ -103,6 +112,11 @@ final class CitationSpec extends AnyFunSuite:
     assert(items.exists((_, item) => item.key == "knuth79") && items.exists((_, item) => item.key == "lamport94"), dumped)
     val multi: Option[Xml.Element] = cites(cleaned).find(c => Citation.itemsOf(c).map(_.key) == Seq("knuth79", "lamport94"))
     assert(multi.isDefined, dumped)
+    val preface: Option[Xml.Element] =
+      cites(cleaned).find(c => Citation.itemsOf(c).map(_.key) == Seq("smith"))
+    assert(preface.isDefined, dumped)
+    assert(Citation.itemsOf(preface.get).head.locator.contains("preface"), dumped)
+    assert(!cites(cleaned).exists(c => Citation.itemsOf(c).exists(_.key == "preface")), dumped)
     assert(dumped.contains("""class="bibliography""""), dumped)
   }
 
@@ -299,6 +313,66 @@ final class CitationSpec extends AnyFunSuite:
     assert(listHtml.toLowerCase.contains("knuth"), listHtml)
     assert(!listHtml.toLowerCase.contains("lamport"), listHtml)
     assert(listHtml.contains(s"""id="${Citation.entryId("knuth79")}""""), listHtml)
+  }
+
+  test("APA same author and year keeps each citation on its own stub") {
+    val smithBib: String =
+      """@book{smith2020a,
+        |  author = {Smith, John},
+        |  title = {Alpha},
+        |  year = {2020},
+        |  publisher = {One Press}
+        |}
+        |@book{smith2020z,
+        |  author = {Smith, John},
+        |  title = {Zulu},
+        |  year = {2020},
+        |  publisher = {Two Press}
+        |}
+        |""".stripMargin
+    // Zulu is cited first. Alpha sorts before it, so citeproc renumbers Zulu and, because
+    // the author-year text does not change, returns the new citation at index 0.
+    // .get(0) would still show Smith on the second stub; writing that index onto the first
+    // stub drops the second. Both stubs have to keep their own key.
+    val zulu: Xml.Element =
+      Citation.cite(Citation.Mode.Parenthetical, Seq(Citation.Item("smith2020z")))
+    val alpha: Xml.Element =
+      Citation.cite(Citation.Mode.Parenthetical, Seq(Citation.Item("smith2020a")))
+    val alone: Bibliography = bibliography("apa", smithBib)
+    val aloneHtml: String = render(alone.format(Seq(zulu))._1(zulu))
+    val (replacements, _) = bibliography("apa", smithBib).format(Seq(zulu, alpha))
+    val zuluHtml: String = render(replacements(zulu))
+    val alphaHtml: String = render(replacements(alpha))
+    assert(aloneHtml.contains("Smith") && aloneHtml.contains("2020"), aloneHtml)
+    assert(zuluHtml.contains("Smith") && zuluHtml.contains("2020"), zuluHtml)
+    assert(alphaHtml.contains("Smith") && alphaHtml.contains("2020"), alphaHtml)
+    assert(zuluHtml.contains(Citation.entryHref("smith2020z")), zuluHtml)
+    assert(alphaHtml.contains(Citation.entryHref("smith2020a")), alphaHtml)
+    assert(!alphaHtml.contains(Citation.entryHref("smith2020z")), alphaHtml)
+    // citeproc-java 3.5.3 does not add a year suffix, so the first citation stays as it was alone.
+    // A style that does change the earlier text is locked below; .get(0) fails that one.
+    assert(zuluHtml == aloneHtml, zuluHtml)
+  }
+
+  test("a later cite that renumbers an earlier one updates that stub, not the new stub") {
+    // Author order is Knuth then Lamport. Citing Lamport first makes it [1]; citing Knuth
+    // next sorts Knuth first, so Lamport becomes [2] and Knuth is [1]. .get(0) writes [2]
+    // onto Knuth and leaves Lamport as [1].
+    val lamport: Xml.Element =
+      Citation.cite(Citation.Mode.Parenthetical, Seq(Citation.Item("lamport94")))
+    val knuth: Xml.Element =
+      Citation.cite(Citation.Mode.Parenthetical, Seq(Citation.Item("knuth79")))
+    val aloneHtml: String = render(bibliography("nlm-citation-name").format(Seq(lamport))._1(lamport))
+    val (replacements, _) = bibliography("nlm-citation-name").format(Seq(lamport, knuth))
+    val lamportHtml: String = render(replacements(lamport))
+    val knuthHtml: String = render(replacements(knuth))
+    assert(aloneHtml.contains("(1)"), aloneHtml)
+    assert(lamportHtml != aloneHtml, lamportHtml)
+    assert(lamportHtml.contains("(2)"), lamportHtml)
+    assert(knuthHtml.contains("(1)"), knuthHtml)
+    assert(knuthHtml != lamportHtml, knuthHtml)
+    assert(lamportHtml.contains(Citation.entryHref("lamport94")), lamportHtml)
+    assert(knuthHtml.contains(Citation.entryHref("knuth79")), knuthHtml)
   }
 
   test("IEEE numbers citations in document order") {
