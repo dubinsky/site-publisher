@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
-import org.podval.tools.publish.markup.Markup
+import org.podval.tools.publish.markup.{LanguageCode, Markup}
 import org.podval.tools.publish.site.{PageError, PageErrorReporter, Path}
 import org.podval.xml.Xml
 import scala.ref.SoftReference
@@ -33,19 +33,19 @@ final class PageSource(
 
   override def teiDefaultCalendarIsJulian: Boolean = page.site.teiDefaultCalendarIsJulian
 
-  private var documentCodeVar: Option[String] = None
+  private var documentLanguageVar: Option[LanguageCode] = None
 
   /** Stored before conversion so `lang` and the chrome comparison share one code. */
-  def setDocumentCode(code: String): Unit = documentCodeVar = Some(code)
+  def setDocumentLanguage(code: LanguageCode): Unit = documentLanguageVar = Some(code)
 
-  def documentCode: Option[String] = documentCodeVar
+  def documentLanguage: Option[LanguageCode] = documentLanguageVar
 
   /** Document code before the site fallback. Absent when the file declares nothing. */
-  private var fileDocumentCodeVar: Option[String] = None
+  private var fileLanguageVar: Option[LanguageCode] = None
 
-  def setFileDocumentCode(code: Option[String]): Unit = fileDocumentCodeVar = code
+  def setFileLanguage(code: Option[LanguageCode]): Unit = fileLanguageVar = code
 
-  def fileDocumentCode: Option[String] = fileDocumentCodeVar
+  def fileLanguage: Option[LanguageCode] = fileLanguageVar
 
   private var languageDisagreementVar: Boolean = false
 
@@ -55,7 +55,7 @@ final class PageSource(
   def markLanguageDisagreement(): Unit = languageDisagreementVar = true
 
   override def interfaceChrome: Option[(String, String)] =
-    documentCode.filter(_ != page.interfaceCode).map(_ => (page.interfaceCode, page.interfaceDir))
+    documentLanguage.filter(_.code != page.interfaceCode).map(_ => (page.interfaceCode, page.interfaceDir))
 
   private var contentVar: Option[SoftReference[PageContent]] = None
   private var pinned: Option[PageContent] = None

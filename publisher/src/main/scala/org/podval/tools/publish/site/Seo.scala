@@ -1,5 +1,7 @@
 package org.podval.tools.publish.site
 
+import org.podval.metadata.Language
+import org.podval.tools.publish.markup.LanguageCode
 import org.podval.tools.publish.page.{DirectoryPage, MarkupPage, Page, PageHeader}
 import org.podval.tools.publish.util.Json
 import org.podval.xml.Xml
@@ -23,6 +25,9 @@ object Seo:
     val published: Option[String] = page.publishedAt.map(_.toString)
     val modified: Option[String] = page.updatedAt.map(_.toString)
     val isArticle: Boolean = page.date.isDefined
+    val documentCode: LanguageCode = page.source.flatMap(_.documentLanguage).getOrElse(
+      LanguageCode.parse(Some(page.site.language.htmlToken)).getOrElse(LanguageCode.Known(Language.English))
+    )
     // A home chunk TOC has a subject and showsCitation false. It keeps the site author.
     // Zotero copies this tag when no Highwire author was set.
     val cited: Option[PageHeader.CitationFields] =
@@ -42,7 +47,7 @@ object Seo:
       Some(meta(name := "generator", contentAttr := s"$generatorName ($generatorUrl)")),
       Some(meta(attr("property") := "og:title", contentAttr := displayTitle))
     ).flatten ++ authorMetas ++ List(
-      Some(meta(attr("property") := "og:locale", contentAttr := ogLocale(page.lang))),
+      Some(meta(attr("property") := "og:locale", contentAttr := ogLocale(documentCode))),
       Some(meta(name := "description", contentAttr := desc)),
       Some(meta(attr("property") := "og:description", contentAttr := desc)),
       Some(meta(name := "twitter:description", contentAttr := desc)),
@@ -70,7 +75,9 @@ object Seo:
   private def hreflang(page: MarkupPage): Seq[Xml.Element] =
     page.site.pages.alternates.cluster(page).filter(_.others.nonEmpty).toSeq.flatMap: cluster =>
       cluster.members.map: member =>
-        link(rel := "alternate", attr("hreflang") := member.code, href := canonical(member.page))
+        val code: String = member.page.source.flatMap(_.documentLanguage).map(_.code)
+          .getOrElse(member.page.site.language.htmlToken)
+        link(rel := "alternate", attr("hreflang") := code, href := canonical(member.page))
       :+ link(rel := "alternate", attr("hreflang") := "x-default", href := canonical(cluster.original.page))
 
   private def isHome(page: Page): Boolean = page.path.path == Seq(DirectoryPage.fileName)
@@ -88,11 +95,14 @@ object Seo:
 
   def canonical(page: Page): String = s"${page.site.uri}${page.publishedPath}"
 
-  private def ogLocale(lang: String): String =
-    val normalized: String = lang.replace('-', '_')
-    if normalized.contains('_') then normalized
-    else if normalized.equalsIgnoreCase("en") then "en_US"
-    else normalized
+  private def ogLocale(code: LanguageCode): String = code match
+    case LanguageCode.Known(language) if language == Language.English => "en_US"
+    case LanguageCode.Known(language) => language.name
+    case LanguageCode.Raw(token) =>
+      val normalized: String = token.replace('-', '_')
+      if normalized.contains('_') then normalized
+      else if normalized.equalsIgnoreCase("en") then "en_US"
+      else normalized
 
   private def citationMeta(fields: PageHeader.CitationFields): Seq[Xml.Element] =
     def tag(metaName: String, value: String): Xml.Element =

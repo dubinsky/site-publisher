@@ -1,6 +1,7 @@
 package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
+import org.podval.tools.publish.markup.LanguageCode
 import org.podval.tools.publish.site.{FileName, PageError, Path, Site}
 
 /** Other readings of one page. Two inputs: a `{base}-{xx}` sibling, and a site-root language directory.
@@ -34,9 +35,12 @@ object Alternates:
     Language.forDefaultName(code).flatMap(language => language.names.find(language.toSpec)).map(_.name)
       .getOrElse(code)
 
-  /** Catalog code from `FileName`. An unknown pair is not a suffix. */
+  /** Catalog language from `FileName`. An unknown pair is not a suffix. */
+  def suffixLanguage(source: Path): Option[LanguageCode] =
+    FileName(source.fileName).lang.map(LanguageCode.Known(_))
+
   def suffixCode(source: Path): Option[String] =
-    FileName(source.fileName).lang.map(_.name).flatMap(code => MarkupPage.languageCode(Some(code)))
+    suffixLanguage(source).map(_.code)
 
   /** First segment, and only when it is a catalog code (`en`, not `English`, not `zz`).
     * A later door guard belongs here: if the first segment is a door, return `None` before
@@ -49,6 +53,9 @@ object Alternates:
     source.path match
       case first +: rest if rest.nonEmpty && Language.forDefaultName(first).isDefined => Some(first)
       case _ => None
+
+  def directoryLanguage(source: Path): Option[LanguageCode] =
+    alternateDirectoryCode(source).flatMap(Language.forDefaultName).map(LanguageCode.Known(_))
 
   /** After the scan, once every source page and its published path exist. */
   def build(site: Site): Index =

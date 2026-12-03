@@ -2,7 +2,7 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.js
-import org.podval.tools.publish.markup.{Facsimile, LanguageCode, TeiHtmlXmlWriterConfig}
+import org.podval.tools.publish.markup.{Facsimile, TeiHtmlXmlWriterConfig}
 import org.podval.tools.publish.site.{Messages, Path, Seo, Site}
 import org.podval.tools.publish.util.Icon
 import org.podval.xml.{Xml, XmlAttribute, XmlElement}
@@ -13,18 +13,17 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
 
   /** The code stored before conversion. Bibliography calls this during conversion; reading content again would recurse. */
   final def lang: String =
-    val fromSite: String = MarkupPage.languageCode(site.config.lang).getOrElse("en")
+    val fromSite: String = site.language.htmlToken
     source.fold(fromSite) { pageSource =>
-      pageSource.documentCode.getOrElse {
+      pageSource.documentLanguage.map(_.code).getOrElse {
         val _ = pageSource.content
-        pageSource.documentCode.getOrElse(fromSite)
+        pageSource.documentLanguage.map(_.code).getOrElse(fromSite)
       }
     }
 
-  final def interfaceCode: String = site.languageSpec.language.get.name
+  final def interfaceCode: String = site.language.interface.name
 
-  final def interfaceDir: String =
-    LanguageCode.direction(MarkupPage.languageCode(site.config.lang).getOrElse("en"))
+  final def interfaceDir: String = site.language.direction
 
   final def languagesDiffer: Boolean = lang != interfaceCode
 
@@ -298,8 +297,3 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
 
   private def isCollectionIndex: Boolean =
     doc.exists(_.wide)
-
-object MarkupPage:
-  /** Known names become the enum code. An unknown token is kept whole. */
-  private[page] def languageCode(raw: Option[String]): Option[String] =
-    LanguageCode.parse(raw).map(_.code)

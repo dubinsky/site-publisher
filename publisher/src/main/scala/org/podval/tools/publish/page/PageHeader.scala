@@ -641,7 +641,7 @@ object PageHeader:
         (block != null && hit(block)) || rest(text.substring(Character.charCount(cp)))
     rest(text)
 
-  /** Same string `copyContentLang` copies. Not `MarkupPage.languageCode`. */
+  /** Same string `copyContentLang` copies. */
   private def xmlLang(element: Xml.Element): Option[String] =
     element.get(XmlAttribute.XmlLang).map(_.trim).filter(_.nonEmpty)
 

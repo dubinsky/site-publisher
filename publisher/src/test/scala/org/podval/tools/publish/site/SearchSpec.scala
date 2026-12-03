@@ -123,6 +123,7 @@ final class SearchSpec extends AnyFunSuite:
         |
         |Leaf of the chunk.
         |""".stripMargin,
+    "note-ru.md" -> "suffixnote\n",
     "people/Zalman.xml" ->
       """<person>
         |  <persName>Zalman</persName>
@@ -171,6 +172,17 @@ final class SearchSpec extends AnyFunSuite:
     "archive/rgada/505.xml" -> authoredHyphen,
     "archive/rgada/506.xml" -> continuationSpace,
     "archive/rgada/507.xml" -> laterBreak,
+    "archive/rgada/fenced.xml" ->
+      """---
+        |title: Fenced
+        |---
+        |<TEI>
+        |  <teiHeader>
+        |    <fileDesc><titleStmt><title>Fenced</title></titleStmt></fileDesc>
+        |  </teiHeader>
+        |  <text xml:lang="ru"><body><p>fenceword</p></body></text>
+        |</TEI>
+        |""".stripMargin,
     "archive/skip/999.xml" -> skipped
   )
 
@@ -310,6 +322,16 @@ final class SearchSpec extends AnyFunSuite:
 
       assert(json.contains(""""href":"/book.html""""), json)
       assert(!json.contains("\"/book/"), json)
+      val book: String = record(json, "/book.html")
+      assert(book.contains("\"lang\":\"\""), book)
+      val suffixed: String = record(json, "/note-ru.html")
+      assert(suffixed.contains(""""lang":"ru""""), suffixed)
+      assert(suffixed.contains("suffixnote"), suffixed)
+      assert(one.contains(""""lang":"ru""""), one)
+      val fenced: String = record(json, "/archive/rgada/fenced.html")
+      assert(fenced.contains(""""kind":"document""""), fenced)
+      assert(fenced.contains("fenceword"), fenced)
+      assert(fenced.contains(""""lang":"ru""""), fenced)
 
       assert(site.pages.rewriteRequest(Path.fromHref("/search")).map(_.toString).contains("/search.html"))
       assert(site.pages.rewriteRequest(Path.fromHref("/search.html")).map(_.toString).contains("/search.html"))

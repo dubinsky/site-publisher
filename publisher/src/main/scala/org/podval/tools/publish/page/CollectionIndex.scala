@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
 import org.podval.metadata.{Language, TermCatalog}
-import org.podval.tools.publish.markup.{CollectionPart, DocumentHeader, PageType, Pb, TeiMarkup}
+import org.podval.tools.publish.markup.{CollectionPart, DocumentHeader, LanguageCode, PageType, Pb, TeiMarkup}
 import org.podval.tools.publish.site.{FileName, Messages, PageError, PageErrorReporter, Path, Site}
 import org.podval.xml.{Xml, XmlElement}
 
@@ -103,20 +103,17 @@ object CollectionIndex:
     source: Path
   ): Unit =
     if !reading.source.exists(_.languageDisagrees) then
-      val left: Option[String] = reading.source.flatMap(_.fileDocumentCode)
-      val right: Option[String] = original.source.flatMap(_.fileDocumentCode)
+      val left: Option[LanguageCode] = reading.source.flatMap(_.fileLanguage)
+      val right: Option[LanguageCode] = original.source.flatMap(_.fileLanguage)
       if left != right then
         site.error(
           source,
           PageError.FileName,
-          s"Wrong language in ${sourceFile(source)}: ${left.getOrElse("")} != ${right.getOrElse("")}"
+          s"Wrong language in ${sourceFile(source)}: ${left.fold("")(_.code)} != ${right.fold("")(_.code)}"
         )
 
   private def sourceFile(source: Path): String =
     source.fileName + source.extension.fold("")("." + _)
-
-  def langOf(page: Page): Option[String] =
-    page.doc.flatMap(_.documentHeader).flatMap(_.lang).orElse(FileName(fileName(page)).lang.map(_.name))
 
   private def listingOriginals(page: Page): Seq[Page] =
     page match
@@ -131,15 +128,15 @@ object CollectionIndex:
       cell("date", convertedNodes(document, PageHeader.dateCell(header.flatMap(_.date)))),
       cell("author", convertedNodes(document, PageHeader.joinedInner(header.toSeq.flatMap(_.authors)))),
       cell("addressee", convertedNodes(document, header.flatMap(_.addressee).toSeq.map(el => el: Xml.Node))),
-      cell("language", languageCell(document, header)),
+      cell("language", languageCell(document)),
       cell("document", Seq(documentLink(document, baseName(document)))),
       cell("pages", pagesCell(document, header, store.pageType)),
       cell("transcriber", convertedNodes(document, PageHeader.joinedInner(header.toSeq.flatMap(_.transcribers))))
     )
     Xml.element(XmlElement.Tr).setChildren(cells.map(el => el: Xml.Node))
 
-  private def languageCell(document: Page, header: Option[DocumentHeader]): Xml.Nodes =
-    val code: Option[String] = header.flatMap(_.lang).orElse(langOf(document))
+  private def languageCell(document: Page): Xml.Nodes =
+    val code: Option[String] = document.source.flatMap(_.fileLanguage).map(_.code)
     val original: Seq[Xml.Node] =
       code.fold(Seq.empty[Xml.Node])(value => Seq(Xml.text(Alternates.autonym(value))))
     val links: Seq[Xml.Node] = document.site.pages.alternates.others(document).map: member =>

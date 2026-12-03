@@ -468,6 +468,22 @@ final class CollectionIndexSpec extends AnyFunSuite:
       assert(!errors.contains("/padded-book.xml"), errors)
   }
 
+  test("ru-RU in the language cell is the catalog code ru") {
+    withSite(Map(
+      "col/ruru.xml" -> tei(abstractText = "Region tag", lang = "ru-RU", pbs = "", body = "region")
+    )): (_, target) =>
+      val index: String = html(target, "col/index.html")
+      val link: Int = index.indexOf("""href="/col/ruru.html"""")
+      assert(link >= 0, index)
+      val row: String = index.substring(index.lastIndexOf("<tr", link), index.indexOf("</tr>", link))
+      assert(row.contains("""class="language">русский"""), row)
+      assert(!row.contains("ru-RU"), row)
+      val page: String = html(target, "col/ruru.html")
+      val root: String = page.substring(page.indexOf("<html"), page.indexOf(">", page.indexOf("<html")) + 1)
+      assert(root.contains("""lang="ru""""), root)
+      assert(!root.contains("ru-RU"), root)
+  }
+
   test("language suffix must match text xml:lang") {
     withSite(Map(
       "col/004-en.xml" -> tei(abstractText = "Mismatch", lang = "ru", pbs = "", body = "x")

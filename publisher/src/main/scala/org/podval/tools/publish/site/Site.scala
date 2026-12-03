@@ -2,7 +2,7 @@ package org.podval.tools.publish.site
 
 import org.podval.metadata.{Language, Term, TermCatalog}
 import org.podval.tools.publish.js.HeadContribution
-import org.podval.tools.publish.markup.{AsciiDocMarkup, LanguageCode, Link, TeiCalendar}
+import org.podval.tools.publish.markup.{AsciiDocMarkup, Link, TeiCalendar}
 import org.podval.tools.publish.prose.ProseOptions
 import org.podval.tools.publish.layout.SiteLayout
 import org.podval.tools.publish.page.{AuthoredHarvest, EmbeddedAsset, Errors, MarkupPage, PdfPage, Posts, SiteChrome,
@@ -81,7 +81,9 @@ final class Site(options: SiteOptions) extends HeadContribution:
   private[publish] def publishedWhen(time: Instant): String =
     toOffsetDateTime(time).toLocalDate.toString
 
-  val languageSpec: Language.Spec = Site.languageSpec(config.lang)
+  val language: SiteLanguage = SiteLanguage.fromConfig(config.lang)
+
+  val languageSpec: Language.Spec = language.interface.toSpec
 
   val teiDefaultCalendarIsJulian: Boolean = config.teiDefaultCalendar.contains(TeiCalendar.Julian)
 
@@ -361,11 +363,6 @@ object Site:
       val root: Xml.Element = XmlParser.parseXml(Files.read(file)).fold(error => throw error, identity)
       val extra: Seq[Term] = Term.codec.decodeCatalog(root, "Terms").fold(error => throw error, identity)
       Terms.catalog.merge(extra)
-
-  /** `lang` from `_site_config.yml` (`en`, `ru`, `en-US`, `Russian`, …). Omitted or unknown is English. */
-  def languageSpec(lang: Option[String]): Language.Spec =
-    LanguageCode.parse(lang).collect { case LanguageCode.Known(language) => language }
-      .getOrElse(Language.English).toSpec
 
   private lazy val siteSettingsJs: String =
     Files.readResource("/org/podval/tools/publish/site/siteSettings.js")

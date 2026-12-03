@@ -2,7 +2,7 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup.{Bibliography, BibliographyItem, Citation, DocumentHeader, Facsimile,
-  Footnote, Glossary, Ids, Link, LinkKind, Pb, Section, Tip, Toc, Transclusion, WikiBlocks, WikiLink}
+  Footnote, Glossary, Ids, LanguageCode, Link, LinkKind, Pb, Section, Tip, Toc, Transclusion, WikiBlocks, WikiLink}
 import org.podval.tools.publish.site.{PageError, PageErrorReporter}
 import org.podval.tools.publish.util.IdGenerator
 import org.podval.xml.Xml
@@ -16,23 +16,18 @@ object PageContent:
     xml: Xml.Element,
     firstReading: Boolean
   ): PageContent =
-    val xmlLang: Option[String] = MarkupPage.languageCode(DocumentHeader.textXmlLang(xml))
-    val suffix: Option[String] = Alternates.suffixCode(source.sourcePath)
-    val directory: Option[String] = Alternates.alternateDirectoryCode(source.sourcePath)
+    val xmlLang: Option[LanguageCode] = LanguageCode.parse(DocumentHeader.textXmlLang(xml))
+    val suffix: Option[LanguageCode] = Alternates.suffixLanguage(source.sourcePath)
+    val directory: Option[LanguageCode] = Alternates.directoryLanguage(source.sourcePath)
+    val front: Option[LanguageCode] = LanguageCode.parse(frontMatter.lang)
     // One cascade: TEI `text/@xml:lang`, else the filename suffix, else a site-root language
-    // directory, else front matter, else the site language, else `en`. `lang` returns this stored code.
-    val fileCode: Option[String] =
-      xmlLang
-        .orElse(suffix)
-        .orElse(directory)
-        .orElse(MarkupPage.languageCode(frontMatter.lang))
-    source.setFileDocumentCode(fileCode)
-    source.setDocumentCode(
-      fileCode
-        .orElse(MarkupPage.languageCode(source.page.site.config.lang))
-        .getOrElse("en")
-    )
-    reportLanguageAgreement(source, frontMatter, xml, suffix, directory)
+    // directory, else front matter, else the site html token. `lang` returns this stored code.
+    val fileLang: Option[LanguageCode] = xmlLang.orElse(suffix).orElse(directory).orElse(front)
+    source.setFileLanguage(fileLang)
+    val siteCode: LanguageCode =
+      LanguageCode.parse(Some(source.page.site.language.htmlToken)).getOrElse(LanguageCode.Known(Language.English))
+    source.setDocumentLanguage(fileLang.getOrElse(siteCode))
+    reportLanguageAgreement(source, xml, xmlLang, front, suffix, directory)
     val (title: Option[Xml.Element], doc: Content) = Content.parse(source, xml, firstReading)
 
     (frontMatter.title, title) match
@@ -49,7 +44,7 @@ object PageContent:
       frontMatter = frontMatter,
       title = title,
       doc = doc,
-      textXmlLang = xmlLang
+      textXmlLang = xmlLang.map(_.code)
     )
 
   /** Signals on this file only. The site language is not one.
@@ -58,22 +53,16 @@ object PageContent:
     */
   private def reportLanguageAgreement(
     source: PageSource,
-    frontMatter: FrontMatter,
     xml: Xml.Element,
-    suffix: Option[String],
-    directory: Option[String]
+    xmlLang: Option[LanguageCode],
+    front: Option[LanguageCode],
+    suffix: Option[LanguageCode],
+    directory: Option[LanguageCode]
   ): Unit =
-    val xmlLang: Option[String] = MarkupPage.languageCode(DocumentHeader.textXmlLang(xml))
-    val xmlSignal: Option[String] =
-      if !xml.isNamed("TEI") then xmlLang
-      else xmlLang.orElse(Option.when(suffix.orElse(directory).isDefined)("missing"))
-    val signals: Seq[String] = Seq(
-      xmlSignal,
-      MarkupPage.languageCode(DocumentHeader.textBareLang(xml)),
-      MarkupPage.languageCode(frontMatter.lang),
-      suffix,
-      directory
-    ).flatten.distinct
+    val bare: Option[LanguageCode] = LanguageCode.parse(DocumentHeader.textBareLang(xml))
+    val codes: Seq[LanguageCode] = (xmlLang.toSeq ++ Seq(bare, front, suffix, directory).flatten).distinct
+    val missing: Boolean = xml.isNamed("TEI") && xmlLang.isEmpty && suffix.orElse(directory).isDefined
+    val signals: Seq[String] = (if missing then Seq("missing") else Seq.empty) ++ codes.map(_.code)
     if signals.length > 1 then
       source.markLanguageDisagreement()
       source.error(

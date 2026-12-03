@@ -2,8 +2,8 @@ package org.podval.tools.publish.page
 
 import org.podval.tools.publish.markup.{PlainText, TeiDate}
 import org.podval.tools.publish.site.{Path, Site}
-import org.podval.tools.publish.util.{Files, Icon, Json}
-import org.podval.xml.{Xml, XmlParser}
+import org.podval.tools.publish.util.{Icon, Json}
+import org.podval.xml.Xml
 import java.nio.charset.StandardCharsets
 
 final class SearchJson(site: Site) extends SyntheticAsset(site, SearchJson.path):
@@ -65,17 +65,18 @@ object SearchJson:
     else if page.store.isDefined || page.doc.exists(_.asEntityLists.isDefined) then None
     else Some("note")
 
-  private def textOf(page: FullMarkupPage, kind: String): Option[String] = kind match
-    case "document" => readXml(page).map(PlainText.diplomaticBody)
-    case "name" => readXml(page).map(xml => PlainText.visible(xml, skipNotes = false, skipTips = false))
-    case "note" => page.doc.map(doc => PlainText.visible(doc.xml, skipNotes = false, skipTips = true))
-    case "collection" => page.store.map(collectionText)
-    case _ => None
-
-  private def readXml(page: FullMarkupPage): Option[Xml.Element] =
-    page.sourcePath.flatMap: source =>
-      Files.readUtf8(page.site.sourceFile(source)).toOption.flatMap: text =>
-        XmlParser.parseXml(text).toOption
+  private def textOf(page: FullMarkupPage, kind: String): Option[String] =
+    def authoredRaw: Option[Xml.Element] =
+      page.source.flatMap: source =>
+        val xml: Xml.Element = source.readRaw()
+        val name: String = source.markup.name
+        if xml.getName.qName == name && xml.hasClass(s"malformed-$name") then None else Some(xml)
+    kind match
+      case "document" => authoredRaw.map(PlainText.diplomaticBody)
+      case "name" => authoredRaw.map(xml => PlainText.visible(xml, skipNotes = false, skipTips = false))
+      case "note" => page.doc.map(doc => PlainText.visible(doc.xml, skipNotes = false, skipTips = true))
+      case "collection" => page.store.map(collectionText)
+      case _ => None
 
   private def collectionText(store: StoreContent): String =
     val title: String = store.title.fold("")(PlainText.visible(_, skipNotes = true, skipTips = false))
@@ -96,7 +97,7 @@ object SearchJson:
       archive = archive,
       archiveLabel = archiveLabel,
       path = pathLabel(page),
-      lang = langOf(page, kind),
+      lang = langOf(page),
       text = text,
       target = NamedWindows.targetAttr(page)
     )
@@ -113,13 +114,8 @@ object SearchJson:
     case _ =>
       ("", Seq.empty)
 
-  private def langOf(page: FullMarkupPage, kind: String): String = kind match
-    case "document" =>
-      page.doc.flatMap(_.documentHeader).flatMap(_.lang).getOrElse("")
-    case "note" | "name" =>
-      page.content.flatMap(_.frontMatter.lang).map(_.trim).filter(_.nonEmpty).getOrElse("")
-    case _ =>
-      ""
+  private def langOf(page: FullMarkupPage): String =
+    page.source.flatMap(_.fileLanguage).map(_.code).getOrElse("")
 
   private def archiveOf(page: Page): (String, String) =
     archivePage(page).fold(("", "")): storePage =>
