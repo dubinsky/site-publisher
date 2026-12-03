@@ -149,7 +149,7 @@ private[publish] final class PageScanner(
     val standAlone: Option[Path] = frontMatterSorted.headOption
     // `asset: true` stays today's duplicate. The probe does not record; a file that parses is recorded once in `resolveMarkup`.
     val assetStem: Boolean =
-      markupSorted.headOption.exists(head => Pages.isAssetPassThrough(site, head, standAlone))
+      markupSorted.headOption.exists(head => Pages.isAssetPassThrough(site.sourceDirectory, head, standAlone))
     val sidecarChoice: Option[(Path, Option[Path])] =
       if assetStem then None
       else

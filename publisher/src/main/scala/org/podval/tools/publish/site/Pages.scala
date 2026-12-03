@@ -11,6 +11,7 @@ import org.podval.tools.publish.page.{Alias, Alternates, CollectionIndex, Direct
   YearIndexPage}
 import org.podval.tools.publish.util.Files
 import org.podval.xml.Xml
+import java.io.File
 
 final class Pages(private[publish] val site: Site):
   private val registry: PageRegistry = new PageRegistry
@@ -408,13 +409,13 @@ object Pages:
     * A directory `index` so marked stays a `DirectoryPage` (`passThrough`); write copies the file.
     * Internal `---` plus a sidecar stays markup so `AmbiguousFrontMatter` is reported when the file is read.
     */
-  def isAssetPassThrough(site: Site, markupPath: Path, sidecar: Option[Path]): Boolean =
+  def isAssetPassThrough(sourceDirectory: File, markupPath: Path, sidecar: Option[Path]): Boolean =
     sidecar match
       case None => false
       case Some(path) =>
-        Files.readUtf8(site.sourceFile(path)) match
+        Files.readUtf8(path.file(sourceDirectory)) match
           case Left(_) => false
           case Right(text) =>
             FrontMatter.parse(Some(text)).toOption.exists(_.asset) &&
-              Files.readUtf8(site.sourceFile(markupPath)).toOption.exists: markup =>
+              Files.readUtf8(markupPath.file(sourceDirectory)).toOption.exists: markup =>
                 FrontMatter.isAssetPassThrough(markup, Some(text))

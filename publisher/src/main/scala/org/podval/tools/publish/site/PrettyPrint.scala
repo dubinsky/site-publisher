@@ -2,18 +2,43 @@ package org.podval.tools.publish.site
 
 import org.podval.tools.publish.markup.{DocBookMarkup, EntityKind, Markup, TeiMarkup, XmlMarkup}
 import org.podval.tools.publish.page.FrontMatter
-import org.podval.tools.publish.prose.{ProseFormatter, ProseKind, SourceKind}
-import org.podval.tools.publish.util.Files
+import org.podval.tools.publish.prose.{ProseFormatter, ProseKind, ProseOptions, SourceKind}
+import org.podval.tools.publish.util.{Files, Logging}
 import org.podval.xml.{Xml, XmlParser, XmlWriterConfig}
+import org.slf4j.{Logger, LoggerFactory}
 import java.io.File
 import java.nio.file.Path as NioPath
 
 /** Rewrite authored TEI, DocBook, Markdown, and AsciiDoc sources in place. Does not load the page graph. */
 object PrettyPrint:
-  def run(site: Site): Unit =
-    val root: NioPath = site.sourceDirectory.toPath.toRealPath()
-    val counts: Counts = walk(site, root, Seq.empty, site.sourceDirectory, Counts())
-    site.log.info(counts.summary)
+  def run(options: SiteOptions): Unit =
+    val sourceDirectory: File = File(options.sourceDirectoryPath).getAbsoluteFile
+    Files.requireExists(sourceDirectory)
+    Files.requireDirectory(sourceDirectory)
+    val log: Logger = configureLog(options)
+    val source: Source = Source(
+      directory = sourceDirectory,
+      ignore = Ignore.load(sourceDirectory, options.draftsDirectoryName.isDefined),
+      log = log,
+      proseOptions = ProseOptions(options.width, options.sentencePerLine)
+    )
+    val root: NioPath = sourceDirectory.toPath.toRealPath()
+    val counts: Counts = walk(source, root, Seq.empty, sourceDirectory, Counts())
+    log.info(counts.summary)
+
+  private def configureLog(options: SiteOptions): Logger =
+    Logging.parseLevel(options.logLevel) match
+      case Right(level) => Logging.configureLogBack(level)
+      case Left(flag) => throw IllegalArgumentException(s"bad --$flag")
+    LoggerFactory.getLogger(getClass)
+
+  private final case class Source(
+    directory: File,
+    ignore: Ignore,
+    log: Logger,
+    proseOptions: ProseOptions
+  ):
+    def sourceFile(sourcePath: Path): File = sourcePath.file(directory)
 
   /** v1 returns the dialect config. `rootLocalName` is the switch for a later per-kind config. */
   def writerConfig(markup: Markup, rootLocalName: String): XmlWriterConfig =
@@ -21,80 +46,86 @@ object PrettyPrint:
       case _ => markup.xmlWriterConfig
 
   private def walk(
-    site: Site,
+    source: Source,
     root: NioPath,
     path: Seq[String],
     directory: File,
     counts: Counts
   ): Counts =
     if !inside(root, directory) then
-      warn(site, directory, "path realpath is outside the source directory")
+      warn(source, directory, "path realpath is outside the source directory")
       counts.incOutside
     else
       val pathString: String = if path.isEmpty then "/" else path.mkString("/", "/", "/")
       Files.list(directory).foldLeft(counts): (acc, child) =>
-        val ignored: Boolean = site.ignore.isIgnored(s"$pathString${child.getName}", child.isDirectory)
+        val ignored: Boolean = source.ignore.isIgnored(s"$pathString${child.getName}", child.isDirectory)
         if ignored then
-          site.log.debug(s"Ignored: $child")
+          source.log.debug(s"Ignored: $child")
           acc
         else if child.isDirectory then
-          walk(site, root, path :+ child.getName, child, acc)
+          walk(source, root, path :+ child.getName, child, acc)
         else
-          acc.plus(file(site, root, path, child))
+          acc.plus(file(source, root, path, child))
 
-  private def file(site: Site, root: NioPath, path: Seq[String], child: File): Counts =
+  private def file(source: Source, root: NioPath, path: Seq[String], child: File): Counts =
     val (name, extension) = Files.nameAndExtension(child.getName)
     val kind: SourceKind = SourceKind.classify(extension)
     if kind == SourceKind.Other && !extension.contains(XmlMarkup.extension) then Counts()
     else if !inside(root, child) then
-      warn(site, child, "path realpath is outside the source directory")
+      warn(source, child, "path realpath is outside the source directory")
       Counts().incConsidered.incOutside
     else
       val sourcePath: Path = Path(path :+ name, extension)
-      if Pages.isAssetPassThrough(site, sourcePath, sidecar(site, sourcePath)) then
-        site.log.debug(s"asset pass-through: ${relative(site, child)}")
+      if Pages.isAssetPassThrough(source.directory, sourcePath, sidecar(source, sourcePath)) then
+        source.log.debug(s"asset pass-through: ${relative(source, child)}")
         Counts()
       else
-        format(site, child, kind)
+        format(source, child, kind)
 
-  private def sidecar(site: Site, markup: Path): Option[Path] =
+  private def sidecar(source: Source, markup: Path): Option[Path] =
     FrontMatter.standAloneExtensions
       .map(markup.withExtension)
-      .find(path => site.sourceFile(path).isFile)
+      .find(path => source.sourceFile(path).isFile)
 
-  private def format(site: Site, file: File, kind: SourceKind): Counts =
-    val relativePath: String = relative(site, file)
+  private def format(source: Source, file: File, kind: SourceKind): Counts =
+    val relativePath: String = relative(source, file)
     Files.readUtf8(file) match
       case Left(error) =>
-        warn(site, file, error.getMessage)
+        warn(source, file, error.getMessage)
         Counts().incConsidered.incBadUtf8
       case Right(text) =>
         kind match
-          case SourceKind.Prose(prose) => formatProse(site, file, relativePath, text, prose)
-          case _ => formatXml(site, file, relativePath, text)
+          case SourceKind.Prose(prose) => formatProse(source, file, relativePath, text, prose)
+          case _ => formatXml(source, file, relativePath, text)
 
-  private def formatProse(site: Site, file: File, relativePath: String, text: String, prose: ProseFormatter): Counts =
+  private def formatProse(
+    source: Source,
+    file: File,
+    relativePath: String,
+    text: String,
+    prose: ProseFormatter
+  ): Counts =
     val kind: Counts = prose.kind match
       case ProseKind.Markdown => Counts(markdown = 1)
       case ProseKind.AsciiDoc => Counts(asciidoc = 1)
-    prose.format(text, site.proseOptions) match
+    prose.format(text, source.proseOptions) match
       case Left(failure) =>
-        warn(site, file, failure.reason)
+        warn(source, file, failure.reason)
         Counts().incConsidered.incMalformed
       case Right(output) =>
-        finish(site, file, relativePath, text, output, kind)
+        finish(source, file, relativePath, text, output, kind)
 
-  private def formatXml(site: Site, file: File, relativePath: String, text: String): Counts =
+  private def formatXml(source: Source, file: File, relativePath: String, text: String): Counts =
     val (rawPrefix, body) = peelFrontMatter(text)
     if body.contains("xml:space") then
-      warn(site, file, "xml:space")
+      warn(source, file, "xml:space")
       Counts().incConsidered.incXmlSpace
     else if internalSubset(body) then
-      warn(site, file, "doctype internal subset")
+      warn(source, file, "doctype internal subset")
       Counts().incConsidered.incInternalSubset
     else XmlParser.parseXmlDocument(body) match
       case Left(error) =>
-        warn(site, file, error.toString)
+        warn(source, file, error.toString)
         Counts().incConsidered.incMalformed
       case Right(document) =>
         val localName: String = document.root.getName.localName
@@ -102,13 +133,13 @@ object PrettyPrint:
           case SourceKind.Xml(markup) =>
             val rendered: String = writerConfig(markup, localName).render(document)
             val output: String = rawPrefix + rendered
-            finish(site, file, relativePath, text, output, kindOf(markup, document.root))
+            finish(source, file, relativePath, text, output, kindOf(markup, document.root))
           case _ =>
-            warn(site, file, s"unknown root ${document.root.getName.qName}")
+            warn(source, file, s"unknown root ${document.root.getName.qName}")
             Counts().incConsidered.incUnknownRoot
 
   private def finish(
-    site: Site,
+    source: Source,
     file: File,
     relativePath: String,
     text: String,
@@ -116,11 +147,11 @@ object PrettyPrint:
     kind: Counts
   ): Counts =
     if output == text then
-      site.log.debug(s"unchanged $relativePath")
+      source.log.debug(s"unchanged $relativePath")
       Counts().incConsidered.incUnchanged.plus(kind)
     else
       Files.replaceUtf8(file, output)
-      site.log.info(s"pretty-print $relativePath")
+      source.log.info(s"pretty-print $relativePath")
       Counts().incConsidered.incWrote.plus(kind)
 
   def peelFrontMatter(raw: String): (String, String) = FrontMatter.fence(raw) match
@@ -146,11 +177,11 @@ object PrettyPrint:
     try file.toPath.toRealPath().startsWith(root)
     catch case _: java.io.IOException => false
 
-  private def relative(site: Site, file: File): String =
-    site.sourceDirectory.toPath.relativize(file.toPath).toString
+  private def relative(source: Source, file: File): String =
+    source.directory.toPath.relativize(file.toPath).toString
 
-  private def warn(site: Site, file: File, cause: String): Unit =
-    site.log.warn(s"skip ${relative(site, file)}: $cause")
+  private def warn(source: Source, file: File, cause: String): Unit =
+    source.log.warn(s"skip ${relative(source, file)}: $cause")
 
   final case class Counts(
     considered: Int = 0,

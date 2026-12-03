@@ -165,7 +165,7 @@ final class Site(options: SiteOptions) extends HeadContribution:
     yield
       link(rel:="icon", href:=s"/$favicon", `type`:=s"image/$extension")
 
-  def prettyPrint(): Unit = PrettyPrint.run(this)
+  def prettyPrint(): Unit = PrettyPrint.run(options)
 
   def generate(): Unit =
     try
@@ -377,10 +377,11 @@ object Site:
         sys.exit(2)
       case Right(options) =>
         Site.rejectPrettyPrintWithServe(options)
-        val site: Site = Site(options)
-        if options.prettyPrint then site.prettyPrint()
-        else if options.serve then site.serve()
-        else site.generate()
+        if options.prettyPrint then
+          PrettyPrint.run(options)
+        else
+          val site: Site = Site(options)
+          if options.serve then site.serve() else site.generate()
 
   def rejectPrettyPrintWithServe(options: SiteOptions): Unit =
     if options.prettyPrint && options.serve then

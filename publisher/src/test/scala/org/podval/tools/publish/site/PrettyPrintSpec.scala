@@ -40,6 +40,18 @@ final class PrettyPrintSpec extends AnyFunSuite:
       if at < 0 then None else Some((at, at + "xmlns=".length))
     }.size
 
+  test("a directory walk with no _site_config.yml reflows") {
+    val dir: NioPath = NioFiles.createTempDirectory("site-publisher-pretty-noconfig")
+    try
+      val nested: NioPath = dir.resolve("notes")
+      NioFiles.createDirectories(nested)
+      NioFiles.writeString(nested.resolve("note.md"), "Hello world. Next sentence.\n")
+      PrettyPrint.run(SiteOptions(sourceDirectoryPath = dir.toString, prettyPrint = true))
+      assert(text(dir, "notes/note.md").contains("Hello world.\nNext sentence."))
+    finally
+      deleteTree(dir)
+  }
+
   test("markdown and asciidoc are reflowed and an asset sidecar is not") {
     withSite(Map(
       "note.md" -> "Hello world. Next sentence.\n",
