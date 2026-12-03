@@ -69,11 +69,6 @@ final class Bibliography(
                 citation.getText,
                 Citation.itemsOf(stubs(target)).map(_.key)
               )
-            val currentIndex: Int = citations.last.getIndex
-            if currentIndex < 0 || currentIndex >= stubs.length then
-              throw IllegalStateException(
-                s"citeproc citation index $currentIndex outside 0 until ${stubs.length}"
-              )
             replacements(stubIndex) = Bibliography.wrapCite(citations.last.getText, items.map(_.key))
         val formattedList: Option[Xml.Element] =
           Option.when(stubs.exists(stub => Citation.itemsOf(stub).exists(item => contains(item.key)))):
