@@ -47,7 +47,10 @@ final class CitationSpec extends AnyFunSuite:
     Citation.gather(xml).toSeq
 
   private def citeItems(xml: Xml.Element): Seq[(Citation.Mode, Citation.Item)] =
-    cites(xml).flatMap(c => Citation.itemsOf(c).map(Citation.modeOf(c) -> _))
+    cites(xml).flatMap: c =>
+      Citation.modeOf(c) match
+        case Right(mode) => Citation.itemsOf(c).map(mode -> _)
+        case Left(_) => Seq.empty
 
   private def wrap(nodes: Xml.Node*): Xml.Element =
     Xml.element(XmlElement.Div).setChildren(Chunk.from(nodes))
@@ -240,7 +243,7 @@ final class CitationSpec extends AnyFunSuite:
     val multi: Option[Xml.Element] =
       cites(converted).find(c => Citation.itemsOf(c).map(_.key) == Seq("knuth79", "lamport94"))
     assert(multi.isDefined, dumped)
-    assert(Citation.modeOf(multi.get) == Citation.Mode.Parenthetical)
+    assert(Citation.modeOf(multi.get) == Right(Citation.Mode.Parenthetical))
   }
 
   test("DocBook citation and empty bibliography become citeproc stubs") {
@@ -451,6 +454,46 @@ final class CitationSpec extends AnyFunSuite:
     val lists: Seq[Xml.Element] =
       resolved.childElements.filter(Citation.isList).toSeq
     assert(lists.size == 1, dumped)
+  }
+
+  test("absent data-mode stays parenthetical") {
+    val absent: Xml.Element = parse(
+      """<span class="citation"><span class="citation-item" data-key="knuth79"></span></span>"""
+    )
+    assert(Citation.modeOf(absent) == Right(Citation.Mode.Parenthetical))
+    val (replacements, _) = bibliography("ieee").format(Seq(absent))
+    val html: String = render(replacements(absent))
+    assert(html.contains("[1]"), html)
+    assert(html.contains(Citation.entryHref("knuth79")), html)
+    assert(!html.contains("unresolved-citation"), html)
+  }
+
+  test("unknown data-mode is reported and is not a parenthetical citeproc call") {
+    val sideways: Xml.Element =
+      Citation.cite(Citation.Mode.Parenthetical, Seq(Citation.Item("knuth79")))
+        .set("data-mode", "sideways")
+    val parenthetical: Xml.Element =
+      Citation.cite(Citation.Mode.Parenthetical, Seq(Citation.Item("lamport94")))
+    val xml: Xml.Element = wrap(
+      Xml.element(XmlElement.P).setChildren(Chunk(sideways)),
+      Xml.element(XmlElement.P).setChildren(Chunk(parenthetical))
+    )
+    val (resolved, labels) = bibliography("ieee").resolve(xml)
+    val dumped: String = render(resolved)
+    assert(labels == Seq("sideways"), labels)
+    val rendered: Seq[Xml.Element] = cites(resolved)
+    val unresolved: Seq[Xml.Element] = rendered.filter(_.has(Citation.UnresolvedClass))
+    assert(unresolved.size == 1, dumped)
+    assert(unresolved.head.getText == "knuth79", render(unresolved.head))
+    assert(render(unresolved.head).contains("unresolved-citation"), dumped)
+    val formatted: Seq[Xml.Element] = rendered.filterNot(_.has(Citation.UnresolvedClass))
+    assert(formatted.size == 1, dumped)
+    val formattedHtml: String = render(formatted.head)
+    assert(formattedHtml.contains("[1]"), formattedHtml)
+    assert(formattedHtml.contains(Citation.entryHref("lamport94")), formattedHtml)
+    assert(!formattedHtml.contains("[2]"), formattedHtml)
+    assert(!dumped.contains("[2]"), dumped)
+    assert(!dumped.contains(Citation.entryHref("knuth79")), dumped)
   }
 
   test("resolve appends bibliography when the page has no placeholder") {

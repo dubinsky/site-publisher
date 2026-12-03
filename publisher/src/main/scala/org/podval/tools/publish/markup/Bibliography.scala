@@ -28,50 +28,52 @@ final class Bibliography(
         val csl: CSL = citeproc(provider)
         csl.setOutputFormat("html")
         val replacements: Array[Xml.Element] = Array.ofDim(stubs.length)
-        // getIndex counts makeCitation calls. A missing key is not a call.
+        // getIndex counts makeCitation calls. A missing key or an unknown mode is not a call.
         val callStub: Array[Int] = Array.ofDim(stubs.length)
         var calls: Int = 0
         stubs.zipWithIndex.foreach: (stub, stubIndex) =>
           val items: Seq[Citation.Item] = Citation.itemsOf(stub)
-          val mode: Citation.Mode = Citation.modeOf(stub)
           val missing: Seq[String] = items.map(_.key).filterNot(contains)
-          if missing.nonEmpty || items.isEmpty then
-            replacements(stubIndex) = Bibliography.unresolved(stub)
-          else
-            val cslItems: Array[CSLCitationItem] = items.map(item =>
-              var builder: CSLCitationItemBuilder = CSLCitationItemBuilder(item.key)
-              item.locator.foreach(loc => builder = builder.locator(loc))
-              mode match
-                case Citation.Mode.Narrative => builder = builder.authorOnly(true)
-                case Citation.Mode.SuppressAuthor => builder = builder.suppressAuthor(true)
-                case Citation.Mode.Parenthetical => ()
-              builder.build()
-            ).toArray
-            val callOrdinal: Int = calls
-            callStub(callOrdinal) = stubIndex
-            calls += 1
-            val citations = csl.makeCitation(CSLCitation(cslItems*)).asScala.toSeq
-            if citations.isEmpty then
-              throw IllegalStateException(
-                s"citeproc citation index $callOrdinal outside 0 until ${stubs.length}"
-              )
-            // Earlier entries are re-renders of previous calls. The last entry is the
-            // citation just rendered: citeproc's index for it is generatedCitations.size()
-            // after dropping an unchanged re-render, so it can collide with an earlier call.
-            citations.dropRight(1).foreach: citation =>
-              val index: Int = citation.getIndex
-              if index < 0 || index >= stubs.length || index >= callOrdinal then
+          Citation.modeOf(stub) match
+            case Right(mode) if missing.isEmpty && items.nonEmpty =>
+              val cslItems: Array[CSLCitationItem] = items.map(item =>
+                var builder: CSLCitationItemBuilder = CSLCitationItemBuilder(item.key)
+                item.locator.foreach(loc => builder = builder.locator(loc))
+                mode match
+                  case Citation.Mode.Narrative => builder = builder.authorOnly(true)
+                  case Citation.Mode.SuppressAuthor => builder = builder.suppressAuthor(true)
+                  case Citation.Mode.Parenthetical => ()
+                builder.build()
+              ).toArray
+              val callOrdinal: Int = calls
+              callStub(callOrdinal) = stubIndex
+              calls += 1
+              val citations = csl.makeCitation(CSLCitation(cslItems*)).asScala.toSeq
+              if citations.isEmpty then
                 throw IllegalStateException(
-                  s"citeproc citation index $index outside 0 until ${stubs.length}"
+                  s"citeproc citation index $callOrdinal outside 0 until ${stubs.length}"
                 )
-              val target: Int = callStub(index)
-              replacements(target) = Bibliography.wrapCite(
-                citation.getText,
-                Citation.itemsOf(stubs(target)).map(_.key)
-              )
-            replacements(stubIndex) = Bibliography.wrapCite(citations.last.getText, items.map(_.key))
+              // Earlier entries are re-renders of previous calls. The last entry is the
+              // citation just rendered: citeproc's index for it is generatedCitations.size()
+              // after dropping an unchanged re-render, so it can collide with an earlier call.
+              citations.dropRight(1).foreach: citation =>
+                val index: Int = citation.getIndex
+                if index < 0 || index >= stubs.length || index >= callOrdinal then
+                  throw IllegalStateException(
+                    s"citeproc citation index $index outside 0 until ${stubs.length}"
+                  )
+                val target: Int = callStub(index)
+                replacements(target) = Bibliography.wrapCite(
+                  citation.getText,
+                  Citation.itemsOf(stubs(target)).map(_.key)
+                )
+              replacements(stubIndex) = Bibliography.wrapCite(citations.last.getText, items.map(_.key))
+            case _ =>
+              replacements(stubIndex) = Bibliography.unresolved(stub)
         val formattedList: Option[Xml.Element] =
-          Option.when(stubs.exists(stub => Citation.itemsOf(stub).exists(item => contains(item.key)))):
+          Option.when(stubs.exists(stub =>
+            Citation.modeOf(stub).isRight && Citation.itemsOf(stub).exists(item => contains(item.key))
+          )):
             val ids: Seq[String] = csl.getRegisteredItems.asScala.toSeq.map(_.getId).filter(_ != null)
             Bibliography.wrapList(csl.makeBibliography(), ids)
         (stubs.zipWithIndex.map((stub, index) => stub -> replacements(index)).toMap, formattedList)
@@ -80,9 +82,14 @@ final class Bibliography(
     stubs.flatMap: stub =>
       val items: Seq[Citation.Item] = Citation.itemsOf(stub)
       val missing: Seq[String] = items.map(_.key).filterNot(contains)
-      Option.when(missing.nonEmpty || items.isEmpty)(
-        if missing.nonEmpty then missing.mkString(", ") else ""
-      )
+      val keys: Option[String] =
+        Option.when(missing.nonEmpty || items.isEmpty)(
+          if missing.nonEmpty then missing.mkString(", ") else ""
+        )
+      val mode: Option[String] = Citation.modeOf(stub) match
+        case Left(token) => Some(token)
+        case Right(_) => None
+      keys.toList ++ mode.toList
 
   def resolve(
     xml: Xml.Element

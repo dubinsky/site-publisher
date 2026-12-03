@@ -21,10 +21,11 @@ object Citation:
       case SuppressAuthor => "suppress-author"
 
   object Mode:
-    def fromAttr(value: String): Mode = value match
-      case "narrative" => Narrative
-      case "suppress-author" => SuppressAuthor
-      case _ => Parenthetical
+    def parse(value: String): Either[String, Mode] = value match
+      case "parenthetical" => Right(Parenthetical)
+      case "narrative" => Right(Narrative)
+      case "suppress-author" => Right(SuppressAuthor)
+      case unknown => Left(unknown)
 
   final class Item(
     val key: String,
@@ -53,8 +54,10 @@ object Citation:
   def toHtmlString(element: Xml.Element): String =
     HtmlXmlWriterConfig.render(element)
 
-  def modeOf(element: Xml.Element): Mode =
-    Mode.fromAttr(element.get(ModeAttr).getOrElse("parenthetical"))
+  def modeOf(element: Xml.Element): Either[String, Mode] =
+    element.get(ModeAttr) match
+      case None => Right(Mode.Parenthetical)
+      case Some(value) => Mode.parse(value)
 
   def itemsOf(element: Xml.Element): Seq[Item] =
     element.childElements
