@@ -296,8 +296,8 @@ final class Site(options: SiteOptions) extends HeadContribution:
     log.debug(
       s"reader features: glossary=${detected.glossary} citation=${detected.citation} " +
       s"choice=${detected.choice} transclusion=${detected.transclusion} facsimile=${detected.facsimile} " +
-      s"add=${detected.apparatusAdd} del=${detected.apparatusDel} see=${detected.apparatusSee} " +
-      s"kinds=${detected.apparatus.mkString(" ")}"
+      s"add=${detected.apparatus.contains("add")} del=${detected.apparatus.contains("del")} " +
+      s"see=${detected.apparatus.contains("see")} kinds=${detected.apparatus.mkString(" ")}"
     )
 
   private var playwrightVar: Option[Playwright] = None

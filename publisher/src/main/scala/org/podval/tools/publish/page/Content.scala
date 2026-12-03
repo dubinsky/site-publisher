@@ -6,43 +6,44 @@ import org.podval.tools.publish.markup.{CollectionPart, DocumentHeader, EntityKi
 import org.podval.tools.publish.site.{PageError, Path, StoreFile}
 import org.podval.xml.{Xml, XmlAttribute, XmlElement}
 
+private[publish] enum Apparatus derives CanEqual:
+  case Add, Del, See
+  def token: String = this match
+    case Add => "add"
+    case Del => "del"
+    case See => "see"
+
 /** Choice, apparatus, and unresolved citation hrefs on one tree. Not glossary. */
 private[publish] final class NodeFeatures(
   val choice: Boolean,
-  val apparatusAdd: Boolean,
-  val apparatusDel: Boolean,
-  val apparatusSee: Boolean,
+  val apparatus: Set[Apparatus],
   val citations: Seq[NodeFeatures.Citation]
 ):
   def union(other: NodeFeatures): NodeFeatures = NodeFeatures(
     choice || other.choice,
-    apparatusAdd || other.apparatusAdd,
-    apparatusDel || other.apparatusDel,
-    apparatusSee || other.apparatusSee,
+    apparatus.union(other.apparatus),
     citations ++ other.citations
   )
 
 private[publish] object NodeFeatures:
   final class Citation(val href: String, val kind: Option[LinkKind])
 
-  val empty: NodeFeatures = NodeFeatures(false, false, false, false, Nil)
+  val empty: NodeFeatures = NodeFeatures(false, Set.empty, Nil)
 
   /** Same node tests as the old site walk. Stop at `code` and do not enter it.
     * A direct `teiHeader` is skipped only when `skipDirectHeader` and the root is `TEI`.
     */
   def scan(root: Xml.Element, skipDirectHeader: Boolean, recordCitations: Boolean): NodeFeatures =
     var choice: Boolean = false
-    var apparatusAdd: Boolean = false
-    var apparatusDel: Boolean = false
-    var apparatusSee: Boolean = false
+    var apparatus: Set[Apparatus] = Set.empty
     var citations: List[Citation] = Nil
     def visit(element: Xml.Element, dropChildHeader: Boolean): Unit =
       if !element.isNamed(XmlElement.Code.localName) then
         if element.isNamed("choice") then choice = true
         if element.isElement(XmlElement.Span) then element.get("data-apparatus") match
-          case Some("add") => apparatusAdd = true
-          case Some("del") => apparatusDel = true
-          case Some("see") => apparatusSee = true
+          case Some("add") => apparatus = apparatus + Apparatus.Add
+          case Some("del") => apparatus = apparatus + Apparatus.Del
+          case Some("see") => apparatus = apparatus + Apparatus.See
           case _ =>
         if recordCitations && Link.isInternal(element) && !WikiLink.isTranscluded(element) then
           element.getHref.foreach: href =>
@@ -51,7 +52,7 @@ private[publish] object NodeFeatures:
           if !(dropChildHeader && child.isNamed("teiHeader")) then visit(child, dropChildHeader = false)
     val dropDirectHeader: Boolean = skipDirectHeader && root.isNamed("TEI")
     visit(root, dropDirectHeader)
-    NodeFeatures(choice, apparatusAdd, apparatusDel, apparatusSee, citations.reverse)
+    NodeFeatures(choice, apparatus, citations.reverse)
 
   def fromElements(elements: Seq[Xml.Element], recordCitations: Boolean): NodeFeatures =
     elements.foldLeft(empty)((acc, element) =>

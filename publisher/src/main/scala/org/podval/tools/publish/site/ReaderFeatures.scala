@@ -1,7 +1,7 @@
 package org.podval.tools.publish.site
 
-import org.podval.tools.publish.page.{DocumentContent, FacsimilePages, FullMarkupPage, LocalFeatures, MarkupPage,
-  NodeFeatures, PageContent, PageSource, TransclusionExpand}
+import org.podval.tools.publish.page.{Apparatus, DocumentContent, FacsimilePages, FullMarkupPage, LocalFeatures,
+  MarkupPage, NodeFeatures, PageContent, PageSource, TransclusionExpand}
 
 private[publish] final class ReaderFeatures(
   val glossary: Boolean,
@@ -9,9 +9,7 @@ private[publish] final class ReaderFeatures(
   val choice: Boolean,
   val transclusion: Boolean,
   val facsimile: Boolean,
-  val apparatusAdd: Boolean,
-  val apparatusDel: Boolean,
-  val apparatusSee: Boolean
+  private val apparatusSet: Set[Apparatus]
 ):
   def union(other: ReaderFeatures): ReaderFeatures = ReaderFeatures(
     glossary || other.glossary,
@@ -19,9 +17,7 @@ private[publish] final class ReaderFeatures(
     choice || other.choice,
     transclusion || other.transclusion,
     facsimile || other.facsimile,
-    apparatusAdd || other.apparatusAdd,
-    apparatusDel || other.apparatusDel,
-    apparatusSee || other.apparatusSee
+    apparatusSet.union(other.apparatusSet)
   )
 
   def terms: Boolean = glossary || citation
@@ -29,15 +25,11 @@ private[publish] final class ReaderFeatures(
   def layout: Boolean = transclusion || facsimile
   /** Menu order. Also the data-apparatus-kinds token list. Not data-apparatus. */
   def apparatus: List[String] =
-    List(
-      Option.when(apparatusAdd)("add"),
-      Option.when(apparatusDel)("del"),
-      Option.when(apparatusSee)("see")
-    ).flatten
+    List(Apparatus.Add, Apparatus.Del, Apparatus.See).filter(apparatusSet.contains).map(_.token)
 
 private[publish] object ReaderFeatures:
   val empty: ReaderFeatures =
-    ReaderFeatures(false, false, false, false, false, false, false, false)
+    ReaderFeatures(false, false, false, false, false, Set.empty)
 
   def detect(site: Site): ReaderFeatures =
     var detected: ReaderFeatures = ReaderFeatures.empty
@@ -74,9 +66,7 @@ private[publish] object ReaderFeatures:
         choice = nodes.choice,
         transclusion = false,
         facsimile = false,
-        apparatusAdd = nodes.apparatusAdd,
-        apparatusDel = nodes.apparatusDel,
-        apparatusSee = nodes.apparatusSee
+        apparatusSet = nodes.apparatus
       ))
 
     /** `transclusionsToo` is false for full-page content and for every footnote body, and true for every
@@ -116,7 +106,5 @@ private[publish] object ReaderFeatures:
       choice = false,
       transclusion = transclusion,
       facsimile = facsimile,
-      apparatusAdd = false,
-      apparatusDel = false,
-      apparatusSee = false
+      apparatusSet = Set.empty
     ))
