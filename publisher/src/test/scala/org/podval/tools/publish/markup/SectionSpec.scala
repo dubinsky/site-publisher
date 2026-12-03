@@ -1,12 +1,13 @@
 package org.podval.tools.publish.markup
 
 import org.asciidoctor.Asciidoctor
-import org.podval.tools.publish.site.{PageError, PageErrorReporter}
-import org.podval.tools.publish.util.IdGenerator
+import org.podval.tools.publish.site.{PageError, PageErrorReporter, Site}
+import org.podval.tools.publish.util.{Files, IdGenerator, SiteOptions}
 import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlAttribute, XmlParser, XmlElement}
 import org.scalatest.funsuite.AnyFunSuite
 import zio.blocks.chunk.Chunk
 import java.io.File
+import java.nio.file.{Files as NioFiles, Path as NioPath}
 
 final class SectionSpec extends AnyFunSuite:
   private def teiHead: String = TeiMarkup.tei2Html.elementName(XmlElement.Head)
@@ -335,4 +336,53 @@ final class SectionSpec extends AnyFunSuite:
     val rendered: String = HtmlXmlWriterConfig.render(toc.html(None, tocDepth = 2, chunkDepth = None))
     assert(rendered.contains("A1"))
     assert(rendered.contains("B1"))
+  }
+
+  // A blank heading used to call setId(""), which stores nothing. The identified
+  // anchor then made Ids.apply throw, so the page never rendered.
+  test("empty heading renders with a generated section id") {
+    val path: NioPath = NioFiles.createTempDirectory("site-publisher-blank-heading")
+    try
+      val dir: File = path.toFile
+      Files.write(
+        File(dir, "_site_config.yml"),
+        """title: Blank Heading
+          |description: empty section heading
+          |url: http://blank.test
+          |author: Test
+          |email: test@blank.test
+          |""".stripMargin
+      )
+      Files.write(File(dir, "index.md"), "Home.\n")
+      Files.write(
+        File(dir, "blank.html"),
+        """---
+          |title: Blank
+          |---
+          |<h2> </h2>
+          |<p>Body stays. <a id="inside" href="#inside">inside</a></p>
+          |""".stripMargin
+      )
+      val target: File = File(dir, "_site")
+      val site: Site = Site(SiteOptions(
+        sourceDirectoryPath = dir.getAbsolutePath,
+        targetDirectoryNameOpt = Some(target.getAbsolutePath),
+        treatErrorsAsWarnings = true,
+        logLevelOpt = Some("WARN")
+      ))
+      site.generate()
+      val file: File = File(target, "blank.html")
+      assert(file.isFile, file.getPath)
+      val page: String = Files.read(file).replaceAll("\\s+", " ").replace("= ", "=")
+      assert(page.contains("Body stays."), page)
+      assert(page.contains("""id="inside""""), page)
+      val at: Int = page.indexOf("""class="section"""")
+      assert(at >= 0, page)
+      val start: Int = page.lastIndexOf("<", at)
+      val end: Int = page.indexOf(">", at)
+      val tag: String = page.substring(start, end + 1)
+      assert(tag.startsWith("<div"), tag)
+      assert(tag.contains("""id="_generated_id1""""), tag)
+    finally
+      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
   }

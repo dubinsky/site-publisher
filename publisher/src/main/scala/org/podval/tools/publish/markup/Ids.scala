@@ -5,7 +5,7 @@ import org.podval.xml.Xml
 final class Ids private(anchors: Seq[Ids.Id]):
   private def getById(id: String): Option[Ids.Id] = anchors.find(_.id == id)
   def sectionOf(id: String): Option[String] = getById(id).flatMap(_.sectionId)
-  def sectionById(id: String): Option[String] = getById(id).get.sectionId
+  def sectionById(id: String): Option[String] = getById(id).flatMap(_.sectionId)
   def resolve(id: String): Option[Link.ToId] = getById(id).map(anchor => Link.ToId(anchor.id))
 
 object Ids:
@@ -20,7 +20,12 @@ object Ids:
     xml: Xml.Element
   ): Ids = new Ids(
     xml.gatherWithContext(
-      gatherElement = (element, section) => element.getId.map(id => Id(id, section.map(_.getId.get))),
+      gatherElement = (element, parent) =>
+        element.getId.filter(_.nonEmpty).map: id =>
+          val sectionId: Option[String] =
+            if Section.is(element) then Some(id)
+            else parent.flatMap(_.getId)
+          Id(id, sectionId),
       isContext = Section.is
     )
   )

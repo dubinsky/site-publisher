@@ -60,8 +60,9 @@ object Section:
     var result: Xml.Element = element.copyXmlId
     if is(result) then
       if result.getId.isEmpty then
-        val title: Option[String] = heading(result).map(headingText)
-        result = result.setId(title.map(IdGenerator.toId).getOrElse(ids.generate()))
+        val slug: Option[String] =
+          heading(result).map(headingText).map(IdGenerator.toId).filter(_.nonEmpty)
+        result = result.setId(slug.getOrElse(ids.generate()))
       result = addPermalink(result)
     result
 
