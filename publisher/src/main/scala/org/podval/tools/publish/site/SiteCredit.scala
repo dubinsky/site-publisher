@@ -1,6 +1,6 @@
 package org.podval.tools.publish.site
 
-/** Surrounding space removed. Blank text is absent. `Config` still holds the YAML text. */
+/** `Config` still holds the YAML text. */
 final case class SiteCredit(
   title: Option[String],
   attributionName: Option[String],
