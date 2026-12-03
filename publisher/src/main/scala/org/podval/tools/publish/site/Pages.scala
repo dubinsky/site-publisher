@@ -2,26 +2,67 @@ package org.podval.tools.publish.site
 
 import org.podval.metadata.Names
 import org.podval.store.{Store, Stores}
-import org.podval.tools.publish.markup
-import org.podval.tools.publish.markup.{AsciiDocMarkup, AssetRef, EntityKind, EntityListSpec, HtmlMarkup,
-  MarkdownMarkup, Markup, TeiMarkup, XmlMarkup}
-import org.podval.tools.publish.page
-import org.podval.tools.publish.page.{Alias, Alternates, AssetWithSourcePath, CollectionIndex, DirectoryPage,
+import org.podval.tools.publish.markup.{EntityKind, EntityListSpec}
+import org.podval.tools.publish.page.{Alias, Alternates, CollectionIndex, DirectoryPage,
   EmbeddedAsset, EntityListPage, EntityLists, EntityListsContent, FacsimilePage, FacsimilePages, Feed, FrontMatter,
-  GraphJson, GraphPage, MapPage, MarkupPage, MarkupRead, MentionsJson, Page, PageContent, PageParticipation,
-  PageSource, PdfPage, PlaceMap, Robots,
-  SearchJson, SearchPage, SimpleMarkupPage, Sitemap, StoreContent, StoreIndexPage, StoreIndexes, StoreTree,
-  TeiDocumentPage, YearIndexPage}
-import org.podval.tools.publish.util.{Files, Strings}
+  GraphJson, GraphPage, Link, MapPage, MarkupPage, MentionsJson, Page, PageParticipation,
+  PageRegistry, PageResolver, PageScanner, PageSource, PlaceMap, Robots,
+  SearchJson, SearchPage, Sitemap, StoreBind, StoreIndexPage, StoreIndexes, StoreTree,
+  YearIndexPage}
+import org.podval.tools.publish.util.Files
 import org.podval.xml.Xml
-import java.io.File
 
-final class Pages(site: Site):
-  import Pages.{ForMarkup, ForName}
+final class Pages(private[publish] val site: Site):
+  private val registry: PageRegistry = new PageRegistry
+  private var siteStoreVar: Option[Stores[Store]] = None
+  private lazy val resolver: PageResolver = new PageResolver(site, registry, this, () => siteStoreVar)
+  private lazy val scanner: PageScanner = new PageScanner(site, registry, this)
 
-  private var pagesVar: List[Page] = List.empty
+  def pages: List[Page] = registry.pages
 
-  def pages: List[Page] = pagesVar
+  def contains(path: Path): Boolean = registry.contains(path)
+
+  private[publish] def get(path: Path): Option[Page] = registry.get(path)
+
+  private def add(page: Page): Unit = registry.add(page)
+
+  private[publish] def removeWhere(drop: Page => Boolean): Unit = registry.removeWhere(drop)
+
+  private[publish] def findBySource(sourcePath: Path): Option[Page] = registry.findBySource(sourcePath)
+
+  private def aliasByPrefix: Map[Seq[String], Alias] = registry.aliasByPrefix
+
+  private def aliasByPrefix_=(updated: Map[Seq[String], Alias]): Unit =
+    registry.aliasByPrefix = updated
+
+  private def aliasDirectory(page: Page): Option[Seq[String]] = resolver.aliasDirectory(page)
+
+  private def indexEntities(): Unit = resolver.indexEntities()
+
+  private def resolveStores(): Unit = StoreBind.run(this)
+
+  def find(
+    path: Path,
+    mode: PathMatch,
+    kind: Option[EntityKind]
+  ): Option[Page] = resolver.find(path, mode, kind)
+
+  private[site] def findViaAlias(path: Path): Option[Page] = resolver.findViaAlias(path)
+
+  def rewriteRequest(request: Path): Option[Path] = resolver.rewriteRequest(request)
+
+  def resolve(
+    ref: String,
+    kind: Option[EntityKind],
+    from: Page
+  ): Option[Link] = resolver.resolve(ref, kind, from)
+
+  def resolveAsset(
+    element: Xml.Element,
+    from: Page,
+    errorReporter: PageErrorReporter,
+    reportMissing: Boolean
+  ): Xml.Element = resolver.resolveAsset(element, from, errorReporter, reportMissing)
 
   private var alternatesVar: Alternates.Index = Alternates.Index.empty
 
@@ -32,43 +73,9 @@ final class Pages(site: Site):
 
   private[publish] def mentions: MentionsJson.Harvest = mentionsVar
 
-  // First occupant wins, matching `List.find`. `Page.equals` is path identity, so
-  // dropping a page uses `eq` and then promotes the earliest page still listed.
-  private var byPath: Map[Path, Page] = Map.empty
-  private var bySource: Map[Path, Page] = Map.empty
-
   // Header pages
   private var headerPagesVar: List[Page] = List.empty
   def headerPages: List[Page] = headerPagesVar
-
-  private def get(path: Path): Option[Page] = byPath.get(path)
-
-  def contains(path: Path): Boolean = byPath.contains(path)
-
-  private def track(page: Page): Unit =
-    if !byPath.contains(page.path) then byPath = byPath.updated(page.path, page)
-    trackSource(page)
-
-  // Source is often attached after `add` (`claimPage` fills an empty directory).
-  private def trackSource(page: Page): Unit =
-    page.sourcePath.foreach: source =>
-      if !bySource.contains(source) then bySource = bySource.updated(source, page)
-
-  private def removeWhere(drop: Page => Boolean): Unit =
-    val removed: List[Page] = pagesVar.filter(drop)
-    pagesVar = pagesVar.filterNot(drop)
-    removed.foreach(untrack)
-
-  private def untrack(page: Page): Unit =
-    if byPath.get(page.path).exists(_ eq page) then
-      byPath = pagesVar.find(_.path == page.path) match
-        case Some(next) => byPath.updated(page.path, next)
-        case None => byPath.removed(page.path)
-    page.sourcePath.foreach: source =>
-      if bySource.get(source).exists(_ eq page) then
-        bySource = pagesVar.find(_.sourcePath.contains(source)) match
-          case Some(next) => bySource.updated(source, next)
-          case None => bySource.removed(source)
 
   def facsimilePage(page: Page): Option[FacsimilePage] =
     val original: Page = FacsimilePages.original(page)
@@ -94,7 +101,7 @@ final class Pages(site: Site):
       add(SearchJson(site))
 
     // Scan the directories and add all source pages
-    scan(Seq.empty, site.sourceDirectory, None, None)
+    scanner.scan(Seq.empty, site.sourceDirectory, None, None)
 
     // Post listing batches after scan so `Posts.posts` is complete.
     site.posts.paged.foreach(add)
@@ -187,12 +194,8 @@ final class Pages(site: Site):
         val segs: Seq[String] = EntityLists.prefix(page)
         if segs.nonEmpty then installPrefixAlias(segs.mkString("/"), page, "entity lists")
 
-  private var siteStoreVar: Option[Stores[Store]] = None
-
   def siteStore: Stores[Store] = siteStoreVar.getOrElse:
     throw IllegalStateException("site store is not attached")
-
-  private var aliasByPrefix: Map[Seq[String], Alias] = Map.empty
 
   /** Worker table rows: a directory, store, entity-list, or leaf index. A leaf `to` is absent. */
   def collectionAliasEntries: Seq[CollectionAliases.Entry] =
@@ -212,46 +215,18 @@ final class Pages(site: Site):
 
   def publishedPath(path: Path): Path = path
 
-  /** Map an inbound URL onto the written file path (Worker / local `serve()`).
-    * Collection-alias prefix, collector `/alias/facsimile/P`, then store-tree `resolve`
-    * (optional By hops) from each root TEI store and `entityLists` tree. */
-  def rewriteRequest(request: Path): Option[Path] =
-    findViaAlias(request).map(_.real.path)
-      .orElse(findViaStoreTree(request).map(_.real.path))
-
-  private def add(page: Page): Unit =
-    pagesVar = pagesVar.appended(page)
-    track(page)
-    page match
-      case alias: Alias =>
-        aliasByPrefix = aliasByPrefix.updated(alias.path.withoutHtml.path, alias)
-      case _ =>
-    // Add implied directories
-    page.parent
-    page.asFullMarkupPage.foreach: page =>
-      page.aliases.foreach(add)
-      if page.chunk then page.chunks.foreach(add)
-      if page.pdf then add(PdfPage(page))
-      if page.doc.exists(_.publishesTei) then add(TeiDocumentPage(page))
-      if FacsimilePages.needed(page) then add(FacsimilePage(page))
-      
   private var selectorHopsVar: Set[Seq[String]] = Set.empty
 
   def isSelectorHop(directory: Seq[String]): Boolean = selectorHopsVar.contains(directory)
 
-  private def findViaStoreTree(request: Path): Option[Page] =
-    // A published sibling (`P.xml`, `P.pdf`) is that file. Only an extensionless URL or `.html` names the page.
-    if request.extension.exists(_ != HtmlMarkup.extension) then None
-    else
-      val segs: Seq[String] = request.withoutHtml.path
-      if segs.isEmpty then None
-      else
-        val url: String = "/" + segs.mkString("/")
-        StoreTree.resolveRoots(pages, siteStoreVar).iterator
-          .map(tree => StoreTree.pageAt(tree, url))
-          .collectFirst { case Some(page) => page }
+  private[publish] def setSelectorHops(hops: Set[Seq[String]]): Unit =
+    selectorHopsVar = hops
 
-  private def claim(path: Path, sourcePath: Path): Option[(Page, Boolean)] =
+  private[publish] def isHopPage(page: Page): Boolean =
+    page.isDirectory && page.source.isEmpty && selectorHopsVar.contains(page.path.path.init)
+
+  // Note: only (implied) directories are added without sourcePath
+  private[publish] def claim(path: Path, sourcePath: Path): Option[(Page, Boolean)] =
     get(path.html) match
       case Some(directory: DirectoryPage) =>
         Some((directory, false))
@@ -265,7 +240,6 @@ final class Pages(site: Site):
       case None =>
         Some((DirectoryPage(site, path.html), true))
 
-  // Note: only (implied) directories are added without sourcePath
   def getOrAddDirectory(path: Path, sourcePath: Path): Option[DirectoryPage] =
     require(path.fileName == DirectoryPage.fileName)
     claim(path, sourcePath).flatMap: (page, addIt) =>
@@ -275,381 +249,6 @@ final class Pages(site: Site):
           Some(directory)
         case _ =>
           None
-  
-  private def scan(
-    path: Seq[String],
-    directory: File,
-    externalIndex: Option[ForMarkup],
-    listedIn: Option[(Path, Set[Path])]
-  ): Unit =
-    val pathString: String = if path.isEmpty then "/" else path.mkString("/", "/", "/")
-
-    def toPath(sourcePath: Path): Path = site.posts.path(sourcePath).getOrElse(sourcePath)
-
-    val (files: List[File], directories: List[File]) = Files
-      .list(directory)
-      .filterNot(file =>
-        val isIgnored: Boolean = site.ignore.isIgnored(s"$pathString${file.getName}", file.isDirectory)
-        if isIgnored then site.log.debug(s"Ignored: $file")
-        isIgnored
-      )
-      .partition(_.isFile)
-
-    var forNames: Map[String, ForName] = files
-      .map(file =>
-        val (name: String, extension: Option[String]) = Files.nameAndExtension(file.getName)
-        Path(path :+ name, extension)
-      )
-      .groupBy(_.fileName)
-      .view
-      .mapValues(forName)
-      .toMap
-
-    def getForMarkup(name: String): Option[ForMarkup] = forNames.get(name).flatMap: forName =>
-      val result = forName.markup
-      // Remove from the list of files to add
-      if result.isDefined then forNames = forNames.updated(name, forName.copy(markup = None))
-      result
-
-    val addDirectory: Boolean = !site.posts.isDirectoryEmptiedOut(path)
-
-    val internalIndex: Option[ForMarkup] = getForMarkup(DirectoryPage.fileName)
-    // A file beside the directory (`notes.md` next to `notes/`) is the index when
-    // the directory has none. An inner index wins; the beside-file is not a second page.
-    val index: Option[ForMarkup] = internalIndex.orElse(externalIndex)
-    internalIndex.zip(externalIndex).foreach: (internal, external) =>
-      site.error(
-        internal.markup,
-        PageError.Duplicate,
-        s"directory index ${internal.markup} and ${external.markup} both claim this directory"
-      )
-    if !addDirectory then index.foreach: claimed =>
-      site.error(
-        claimed.markup,
-        PageError.FileName,
-        s"index file in a directory that has no page: ${claimed.markup}"
-      )
-
-    val sourcePath: Path = Path(path :+ DirectoryPage.fileName)
-
-    val directoryPage: Option[Page] =
-      if !addDirectory then None
-      else
-        val published: Path = toPath(sourcePath)
-        index match
-          case None => getOrAddDirectory(published, sourcePath)
-          case Some(found) if found.passThrough => addPassThroughIndex(found.markup, published)
-          case Some(found) =>
-            addMarkup(found.markup, found.standAloneFrontMatter, published, found.storeProse)
-
-    // A store with listed files lists only those paths. Empty hrefs keep the
-    // filesystem listing and must not inherit the parent's include set: a parent
-    // lists `col.xml`, not `col/000.xml`.
-    // A rejected name is a list even when every name was rejected.
-    // Whitespace-only text is not a list.
-    val listedHere: Option[(Path, Set[Path])] =
-      directoryPage.flatMap(_.store) match
-        case Some(store) if store.hasMembershipList =>
-          directoryPage.flatMap(_.sourcePath).map: storeSource =>
-            (storeSource, store.resolvedPaths(storeSource).toSet)
-        case Some(_) =>
-          None
-        case None =>
-          listedIn
-
-    def isListed(sourcePath: Path): Boolean =
-      // A `+reg` reading is not an include. The collection does not have to name it.
-      FileName(sourcePath.fileName).reading ||
-        listedHere.forall((_, listed) => listed.contains(sourcePath))
-
-    def coversDirectory(dirPath: Seq[String]): Boolean =
-      listedHere.forall((_, listed) => listed.exists(_.path.startsWith(dirPath)))
-
-    def notInStore(sourcePath: Path): Unit =
-      listedHere.foreach: (storeSource, _) =>
-        site.error(sourcePath, PageError.NotInStore, s"not listed in store $storeSource")
-
-    val directory2index: List[(File, Option[ForMarkup])] = directories.flatMap: child =>
-      val childPath: Seq[String] = path :+ child.getName
-      if coversDirectory(childPath) then Some(child -> getForMarkup(child.getName))
-      else
-        notInStore(Path(childPath, None))
-        None
-
-    forNames.values.foreach: forName =>
-      forName.markup.foreach: forMarkup =>
-        if isListed(forMarkup.markup) then
-          if forMarkup.passThrough then addPassThroughIndex(forMarkup.markup, toPath(forMarkup.markup))
-          else addMarkup(
-            forMarkup.markup,
-            forMarkup.standAloneFrontMatter,
-            toPath(forMarkup.markup),
-            forMarkup.storeProse
-          )
-        else notInStore(forMarkup.markup)
-      forName.assets.foreach: sourcePath =>
-        if isListed(sourcePath) then add(AssetWithSourcePath(site, sourcePath, toPath(sourcePath)))
-        else notInStore(sourcePath)
-
-    directory2index.foreach: (child, childIndex) =>
-      scan(
-        path :+ child.getName,
-        child,
-        childIndex,
-        listedHere
-      )
-
-  private def forName(paths: List[Path]): ForName =
-    val (markup: List[Path], nonMarkup: List[Path]) = paths.partition(_.extension.flatMap(Markup.forExtension).isDefined)
-    // `Path`'s ordering ignores the extension, so the same stem would tie.
-    val markupSorted: List[Path] = markup.sortBy(_.toString)
-    val (frontMatter, nonFrontMatter) = nonMarkup.partition(path => FrontMatter.isStandAloneExtension(path.extension))
-    val frontMatterSorted: List[Path] = frontMatter.sortBy(_.toString)
-    if markupSorted.nonEmpty && frontMatterSorted.length > 1 then
-      site.error(
-        frontMatterSorted.head,
-        PageError.AmbiguousFrontMatter,
-        s"multiple standalone front-matter files for ${markupSorted.head.fileName}: ${frontMatterSorted.mkString(", ")}"
-      )
-    val standAlone: Option[Path] = frontMatterSorted.headOption
-    // `asset: true` stays today's duplicate. The probe does not record; a file that parses is recorded once in `resolveMarkup`.
-    val assetStem: Boolean =
-      markupSorted.headOption.exists(head => Pages.isAssetPassThrough(site, head, standAlone))
-    val sidecarChoice: Option[(Path, Option[Path])] =
-      if assetStem then None
-      else
-        val xmls: List[Path] = markupSorted.filter(_.extension.contains(XmlMarkup.extension))
-        val prose: List[Path] = markupSorted.filter: path =>
-          path.extension.flatMap(Markup.forExtension).exists(markup =>
-            markup == MarkdownMarkup || markup == AsciiDocMarkup
-          )
-        val others: List[Path] = markupSorted.filterNot(path => xmls.contains(path) || prose.contains(path))
-        if xmls.length == 1 && others.isEmpty && (prose.length == 1 || prose.length == 2) then
-          val xml: Path = xmls.head
-          MarkupRead.read(
-            markup = XmlMarkup,
-            site = site,
-            sourcePath = xml,
-            frontMatterStandAlone = None,
-            message = "Probing a same-stem prose file",
-            firstReading = false,
-            recordErrors = false
-          ) match
-            case MarkupRead.Parsed(_, element) if TeiMarkup.isStoreRoot(element) =>
-              if prose.length == 1 then Some((xml, Some(prose.head)))
-              else
-                site.error(
-                  xml,
-                  PageError.Duplicate,
-                  s"multiple prose sidecars for ${xml.fileName}: ${prose.mkString(", ")}"
-                )
-                Some((xml, None))
-            case MarkupRead.Malformed(_, _) if prose.length == 1 =>
-              // Not installed, and not read again.
-              site.error(xml, PageError.MalformedXml, s"malformed XML (${XmlMarkup.name})")
-              Some((prose.head, None))
-            case _ =>
-              None
-        else None
-    if sidecarChoice.isEmpty && markupSorted.length > 1 then
-      site.error(
-        markupSorted.head,
-        PageError.Duplicate,
-        s"multiple markup files for ${markupSorted.head.fileName}: ${markupSorted.mkString(", ")}"
-      )
-    if markupSorted.isEmpty
-    then
-      ForName(
-        markup = None,
-        assets = nonMarkup
-      )
-    else
-      val markupPath: Path = sidecarChoice.map(_._1).getOrElse(markupSorted.head)
-      val storeProse: Option[Path] = sidecarChoice.flatMap(_._2)
-      // A store page keeps the XML. Pass-through is only the asset stem decided above.
-      val passThrough: Boolean = assetStem
-      if passThrough && markupPath.fileName != DirectoryPage.fileName then
-        ForName(
-          markup = None,
-          assets = markupPath :: nonFrontMatter
-        )
-      else
-        ForName(
-          markup = Some(ForMarkup(
-            markup = markupPath,
-            standAloneFrontMatter = standAlone,
-            passThrough = passThrough,
-            storeProse = storeProse
-          )),
-          assets = nonFrontMatter
-        )
-
-  private def addPassThroughIndex(sourcePath: Path, path: Path): Option[Page] =
-    claim(path, sourcePath).flatMap: (page, addIt) =>
-      page match
-        case directory: DirectoryPage =>
-          directory.setPassThrough(sourcePath)
-          if addIt then add(directory) else trackSource(directory)
-          Some(directory)
-        case _ =>
-          None
-
-  private def addMarkup(
-    sourcePath: Path,
-    frontMatterStandAlone: Option[Path],
-    path: Path,
-    storeProse: Option[Path] = None
-  ): Option[Page] =
-    resolveMarkup(sourcePath, frontMatterStandAlone).flatMap: (markup, parsed) =>
-      claimPage(path, sourcePath).map: (markupPage, addIt) =>
-        val pageSource: PageSource = PageSource(
-          page = markupPage,
-          markup = markup,
-          sourcePath = sourcePath,
-          frontMatterStandAlone = frontMatterStandAlone
-        )
-        markupPage.setSource(pageSource)
-        parsed.foreach(read => pageSource.cache(read.frontMatter, read.xml))
-        storeProse.foreach: prosePath =>
-          val proseMarkup: Markup = prosePath.extension.flatMap(Markup.forExtension).get
-          val proseSource: PageSource = PageSource(
-            page = markupPage,
-            markup = proseMarkup,
-            sourcePath = prosePath,
-            frontMatterStandAlone = None
-          )
-          markupPage.setStoreProse(proseSource)
-          // Before `throwIfErrors`. `pin` retains this read.
-          proseSource.content
-        if addIt then add(markupPage) else trackSource(markupPage)
-        markupPage
-
-  // `None` skips the file: unknown dialect, or a malformed read
-  // (`MalformedXml` is already recorded). A known root is `(markup, Some(parsed))`.
-  private def resolveMarkup(
-    sourcePath: Path,
-    frontMatterStandAlone: Option[Path]
-  ): Option[(Markup, Option[MarkupRead.Parsed])] =
-    if !sourcePath.extension.contains(XmlMarkup.extension) then
-      // forName() only passes markup extensions.
-      val markup: Markup = sourcePath.extension.flatMap(Markup.forExtension).get
-      Some(markup, None)
-    else
-      MarkupRead.read(
-        markup = XmlMarkup,
-        site = site,
-        sourcePath = sourcePath,
-        frontMatterStandAlone = frontMatterStandAlone,
-        message = "Reading to disambiguate XML dialect",
-        firstReading = true
-      ) match
-        case parsed @ MarkupRead.Parsed(_, xml) =>
-          Markup.forElement(xml.getName.localName) match
-            case Some(markup) => Some(markup, Some(parsed))
-            case None =>
-              site.error(
-                sourcePath,
-                PageError.UnknownXml,
-                s"unknown XML root '${xml.getName.qName}'"
-              )
-              None
-        case MarkupRead.Malformed(_, _) =>
-          None
-
-  // An empty `DirectoryPage` is the placeholder `getOrAddDirectory` created for this
-  // directory. Anything else already occupies the published path.
-  private def claimPage(path: Path, sourcePath: Path): Option[(MarkupPage, Boolean)] =
-    if path.fileName == DirectoryPage.fileName then
-      claim(path, sourcePath).flatMap: (page, addIt) =>
-        page match
-          case directory: DirectoryPage if directory.source.isEmpty =>
-            Some((directory, addIt))
-          case existing =>
-            site.error(
-              sourcePath,
-              PageError.Duplicate,
-              s"$sourcePath collides with ${existing.path}"
-            )
-            None
-    else
-      get(path.html) match
-        case Some(existing) =>
-          site.error(
-            sourcePath,
-            PageError.Duplicate,
-            s"$sourcePath collides with ${existing.path}"
-          )
-          None
-        case None =>
-          Some((SimpleMarkupPage(site, path.html), true))
-
-  private def resolveStores(): Unit =
-    var hops: Set[Seq[String]] = Set.empty
-    def isAuthoredDirectory(dir: Seq[String]): Boolean =
-      get(Path(dir :+ DirectoryPage.fileName *).html).exists(_.source.isDefined)
-    pages.foreach:
-      case page: MarkupPage =>
-        page.store.foreach: store =>
-          if store.hasMembershipList then
-            val children: List[Page] = store.bind(page, findBySource)
-            val listed: List[Page] = CollectionIndex.listingChildren(store, children)
-            store.setBoundChildren(listed)
-            page match
-              case directory: DirectoryPage =>
-                directory.setStoreChildren(listed)
-              case _ =>
-            hops = hops ++ StoreContent.selectorHops(
-              page.sourcePath.get.indexedDirectory,
-              store.hrefSelectors.flatten,
-              listed.flatMap(_.sourcePath.map(_.path)),
-              isAuthoredDirectory
-            )
-          else if store.isCollection then
-            page match
-              case directory: DirectoryPage =>
-                val originals: List[Page] = CollectionIndex.originalsUnder(directory)
-                store.setBoundChildren(originals)
-                directory.setStoreChildren(originals)
-              case _ =>
-      case _ =>
-
-    // Stack, not a seen-set: a page reached again after the walk returns is a second parent.
-    var reportedCycles: Set[Set[Path]] = Set.empty
-    def walkStoreCycles(page: Page, stack: List[Page]): Unit =
-      val fromRepeat: List[Page] = stack.dropWhile(_ != page)
-      if fromRepeat.isEmpty then
-        val entered: List[Page] = stack :+ page
-        page.store.foreach: store =>
-          store.boundChildren.foreach(child => walkStoreCycles(child, entered))
-      else
-        val chain: List[Page] = fromRepeat :+ page
-        val participants: List[Page] = chain.distinct
-        val key: Set[Path] = participants.flatMap(_.sourcePath).toSet
-        if key.nonEmpty && !reportedCycles.contains(key) then
-          val message: String = chain.flatMap(_.sourcePath).map(_.toString).mkString(" -> ")
-          if message.nonEmpty then
-            reportedCycles = reportedCycles + key
-            participants.foreach: participant =>
-              participant.sourcePath.foreach: source =>
-                site.error(source, PageError.StoreCycle, message)
-    pages.foreach:
-      case page: MarkupPage if page.store.exists(_.hasMembershipList) =>
-        walkStoreCycles(page, Nil)
-      case _ =>
-
-    selectorHopsVar = hops
-    removeWhere(isHopPage)
-    pages.foreach:
-      case page: MarkupPage =>
-        page.store.filter(_.hasMembershipList).foreach: store =>
-          store.reportUnlisted(page, pages)
-      case _ =>
-
-  private def isHopPage(page: Page): Boolean =
-    page.isDirectory && page.source.isEmpty && selectorHopsVar.contains(page.path.path.init)
-
-  private def findBySource(sourcePath: Path): Option[Page] =
-    bySource.get(sourcePath)
 
   private def addStoreIndexes(): Unit =
     val roots: Seq[Page] = pages.filter(StoreIndexes.isRootStore)
@@ -766,195 +365,6 @@ final class Pages(site: Site):
             case None =>
               aliasByPrefix = aliasByPrefix.updated(key, new Alias(site, target.real, short.html))
 
-  // Entity refs (`persName` / `placeName` / `orgName` `@ref`) look up (kind, filename)
-  // and do not title-walk.
-  def find(
-    path: Path,
-    mode: PathMatch,
-    kind: Option[EntityKind]
-  ): Option[Page] =
-    kind match
-      case Some(entityKind) =>
-        findEntity(path, entityKind)
-      case None =>
-        // Exact path first so `/P/index.html` is the chunked TOC, not title-walked to `/P.html`.
-        findExact(path)
-          .orElse(findViaAlias(path))
-          .orElse(findViaStoreTree(path))
-          .orElse(findWalk(path, mode))
-
-  private def findExact(path: Path): Option[Page] =
-    get(path).orElse(if path.extension.isEmpty then get(path.html) else None)
-
-  private def findWalk(path: Path, mode: PathMatch): Option[Page] =
-    pages.flatMap(page => is(page, path, mode)).headOption
-
-  // `/short/child` is `child` under the page that permalink/alias `short` names, when that
-  // page is a directory or a TEI `store`/`collection`. Exact `/short` is the target itself.
-  // A different extension on that stem (`/search.json` next to the `/search` page) is another file.
-  // Does not recurse through `find` (the expanded path still starts with the alias prefix).
-  private[site] def findViaAlias(path: Path): Option[Page] =
-    val segments: Seq[String] = path.path
-    if segments.isEmpty then None
-    else
-      (segments.length until 0 by -1)
-        .flatMap: prefixLen =>
-          aliasByPrefix.get(segments.take(prefixLen)).flatMap: alias =>
-            val remainder: Seq[String] = segments.drop(prefixLen)
-            if remainder.isEmpty then Option.when(namesAliasedPage(path, alias.real))(alias.real)
-            else findUnderAliased(alias.real, remainder, path.extension)
-        .headOption
-
-  // Extensionless `/search` and `/search.html` name the page. `/search.json` does not.
-  private def namesAliasedPage(request: Path, real: Page): Boolean =
-    request.extension.isEmpty || request.extension == real.path.extension
-
-  private def aliasDirectory(page: Page): Option[Seq[String]] =
-    if page.doc.exists(_.asEntityLists.isDefined) then
-      Some(EntityLists.prefix(page)).filter(_.nonEmpty)
-    else if page.isDirectory then Some(page.path.path.init)
-    else if page.store.isDefined then Some(page.path.withoutHtml.path)
-    else None
-
-  private def findUnderAliased(
-    real: Page,
-    remainder: Seq[String],
-    extension: Option[String]
-  ): Option[Page] =
-    if remainder.isEmpty then None
-    else
-      aliasDirectory(real).flatMap: dir =>
-        def lookup(segs: Seq[String]): Option[Page] =
-          val joined: Path = Path(Path.normalize(dir ++ segs), extension)
-          findExact(joined)
-            .orElse(findBySourceUnder(real, segs))
-            .orElse(findFacsimileOf(real, dir, segs))
-            .orElse(findWalk(joined, PathMatch.Full))
-        FacsimilePages.inboundRemainder(remainder).flatMap(lookup).orElse(lookup(remainder))
-
-  // Translation `/alias/facsimile/P-xx` has no viewer page; use the original's.
-  private def findFacsimileOf(real: Page, dir: Seq[String], segs: Seq[String]): Option[Page] =
-    segs match
-      case Seq(name, FacsimilePages.fileName) =>
-        findExact(Path(Path.normalize(dir :+ name)))
-          .orElse(findBySourceUnder(real, Seq(name)))
-          .flatMap(facsimilePage)
-      case _ => None
-
-  private def findBySourceUnder(real: Page, remainder: Seq[String]): Option[Page] =
-    real.sourcePath.flatMap: source =>
-      val want: Seq[String] = source.indexedDirectory ++ remainder
-      pages.find(_.sourcePath.exists(_.path == want))
-
-  private var entityByKindAndId: Map[(EntityKind, String), Page] = Map.empty
-
-  private def indexEntities(): Unit =
-    val grouped: Map[(EntityKind, String), List[Page]] = pages.flatMap: page =>
-      for
-        source <- page.source if source.markup == TeiMarkup
-        kind <- page.entityKind
-        sourcePath <- page.sourcePath
-      yield (kind, sourcePath.fileName) -> page
-    .groupMap(_._1)(_._2)
-
-    entityByKindAndId = grouped.flatMap:
-      case (key, List(page)) =>
-        Some(key -> page)
-      case ((kind, id), duplicates) =>
-        duplicates.foreach: page =>
-          site.error(
-            page.sourcePath.getOrElse(page.path),
-            PageError.Duplicate,
-            s"duplicate ${kind.element} entity '$id'"
-          )
-        None
-
-  private def findEntity(path: Path, entityKind: EntityKind): Option[Page] =
-    if path.extension.nonEmpty || path.path.size != 1 then None
-    else entityByKindAndId.get((entityKind, path.fileName))
-
-  // path could be `name`, `path/name`(?) - or empty, for intrapage links.
-  // fragment could be `#section`, `#section#subsection`, `#^block`, or #id.
-  def resolve(
-    ref: String,
-    kind: Option[EntityKind],
-    from: Page
-  ): Option[page.Link] =
-    val (pathStringRaw: String, fragmentStr: Option[String]) = Strings.splitFirst(ref, '#')
-    val pathString: String = pathStringRaw.trim
-    val href: Href = Href.parse(pathString)
-    val path: Path =
-      if pathString.isEmpty then Path.root
-      else if href.absolute || href.relativeFile then from.path.resolveFrom(pathString)
-      else href.path
-
-    val to: Option[Page] =
-      if pathString.isEmpty
-      then Some(from)
-      else find(path, href.findMode, kind)
-
-    to.map: to =>
-      val fragment: Option[markup.Link.ToFragment] = fragmentStr.map(_.trim).filter(_.nonEmpty).flatMap: fragment =>
-        val content: Option[PageContent] = to.real.content
-        val resolved: Option[markup.Link.ToFragment] =
-          if fragment.startsWith("^")
-          then content.flatMap(_.blocks.resolve(id = fragment.substring(1).trim))
-          else if fragment.contains("#")
-          then content.map(_.toc).flatMap(_.resolveSection(names = fragment.split('#').map(_.trim).toSeq))
-          else content.flatMap(_.ids.resolve(fragment)).orElse(
-            content.map(_.toc).flatMap(_.resolveSection(names = Seq(fragment.trim)))
-          )
-        // A generated page has no authored ids, except where the file supplies them.
-        // The year index, a name-list page, and a catalog that inlines one list keep
-        // the generated ids even when a file is rendered above that list.
-        val generated: Boolean =
-          content.isEmpty || to.real.keepUnauthoredFragment
-        resolved.orElse(Option.when(generated)(markup.Link.ToId(fragment)))
-
-      page.Link(
-        page = to,
-        isIntrapage = from == to,
-        fragment = fragment
-      )
-
-  def resolveAsset(
-    element: Xml.Element,
-    from: Page,
-    errorReporter: PageErrorReporter,
-    reportMissing: Boolean
-  ): Xml.Element =
-    AssetRef.resourceAttr(element).flatMap(attr =>
-      element.get(attr).map(_.trim).filter(_.nonEmpty).map(attr -> _)
-    ) match
-      case None => element
-      case Some((attr, ref)) =>
-        val (pathStringRaw: String, fragment: Option[String]) = Strings.splitFirst(ref, '#')
-        val pathString: String = pathStringRaw.trim
-        val isWiki: Boolean = AssetRef.isWikiEmbed(element)
-        val stripped: Xml.Element = AssetRef.clearWikiEmbed(element)
-        val href: Href = Href.parse(pathString)
-        if pathString.isEmpty || !from.site.isInternalLink(pathString, errorReporter) then stripped
-        else if !href.asset then stripped
-        else lookupAsset(href, pathString, from, isWiki) match
-          case None =>
-            if reportMissing then
-              errorReporter.error(PageError.MissingAsset, s"missing asset '$ref'")
-            stripped.add(AssetRef.UnresolvedClass)
-          case Some(page) =>
-            val url: String = page.path.toString + fragment.fold("")(f => s"#$f")
-            stripped.set(attr, url)
-
-  private def lookupAsset(href: Href, pathString: String, from: Page, isWiki: Boolean): Option[Page] =
-    val absolute: Boolean = href.absolute || (isWiki && pathString.contains("/"))
-    val base: Seq[String] = if absolute || from.path.path.isEmpty then Seq.empty else from.path.path.init
-    val path: Path = Path(Path.normalize(base ++ href.segments), href.extension)
-    find(path, PathMatch.Full, kind = None).orElse:
-      if !isWiki || pathString.contains('/') then None
-      else
-        findByFileName(href.name, href.extension) match
-          case Seq(one) => Some(one)
-          case _ => None
-
   private def resolveEntityLists(): Unit =
     pages.foreach: page =>
       page.doc.flatMap(_.asEntityLists).foreach: lists =>
@@ -997,42 +407,6 @@ final class Pages(site: Site):
   def findByFileName(fileName: String, extension: Option[String]): Seq[Page] =
     pages.filter(page => page.path.fileName == fileName && page.path.extension == extension)
 
-  private def is(page: Page, path: Path, mode: PathMatch): Option[Page] =
-    isPath(page, path, mode).orElse(
-      Option.when(page.sourcePath.exists(isSourcePath(_, path, mode)))(page)
-    )
-
-  private def isPath(page: Page, path: Path, mode: PathMatch): Option[Page] =
-    def loop(current: Page, names: Seq[String]): Option[Page] =
-      val name: String = names.last
-      val init: Seq[String] = names.init
-      val done: Boolean = init.isEmpty
-      // `titleFromPath` does not read content. `title` parses on a cache miss.
-      val is: Boolean = current.titleFromPath == name || current.title == name
-      Option.when(is)(page).flatMap: (to: Page) =>
-        current.parent match
-          case None =>
-            Option.when(done)(to)
-          case Some(parent) =>
-            if done
-            then Option.when(mode == PathMatch.Suffix)(to)
-            else loop(parent, init)
-
-    if !isExtension(page.path, path) || path.path.isEmpty then None
-    else loop(page, path.path)
-
-  // Source-path segments, so a link to the file still resolves after posts or a permalink move the published path.
-  // Full requires the whole source path. Suffix may match a trailing run of segments.
-  private def isSourcePath(sourcePath: Path, path: Path, mode: PathMatch): Boolean =
-    isExtension(sourcePath, path) && (
-      if mode == PathMatch.Full
-      then sourcePath.path == path.path
-      else sourcePath.path.endsWith(path.path)
-      )
-
-  private def isExtension(pagePath: Path, path: Path): Boolean =
-    path.extension.fold(true)(pagePath.extension.contains)
-
 object Pages:
   /** Sidecar `asset: true` and no internal front matter: copy the file, do not process it.
     * A directory `index` so marked stays a `DirectoryPage` (`passThrough`); write copies the file.
@@ -1048,15 +422,3 @@ object Pages:
             FrontMatter.parse(Some(text)).toOption.exists(_.asset) &&
               Files.readUtf8(site.sourceFile(markupPath)).toOption.exists: markup =>
                 FrontMatter.isAssetPassThrough(markup, Some(text))
-
-  private final class ForMarkup(
-    val markup: Path,
-    val standAloneFrontMatter: Option[Path],
-    val passThrough: Boolean = false,
-    val storeProse: Option[Path] = None
-  )
-
-  private final case class ForName(
-    markup: Option[ForMarkup],
-    assets: List[Path]
-  )

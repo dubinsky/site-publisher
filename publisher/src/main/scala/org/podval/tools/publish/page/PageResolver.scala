@@ -1,0 +1,256 @@
+package org.podval.tools.publish.page
+
+import org.podval.store.{Store, Stores}
+import org.podval.tools.publish.markup
+import org.podval.tools.publish.markup.{AssetRef, EntityKind, HtmlMarkup, TeiMarkup}
+import org.podval.tools.publish.site.{Href, PageError, PageErrorReporter, Pages, Path, PathMatch, Site}
+import org.podval.tools.publish.util.Strings
+import org.podval.xml.Xml
+
+private[publish] final class PageResolver(
+  site: Site,
+  registry: PageRegistry,
+  sitePages: Pages,
+  siteStoreOption: () => Option[Stores[Store]]
+):
+  // Entity refs (`persName` / `placeName` / `orgName` `@ref`) look up (kind, filename)
+  // and do not title-walk.
+  private[publish] def find(
+    path: Path,
+    mode: PathMatch,
+    kind: Option[EntityKind]
+  ): Option[Page] =
+    kind match
+      case Some(entityKind) =>
+        findEntity(path, entityKind)
+      case None =>
+        // Exact path first so `/P/index.html` is the chunked TOC, not title-walked to `/P.html`.
+        findExact(path)
+          .orElse(findViaAlias(path))
+          .orElse(findViaStoreTree(path))
+          .orElse(findWalk(path, mode))
+
+  private[publish] def findExact(path: Path): Option[Page] =
+    registry.get(path).orElse(if path.extension.isEmpty then registry.get(path.html) else None)
+
+  private def findWalk(path: Path, mode: PathMatch): Option[Page] =
+    registry.pages.flatMap(page => is(page, path, mode)).headOption
+
+  // `/short/child` is `child` under the page that permalink/alias `short` names, when that
+  // page is a directory or a TEI `store`/`collection`. Exact `/short` is the target itself.
+  // A different extension on that stem (`/search.json` next to the `/search` page) is another file.
+  // Does not recurse through `find` (the expanded path still starts with the alias prefix).
+  private[publish] def findViaAlias(path: Path): Option[Page] =
+    val segments: Seq[String] = path.path
+    if segments.isEmpty then None
+    else
+      (segments.length until 0 by -1)
+        .flatMap: prefixLen =>
+          registry.aliasByPrefix.get(segments.take(prefixLen)).flatMap: alias =>
+            val remainder: Seq[String] = segments.drop(prefixLen)
+            if remainder.isEmpty then Option.when(namesAliasedPage(path, alias.real))(alias.real)
+            else findUnderAliased(alias.real, remainder, path.extension)
+        .headOption
+
+  // Extensionless `/search` and `/search.html` name the page. `/search.json` does not.
+  private def namesAliasedPage(request: Path, real: Page): Boolean =
+    request.extension.isEmpty || request.extension == real.path.extension
+
+  private[publish] def aliasDirectory(page: Page): Option[Seq[String]] =
+    if page.doc.exists(_.asEntityLists.isDefined) then
+      Some(EntityLists.prefix(page)).filter(_.nonEmpty)
+    else if page.isDirectory then Some(page.path.path.init)
+    else if page.store.isDefined then Some(page.path.withoutHtml.path)
+    else None
+
+  private def findUnderAliased(
+    real: Page,
+    remainder: Seq[String],
+    extension: Option[String]
+  ): Option[Page] =
+    if remainder.isEmpty then None
+    else
+      aliasDirectory(real).flatMap: dir =>
+        def lookup(segs: Seq[String]): Option[Page] =
+          val joined: Path = Path(Path.normalize(dir ++ segs), extension)
+          findExact(joined)
+            .orElse(findBySourceUnder(real, segs))
+            .orElse(findFacsimileOf(real, dir, segs))
+            .orElse(findWalk(joined, PathMatch.Full))
+        FacsimilePages.inboundRemainder(remainder).flatMap(lookup).orElse(lookup(remainder))
+
+  // Translation `/alias/facsimile/P-xx` has no viewer page; use the original's.
+  private def findFacsimileOf(real: Page, dir: Seq[String], segs: Seq[String]): Option[Page] =
+    segs match
+      case Seq(name, FacsimilePages.fileName) =>
+        findExact(Path(Path.normalize(dir :+ name)))
+          .orElse(findBySourceUnder(real, Seq(name)))
+          .flatMap(sitePages.facsimilePage)
+      case _ => None
+
+  private def findBySourceUnder(real: Page, remainder: Seq[String]): Option[Page] =
+    real.sourcePath.flatMap: source =>
+      val want: Seq[String] = source.indexedDirectory ++ remainder
+      registry.pages.find(_.sourcePath.exists(_.path == want))
+
+  private[publish] def findViaStoreTree(request: Path): Option[Page] =
+    // A published sibling (`P.xml`, `P.pdf`) is that file. Only an extensionless URL or `.html` names the page.
+    if request.extension.exists(_ != HtmlMarkup.extension) then None
+    else
+      val segs: Seq[String] = request.withoutHtml.path
+      if segs.isEmpty then None
+      else
+        val url: String = "/" + segs.mkString("/")
+        StoreTree.resolveRoots(registry.pages, siteStoreOption()).iterator
+          .map(tree => StoreTree.pageAt(tree, url))
+          .collectFirst { case Some(page) => page }
+
+  /** Map an inbound URL onto the written file path (Worker / local `serve()`).
+    * Collection-alias prefix, collector `/alias/facsimile/P`, then store-tree `resolve`
+    * (optional By hops) from each root TEI store and `entityLists` tree. */
+  private[publish] def rewriteRequest(request: Path): Option[Path] =
+    findViaAlias(request).map(_.real.path)
+      .orElse(findViaStoreTree(request).map(_.real.path))
+
+  private var entityByKindAndId: Map[(EntityKind, String), Page] = Map.empty
+
+  private[publish] def indexEntities(): Unit =
+    val grouped: Map[(EntityKind, String), List[Page]] = registry.pages.flatMap: page =>
+      for
+        source <- page.source if source.markup == TeiMarkup
+        kind <- page.entityKind
+        sourcePath <- page.sourcePath
+      yield (kind, sourcePath.fileName) -> page
+    .groupMap(_._1)(_._2)
+
+    entityByKindAndId = grouped.flatMap:
+      case (key, List(page)) =>
+        Some(key -> page)
+      case ((kind, id), duplicates) =>
+        duplicates.foreach: page =>
+          site.error(
+            page.sourcePath.getOrElse(page.path),
+            PageError.Duplicate,
+            s"duplicate ${kind.element} entity '$id'"
+          )
+        None
+
+  private def findEntity(path: Path, entityKind: EntityKind): Option[Page] =
+    if path.extension.nonEmpty || path.path.size != 1 then None
+    else entityByKindAndId.get((entityKind, path.fileName))
+
+  private[publish] def resolve(
+    ref: String,
+    kind: Option[EntityKind],
+    from: Page
+  ): Option[Link] =
+    val (pathStringRaw: String, fragmentStr: Option[String]) = Strings.splitFirst(ref, '#')
+    val pathString: String = pathStringRaw.trim
+    val href: Href = Href.parse(pathString)
+    val path: Path =
+      if pathString.isEmpty then Path.root
+      else if href.absolute || href.relativeFile then from.path.resolveFrom(pathString)
+      else href.path
+
+    val to: Option[Page] =
+      if pathString.isEmpty
+      then Some(from)
+      else find(path, href.findMode, kind)
+
+    to.map: to =>
+      val fragment: Option[markup.Link.ToFragment] = fragmentStr.map(_.trim).filter(_.nonEmpty).flatMap: fragment =>
+        val content: Option[PageContent] = to.real.content
+        val resolved: Option[markup.Link.ToFragment] =
+          if fragment.startsWith("^")
+          then content.flatMap(_.blocks.resolve(id = fragment.substring(1).trim))
+          else if fragment.contains("#")
+          then content.map(_.toc).flatMap(_.resolveSection(names = fragment.split('#').map(_.trim).toSeq))
+          else content.flatMap(_.ids.resolve(fragment)).orElse(
+            content.map(_.toc).flatMap(_.resolveSection(names = Seq(fragment.trim)))
+          )
+        // A generated page has no authored ids, except where the file supplies them.
+        // The year index, a name-list page, and a catalog that inlines one list keep
+        // the generated ids even when a file is rendered above that list.
+        val generated: Boolean =
+          content.isEmpty || to.real.keepUnauthoredFragment
+        resolved.orElse(Option.when(generated)(markup.Link.ToId(fragment)))
+
+      Link(
+        page = to,
+        isIntrapage = from == to,
+        fragment = fragment
+      )
+
+  private[publish] def resolveAsset(
+    element: Xml.Element,
+    from: Page,
+    errorReporter: PageErrorReporter,
+    reportMissing: Boolean
+  ): Xml.Element =
+    AssetRef.resourceAttr(element).flatMap(attr =>
+      element.get(attr).map(_.trim).filter(_.nonEmpty).map(attr -> _)
+    ) match
+      case None => element
+      case Some((attr, ref)) =>
+        val (pathStringRaw: String, fragment: Option[String]) = Strings.splitFirst(ref, '#')
+        val pathString: String = pathStringRaw.trim
+        val isWiki: Boolean = AssetRef.isWikiEmbed(element)
+        val stripped: Xml.Element = AssetRef.clearWikiEmbed(element)
+        val href: Href = Href.parse(pathString)
+        if pathString.isEmpty || !from.site.isInternalLink(pathString, errorReporter) then stripped
+        else if !href.asset then stripped
+        else lookupAsset(href, pathString, from, isWiki) match
+          case None =>
+            if reportMissing then
+              errorReporter.error(PageError.MissingAsset, s"missing asset '$ref'")
+            stripped.add(AssetRef.UnresolvedClass)
+          case Some(page) =>
+            val url: String = page.path.toString + fragment.fold("")(f => s"#$f")
+            stripped.set(attr, url)
+
+  private def lookupAsset(href: Href, pathString: String, from: Page, isWiki: Boolean): Option[Page] =
+    val absolute: Boolean = href.absolute || (isWiki && pathString.contains("/"))
+    val base: Seq[String] = if absolute || from.path.path.isEmpty then Seq.empty else from.path.path.init
+    val path: Path = Path(Path.normalize(base ++ href.segments), href.extension)
+    find(path, PathMatch.Full, kind = None).orElse:
+      if !isWiki || pathString.contains('/') then None
+      else
+        sitePages.findByFileName(href.name, href.extension) match
+          case Seq(one) => Some(one)
+          case _ => None
+
+  private def is(page: Page, path: Path, mode: PathMatch): Option[Page] =
+    isPath(page, path, mode).orElse(
+      Option.when(page.sourcePath.exists(isSourcePath(_, path, mode)))(page)
+    )
+
+  private def isPath(page: Page, path: Path, mode: PathMatch): Option[Page] =
+    def loop(current: Page, names: Seq[String]): Option[Page] =
+      val name: String = names.last
+      val init: Seq[String] = names.init
+      val done: Boolean = init.isEmpty
+      // `titleFromPath` does not read content. `title` parses on a cache miss.
+      val is: Boolean = current.titleFromPath == name || current.title == name
+      Option.when(is)(page).flatMap: (to: Page) =>
+        current.parent match
+          case None =>
+            Option.when(done)(to)
+          case Some(parent) =>
+            if done
+            then Option.when(mode == PathMatch.Suffix)(to)
+            else loop(parent, init)
+
+    if !isExtension(page.path, path) || path.path.isEmpty then None
+    else loop(page, path.path)
+
+  // Source-path segments, so a link to the file still resolves after posts or a permalink move the published path.
+  // Full requires the whole source path. Suffix may match a trailing run of segments.
+  private def isSourcePath(sourcePath: Path, path: Path, mode: PathMatch): Boolean =
+    isExtension(sourcePath, path) && (
+      if mode == PathMatch.Full
+      then sourcePath.path == path.path
+      else sourcePath.path.endsWith(path.path)
+      )
+
+  private def isExtension(pagePath: Path, path: Path): Boolean =
+    path.extension.fold(true)(pagePath.extension.contains)
