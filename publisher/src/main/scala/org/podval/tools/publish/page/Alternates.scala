@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
-import org.podval.tools.publish.site.{PageError, Path, Site}
+import org.podval.tools.publish.site.{FileName, PageError, Path, Site}
 
 /** Other readings of one page. Two inputs: a `{base}-{xx}` sibling, and a site-root language directory.
   * The original is neither. A lone suffix or directory file is not a cluster.
@@ -34,16 +34,16 @@ object Alternates:
     Language.forDefaultName(code).flatMap(language => language.names.find(language.toSpec)).map(_.name)
       .getOrElse(code)
 
-  /** Catalog code from `CollectionIndex.splitLang`. An unknown pair is not a suffix. */
+  /** Catalog code from `FileName`. An unknown pair is not a suffix. */
   def suffixCode(source: Path): Option[String] =
-    CollectionIndex.splitLang(source.fileName)._2.flatMap(code => MarkupPage.languageCode(Some(code)))
+    FileName(source.fileName).lang.flatMap(code => MarkupPage.languageCode(Some(code)))
 
   /** First segment, and only when it is a catalog code (`en`, not `English`, not `zz`).
     * A later door guard belongs here: if the first segment is a door, return `None` before
     * `forDefaultName`. A door must not call `alternateDirectoryCode`, `isDirectorySibling`, or
     * `suffixCode` on the prefix; add another `orElse` in the `PageContent` cascade or a signal
     * in `reportLanguageAgreement`; enter `Alternates.build`; feed the prefix to
-    * `CollectionIndex.splitLang`; or reuse the name `directoryCode`.
+    * `FileName`; or reuse the name `directoryCode`.
     */
   def alternateDirectoryCode(source: Path): Option[String] =
     source.path match
@@ -79,8 +79,8 @@ object Alternates:
     other.extension == original.extension &&
       other.path.init == original.path.init &&
       {
-        val (base: String, lang: Option[String]) = CollectionIndex.splitLang(other.fileName)
-        lang.isDefined && base == original.fileName
+        val parsed: FileName = FileName(other.fileName)
+        parsed.lang.isDefined && parsed.base == original.fileName
       }
 
   /** `en/notes/about.md` matches `notes/about.md`. `col/en/001.xml` does not: the code is not the first segment. */

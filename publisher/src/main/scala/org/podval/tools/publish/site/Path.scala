@@ -67,8 +67,7 @@ final case class Path(
     require(!name.contains('/') && name != "." && name != "..", s"not a file name: $name")
     val extra: Path = Path.fromHref(name)
     val indexed: Seq[String] = indexedDirectory
-    val prefix: Seq[String] =
-      selector.map(_.trim).filter(Path.safeSegment).filterNot(indexed.lastOption.contains).toSeq
+    val prefix: Seq[String] = Path.selectorSegment(selector, indexed).toSeq
     Path(Path.normalize(indexed ++ prefix ++ extra.path), extra.extension)
 
 object Path:
@@ -103,6 +102,10 @@ object Path:
           trimmed.split('/').map(_.trim).filterNot(_.isEmpty).lastOption.getOrElse(trimmed)
         )._2.contains(HtmlMarkup.extension)
     )
+
+  /** Trimmed extra segment, or absent when empty, unsafe, or already the last indexed segment. */
+  def selectorSegment(selector: Option[String], indexed: Seq[String]): Option[String] =
+    selector.map(_.trim).filter(safeSegment).filterNot(indexed.lastOption.contains)
 
   // `.` and `..` must not reach `normalize` from a store file name or a selector.
   private[publish] def safeSegment(segment: String): Boolean =

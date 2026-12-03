@@ -1,7 +1,6 @@
 package org.podval.tools.publish.site
 
 import org.podval.tools.publish.markup.{Facsimile, HtmlMarkup}
-import org.podval.tools.publish.page.CollectionIndex
 import org.podval.tools.publish.util.Files
 import java.io.File
 
@@ -48,8 +47,8 @@ object CollectionAliases:
   private def originalFacsimile(remainder: Seq[String]): Seq[String] =
     remainder match
       case Seq(name, Facsimile.fileName) =>
-        // Strip `+reg` before splitLang. `doc-ru+reg` is not a language; `doc-ru` is.
-        Seq(CollectionIndex.splitLang(CollectionIndex.withoutReading(name))._1, Facsimile.fileName)
+        // Strip `+reg` before `FileName`. `doc-ru+reg` is not a language; `doc-ru` is.
+        Seq(FileName(FileName.withoutReading(name)).base, Facsimile.fileName)
       case other => other
 
   private def strings(values: Seq[String]): String =

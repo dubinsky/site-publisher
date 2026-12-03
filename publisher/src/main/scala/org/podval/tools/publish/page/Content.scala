@@ -399,9 +399,7 @@ object StoreContent:
     isAuthoredDirectory: Seq[String] => Boolean
   ): Set[Seq[String]] =
     selectors.distinct.flatMap: sel =>
-      val prefix: Seq[String] =
-        Option(sel).filter(Path.safeSegment).filterNot(indexed.lastOption.contains).toSeq
-      prefix.flatMap: segment =>
+      Path.selectorSegment(Some(sel), indexed).flatMap: segment =>
         val hop: Seq[String] = indexed :+ segment
         Option.when(childSources.exists(_.startsWith(hop)) && !isAuthoredDirectory(hop))(hop)
     .toSet

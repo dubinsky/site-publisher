@@ -2,7 +2,7 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.{Language, TermCatalog}
 import org.podval.tools.publish.markup.{CollectionPart, DocumentHeader, PageType, Pb, TeiMarkup}
-import org.podval.tools.publish.site.{Messages, PageError, PageErrorReporter, Path, Site}
+import org.podval.tools.publish.site.{FileName, Messages, PageError, PageErrorReporter, Path, Site}
 import org.podval.xml.{Xml, XmlElement}
 
 /** Collection directory index: collector `table.collection-index`, generated at render.
@@ -46,8 +46,6 @@ object CollectionIndex:
       page.source.getOrElse(PageErrorReporter.Silent)
     )
 
-  val readingSuffix: String = "+reg"
-
   def listingChildren(store: StoreContent, children: List[Page]): List[Page] =
     if store.isCollection then children.filterNot(page => isTranslation(page) || isReading(page)) else children
 
@@ -60,43 +58,28 @@ object CollectionIndex:
       .filterNot(isReading)
       .sortBy(baseName)
 
-  def isTranslation(page: Page): Boolean = splitLang(fileName(page))._2.isDefined
+  def isTranslation(page: Page): Boolean = FileName(fileName(page)).lang.isDefined
 
-  def isReadingName(name: String): Boolean = name.endsWith(readingSuffix)
+  def isReading(page: Page): Boolean = FileName(fileName(page)).reading
 
-  def isReading(page: Page): Boolean = isReadingName(fileName(page))
-
-  /** Stem the reading transcribes. `doc-ru+reg` is `doc-ru`, which may itself be a translation. */
-  def withoutReading(name: String): String =
-    if isReadingName(name) then name.dropRight(readingSuffix.length) else name
-
-  def baseName(page: Page): String = splitLang(fileName(page))._1
+  def baseName(page: Page): String = FileName(fileName(page)).base
 
   def fileName(page: Page): String =
     page.sourcePath.map(_.fileName).getOrElse(page.path.fileName)
 
-  /** `+reg` is not a language. A two-character tail is a suffix only when `Language.forDefaultName` knows it. */
-  def splitLang(name: String): (String, Option[String]) =
-    if isReadingName(name) then (name, None)
-    else
-      val dash: Int = name.lastIndexOf('-')
-      if dash == -1 || dash != name.length - 3 then (name, None)
-      else
-        val code: String = name.substring(dash + 1)
-        if Language.forDefaultName(code).isEmpty then (name, None)
-        else (name.substring(0, dash), Some(code))
-
   /** The `+reg` sibling of this page, same extension and parent. A reading has none. */
   def readingOf(page: Page): Option[MarkupPage] =
-    page.sourcePath.filter(source => !isReadingName(source.fileName)).flatMap: source =>
-      val readingPath: Path = Path(source.path.init :+ (source.fileName + readingSuffix), source.extension)
+    page.sourcePath.filter(source => !FileName(source.fileName).reading).flatMap: source =>
+      val readingPath: Path =
+        Path(source.path.init :+ (source.fileName + FileName.readingSuffix), source.extension)
       page.site.pages.pages.collectFirst:
         case candidate: MarkupPage if candidate.sourcePath.contains(readingPath) => candidate
 
   /** The sibling this reading transcribes. Not the translation's unsuffixed original. */
   def originalOfReading(page: Page): Option[Page] =
-    page.sourcePath.filter(source => isReadingName(source.fileName)).flatMap: source =>
-      val originalPath: Path = Path(source.path.init :+ withoutReading(source.fileName), source.extension)
+    page.sourcePath.filter(source => FileName(source.fileName).reading).flatMap: source =>
+      val originalPath: Path =
+        Path(source.path.init :+ FileName.withoutReading(source.fileName), source.extension)
       page.site.pages.pages.find(_.sourcePath.contains(originalPath))
 
   /** After the scan. The reading's file code, before the site fallback, must equal the original's. */
@@ -133,7 +116,7 @@ object CollectionIndex:
     source.fileName + source.extension.fold("")("." + _)
 
   def langOf(page: Page): Option[String] =
-    page.doc.flatMap(_.documentHeader).flatMap(_.lang).orElse(splitLang(fileName(page))._2)
+    page.doc.flatMap(_.documentHeader).flatMap(_.lang).orElse(FileName(fileName(page)).lang)
 
   private def listingOriginals(page: Page): Seq[Page] =
     page match

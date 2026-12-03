@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
-import org.podval.tools.publish.site.{CollectionAliases, Path, Site}
+import org.podval.tools.publish.site.{CollectionAliases, FileName, Path, Site}
 import org.podval.tools.publish.util.{Files, SiteOptions}
 import org.scalatest.funsuite.AnyFunSuite
 import java.io.File
@@ -10,14 +10,17 @@ import java.nio.file.{Files as NioFiles, Path as NioPath}
 
 final class ReadingSpec extends AnyFunSuite:
   test("splitLang does not treat +reg as a language") {
-    assert(CollectionIndex.splitLang("doc+reg") == ("doc+reg", None))
-    assert(CollectionIndex.splitLang("doc-ru") == ("doc", Some("ru")))
-    assert(CollectionIndex.splitLang("doc-he") == ("doc", Some("he")))
-    assert(CollectionIndex.splitLang("doc-en") == ("doc", Some("en")))
-    assert(CollectionIndex.splitLang("doc-ru+reg") == ("doc-ru+reg", None))
-    assert(CollectionIndex.splitLang(CollectionIndex.withoutReading("doc+reg")) == ("doc", None))
-    assert(CollectionIndex.splitLang(CollectionIndex.withoutReading("doc-ru+reg")) == ("doc", Some("ru")))
-    assert(CollectionIndex.splitLang("2020-10-23-en") == ("2020-10-23", Some("en")))
+    assert(FileName("doc+reg") == new FileName("doc+reg", reading = true, base = "doc+reg", lang = None))
+    assert(FileName("doc-ru") == new FileName("doc-ru", reading = false, base = "doc", lang = Some("ru")))
+    assert(FileName("doc-he") == new FileName("doc-he", reading = false, base = "doc", lang = Some("he")))
+    assert(FileName("doc-en") == new FileName("doc-en", reading = false, base = "doc", lang = Some("en")))
+    assert(FileName("doc-ru+reg") == new FileName("doc-ru+reg", reading = true, base = "doc-ru+reg", lang = None))
+    assert(FileName(FileName.withoutReading("doc+reg")) ==
+      new FileName("doc", reading = false, base = "doc", lang = None))
+    assert(FileName(FileName.withoutReading("doc-ru+reg")) ==
+      new FileName("doc-ru", reading = false, base = "doc", lang = Some("ru")))
+    assert(FileName("2020-10-23-en") ==
+      new FileName("2020-10-23-en", reading = false, base = "2020-10-23", lang = Some("en")))
     List(
       "2020-10-23",
       "re-eh",
@@ -30,7 +33,7 @@ final class ReadingSpec extends AnyFunSuite:
       "ki-seitzei",
       "vo-eschanan",
       "2020-10-23-slug"
-    ).foreach(name => assert(CollectionIndex.splitLang(name) == (name, None), name))
+    ).foreach(name => assert(FileName(name) == new FileName(name, reading = false, base = name, lang = None), name))
   }
 
   private def tei(

@@ -345,7 +345,7 @@ final class Pages(site: Site):
 
     def isListed(sourcePath: Path): Boolean =
       // A `+reg` reading is not an include. The collection does not have to name it.
-      CollectionIndex.isReadingName(sourcePath.fileName) ||
+      FileName(sourcePath.fileName).reading ||
         listedHere.forall((_, listed) => listed.contains(sourcePath))
 
     def coversDirectory(dirPath: Seq[String]): Boolean =
