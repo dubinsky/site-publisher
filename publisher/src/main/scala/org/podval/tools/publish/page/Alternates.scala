@@ -36,7 +36,7 @@ object Alternates:
 
   /** Catalog code from `FileName`. An unknown pair is not a suffix. */
   def suffixCode(source: Path): Option[String] =
-    FileName(source.fileName).lang.flatMap(code => MarkupPage.languageCode(Some(code)))
+    FileName(source.fileName).lang.map(_.name).flatMap(code => MarkupPage.languageCode(Some(code)))
 
   /** First segment, and only when it is a catalog code (`en`, not `English`, not `zz`).
     * A later door guard belongs here: if the first segment is a door, return `None` before

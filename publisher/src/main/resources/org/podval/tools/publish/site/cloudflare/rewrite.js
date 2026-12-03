@@ -1,4 +1,8 @@
+import { languageCodes } from "./language-codes.js";
+
 // Mirrors org.podval.tools.publish.site.CollectionAliases / Path.fromHref / Facsimile.inboundRemainder.
+
+const languageCodeSet = new Set(languageCodes);
 
 export function parsePath(pathname) {
   const segments = String(pathname).split("/").map((s) => s.trim()).filter((s) => s.length > 0);
@@ -6,16 +10,24 @@ export function parsePath(pathname) {
   const last = segments[segments.length - 1];
   const dot = last.lastIndexOf(".");
   if (dot <= 0) return { path: segments, extension: null };
-  const name = last.slice(0, dot).trim();
   const ext = last.slice(dot + 1);
-  if (ext.length > 0 && [...ext].every((c) => c >= "0" && c <= "9")) {
+  // Empty (`foo.`) and digit-only (`255.2`) suffixes stay in the name.
+  if (ext.length === 0 || [...ext].every((c) => c >= "0" && c <= "9")) {
     return { path: segments, extension: null };
   }
-  return { path: [...segments.slice(0, -1), name], extension: ext };
+  return { path: [...segments.slice(0, -1), last.slice(0, dot)], extension: ext };
 }
 
-// Catalog codes from Language in /home/dub/Podval/xml/src/main/scala/org/podval/metadata/Language.scala
-const languageCodes = new Set(["en", "ru", "pl", "fr", "de", "lt", "he", "la", "sv", "yi"]);
+function normalize(segments) {
+  const acc = [];
+  for (const seg of segments) {
+    if (seg === ".") continue;
+    if (seg === "..") {
+      if (acc.length > 0) acc.pop();
+    } else acc.push(seg);
+  }
+  return acc;
+}
 
 export function splitLang(name) {
   // `+reg` is a reading, not a language, even when the stem under it would match `-xx`.
@@ -23,7 +35,7 @@ export function splitLang(name) {
   const dash = name.lastIndexOf("-");
   if (dash === -1 || dash !== name.length - 3) return { base: name, lang: null };
   const lang = name.slice(dash + 1);
-  if (!languageCodes.has(lang)) return { base: name, lang: null };
+  if (!languageCodeSet.has(lang)) return { base: name, lang: null };
   return { base: name.slice(0, dash), lang };
 }
 
@@ -40,7 +52,7 @@ export function inboundFacsimile(remainder) {
 
 export function originalFacsimile(remainder) {
   if (remainder.length === 2 && remainder[1] === "facsimile") {
-    // Strip `+reg` before splitLang so `doc-ru+reg` serves the same viewer as `doc-ru`.
+    // Strip `+reg` before splitLang so `doc-ru+reg` serves the same viewer as `doc`.
     return [splitLang(withoutReading(remainder[0])).base, "facsimile"];
   }
   return remainder;
@@ -69,7 +81,8 @@ export function rewritePath(pathname, aliases) {
     return extension ? `${base}.${extension}` : base;
   }
   const extension = parsed.extension ?? "html";
-  const path = best.to.concat(segs);
+  // Prefix match uses the raw path. Normalize only the joined target.
+  const path = normalize(best.to.concat(segs));
   const base = "/" + path.join("/");
   return extension ? `${base}.${extension}` : base;
 }

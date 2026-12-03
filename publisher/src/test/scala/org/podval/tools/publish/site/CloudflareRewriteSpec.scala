@@ -1,0 +1,155 @@
+package org.podval.tools.publish.site
+
+import org.podval.metadata.Language
+import org.podval.tools.publish.util.Files
+import org.scalatest.funsuite.AnyFunSuite
+import java.io.File
+import java.nio.charset.StandardCharsets
+import java.nio.file.{Files as NioFiles, Path as NioPath}
+
+final class CloudflareRewriteSpec extends AnyFunSuite:
+  private val table: Seq[CollectionAliases.Entry] = Seq(
+    new CollectionAliases.Entry(Seq("col"), Seq("col"), Path("col").html)
+  )
+
+  private def plain(stem: String): FileName = new FileName(stem, None, stem, None)
+
+  private def translated(stem: String, base: String, language: Language): FileName =
+    new FileName(stem, None, base, Some(language))
+
+  private def reading(stem: String, of: FileName): FileName =
+    new FileName(stem, Some(of), of.base, None)
+
+  private val doc: FileName = plain("doc")
+  private val docRu: FileName = translated("doc-ru", "doc", Language.Russian)
+
+  private final case class Expect(
+    pathname: String,
+    path: String,
+    fileName: String,
+    extension: Option[String],
+    stem: String,
+    parsed: FileName,
+    rewritten: Option[String]
+  )
+
+  private val cases: Seq[Expect] = Seq(
+    Expect(
+      "/col/doc-ru+reg/facsimile",
+      "/col/doc-ru+reg/facsimile",
+      "facsimile",
+      None,
+      "doc-ru+reg",
+      reading("doc-ru+reg", docRu),
+      Some("/col/doc/facsimile.html")
+    ),
+    Expect(
+      "/col/facsimile/doc+reg",
+      "/col/facsimile/doc+reg",
+      "doc+reg",
+      None,
+      "doc+reg",
+      reading("doc+reg", doc),
+      Some("/col/doc/facsimile.html")
+    ),
+    Expect(
+      "/col/255.2",
+      "/col/255.2",
+      "255.2",
+      None,
+      "255.2",
+      plain("255.2"),
+      Some("/col/255.2.html")
+    ),
+    Expect(
+      "/col/re-eh/facsimile",
+      "/col/re-eh/facsimile",
+      "facsimile",
+      None,
+      "re-eh",
+      plain("re-eh"),
+      Some("/col/re-eh/facsimile.html")
+    ),
+    Expect(
+      "/col/doc-xx/facsimile",
+      "/col/doc-xx/facsimile",
+      "facsimile",
+      None,
+      "doc-xx",
+      plain("doc-xx"),
+      Some("/col/doc-xx/facsimile.html")
+    ),
+    Expect("/.svg", "/.svg", ".svg", None, ".svg", plain(".svg"), None),
+    Expect("/a/.svg", "/a/.svg", ".svg", None, ".svg", plain(".svg"), None),
+    Expect(
+      "/col/foo/../doc",
+      "/col/foo/../doc",
+      "doc",
+      None,
+      "doc",
+      doc,
+      Some("/col/doc.html")
+    ),
+    Expect("/col/./doc", "/col/./doc", "doc", None, "doc", doc, Some("/col/doc.html")),
+    Expect("foo", "/foo", "foo", None, "foo", plain("foo"), None)
+  )
+
+  private def cloudflare(name: String): File =
+    val candidates: Seq[File] = Seq(
+      File(s"src/main/resources/org/podval/tools/publish/site/cloudflare/$name"),
+      File(s"publisher/src/main/resources/org/podval/tools/publish/site/cloudflare/$name")
+    )
+    candidates.find(_.isFile).getOrElse(
+      throw IllegalStateException(s"$name not found from ${new File(".").getAbsolutePath}")
+    )
+
+  test("language-codes.js matches WorkerTables.languageCodesJs") {
+    val actual: Array[Byte] = NioFiles.readAllBytes(cloudflare("language-codes.js").toPath)
+    val expected: Array[Byte] = WorkerTables.languageCodesJs.getBytes(StandardCharsets.UTF_8)
+    assert(actual.sameElements(expected))
+  }
+
+  test("pathname cases match Scala and the worker") {
+    val path: NioPath = NioFiles.createTempDirectory("cloudflare-rewrite")
+    try
+      val aliases: File = path.resolve(CollectionAliases.fileName).toFile
+      Files.write(aliases, CollectionAliases.json(table))
+      cases.foreach: expect =>
+        val parsed: Path = Path.fromHref(expect.pathname)
+        assert(parsed.toString == expect.path, expect.pathname)
+        assert(parsed.fileName == expect.fileName, expect.pathname)
+        assert(parsed.extension == expect.extension, expect.pathname)
+        assert(FileName(expect.stem) == expect.parsed, expect.pathname)
+        val rewritten: Option[String] =
+          CollectionAliases.rewrite(parsed, table).map(_.toString)
+        assert(rewritten == expect.rewritten, expect.pathname)
+        val (workerRewrite: String, workerRedirect: String) = worker(aliases, expect.pathname)
+        assert(workerRewrite == expect.rewritten.getOrElse(""), expect.pathname)
+        val redirect: String = expect.rewritten.filter(_ != expect.pathname).getOrElse("")
+        assert(workerRedirect == redirect, expect.pathname)
+    finally
+      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
+  }
+
+  private def worker(aliases: File, pathname: String): (String, String) =
+    val script: String =
+      """import { readFileSync } from "node:fs";
+        |import { rewritePath, redirectTarget } from "./rewrite.js";
+        |const aliases = JSON.parse(readFileSync(process.env.ALIASES, "utf8"));
+        |const rewritten = rewritePath(process.env.PATHNAME, aliases);
+        |const redirect = redirectTarget(process.env.PATHNAME, aliases);
+        |process.stdout.write((rewritten == null ? "" : String(rewritten)) + "\n");
+        |process.stdout.write(redirect == null ? "" : String(redirect));
+        |""".stripMargin
+    val builder: ProcessBuilder = new ProcessBuilder("node", "--input-type=module", "-e", script)
+      .directory(cloudflare("rewrite.js").getParentFile)
+      .redirectErrorStream(true)
+    val env: java.util.Map[String, String] = builder.environment()
+    env.put("ALIASES", aliases.getAbsolutePath)
+    env.put("PATHNAME", pathname)
+    val process: Process = builder.start()
+    val output: String = new String(process.getInputStream.readAllBytes(), StandardCharsets.UTF_8)
+    val code: Int = process.waitFor()
+    assert(code == 0, output)
+    val lines: Array[String] = output.split("\n", 2)
+    (lines.head, if lines.length > 1 then lines(1) else "")

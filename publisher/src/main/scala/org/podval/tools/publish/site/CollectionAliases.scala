@@ -32,7 +32,8 @@ object CollectionAliases:
         // Same rule as `Pages.findViaAlias`: `/search` is the page; `/search.json` is the index file.
         if segs.isEmpty then
           Option.when(request.extension.isEmpty || request.extension == e.index.extension)(e.index)
-        else Some(Path(e.to ++ segs, request.extension.orElse(Some(HtmlMarkup.extension))))
+        // Prefix match stays on the raw request. Normalize only the joined target, as `Pages.findUnderAliased` does.
+        else Some(Path(Path.normalize(e.to ++ segs), request.extension.orElse(Some(HtmlMarkup.extension))))
 
   def json(table: Seq[Entry]): String =
     val body: String = table.map: e =>
@@ -47,8 +48,8 @@ object CollectionAliases:
   private def originalFacsimile(remainder: Seq[String]): Seq[String] =
     remainder match
       case Seq(name, Facsimile.fileName) =>
-        // Strip `+reg` before `FileName`. `doc-ru+reg` is not a language; `doc-ru` is.
-        Seq(FileName(FileName.withoutReading(name)).base, Facsimile.fileName)
+        // `doc-ru+reg` serves the same viewer as `doc`. `+reg` is not a language.
+        Seq(FileName(name).transcribed.base, Facsimile.fileName)
       case other => other
 
   private def strings(values: Seq[String]): String =

@@ -2,7 +2,6 @@ package org.podval.tools.publish.site
 
 import org.podval.tools.publish.markup.HtmlMarkup
 import org.podval.tools.publish.page.DirectoryPage
-import org.podval.tools.publish.util.Files
 import java.io.File
 
 final case class Path(
@@ -43,19 +42,15 @@ final case class Path(
     else if path.length == 1 then File(directory, path.head + extensionString)
     else file(File(directory, path.head), path.tail)
 
-  def relativize(alias: String): Path =
-    val extra: Seq[String] = alias.split("/").toSeq.filterNot(_.isEmpty)
-    val base: Seq[String] = if alias.startsWith("/") then Seq.empty else path.init
-    Path(Path.normalize(base ++ extra) *)
+  def resolveAlias(alias: String): Path =
+    resolveFrom(alias).withExtension(HtmlMarkup.extension)
 
   // Join a file href (`index.html`, `./x.html`, `/a/b.html`) to this page's directory.
   // Wiki names (`notes`, `book/book`) are not resolved here.
   def resolveFrom(href: String): Path =
-    val extra: Path = Path.fromHref(href)
-    if href.trim.startsWith("/") then extra.copy(path = Path.normalize(extra.path))
-    else
-      val base: Seq[String] = if path.isEmpty then Seq.empty else path.init
-      Path(Path.normalize(base ++ extra.path), extra.extension)
+    val parsed: Href = Href.parse(href)
+    val base: Seq[String] = if parsed.absolute || path.isEmpty then Seq.empty else path.init
+    Path(Path.normalize(base ++ parsed.segments), parsed.extension)
 
   def indexedDirectory: Seq[String] =
     if fileName == DirectoryPage.fileName then path.init else path
@@ -82,26 +77,7 @@ object Path:
 
   def apply(path: String*) = new Path(path, None)
 
-  def fromHref(href: String): Path =
-    val segments: Seq[String] = href.split("/").toSeq.map(_.trim).filterNot(_.isEmpty)
-    if segments.isEmpty then Path.root
-    else
-      val last: String = segments.last
-      val (name: String, extension: Option[String]) = Files.nameAndExtension(last)
-      // Digit-only suffix is part of the name (`255.2`), not an extension.
-      if extension.exists(ext => ext.nonEmpty && ext.forall(_.isDigit))
-      then Path(segments.init :+ last.trim, None)
-      else Path(segments.init :+ name.trim, extension)
-
-  // Relative `*.html` and `./` / `../` hrefs; not wiki names and not site-root `/…`.
-  def isRelativeFileHref(href: String): Boolean =
-    val trimmed: String = href.trim
-    !trimmed.startsWith("/") && (
-      trimmed.startsWith(".") ||
-        Files.nameAndExtension(
-          trimmed.split('/').map(_.trim).filterNot(_.isEmpty).lastOption.getOrElse(trimmed)
-        )._2.contains(HtmlMarkup.extension)
-    )
+  def fromHref(href: String): Path = Href.parse(href).path
 
   /** Trimmed extra segment, or absent when empty, unsafe, or already the last indexed segment. */
   def selectorSegment(selector: Option[String], indexed: Seq[String]): Option[String] =

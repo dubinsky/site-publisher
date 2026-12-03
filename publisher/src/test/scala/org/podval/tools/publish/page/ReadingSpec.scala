@@ -10,17 +10,20 @@ import java.nio.file.{Files as NioFiles, Path as NioPath}
 
 final class ReadingSpec extends AnyFunSuite:
   test("splitLang does not treat +reg as a language") {
-    assert(FileName("doc+reg") == new FileName("doc+reg", reading = true, base = "doc+reg", lang = None))
-    assert(FileName("doc-ru") == new FileName("doc-ru", reading = false, base = "doc", lang = Some("ru")))
-    assert(FileName("doc-he") == new FileName("doc-he", reading = false, base = "doc", lang = Some("he")))
-    assert(FileName("doc-en") == new FileName("doc-en", reading = false, base = "doc", lang = Some("en")))
-    assert(FileName("doc-ru+reg") == new FileName("doc-ru+reg", reading = true, base = "doc-ru+reg", lang = None))
-    assert(FileName(FileName.withoutReading("doc+reg")) ==
-      new FileName("doc", reading = false, base = "doc", lang = None))
-    assert(FileName(FileName.withoutReading("doc-ru+reg")) ==
-      new FileName("doc-ru", reading = false, base = "doc", lang = Some("ru")))
+    val doc: FileName = new FileName("doc", None, "doc", None)
+    val docRu: FileName = new FileName("doc-ru", None, "doc", Some(Language.Russian))
+    assert(FileName("doc+reg") == new FileName("doc+reg", Some(doc), "doc", None))
+    assert(FileName("doc-ru") == docRu)
+    assert(FileName("doc-he") == new FileName("doc-he", None, "doc", Some(Language.Hebrew)))
+    assert(FileName("doc-en") == new FileName("doc-en", None, "doc", Some(Language.English)))
+    assert(FileName("doc-ru+reg") == new FileName("doc-ru+reg", Some(docRu), "doc", None))
+    assert(FileName("doc+reg").transcribed == doc)
+    assert(FileName("doc-ru+reg").transcribed == docRu)
+    assert(FileName("doc-ru+reg").lang.isEmpty)
+    assert(FileName("doc-ru+reg").transcribed.stem == "doc-ru")
+    assert(FileName("doc-ru+reg").transcribed.lang.contains(Language.Russian))
     assert(FileName("2020-10-23-en") ==
-      new FileName("2020-10-23-en", reading = false, base = "2020-10-23", lang = Some("en")))
+      new FileName("2020-10-23-en", None, "2020-10-23", Some(Language.English)))
     List(
       "2020-10-23",
       "re-eh",
@@ -33,7 +36,7 @@ final class ReadingSpec extends AnyFunSuite:
       "ki-seitzei",
       "vo-eschanan",
       "2020-10-23-slug"
-    ).foreach(name => assert(FileName(name) == new FileName(name, reading = false, base = name, lang = None), name))
+    ).foreach(name => assert(FileName(name) == new FileName(name, None, name, None), name))
   }
 
   private def tei(
@@ -313,12 +316,6 @@ final class ReadingSpec extends AnyFunSuite:
       assert(!json.contains("noteregularized"), json)
       assert(!json.contains("yearregularized"), json)
       assert(!json.contains("/col/doc+reg.html"), json)
-  }
-
-  test("rewrite.js splitLang lists each Language name") {
-    val source: String = Files.read(rewriteJs)
-    Language.values.foreach: language =>
-      assert(source.contains(s"\"${language.name}\""), language.name)
   }
 
   test("worker facsimile keeps doc-ru on the original and does not collapse re-eh") {

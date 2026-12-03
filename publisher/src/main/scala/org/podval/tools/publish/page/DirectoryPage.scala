@@ -62,10 +62,10 @@ final class DirectoryPage(site: Site, path: Path) extends FullMarkupPage(site, p
 
   /** A reading sits in the original's slot, so its neighbors are that page's neighbors. */
   private def readingPosition(list: List[Page], page: Page): Option[Int] =
-    val stem: String = FileName.withoutReading(CollectionIndex.fileName(page))
-    val exact: Int = list.indexWhere(child => CollectionIndex.fileName(child) == stem)
+    val transcribed: FileName = FileName(CollectionIndex.fileName(page)).transcribed
+    val exact: Int = list.indexWhere(child => CollectionIndex.fileName(child) == transcribed.stem)
     if exact >= 0 then Some(exact)
-    else siblingSlot(list, FileName(stem).base)
+    else siblingSlot(list, transcribed.base)
 
   /** Original's slot. Not collection-only: a translation in an ordinary folder sits here too. */
   private def siblingSlot(list: List[Page], base: String): Option[Int] =

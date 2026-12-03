@@ -1,5 +1,6 @@
 package org.podval.tools.publish.site
 
+import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
 
 final class PathSpec extends AnyFunSuite:
@@ -14,34 +15,42 @@ final class PathSpec extends AnyFunSuite:
     assert(Path.root.toString == "/")
   }
 
-  test("relativize joins relative aliases from the parent directory") {
+  test("resolveAlias joins relative aliases from the parent directory") {
     val page: Path = Path("dir", "page").html
-    assert(page.relativize("sib").toString == "/dir/sib")
-    assert(page.relativize("sub/page").toString == "/dir/sub/page")
+    assert(page.resolveAlias("sib").toString == "/dir/sib.html")
+    assert(page.resolveAlias("sub/page").toString == "/dir/sub/page.html")
     val notes: Path = Path("notes").html
-    assert(notes.relativize("notes-alias").toString == "/notes-alias")
+    assert(notes.resolveAlias("notes-alias").toString == "/notes-alias.html")
   }
 
-  test("relativize absolute aliases start at site root") {
+  test("resolveAlias absolute aliases start at site root") {
     val page: Path = Path("dir", "page").html
-    assert(page.relativize("/other").toString == "/other")
-    assert(page.relativize("/a/b").toString == "/a/b")
+    assert(page.resolveAlias("/other").toString == "/other.html")
+    assert(page.resolveAlias("/a/b").toString == "/a/b.html")
   }
 
-  test("relativize drops . segments") {
+  test("resolveAlias drops . segments") {
     val page: Path = Path("dir", "page").html
-    assert(page.relativize("./sib").toString == "/dir/sib")
-    assert(page.relativize("/a/./b").toString == "/a/b")
+    assert(page.resolveAlias("./sib").toString == "/dir/sib.html")
+    assert(page.resolveAlias("/a/./b").toString == "/a/b.html")
   }
 
-  test("relativize resolves .. and clamps at site root") {
+  test("resolveAlias resolves .. and clamps at site root") {
     val page: Path = Path("dir", "page").html
-    assert(page.relativize("../sib").toString == "/sib")
-    assert(page.relativize("../../outside").toString == "/outside")
-    assert(page.relativize("/a/b/../c").toString == "/a/c")
+    assert(page.resolveAlias("../sib").toString == "/sib.html")
+    assert(page.resolveAlias("../../outside").toString == "/outside.html")
+    assert(page.resolveAlias("/a/b/../c").toString == "/a/c.html")
     val notes: Path = Path("notes").html
-    assert(notes.relativize("../other").toString == "/other")
-    assert(notes.relativize("../../escape").toString == "/escape")
+    assert(notes.resolveAlias("../other").toString == "/other.html")
+    assert(notes.resolveAlias("../../escape").toString == "/escape.html")
+  }
+
+  test("resolveAlias keeps an authored html suffix") {
+    val page: Path = Path("dir", "page").html
+    assert(page.resolveAlias("/about.html").toString == "/about.html")
+    assert(page.resolveAlias("/about.html/").toString == "/about.html")
+    assert(page.resolveAlias("./sib.html").toString == "/dir/sib.html")
+    assert(page.resolveAlias("about.md").toString == "/dir/about.html")
   }
 
   test("fromHref keeps the last-segment extension") {
@@ -103,12 +112,29 @@ final class PathSpec extends AnyFunSuite:
     assert(Path("archive", "books").resolveStoreFile("255.2", Some("book")).toString == "/archive/books/book/255.2")
   }
 
-  test("isRelativeFileHref is html files and ./ ../, not wiki names") {
-    assert(Path.isRelativeFileHref("index.html"))
-    assert(Path.isRelativeFileHref("./Alpha.html"))
-    assert(Path.isRelativeFileHref("../index.html"))
-    assert(!Path.isRelativeFileHref("notes"))
-    assert(!Path.isRelativeFileHref("Nested Book"))
-    assert(!Path.isRelativeFileHref("book/book"))
-    assert(!Path.isRelativeFileHref("/book/book/index.html"))
+  test("nameAndExtension keeps a leading dot, an empty suffix, and digits in the name") {
+    assert(Files.nameAndExtension(".svg") == (".svg", None))
+    assert(Files.nameAndExtension(".well-known") == (".well-known", None))
+    assert(Files.nameAndExtension("foo.") == ("foo.", None))
+    assert(Files.nameAndExtension("255.2") == ("255.2", None))
+    assert(Files.nameAndExtension("file.svg") == ("file", Some("svg")))
+    assert(Files.nameAndExtension("a.b.c") == ("a.b", Some("c")))
+    assert(Path.fromHref("/.svg").fileName == ".svg")
+    assert(Path.fromHref("/.svg").extension.isEmpty)
+    assert(Path.fromHref("/a/.svg").fileName == ".svg")
+    assert(Path.fromHref("/a/.svg").extension.isEmpty)
+    assert(Path.fromHref("foo.").fileName == "foo.")
+    assert(Path.fromHref("foo.").extension.isEmpty)
+  }
+
+  test("relativeFile is html files and ./ ../, not wiki names") {
+    assert(Href.parse("index.html").relativeFile)
+    assert(Href.parse("./Alpha.html").relativeFile)
+    assert(Href.parse("../index.html").relativeFile)
+    assert(!Href.parse("notes").relativeFile)
+    assert(!Href.parse("Nested Book").relativeFile)
+    assert(!Href.parse("book/book").relativeFile)
+    assert(!Href.parse("/book/book/index.html").relativeFile)
+    assert(Href.parse("clip.mp4").findMode == PathMatch.Suffix)
+    assert(Href.parse("/clip.mp4").findMode == PathMatch.Full)
   }

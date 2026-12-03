@@ -23,4 +23,4 @@ final class Alias(
 
 object Alias:
   def apply(site: Site, page: Page, alias: String): Alias =
-    new Alias(site, page, page.path.relativize(alias).html)
+    new Alias(site, page, page.path.resolveAlias(alias))

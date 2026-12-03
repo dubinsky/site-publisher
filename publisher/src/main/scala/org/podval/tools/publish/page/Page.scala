@@ -131,8 +131,8 @@ abstract class Page(
       .orElse(permalinkPostDate.map(Date.Local(_)))
 
   private def permalinkPostDate: Option[LocalDate] =
-    frontMatter.permalink.map(_.trim).filter(_.startsWith("/")).flatMap: permalink =>
-      Posts.date(path.relativize(permalink))
+    frontMatter.permalink.map(_.trim).filter(_.startsWith("/")).flatMap: raw =>
+      Posts.date(path.resolveAlias(raw))
 
   final def dateModified: Option[Date] = content(_.frontMatter.modifiedTime)
   final def dateModifiedGit: Option[Instant] = sourcePath.map(_.toString).flatMap(site.git.modificationDate)

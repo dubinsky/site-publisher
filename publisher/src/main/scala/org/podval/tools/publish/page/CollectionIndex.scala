@@ -79,7 +79,7 @@ object CollectionIndex:
   def originalOfReading(page: Page): Option[Page] =
     page.sourcePath.filter(source => FileName(source.fileName).reading).flatMap: source =>
       val originalPath: Path =
-        Path(source.path.init :+ FileName.withoutReading(source.fileName), source.extension)
+        Path(source.path.init :+ FileName(source.fileName).transcribed.stem, source.extension)
       page.site.pages.pages.find(_.sourcePath.contains(originalPath))
 
   /** After the scan. The reading's file code, before the site fallback, must equal the original's. */
@@ -116,7 +116,7 @@ object CollectionIndex:
     source.fileName + source.extension.fold("")("." + _)
 
   def langOf(page: Page): Option[String] =
-    page.doc.flatMap(_.documentHeader).flatMap(_.lang).orElse(FileName(fileName(page)).lang)
+    page.doc.flatMap(_.documentHeader).flatMap(_.lang).orElse(FileName(fileName(page)).lang.map(_.name))
 
   private def listingOriginals(page: Page): Seq[Page] =
     page match

@@ -10,7 +10,7 @@ import org.podval.tools.publish.page.{Alias, Alternates, AssetWithSourcePath, Co
   PlaceMap, Robots,
   SearchJson, SearchPage, SimpleMarkupPage, Sitemap, StoreContent, StoreIndexPage, StoreIndexes, StoreTree,
   TeiDocumentPage, YearIndexPage}
-import org.podval.tools.publish.util.{Files, Media, Strings}
+import org.podval.tools.publish.util.{Files, Strings}
 import org.podval.xml.Xml
 import java.io.File
 
@@ -174,8 +174,8 @@ final class Pages(site: Site):
 
   private[publish] def pageForSpec(spec: String): Option[Page] =
     val requested: Path = Path.fromHref(spec.trim)
-    find(requested, isAbsolute = true, kind = None)
-      .orElse(Option.when(requested.extension.isEmpty)(find(requested.html, isAbsolute = true, kind = None)).flatten)
+    find(requested, PathMatch.Full, kind = None)
+      .orElse(Option.when(requested.extension.isEmpty)(find(requested.html, PathMatch.Full, kind = None)).flatten)
 
   private def installCollectionAliases(): Unit =
     StoreTree.aliasPages(siteStore).foreach: (name, target) =>
@@ -745,7 +745,7 @@ final class Pages(site: Site):
   // and do not title-walk. Other LinkKind values still fall through to path/title search.
   def find(
     path: Path,
-    isAbsolute: Boolean,
+    mode: PathMatch,
     kind: Option[LinkKind]
   ): Option[Page] =
     kind match
@@ -756,13 +756,13 @@ final class Pages(site: Site):
         findExact(path)
           .orElse(findViaAlias(path))
           .orElse(findViaStoreTree(path))
-          .orElse(findWalk(path, isAbsolute))
+          .orElse(findWalk(path, mode))
 
   private def findExact(path: Path): Option[Page] =
     get(path).orElse(if path.extension.isEmpty then get(path.html) else None)
 
-  private def findWalk(path: Path, isAbsolute: Boolean): Option[Page] =
-    pages.flatMap(page => is(page, path, isAbsolute)).headOption
+  private def findWalk(path: Path, mode: PathMatch): Option[Page] =
+    pages.flatMap(page => is(page, path, mode)).headOption
 
   // `/short/child` is `child` under the page that permalink/alias `short` names, when that
   // page is a directory or a TEI `store`/`collection`. Exact `/short` is the target itself.
@@ -804,7 +804,7 @@ final class Pages(site: Site):
           findExact(joined)
             .orElse(findBySourceUnder(real, segs))
             .orElse(findFacsimileOf(real, dir, segs))
-            .orElse(findWalk(joined, isAbsolute = true))
+            .orElse(findWalk(joined, PathMatch.Full))
         Facsimile.inboundRemainder(remainder).flatMap(lookup).orElse(lookup(remainder))
 
   // Translation `/alias/facsimile/P-xx` has no viewer page; use the original's.
@@ -818,9 +818,7 @@ final class Pages(site: Site):
 
   private def findBySourceUnder(real: Page, remainder: Seq[String]): Option[Page] =
     real.sourcePath.flatMap: source =>
-      val directory: Seq[String] =
-        if source.fileName == DirectoryPage.fileName then source.path.init else source.path
-      val want: Seq[String] = directory ++ remainder
+      val want: Seq[String] = source.indexedDirectory ++ remainder
       pages.find(_.sourcePath.exists(_.path == want))
 
   private var entityByKindAndId: Map[(EntityKind, String), Page] = Map.empty
@@ -859,17 +857,16 @@ final class Pages(site: Site):
   ): Option[Link] =
     val (pathStringRaw: String, fragmentStr: Option[String]) = Strings.splitFirst(ref, '#')
     val pathString: String = pathStringRaw.trim
-    val isAbsolute: Boolean = pathString.startsWith("/")
-    val isFileHref: Boolean = isAbsolute || Path.isRelativeFileHref(pathString)
+    val href: Href = Href.parse(pathString)
     val path: Path =
       if pathString.isEmpty then Path.root
-      else if isFileHref then from.path.resolveFrom(pathString)
-      else Path.fromHref(pathString)
+      else if href.absolute || href.relativeFile then from.path.resolveFrom(pathString)
+      else href.path
 
     val to: Option[Page] =
       if pathString.isEmpty
       then Some(from)
-      else find(path, isFileHref, kind)
+      else find(path, href.findMode, kind)
 
     to.map: to =>
       val fragment: Option[Link.ToFragment] = fragmentStr.map(_.trim).filter(_.nonEmpty).flatMap: fragment =>
@@ -922,20 +919,18 @@ final class Pages(site: Site):
             stripped.set(attr, url)
 
   private def isAssetPath(pathString: String): Boolean =
-    Files.nameAndExtension(
-      pathString.split('/').map(_.trim).filterNot(_.isEmpty).lastOption.getOrElse(pathString)
-    )._2.exists(Media.isAsset)
+    Href.parse(pathString).asset
 
   private def lookupAsset(pathString: String, from: Page, isWiki: Boolean): Option[Page] =
+    val href: Href = Href.parse(pathString)
     val path: Path =
-      if isWiki && !pathString.startsWith("/") && pathString.contains("/")
+      if isWiki && !href.absolute && pathString.contains("/")
       then from.path.resolveFrom("/" + pathString)
       else from.path.resolveFrom(pathString)
-    find(path, isAbsolute = true, kind = None).orElse:
+    find(path, PathMatch.Full, kind = None).orElse:
       if !isWiki || pathString.contains('/') then None
       else
-        val parsed: Path = Path.fromHref(pathString)
-        findByFileName(parsed.fileName, parsed.extension) match
+        findByFileName(href.name, href.extension) match
           case Seq(one) => Some(one)
           case _ => None
 
@@ -981,12 +976,12 @@ final class Pages(site: Site):
   def findByFileName(fileName: String, extension: Option[String]): Seq[Page] =
     pages.filter(page => page.path.fileName == fileName && page.path.extension == extension)
 
-  private def is(page: Page, path: Path, isAbsolute: Boolean): Option[Page] =
-    isPath(page, path, isAbsolute).orElse(
-      Option.when(page.sourcePath.exists(isSourcePath(_, path, isAbsolute)))(page)
+  private def is(page: Page, path: Path, mode: PathMatch): Option[Page] =
+    isPath(page, path, mode).orElse(
+      Option.when(page.sourcePath.exists(isSourcePath(_, path, mode)))(page)
     )
 
-  private def isPath(page: Page, path: Path, isAbsolute: Boolean): Option[Page] =
+  private def isPath(page: Page, path: Path, mode: PathMatch): Option[Page] =
     def loop(current: Page, names: Seq[String]): Option[Page] =
       val name: String = names.last
       val init: Seq[String] = names.init
@@ -999,16 +994,17 @@ final class Pages(site: Site):
             Option.when(done)(to)
           case Some(parent) =>
             if done
-            then Option.when(!isAbsolute)(to)
+            then Option.when(mode == PathMatch.Suffix)(to)
             else loop(parent, init)
 
     if !isExtension(page.path, path) || path.path.isEmpty then None
     else loop(page, path.path)
 
   // Source-path segments, so a link to the file still resolves after posts or a permalink move the published path.
-  private def isSourcePath(sourcePath: Path, path: Path, isAbsolute: Boolean): Boolean =
+  // Full requires the whole source path. Suffix may match a trailing run of segments.
+  private def isSourcePath(sourcePath: Path, path: Path, mode: PathMatch): Boolean =
     isExtension(sourcePath, path) && (
-      if isAbsolute
+      if mode == PathMatch.Full
       then sourcePath.path == path.path
       else sourcePath.path.endsWith(path.path)
       )

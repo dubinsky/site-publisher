@@ -115,3 +115,19 @@ final class PermalinkSpec extends AnyFunSuite:
       assert(errors.contains("id=\"permalink\""), errors)
       assert(errors.contains("permalink must be absolute: not-absolute"), errors)
   }
+
+  test("permalink /about.html publishes /about.html, not /about.html.html") {
+    withSite(Map(
+      "index.md" -> "Home.\n",
+      "page.md" ->
+        """---
+          |permalink: /about.html
+          |---
+          |About.
+          |""".stripMargin
+    )): (_, target) =>
+      assert(File(target, "about.html").isFile)
+      assert(!File(target, "about.html.html").isFile)
+      val refresh: String = html(target, "about.html")
+      assert(refresh.contains("/page.html"), refresh)
+  }

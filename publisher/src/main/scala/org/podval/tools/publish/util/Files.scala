@@ -15,7 +15,14 @@ object Files:
 
   def list(directory: File): List[File] = Option(directory.listFiles).getOrElse(Array.empty[File]).toList
 
-  def nameAndExtension(fullName: String): (String, Option[String]) = Strings.split(fullName, '.')
+  // A leading dot, an empty suffix, and a digit-only suffix are part of the name.
+  def nameAndExtension(fullName: String): (String, Option[String]) =
+    val dot: Int = fullName.lastIndexOf('.')
+    if dot <= 0 then (fullName, None)
+    else
+      val ext: String = fullName.substring(dot + 1)
+      if ext.isEmpty || ext.forall(_.isDigit) then (fullName, None)
+      else (fullName.substring(0, dot), Some(ext))
 
   def readUtf8(file: File): Either[CharacterCodingException, String] =
     try Right(NFiles.readString(file.toPath, StandardCharsets.UTF_8))
