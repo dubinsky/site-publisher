@@ -8,6 +8,33 @@ object ProseLayout:
     case Spaces(text: String)
     case Hard(marker: String)
 
+  final case class Edit(start: Int, end: Int, text: String)
+
+  /** Overlapping spans have no single replacement, so the caller does not write. */
+  def splice(source: String, edits: Seq[Edit]): Either[String, String] =
+    val sorted: Seq[Edit] = edits.sortBy(_.start)
+    val out = new StringBuilder
+    var cursor: Int = 0
+    var earlier: Option[Edit] = None
+    var error: Option[String] = None
+    sorted.foreach: edit =>
+      if error.isEmpty then
+        if edit.start < cursor then
+          val span: String = earlier match
+            case Some(prior) => s"${prior.start}-${prior.end}"
+            case None => s"0-$cursor"
+          error = Some(s"$span overlaps ${edit.start}-${edit.end}")
+        else
+          out.append(source.substring(cursor, edit.start))
+          out.append(edit.text)
+          cursor = edit.end
+          earlier = Some(edit)
+    error match
+      case Some(detail) => Left(detail)
+      case None =>
+        out.append(source.substring(cursor))
+        Right(out.result())
+
   def layout(
     tokens: List[Token],
     options: ProseOptions,

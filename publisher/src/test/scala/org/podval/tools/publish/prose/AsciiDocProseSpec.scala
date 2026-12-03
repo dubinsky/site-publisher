@@ -1,6 +1,9 @@
 package org.podval.tools.publish.prose
 
+import org.podval.tools.publish.util.Options
 import org.scalatest.funsuite.AnyFunSuite
+import java.nio.charset.StandardCharsets
+import java.nio.file.{Files, Path}
 
 final class AsciiDocProseSpec extends AnyFunSuite:
   private val options = ProseOptions()
@@ -205,6 +208,7 @@ final class AsciiDocProseSpec extends AnyFunSuite:
     assert(sameLine.contains("[.hebrew]#בְּהַצְלָחָה#"))
     val nextLine: String = format("Good luck!\n[.hebrew]#בְּהַצְלָחָה#\n")
     assert(nextLine.contains("[.hebrew]#בְּהַצְלָחָה#"))
+    assert(AsciiDocScanner.hashOpen("[.hebrew]#בְּהַצְלָ").contains("#"))
     val unclosed: String = format("[.hebrew]#בְּהַצְלָחָה\n")
     assert(unclosed.contains("בְּהַצְלָחָה"))
     assert(unclosed.contains("[.hebrew]"))
@@ -221,4 +225,61 @@ final class AsciiDocProseSpec extends AnyFunSuite:
       case Right(text) => text
       case Left(failure) => fail(failure.reason)
     assert(narrow.contains("בְּשׁוֹגֵג בְּמֵזִיד"))
+  }
+
+  test("an unclosed plus-plus does not swallow the next sentence") {
+    val source: String = "C++ is a language. Next sentence.\n"
+    assert(format(source) == "C++ is a language.\nNext sentence.\n")
+  }
+
+  test("a url period stays outside the atom") {
+    val source: String = "See https://example.com. Next sentence.\n"
+    assert(format(source) == "See https://example.com.\nNext sentence.\n")
+  }
+
+  test("a description marker after a sentence end is not a lead-in") {
+    assert(!AsciiDocLeadIn.matches("Hello world. See the operator:: now. Next."))
+    assert(AsciiDocLeadIn.matches("See the operator:: now"))
+    val source: String = "Hello world.\nSee the operator:: now. Next.\n"
+    val once: String = format(source)
+    assert(once.startsWith("Hello world.\n"), once)
+    assert(structure(source) == structure(once))
+  }
+
+  test("a width that does not fit in an int is rejected") {
+    val parsed: Either[String, ProseOptions] =
+      ProseOptions.from(Options(Array("--width=9999999999"), "SITE_PUBLISHER"))
+    assert(parsed == Left("width"))
+  }
+
+  test("an overlapping edit is rejected") {
+    val overlapped: Either[String, String] = ProseLayout.splice(
+      "abcdefghij",
+      Seq(ProseLayout.Edit(0, 6, "AAAA"), ProseLayout.Edit(2, 8, "BBBB"))
+    )
+    assert(overlapped == Left("0-6 overlaps 2-8"))
+  }
+
+  test("a warning that says unterminated does not fail the file") {
+    val source: String = "----\ncode\n"
+    assert(AsciiDocProse.format(source, options) == Right(source))
+  }
+
+  test("an Asciidoctor error is kept in the skip line") {
+    val dir: Path = Files.createTempDirectory("adoc-prose")
+    try
+      val file: Path = dir.resolve("a.adoc")
+      val source: String = "= Title\n\n= Part\n"
+      Files.writeString(file, source)
+      val captured = new java.io.ByteArrayOutputStream
+      val stream = new java.io.PrintStream(captured, true, StandardCharsets.UTF_8)
+      val code: Int = Console.withErr(stream)(ProsePrettyPrint.run(Array(file.toString)))
+      stream.flush()
+      val skip: String = captured.toString(StandardCharsets.UTF_8)
+      assert(code == 1, skip)
+      assert(skip.contains("level 0 sections can only be used when doctype is book"), skip)
+      assert(skip.contains(":3"), skip)
+      assert(Files.readString(file) == source)
+    finally
+      Files.walk(dir).sorted(java.util.Comparator.reverseOrder()).forEach(Files.delete)
   }

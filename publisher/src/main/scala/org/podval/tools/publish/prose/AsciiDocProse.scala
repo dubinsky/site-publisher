@@ -1,7 +1,7 @@
 package org.podval.tools.publish.prose
 
 import org.asciidoctor.ast.{Block, DescriptionList, Document, ListItem, StructuralNode}
-import org.asciidoctor.log.LogRecord
+import org.asciidoctor.log.{LogRecord, Severity}
 import org.asciidoctor.{Asciidoctor, Options, SafeMode}
 import org.podval.tools.publish.page.FrontMatter
 import scala.jdk.CollectionConverters.*
@@ -9,13 +9,13 @@ import scala.jdk.CollectionConverters.*
 /** Reflow AsciiDoc by matching parsed lines back onto the original file. */
 object AsciiDocProse extends ProseFormatter:
   override def kind: ProseKind = ProseKind.AsciiDoc
-  private final case class Edit(start: Int, end: Int, text: String)
 
-  private val logLines = new java.util.ArrayList[String]
+  private val logRecords = new java.util.ArrayList[LogRecord]
+  private given CanEqual[Severity, Severity] = CanEqual.derived
 
   private lazy val asciidoctor: Asciidoctor =
     val created: Asciidoctor = Asciidoctor.Factory.create()
-    created.registerLogHandler((record: LogRecord) => logLines.add(record.getMessage))
+    created.registerLogHandler((record: LogRecord) => logRecords.add(record))
     created
 
   private lazy val loadOptions: Options =
@@ -25,20 +25,28 @@ object AsciiDocProse extends ProseFormatter:
     if source.contains('\r') then Left(ProseFailure.Crlf)
     else withoutFence(source).flatMap: (prefix, body) =>
       asciidoctor.synchronized:
-        logLines.clear()
+        logRecords.clear()
         val document: Document = asciidoctor.load(escapeDirectives(body), loadOptions)
-        val unterminated: Boolean = logLines.asScala.exists(_.toLowerCase.contains("unterminated"))
-        if unterminated then Left(ProseFailure.Malformed("unterminated"))
-        else
-          val edits: List[Edit] = walk(document, body, options)
-          Right(prefix + splice(body, edits))
+        val failed: Option[LogRecord] = logRecords.asScala.find: record =>
+          val severity: Severity = record.getSeverity
+          severity == Severity.ERROR || severity == Severity.FATAL
+        failed match
+          case Some(record) =>
+            val message: String = record.getMessage
+            val detail: String = Option(record.getCursor).fold(message)(cursor => s"$message:${cursor.getLineNumber}")
+            Left(ProseFailure.Malformed(detail))
+          case None =>
+            val edits: List[ProseLayout.Edit] = walk(document, body, options)
+            ProseLayout.splice(body, edits) match
+              case Left(detail) => Left(ProseFailure.Malformed(detail))
+              case Right(text) => Right(prefix + text)
 
   /** `context` plus parsed lines, in preorder, for the stability test. */
   def structure(source: String): Either[ProseFailure, List[String]] =
     if source.contains('\r') then Left(ProseFailure.Crlf)
     else withoutFence(source).map: (_, body) =>
       asciidoctor.synchronized:
-        logLines.clear()
+        logRecords.clear()
         val document: Document = asciidoctor.load(escapeDirectives(body), loadOptions)
         snapshot(document)
 
@@ -67,7 +75,7 @@ object AsciiDocProse extends ProseFormatter:
       else line
     escaped.mkString("\n") + trailing
 
-  private def walk(node: StructuralNode, body: String, options: ProseOptions): List[Edit] =
+  private def walk(node: StructuralNode, body: String, options: ProseOptions): List[ProseLayout.Edit] =
     context(node) match
       case "dlist" =>
         node.asInstanceOf[DescriptionList].getItems.asScala.toList.flatMap: entry =>
@@ -90,7 +98,7 @@ object AsciiDocProse extends ProseFormatter:
       case _ =>
         childNodes(node).flatMap(walk(_, body, options))
 
-  private def reflow(node: StructuralNode, body: String, options: ProseOptions): Option[Edit] =
+  private def reflow(node: StructuralNode, body: String, options: ProseOptions): Option[ProseLayout.Edit] =
     val parsed: List[String] = parsedLines(node).filter(_.nonEmpty)
     val location = node.getSourceLocation
     if parsed.isEmpty || location == null || parsed.exists(directiveLine.matches) || hardbreaks(node) then None
@@ -107,7 +115,7 @@ object AsciiDocProse extends ProseFormatter:
             tokens, options, contentColumn, contPrefix(node, contentColumn), AsciiDocLeadIn.matches
           )
           val text: String = if end > start && body.charAt(end - 1) == '\n' then laid + "\n" else laid
-          Some(Edit(start, end, text))
+          Some(ProseLayout.Edit(start, end, text))
 
   private def joinParsed(lines: List[String]): String = lines match
     case Nil => ""
@@ -123,7 +131,7 @@ object AsciiDocProse extends ProseFormatter:
     if hebrewSplit(left, right) then "" else " "
 
   private def hebrewSplit(left: String, right: String): Boolean =
-    insideHash(left) && lastCode(left).exists(hebrewChar) && firstCode(right).exists(hebrewChar)
+    AsciiDocScanner.hashOpen(left).isDefined && lastCode(left).exists(hebrewChar) && firstCode(right).exists(hebrewChar)
 
   private def lastCode(text: String): Option[Int] =
     if text.isEmpty then None else Some(text.codePointBefore(text.length))
@@ -134,21 +142,6 @@ object AsciiDocProse extends ProseFormatter:
   private def hebrewChar(codePoint: Int): Boolean =
     (codePoint >= 0x05d0 && codePoint <= 0x05ea) ||
       (codePoint >= 0x0591 && codePoint <= 0x05c7 && Character.getType(codePoint) == Character.NON_SPACING_MARK)
-
-  /** `closer` is `#` or `##` while that span is open. `\#` is literal. */
-  private def insideHash(text: String): Boolean =
-    def rec(rest: String, closer: String): Boolean =
-      if rest.isEmpty then closer.nonEmpty
-      else if rest.startsWith("\\") && rest.length > 1 then
-        val size: Int = 1 + Character.charCount(rest.codePointAt(1))
-        rec(rest.substring(size), closer)
-      else if closer.isEmpty && rest.startsWith("##") then rec(rest.substring(2), "##")
-      else if closer.isEmpty && rest.startsWith("#") then rec(rest.substring(1), "#")
-      else if closer.nonEmpty && rest.startsWith(closer) then rec(rest.substring(closer.length), "")
-      else
-        val size: Int = Character.charCount(rest.codePointAt(0))
-        rec(rest.substring(size), closer)
-    rec(text, "")
 
   private def hardbreaks(node: StructuralNode): Boolean =
     node.hasAttribute("hardbreaks-option") || node.hasAttribute("options") &&
@@ -236,15 +229,3 @@ object AsciiDocProse extends ProseFormatter:
   private def context(node: StructuralNode): String =
     val raw: String = String.valueOf(node.getContext)
     if raw.startsWith(":") then raw.drop(1) else raw
-
-  private def splice(source: String, edits: List[Edit]): String =
-    val sorted: List[Edit] = edits.sortBy(_.start)
-    val out = new StringBuilder
-    var cursor: Int = 0
-    sorted.foreach: edit =>
-      if edit.start >= cursor then
-        out.append(source.substring(cursor, edit.start))
-        out.append(edit.text)
-        cursor = edit.end
-    out.append(source.substring(cursor))
-    out.result()

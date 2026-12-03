@@ -12,11 +12,26 @@ object AsciiDocLeadIn:
     """^(?:NOTE|TIP|IMPORTANT|CAUTION|WARNING):[ \t]""".r,
     """^\.(?![ \t])""".r,
     """^(?:\*+|-+|\.{1,5}|\d{1,9}\.)[ \t]""".r,
-    """^[^\s].*::[ \t]""".r,
     """^<\d+>[ \t]""".r,
     """^={1,6}[ \t]""".r,
     """^#{1,6}[ \t]""".r
   )
 
   def matches(remainder: String): Boolean =
-    prefix.exists(_.findPrefixMatchOf(remainder).isDefined)
+    prefix.exists(_.findPrefixMatchOf(remainder).isDefined) || descriptionTerm(remainder)
+
+  private def descriptionTerm(remainder: String): Boolean =
+    val line: String = remainder.takeWhile(_ != '\n')
+    val marker: Int = line.indexOf("::")
+    if marker <= 0 then false
+    else
+      val term: String = line.substring(0, marker)
+      val after: String = line.substring(marker + 2)
+      val boundary: Boolean = after.headOption.exists(ch => ch == ' ' || ch == '\t')
+      boundary && !term.head.isWhitespace && !term.contains(':') &&
+        !sentenceBoundary(term) && !sentenceBoundary(after)
+
+  private def sentenceBoundary(text: String): Boolean =
+    text.sliding(2).exists: pair =>
+      val mark: Char = pair.charAt(0)
+      (mark == '.' || mark == '?' || mark == '!') && pair.charAt(1).isWhitespace

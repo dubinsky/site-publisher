@@ -82,7 +82,7 @@ object WikiLink:
     val name: String = wikiEmbedInner(element)
     val fileName: String = path.split('/').lastOption.getOrElse(path)
     val ext: Option[String] = Files.nameAndExtension(name)._2.map(_.toLowerCase)
-    if name.isEmpty || name == path || ext.exists(isMediaExtension) then fileName
+    if name.isEmpty || name == path || ext.exists(Media.isAsset) then fileName
     else name
 
   // Obsidian `![[image|WIDTH]]` / `![[image|WIDTHxHEIGHT]]` (pixels). Alias is the wiki-link text.
@@ -104,6 +104,3 @@ object WikiLink:
 
   private def positivePx(raw: String): Option[Int] =
     raw.toIntOption.filter(_ > 0)
-
-  private def isMediaExtension(extension: String): Boolean =
-    Media.isImage(extension) || Media.isAudio(extension) || Media.isVideo(extension) || extension == "pdf"

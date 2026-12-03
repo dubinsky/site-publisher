@@ -47,8 +47,10 @@ object AsciiDocScanner:
   private def delimited(rest: String, delim: String): Option[(Int, List[Token])] =
     if rest.startsWith(delim) then
       val close: Int = rest.indexOf(delim, delim.length)
-      val end: Int = if close < 0 then rest.length else close + delim.length
-      Some((end, List(Token.Atom(rest.substring(0, end)))))
+      if close < 0 then None
+      else
+        val end: Int = close + delim.length
+        Some((end, List(Token.Atom(rest.substring(0, end)))))
     else None
 
   private def constrainedPlus(rest: String): Option[(Int, List[Token])] =
@@ -87,30 +89,73 @@ object AsciiDocScanner:
 
   private def closeAtom(rest: String, close: String): Option[(Int, List[Token])] =
     val at: Int = rest.indexOf(close, close.length)
-    val end: Int = if at < 0 then rest.length else at + close.length
-    Some((end, List(Token.Atom(rest.substring(0, end)))))
+    if at < 0 then None
+    else
+      val end: Int = at + close.length
+      Some((end, List(Token.Atom(rest.substring(0, end)))))
 
   private def urlOrAttribute(rest: String): Option[(Int, List[Token])] =
-    val pattern = List(
+    val link = List(
       """^(?:https?|file|ftp|irc)://\S+""".r,
-      """^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}""".r,
-      """^\{[^\s}]+\}""".r
+      """^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}""".r
     ).flatMap(_.findPrefixMatchOf(rest)).headOption
-    pattern.map(matched => (matched.end, List(Token.Atom(matched.matched))))
+    link.map: matched =>
+      val text: String = matched.matched
+      val last: Char = text.charAt(text.length - 1)
+      if text.length > 1 && (last == '.' || last == '?' || last == '!') then
+        (text.length, List(Token.Atom(text.dropRight(1)), Token.Word(last.toString)))
+      else (text.length, List(Token.Atom(text)))
+    .orElse:
+      """^\{[^\s}]+\}""".r.findPrefixMatchOf(rest).map: matched =>
+        (matched.end, List(Token.Atom(matched.matched)))
 
-  private val marks: List[String] = List("**", "__", "##", "~~", "^^", "*", "_", "#", "~", "^", "\"`", "'`")
+  private val marks: List[String] = List("**", "__", "~~", "^^", "*", "_", "~", "^", "\"`", "'`")
 
   private def formatting(rest: String): Option[(Int, List[Token])] =
-    marks.find(rest.startsWith).flatMap: mark =>
-      val close: Int = rest.indexOf(mark, mark.length)
-      if close < 0 then None
-      else
-        val end: Int = close + mark.length
-        // A # span stays one atom so a space inside it is not a wrap point.
-        val produced: List[Token] =
-          if mark == "#" || mark == "##" then List(Token.Atom(rest.substring(0, end)))
-          else ProseLayout.withGlue(tokens(rest.substring(mark.length, close)), mark, mark)
-        Some((end, produced))
+    closedHash(rest).map: (_, end) =>
+      // A # span stays one atom so a space inside it is not a wrap point.
+      (end, List(Token.Atom(rest.substring(0, end))))
+    .orElse:
+      marks.find(rest.startsWith).flatMap: mark =>
+        val close: Int = rest.indexOf(mark, mark.length)
+        if close < 0 then None
+        else
+          val end: Int = close + mark.length
+          Some((end, ProseLayout.withGlue(tokens(rest.substring(mark.length, close)), mark, mark)))
+
+  /** Closer still open at the end. `\#` is literal. `##` wins over `#`. */
+  def hashOpen(text: String): Option[String] =
+    def rec(rest: String, open: Option[String]): Option[String] =
+      if rest.isEmpty then open
+      else if rest.startsWith("\\") && rest.length > 1 then
+        val size: Int = 1 + Character.charCount(rest.codePointAt(1))
+        rec(rest.substring(size), open)
+      else open match
+        case None if rest.startsWith("##") => rec(rest.substring(2), Some("##"))
+        case None if rest.startsWith("#") => rec(rest.substring(1), Some("#"))
+        case Some(mark) if rest.startsWith(mark) => rec(rest.substring(mark.length), None)
+        case _ =>
+          val size: Int = Character.charCount(rest.codePointAt(0))
+          rec(rest.substring(size), open)
+    rec(text, None)
+
+  /** A closed `#` or `##` span starting here. Unclosed stays none, so the marks remain words. */
+  def closedHash(rest: String): Option[(String, Int)] =
+    val mark: Option[String] =
+      if rest.startsWith("##") then Some("##")
+      else if rest.startsWith("#") then Some("#")
+      else None
+    mark.flatMap: opener =>
+      def rec(pending: String, offset: Int): Option[Int] =
+        if pending.isEmpty then None
+        else if pending.startsWith("\\") && pending.length > 1 then
+          val size: Int = 1 + Character.charCount(pending.codePointAt(1))
+          rec(pending.substring(size), offset + size)
+        else if pending.startsWith(opener) then Some(offset + opener.length)
+        else
+          val size: Int = Character.charCount(pending.codePointAt(0))
+          rec(pending.substring(size), offset + size)
+      rec(rest.substring(opener.length), opener.length).map(end => (opener, end))
 
   /** Body including the closing `]`, and how many characters of `rest` that is. `\]` stays literal. */
   private def takeBracket(rest: String): Option[(String, Int)] =

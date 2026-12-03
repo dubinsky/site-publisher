@@ -97,4 +97,6 @@ final class ProsePrettyPrintSpec extends AnyFunSuite:
       assert(Files.readString(file) == "Hello world. Next.\n")
       assert(ProsePrettyPrint.run(Array("--width=-1", file.toString)) == 2)
       assert(Files.readString(file) == "Hello world. Next.\n")
+      assert(ProsePrettyPrint.run(Array("--width=9999999999", file.toString)) == 2)
+      assert(Files.readString(file) == "Hello world. Next.\n")
   }

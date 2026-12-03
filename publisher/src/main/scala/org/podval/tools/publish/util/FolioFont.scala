@@ -41,17 +41,44 @@ object FolioFont:
     val spec: String = s"${URLEncoder.encode(family, StandardCharsets.UTF_8)}:$weight${if italic then "italic" else ""}"
     val cssUrl: String = s"https://fonts.googleapis.com/css?family=$spec"
     get(cssUrl, "text/css").flatMap: css =>
-      fontUrl(String(css, StandardCharsets.UTF_8)).flatMap: url =>
-        get(url, "font/").filter(isSfnt)
+      val found: List[(String, Option[String])] = srcCandidates(String(css, StandardCharsets.UTF_8))
+      val (keep, drop) = found.partition(preferredCandidate)
+      def firstSfnt(urls: List[String]): Option[Array[Byte]] = urls match
+        case Nil => None
+        case url :: rest => get(url, "font/").filter(isSfnt).orElse(firstSfnt(rest))
+      firstSfnt((keep ++ drop).map(_._1))
 
-  private val srcUrl =
-    """url\(\s*['"]?([^'")\s]+)['"]?\s*\)""".r
+  private val srcDeclaration = """(?i)src\s*:\s*([^;}]+)""".r
+  private val srcUrl = """url\(\s*['"]?([^'")\s]+)['"]?\s*\)""".r
+  private val srcFormat = """format\(\s*['"]?([A-Za-z0-9_-]+)['"]?\s*\)""".r
 
-  private def fontUrl(css: String): Option[String] =
-    srcUrl.findAllMatchIn(css).map(_.group(1)).find: url =>
-      val lower: String = url.toLowerCase
-      lower.contains(".ttf") || lower.contains(".otf") || css.contains("format('truetype')") ||
-        css.contains("format(\"truetype\")") || css.contains("format('opentype')")
+  private[util] def fontUrl(css: String): Option[String] =
+    srcCandidates(css).find(preferredCandidate).map(_._1)
+
+  private def srcCandidates(css: String): List[(String, Option[String])] =
+    def entries(list: String): List[String] =
+      def rec(rest: String, depth: Int, current: String): List[String] =
+        if rest.isEmpty then List(current)
+        else
+          val ch: Char = rest.head
+          if ch == ',' && depth == 0 then current :: rec(rest.tail, 0, "")
+          else
+            val depthNow: Int =
+              if ch == '(' then depth + 1
+              else if ch == ')' && depth > 0 then depth - 1
+              else depth
+            rec(rest.tail, depthNow, current + ch)
+      rec(list, 0, "").map(_.trim).filter(_.nonEmpty)
+    srcDeclaration.findAllMatchIn(css).toList.flatMap: declaration =>
+      entries(declaration.group(1)).flatMap: entry =>
+        srcUrl.findFirstMatchIn(entry).map: url =>
+          (url.group(1), srcFormat.findFirstMatchIn(entry).map(_.group(1).toLowerCase))
+
+  private def preferredCandidate(candidate: (String, Option[String])): Boolean =
+    val (url, format) = candidate
+    val path: String = url.takeWhile(ch => ch != '?' && ch != '#').toLowerCase
+    format.exists(kind => kind == "truetype" || kind == "opentype") ||
+      path.endsWith(".ttf") || path.endsWith(".otf")
 
   private def get(url: String, accept: String): Option[Array[Byte]] =
     try

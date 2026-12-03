@@ -19,8 +19,7 @@ object ProseOptions:
   private def width(options: Options): Either[String, Int] =
     options.option("width") match
       case None => Right(DefaultWidth)
-      case Some(value) if value.nonEmpty && value.forall(_.isDigit) => Right(value.toInt)
-      case Some(_) => Left("width")
+      case Some(value) => value.toIntOption.filter(_ >= 0).toRight("width")
 
   private def sentencePerLine(options: Options): Either[String, Boolean] =
     options.option("sentence-per-line") match

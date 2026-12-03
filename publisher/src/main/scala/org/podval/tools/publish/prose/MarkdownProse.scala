@@ -19,14 +19,15 @@ import ProseLayout.Token
 /** Reflow Markdown by splicing Flexmark offsets back into the original text. */
 object MarkdownProse extends ProseFormatter:
   override def kind: ProseKind = ProseKind.Markdown
-  private final case class Edit(start: Int, end: Int, text: String)
 
   override def format(source: String, options: ProseOptions): Either[ProseFailure, String] =
     if source.contains('\r') then Left(ProseFailure.Crlf)
-    else withoutFence(source).map: (prefix, body) =>
+    else withoutFence(source).flatMap: (prefix, body) =>
       val document: Node = parser.parse(body)
-      val edits: List[Edit] = walk(document, body, options)
-      prefix + splice(body, edits)
+      val edits: List[ProseLayout.Edit] = walk(document, body, options)
+      ProseLayout.splice(body, edits) match
+        case Left(detail) => Left(ProseFailure.Malformed(detail))
+        case Right(text) => Right(prefix + text)
 
   /** Block class names in preorder, for the parse-stability test. */
   def blockPreorder(source: String): Either[ProseFailure, List[String]] =
@@ -54,7 +55,7 @@ object MarkdownProse extends ProseFormatter:
     data.set(WikiLinkExtension.IMAGE_LINKS, java.lang.Boolean.TRUE)
     Parser.builder(data).extensions((MarkdownMarkup.proseParserExtensions :+ WikiLinkExtension.create).asJava).build
 
-  private def walk(node: Node, source: String, options: ProseOptions): List[Edit] =
+  private def walk(node: Node, source: String, options: ProseOptions): List[ProseLayout.Edit] =
     node match
       case paragraph: Paragraph =>
         editParagraph(paragraph, source, options).toList
@@ -72,7 +73,7 @@ object MarkdownProse extends ProseFormatter:
       true
     case _ => false
 
-  private def editParagraph(paragraph: Paragraph, source: String, options: ProseOptions): Option[Edit] =
+  private def editParagraph(paragraph: Paragraph, source: String, options: ProseOptions): Option[ProseLayout.Edit] =
     val start: Int = paragraph.getStartOffset
     val end: Int = paragraph.getEndOffset
     // A GFM table does not interrupt a paragraph, so its rows stay in this one.
@@ -86,7 +87,7 @@ object MarkdownProse extends ProseFormatter:
         val tokens: List[Token] = paragraphTokens(paragraph, source)
         val body: String = ProseLayout.layout(tokens, options, already, contPrefix, MarkdownLeadIn.matches)
         val text: String = if source.substring(start, end).endsWith("\n") then body + "\n" else body
-        Some(Edit(start, end, text))
+        Some(ProseLayout.Edit(start, end, text))
 
   /** A delimiter row (`| --- | --- |`, `--- | ---`, `| :--- |`) anywhere in the paragraph. */
   private def hasTableSeparator(text: String): Boolean =
@@ -217,15 +218,3 @@ object MarkdownProse extends ProseFormatter:
     else
       val newline: Int = source.lastIndexOf('\n', offset - 1)
       if newline < 0 then 0 else newline + 1
-
-  private def splice(source: String, edits: List[Edit]): String =
-    val sorted: List[Edit] = edits.sortBy(_.start)
-    val out = new StringBuilder
-    var cursor: Int = 0
-    sorted.foreach: edit =>
-      if edit.start >= cursor then
-        out.append(source.substring(cursor, edit.start))
-        out.append(edit.text)
-        cursor = edit.end
-    out.append(source.substring(cursor))
-    out.result()
