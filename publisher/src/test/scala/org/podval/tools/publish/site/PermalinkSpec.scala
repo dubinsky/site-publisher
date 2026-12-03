@@ -113,7 +113,7 @@ final class PermalinkSpec extends AnyFunSuite:
       assert(customHtml.contains("BlogPosting"), customHtml)
       val errors: String = html(target, "errors.html")
       assert(errors.contains("id=\"permalink\""), errors)
-      assert(errors.contains("permalink must be absolute: not-absolute"), errors)
+      assert(errors.split("permalink must be absolute: not-absolute").length - 1 == 1, errors)
   }
 
   test("permalink /about.html publishes /about.html, not /about.html.html") {

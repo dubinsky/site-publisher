@@ -1,6 +1,7 @@
 package org.podval.tools.publish.page
 
 import org.podval.tools.publish.js
+import org.podval.tools.publish.markup.HtmlMarkup
 import org.podval.tools.publish.site.{PageError, Path, Site}
 import org.podval.xml.Xml
 
@@ -25,7 +26,7 @@ abstract class FullMarkupPage(site: Site, path: Path) extends MarkupPage(site, p
 
   final def aliases: Seq[Alias] =
     (postPath.toSeq ++ frontMatter.aliases).map(alias => Alias(site, this, alias)) ++
-      absolutePermalink.toSeq.map(alias => Alias(site, this, alias))
+      absolutePermalink.toSeq.map(alias => new Alias(site, this, alias.withExtension(HtmlMarkup.extension)))
 
   private def postPath: Option[String] = if !frontMatter.post then None else date match
     case None =>
