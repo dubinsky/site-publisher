@@ -9,11 +9,8 @@ import java.io.File
 enum MarkupRead derives CanEqual:
   /** Body parsed. Front matter may be empty because a front-matter error was already recorded. */
   case Parsed(frontMatter: FrontMatter, xml: Xml.Element)
-  /** File bytes or the markup parse failed.
-    * `frontMatter` is what was recovered, or `FrontMatter.empty`.
-    * `detail` is today's placeholder text (`malformed $name: $error`, then a newline, then the
-    * body string, which is empty when the file itself could not be read).
-    * This case does not carry an `Xml.Element`.
+  /** `detail` is `malformed $name: $error`, a newline, then the `xmlContent` string,
+    * which is empty when the file bytes could not be read.
     */
   case Malformed(frontMatter: FrontMatter, detail: String)
 
