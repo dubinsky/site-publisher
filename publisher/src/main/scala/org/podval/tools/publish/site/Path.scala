@@ -87,7 +87,8 @@ object Path:
     segment.nonEmpty && !segment.contains('/') && segment != "." && segment != ".."
 
   // Drop `.`; `..` pops a segment. Extra `..` at site root is ignored (does not escape).
-  private[site] def normalize(segments: Seq[String]): Seq[String] =
+  // PageResolver lives in `page` and resolves the same paths.
+  private[publish] def normalize(segments: Seq[String]): Seq[String] =
     segments.foldLeft(List.empty[String]): (acc, seg) =>
       seg match
         case "." => acc
