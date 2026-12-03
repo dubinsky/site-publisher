@@ -351,7 +351,7 @@ object Footnote:
     ): Seq[(String, Option[Xml.Element])] =
       if isCode(el) then Seq.empty
       else
-        val nextTip: Boolean = insideTip || isTipClass(el)
+        val nextTip: Boolean = insideTip || PlainText.isTip(el)
         val nextNearest: Option[Xml.Element] =
           if nextTip then nearest
           else if isLayoutTable(el) then Some(el)
@@ -536,7 +536,7 @@ object Footnote:
   ): Xml.Element =
     if isCode(element) then element
     else
-      val nextTip: Boolean = insideTip || isTipClass(element)
+      val nextTip: Boolean = insideTip || PlainText.isTip(element)
       val withChildren: Xml.Element = element.setChildren(
         element.getChildren.map: child =>
           child.asElement.fold(child)(wrapTables(_, footnotes, nextTip))
@@ -573,9 +573,6 @@ object Footnote:
     element.isElement(XmlElement.Table) &&
       !element.hasClass("collection-index") &&
       !element.hasClass("document-header")
-
-  private def isTipClass(element: Xml.Element): Boolean =
-    element.getClasses.exists(_.endsWith("-tip"))
 
   private def isCode(element: Xml.Element): Boolean =
     element.isNamed(XmlElement.Code.localName)
@@ -640,7 +637,7 @@ object Footnote:
           el,
           combined,
           emitted,
-          attachTip && !el.getClasses.exists(_.endsWith("-tip")),
+          attachTip && !PlainText.isTip(el),
           report
         )
     )

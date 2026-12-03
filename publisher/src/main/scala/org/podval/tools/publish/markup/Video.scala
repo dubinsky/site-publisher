@@ -1,6 +1,8 @@
 package org.podval.tools.publish.markup
 
 import org.podval.xml.{CssClass, Xml, XmlAttribute, XmlElement}
+import java.net.{URI, URLDecoder}
+import java.nio.charset.StandardCharsets
 
 /** Markup-neutral video IR. CSS styles only these classes.
   * Local file: `<video class="video" controls>`. YouTube/Vimeo: `<iframe class="video-embed">`. */
@@ -25,10 +27,25 @@ object Video:
       .set("aria-label", text)
       .setChildren(Seq(openLink(href, text)))
 
+  def embedSrc(url: String): Option[String] =
+    val trimmed: String = url.trim
+    if trimmed.isEmpty then None
+    else
+      try rewrite(trimmed)
+      catch
+        case _: java.net.URISyntaxException => None
+        case _: IllegalArgumentException => None
+
   def normalize(element: Xml.Element): Xml.Element =
     if element.isElement(XmlElement.Video) then normalizeLocal(element)
-    else if isRemotePlayer(element) then
-      if isEmbed(element) then element else element.add(EmbedClass)
+    else if element.isElement(XmlElement.Iframe) then
+      element.get(XmlAttribute.Src).flatMap(embedSrc) match
+        case Some(src) =>
+          val withSrc: Xml.Element =
+            if element.get(XmlAttribute.Src).contains(src) then element
+            else element.set(XmlAttribute.Src, src)
+          if isEmbed(withSrc) then withSrc else withSrc.add(EmbedClass)
+        case None => element
     else element
 
   private def normalizeLocal(element: Xml.Element): Xml.Element =
@@ -46,12 +63,60 @@ object Video:
         .getOrElse(src.get.split('/').lastOption.getOrElse(src.get))
       withControls.setChildren(Seq(openLink(src.get, label)))
 
-  private def isRemotePlayer(element: Xml.Element): Boolean =
-    element.isElement(XmlElement.Iframe) && element.get(XmlAttribute.Src).exists: src =>
-      val lower: String = src.toLowerCase
-      lower.contains("youtube.com/embed") ||
-      lower.contains("youtube-nocookie.com/embed") ||
-      lower.contains("player.vimeo.com/video")
+  private def rewrite(url: String): Option[String] =
+    val lower: String = url.toLowerCase
+    val absolute: String =
+      if lower.startsWith("https://") || lower.startsWith("http://") then url
+      else if url.startsWith("//") then s"https:$url"
+      else s"https://$url"
+    val uri: URI = URI(absolute)
+    val host: String = Option(uri.getHost).map(_.toLowerCase).getOrElse("")
+    val path: Seq[String] =
+      Option(uri.getRawPath).getOrElse("").split('/').toSeq.filter(_.nonEmpty).map(decode)
+    if isHost(host, "player.vimeo.com") then
+      path match
+        case kind +: id +: _ if kind.equalsIgnoreCase("video") && vimeoId(id) => Some(url)
+        case _ => None
+    else if isHost(host, "vimeo.com") then
+      path match
+        case id +: Nil if vimeoId(id) => Some(s"https://player.vimeo.com/video/$id")
+        case _ => None
+    else if isHost(host, "youtube-nocookie.com") then
+      path match
+        case kind +: id +: _ if kind.equalsIgnoreCase("embed") && youtubeId(id) => Some(url)
+        case _ => None
+    else if isHost(host, "youtu.be") then
+      path match
+        case id +: Nil if youtubeId(id) => Some(s"https://www.youtube.com/embed/$id")
+        case _ => None
+    else if isHost(host, "youtube.com") then
+      path match
+        case kind +: id +: _ if kind.equalsIgnoreCase("embed") && youtubeId(id) => Some(url)
+        case kind +: _ if kind.equalsIgnoreCase("watch") =>
+          val pairs: Seq[String] = Option(uri.getRawQuery).fold(Seq.empty)(_.split('&').toSeq)
+          pairs.flatMap: pair =>
+            val (key, rest) = pair.span(_ != '=')
+            if decode(key) == "v" && rest.startsWith("=") then
+              val value: String = decode(rest.drop(1))
+              Option.when(youtubeId(value))(value)
+            else None
+          .headOption
+          .map(id => s"https://www.youtube.com/embed/$id")
+        case _ => None
+    else None
+
+  private def isHost(host: String, name: String): Boolean =
+    val bare: String = host.stripPrefix("www.")
+    bare == name || bare.endsWith("." + name)
+
+  private def decode(raw: String): String =
+    URLDecoder.decode(raw, StandardCharsets.UTF_8)
+
+  private def youtubeId(raw: String): Boolean =
+    raw.nonEmpty && raw.forall(c => c.isLetterOrDigit || c == '_' || c == '-')
+
+  private def vimeoId(raw: String): Boolean =
+    raw.nonEmpty && raw.forall(_.isDigit)
 
   private def openLink(href: String, label: String): Xml.Element =
     Xml.element(XmlElement.A).set(XmlAttribute.Href, href).setText(s"Open video: $label")

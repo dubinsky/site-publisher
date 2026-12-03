@@ -248,6 +248,37 @@ final class FootnoteSpec extends AnyFunSuite:
     assert(PageError.FootnoteCycle.id == "footnote-cycle")
   }
 
+  test("tei-class tip is excluded from footnote plain text and is not a table note") {
+    val tip: Xml.Element = Xml
+      .element(XmlElement.Span)
+      .set("tei-class", "gloss-tip")
+      .setChildren(Chunk(Xml.text("SECRET"), Footnote.link("n")))
+    val xml: Xml.Element = Xml.element(XmlElement.Div).setChildren(Chunk(
+      cellTable(Chunk(tip)),
+      Footnote.body("n", Chunk(
+        Xml.text("keep "),
+        Xml.element(XmlElement.Span).set("tei-class", "hand-tip").setText("HIDDEN"),
+        Xml.text(" end")
+      ))
+    ))
+    val finished: Xml.Element = finishTables(xml)
+    val dumped: String = render(finished)
+    assert(!dumped.contains("table-footnotes"), dumped)
+    assert(!dumped.contains("""data-footnote-scope="table""""), dumped)
+    val bodies: Seq[Xml.Element] = finished.gather(el =>
+      Option.when(el.getId.contains("_footnote_1"))(el)
+    )
+    assert(bodies.size == 1, dumped)
+    assert(PlainText.visible(bodies.head, skipNotes = false, skipTips = true) == "1keep end", dumped)
+    assert(!PlainText.visible(bodies.head, skipNotes = false, skipTips = true).contains("HIDDEN"), dumped)
+    val gloss: Seq[Xml.Element] = finished.gather(el =>
+      Option.when(el.get("tei-class").exists(_.split(' ').exists(_ == "gloss-tip")))(el)
+    )
+    assert(gloss.size == 1, dumped)
+    assert(gloss.head.gather(el => Option.when(el.hasClass("footnote-tip"))(el)).isEmpty, dumped)
+    assert(!gloss.head.getText.contains("keep"), render(gloss.head))
+  }
+
   test("finish does not nest footnote-tip inside a tip") {
     val xml: Xml.Element = Xml.element(XmlElement.Div).setChildren(Chunk(
       Footnote.link("outer"),

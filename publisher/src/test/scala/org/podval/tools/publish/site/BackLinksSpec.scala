@@ -40,7 +40,7 @@ final class BackLinksSpec extends AnyFunSuite:
         |</collection>
         |""".stripMargin,
     "col/000.xml" -> tei(
-      """See <persName ref="ab">A</persName> on <date when="1798-08-11">11 августа</date>."""
+      """See <persName ref="ab">A</persName> on <date when="1798-08-11">11 августа</date>. Before <span tei-class="gloss-tip">SECRET TIP</span> <persName ref="ab">A</persName> after."""
     ),
     "other.xml" ->
       """<collection n="2" alias="other">
@@ -161,6 +161,15 @@ final class BackLinksSpec extends AnyFunSuite:
       val headerOnly: String = detailsContaining(section, "/col/002.html")
       val headerSummary: String = hrefs(headerOnly.take(headerOnly.indexOf("</summary>"))).head
       assert(headerSummary == "/col/002.html", headerOnly)
+  }
+
+  test("backlink snippet does not include a tei-class tip") {
+    withSite: (_, target) =>
+      val page: String = html(target, "col/000.html")
+      assert(page.contains("SECRET TIP"), page)
+      val section: String = backlinks(html(target, "people/ab.html"))
+      assert(section.contains("Before"), section)
+      assert(!section.contains("SECRET TIP"), section)
   }
 
   test("backlink snippet does not include date-tip calendar text") {

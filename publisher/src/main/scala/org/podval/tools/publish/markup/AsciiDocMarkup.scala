@@ -265,19 +265,19 @@ object AsciiDocMarkup extends Markup(
   private val asciidocAdmonitionTypes: Set[String] =
     Set("note", "tip", "important", "caution", "warning")
 
+  private def isBlockTitle(element: Xml.Element): Boolean =
+    element.isElement(XmlElement.Div) && element.hasClass("title")
+
+  private def blockTitle(title: Option[Xml.Element]): Option[String] =
+    title.map(_.getText.trim).filter(_.nonEmpty)
+
   // Asciidoctor: <div class="sidebarblock"><div class="content">…; `content` is unwrapped first.
   private def convertSidebar(element: Xml.Element): Xml.Element =
     if !element.isElement(XmlElement.Div) || !element.hasClass("sidebarblock") then element
     else
       val children: Xml.Nodes = element.getChildren.filterNot(_.isWhitespace)
-      val (title: Option[String], body: Xml.Nodes) =
-        children.headOption.flatMap(_.asElement)
-          .filter(child => child.isElement(XmlElement.Div) && child.hasClass("title")) match
-            case Some(heading) =>
-              (Some(heading.getText.trim).filter(_.nonEmpty), children.drop(1))
-            case None =>
-              (None, children)
-      Aside.make(title, body)
+      val (titleEl, body) = MarkupSplit.titleAndBody(children, isBlockTitle)
+      Aside.make(blockTitle(titleEl), body)
 
   // Asciidoctor: <div class="quoteblock"> optional div.title, blockquote, optional div.attribution.
   // Inner paragraph/content wrappers are still on the blockquote; unwrap them into the IR body.
@@ -285,13 +285,8 @@ object AsciiDocMarkup extends Markup(
     if !element.isElement(XmlElement.Div) || !element.hasClass("quoteblock") then element
     else
       val children: Xml.Nodes = element.getChildren.filterNot(_.isWhitespace)
-      val (title: Option[String], rest: Xml.Nodes) =
-        children.headOption.flatMap(_.asElement)
-          .filter(child => child.isElement(XmlElement.Div) && child.hasClass("title")) match
-            case Some(heading) =>
-              (Some(heading.getText.trim).filter(_.nonEmpty), children.drop(1))
-            case None =>
-              (None, children)
+      val (titleEl, rest) = MarkupSplit.titleAndBody(children, isBlockTitle)
+      val title: Option[String] = blockTitle(titleEl)
       val inner: Option[Xml.Element] =
         rest.flatMap(_.asElement).find(_.isElement(XmlElement.Blockquote))
       val attribution: Xml.Nodes =
@@ -309,13 +304,8 @@ object AsciiDocMarkup extends Markup(
     if !element.isElement(XmlElement.Div) || !element.hasClass("imageblock") then element
     else
       val children: Xml.Nodes = element.getChildren.filterNot(_.isWhitespace)
-      val (body: Xml.Nodes, caption: Option[String]) =
-        children.lastOption.flatMap(_.asElement)
-          .filter(child => child.isElement(XmlElement.Div) && child.hasClass("title")) match
-            case Some(heading) =>
-              (children.dropRight(1), Some(heading.getText.trim).filter(_.nonEmpty))
-            case None =>
-              (children, None)
+      val (titleEl, body) = MarkupSplit.titleAndBody(children, isBlockTitle, titleLast = true)
+      val caption: Option[String] = blockTitle(titleEl)
       val extra: Seq[String] = element.getClasses.filterNot(_ == "imageblock")
       extra.foldLeft(Figure.make(caption, body).setId(element.getId))(_.addClass(_))
 
@@ -324,13 +314,8 @@ object AsciiDocMarkup extends Markup(
     if !element.isElement(XmlElement.Div) || !element.hasClass("videoblock") then element
     else
       val children: Xml.Nodes = element.getChildren.filterNot(_.isWhitespace)
-      val (title: Option[String], rest: Xml.Nodes) =
-        children.headOption.flatMap(_.asElement)
-          .filter(child => child.isElement(XmlElement.Div) && child.hasClass("title")) match
-            case Some(heading) =>
-              (Some(heading.getText.trim).filter(_.nonEmpty), children.drop(1))
-            case None =>
-              (None, children)
+      val (titleEl, rest) = MarkupSplit.titleAndBody(children, isBlockTitle)
+      val title: Option[String] = blockTitle(titleEl)
       val inner: Option[Xml.Element] = rest.flatMap(_.asElement).find: child =>
         child.isElement(XmlElement.Video) || child.isElement(XmlElement.Iframe)
       inner.fold(element): media =>
@@ -353,14 +338,8 @@ object AsciiDocMarkup extends Markup(
       val contentChildren: Xml.Nodes =
         content.fold(Seq.empty[Xml.Node])(_.getChildren.filterNot(_.isWhitespace))
       // The icon cell is Asciidoctor's English textlabel, not an author title.
-      val (titleFromContent: Option[String], body: Xml.Nodes) =
-        contentChildren.headOption.flatMap(_.asElement)
-          .filter(child => child.isElement(XmlElement.Div) && child.hasClass("title")) match
-            case Some(heading) =>
-              (Some(heading.getText.trim).filter(_.nonEmpty), contentChildren.drop(1))
-            case None =>
-              (None, contentChildren)
-      Admonition.make(typeName, titleFromContent, body)
+      val (titleEl, body) = MarkupSplit.titleAndBody(contentChildren, isBlockTitle)
+      Admonition.make(typeName, blockTitle(titleEl), body)
 
   private def convertCalloutList(element: Xml.Element): Xml.Element =
     if !element.isElement(XmlElement.Div) || !element.hasClass("colist") then element

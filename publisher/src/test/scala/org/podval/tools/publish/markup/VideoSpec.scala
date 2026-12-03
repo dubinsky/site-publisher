@@ -105,6 +105,16 @@ final class VideoSpec extends AnyFunSuite:
     assert(dumped.contains("Open video"), dumped)
   }
 
+  test("HTML youtube watch iframe is rewritten to the embed URL") {
+    val xml: Xml.Element = HtmlIr.normalize(
+      parse("""<div><iframe src="https://www.youtube.com/watch?v=dQw4w9WgXcQ"></iframe></div>""")
+    )
+    val dumped: String = render(xml)
+    assert(embeds(xml).size == 1, dumped)
+    assert(dumped.contains("https://www.youtube.com/embed/dQw4w9WgXcQ"), dumped)
+    assert(!dumped.contains("watch?v="), dumped)
+  }
+
   test("HTML youtube iframe gets class video-embed") {
     val xml: Xml.Element = HtmlIr.normalize(
       parse("""<div><iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ"></iframe></div>""")

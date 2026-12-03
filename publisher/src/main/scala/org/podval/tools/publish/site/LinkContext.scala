@@ -1,6 +1,6 @@
 package org.podval.tools.publish.site
 
-import org.podval.tools.publish.markup.Link
+import org.podval.tools.publish.markup.{Link, PlainText}
 import org.podval.xml.Xml
 
 final class LinkContext private(
@@ -35,16 +35,9 @@ object LinkContext:
   private def nodeText(node: Xml.Node): String =
     node.asElement match
       case None => node.getText
-      case Some(element) if isTip(element) => ""
+      case Some(element) if PlainText.isTip(element) => ""
       case Some(element) => contextText(element.getChildren)
 
-  private def isTip(element: Xml.Element): Boolean =
-    classTokens(element).exists(_.endsWith("-tip"))
-
-  private def classTokens(element: Xml.Element): Seq[String] =
-    element.getClasses ++
-      element.get("tei-class").toSeq.flatMap(_.split(' ')).map(_.trim).filter(_.nonEmpty)
-  
   private val contextLengthHalf: Int = 60
 
   private def shortenContext(isBefore: Boolean, string: String): String =

@@ -308,8 +308,7 @@ object DocBookMarkup extends Markup(
     if !element.getName.localNameIn(admonitionTypes) || Admonition.is(element) then element
     else
       val children: Xml.Nodes = element.getChildren.filterNot(_.isWhitespace)
-      val titleEl: Option[Xml.Element] = children.flatMap(_.asElement).find(isDbTitle)
-      val body: Xml.Nodes = children.filterNot(node => titleEl.exists(title => node.asElement.contains(title)))
+      val (titleEl, body) = MarkupSplit.titleAndBody(children, isDbTitle)
       val title: Option[String] = titleEl.map(_.getText.trim).filter(_.nonEmpty)
       Admonition.make(element.getName.qName, title, body).setId(element.xmlId)
 
@@ -317,8 +316,7 @@ object DocBookMarkup extends Markup(
     if !element.isNamed("sidebar") || Aside.is(element) then element
     else
       val children: Xml.Nodes = element.getChildren.filterNot(_.isWhitespace)
-      val titleEl: Option[Xml.Element] = children.flatMap(_.asElement).find(isDbTitle)
-      val body: Xml.Nodes = children.filterNot(node => titleEl.exists(title => node.asElement.contains(title)))
+      val (titleEl, body) = MarkupSplit.titleAndBody(children, isDbTitle)
       val title: Option[String] = titleEl.map(_.getText.trim).filter(_.nonEmpty)
       Aside.make(title, body).setId(element.xmlId)
 
@@ -327,11 +325,9 @@ object DocBookMarkup extends Markup(
       element
     else
       val children: Xml.Nodes = element.getChildren.filterNot(_.isWhitespace)
-      val titleEl: Option[Xml.Element] = children.flatMap(_.asElement).find(isDbTitle)
-      val attribution: Xml.Nodes = children.filter(node => node.asElement.exists(_.isNamed("attribution")))
-      val body: Xml.Nodes = children.filterNot: node =>
-        titleEl.exists(title => node.asElement.contains(title)) ||
-        attribution.exists(_ eq node)
+      val (titleEl, rest) = MarkupSplit.titleAndBody(children, isDbTitle)
+      val attribution: Xml.Nodes = rest.filter(node => node.asElement.exists(_.isNamed("attribution")))
+      val body: Xml.Nodes = rest.filterNot(node => attribution.exists(_ eq node))
       val title: Option[String] = titleEl.map(_.getText.trim).filter(_.nonEmpty)
       val attribNodes: Xml.Nodes = attribution.flatMap: node =>
         node.asElement.fold(Seq(node))(_.getChildren.filterNot(_.isWhitespace))
@@ -355,15 +351,12 @@ object DocBookMarkup extends Markup(
       val src: Option[String] =
         element.get(XmlAttribute.Src).orElse(element.get("fileref")).map(_.trim).filter(_.nonEmpty)
       src.fold(element): href =>
-        if isRemoteVideo(href) then
-          Xml.element("iframe").add(Video.EmbedClass).set(XmlAttribute.Src, href)
-        else
-          val label: String = href.split('/').lastOption.getOrElse(href)
-          Video.make(href, label).setId(element.xmlId)
-
-  private def isRemoteVideo(src: String): Boolean =
-    val lower: String = src.toLowerCase
-    lower.contains("youtube.com") || lower.contains("youtu.be") || lower.contains("vimeo.com")
+        Video.embedSrc(href) match
+          case Some(embed) =>
+            Xml.element("iframe").add(Video.EmbedClass).set(XmlAttribute.Src, embed)
+          case None =>
+            val label: String = href.split('/').lastOption.getOrElse(href)
+            Video.make(href, label).setId(element.xmlId)
 
   private def convertCalloutList(element: Xml.Element): Xml.Element =
     if !element.isNamed("calloutlist") || Callout.isList(element) then element

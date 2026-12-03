@@ -442,6 +442,40 @@ final class DocBookMarkupSpec extends AnyFunSuite:
     assert(!dumped.contains("<videodata"), dumped)
   }
 
+  test("videodata watch page fileref becomes an embed iframe") {
+    val xml: Xml.Element = process(
+      """<article><mediaobject><videoobject>
+        |<videodata fileref="https://www.youtube.com/watch?v=dQw4w9WgXcQ"/>
+        |</videoobject></mediaobject></article>""".stripMargin
+    )
+    val dumped: String = render(xml)
+    val embeds: Seq[Xml.Element] = xml.gather(el => Option.when(Video.isEmbed(el))(el)).toSeq
+    assert(embeds.size == 1, dumped)
+    assert(
+      embeds.head.get(XmlAttribute.Src).contains("https://www.youtube.com/embed/dQw4w9WgXcQ"),
+      dumped
+    )
+    assert(!dumped.contains("watch?v="), dumped)
+    assert(xml.gather(el => Option.when(Video.is(el))(el)).isEmpty, dumped)
+  }
+
+  test("videodata youtu.be fileref becomes an embed iframe") {
+    val xml: Xml.Element = process(
+      """<article><mediaobject><videoobject>
+        |<videodata fileref="https://youtu.be/dQw4w9WgXcQ"/>
+        |</videoobject></mediaobject></article>""".stripMargin
+    )
+    val dumped: String = render(xml)
+    val embeds: Seq[Xml.Element] = xml.gather(el => Option.when(Video.isEmbed(el))(el)).toSeq
+    assert(embeds.size == 1, dumped)
+    assert(
+      embeds.head.get(XmlAttribute.Src).contains("https://www.youtube.com/embed/dQw4w9WgXcQ"),
+      dumped
+    )
+    assert(!dumped.contains("youtu.be"), dumped)
+    assert(xml.gather(el => Option.when(Video.is(el))(el)).isEmpty, dumped)
+  }
+
   test("bibliography entries get id; empty bibliography is citeproc placeholder") {
     val xml: Xml.Element = process(
       """<article>
