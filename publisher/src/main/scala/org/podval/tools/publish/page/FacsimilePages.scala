@@ -1,12 +1,12 @@
-package org.podval.tools.publish.markup
+package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
-import org.podval.tools.publish.page.{CollectionIndex, FacsimilePage, FullMarkupPage, NamedWindows, Page}
+import org.podval.tools.publish.markup.{Figure, PageType, Pb}
 import org.podval.tools.publish.site.{Messages, Path}
 import org.podval.xml.{CssClass, Xml, XmlAttribute, XmlElement}
 
 /** Per-document facsimile viewer: JPEG URLs and scroller XML. `pb` hrefs are filled at render. */
-object Facsimile:
+object FacsimilePages:
   object ScrollerClass extends CssClass("facsimile-scroller")
 
   val fileName: String = "facsimile"

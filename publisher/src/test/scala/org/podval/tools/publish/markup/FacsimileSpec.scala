@@ -1,6 +1,6 @@
 package org.podval.tools.publish.markup
 
-import org.podval.tools.publish.page.{FacsimilePage, MarkupPage, Page}
+import org.podval.tools.publish.page.{FacsimilePage, FacsimilePages, MarkupPage, Page}
 import org.podval.tools.publish.site.{Path, Site, SiteOptions}
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
@@ -138,19 +138,19 @@ final class FacsimileSpec extends AnyFunSuite:
 
   test("imageUrl joins base, source directory, and n.jpg; facs wins") {
     assert(
-      Facsimile.imageUrl("https://facsimiles.test/", Seq("col"), "000-1", None) ==
+      FacsimilePages.imageUrl("https://facsimiles.test/", Seq("col"), "000-1", None) ==
         "https://facsimiles.test/col/000-1.jpg"
     )
     assert(
-      Facsimile.imageUrl("https://facsimiles.test", Seq("col"), "000-1", None) ==
+      FacsimilePages.imageUrl("https://facsimiles.test", Seq("col"), "000-1", None) ==
         "https://facsimiles.test/col/000-1.jpg"
     )
     assert(
-      Facsimile.imageUrl("https://facsimiles.test/", Seq.empty, "000-1", None) ==
+      FacsimilePages.imageUrl("https://facsimiles.test/", Seq.empty, "000-1", None) ==
         "https://facsimiles.test/000-1.jpg"
     )
     assert(
-      Facsimile.imageUrl(
+      FacsimilePages.imageUrl(
         "https://facsimiles.test/",
         Seq("col"),
         "000-1",

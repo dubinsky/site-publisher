@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
-import org.podval.tools.publish.markup.{Bibliography, BibliographyItem, Citation, DocumentHeader, Facsimile,
+import org.podval.tools.publish.markup.{Bibliography, BibliographyItem, Citation, DocumentHeader,
   Footnote, Glossary, Ids, LanguageCode, Link, LinkKind, Pb, Section, Tip, Toc, Transclusion, WikiBlocks, WikiLink}
 import org.podval.tools.publish.site.{PageError, PageErrorReporter}
 import org.podval.tools.publish.util.IdGenerator
@@ -189,7 +189,7 @@ final class PageContent private(
       source.page
     )
 
-    val (expanded: Xml.Element, extraFootnotes: Map[String, Footnote]) = Transclusion.expand(
+    val (expanded: Xml.Element, extraFootnotes: Map[String, Footnote]) = TransclusionExpand.expand(
       selected,
       this,
       sectionId,
@@ -353,7 +353,7 @@ final class PageContent private(
     )
 
     if !skipCopy then
-      result = Facsimile.resolveLink(result, source.page, isChunked)
+      result = FacsimilePages.resolveLink(result, source.page, isChunked)
 
     val isRef: Boolean = tips.exists(_.isRef(result))
     result.setChildren(result.getChildren.map(child =>

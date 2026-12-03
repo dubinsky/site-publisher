@@ -1,8 +1,7 @@
 package org.podval.tools.publish.site
 
-import org.podval.tools.publish.markup.{Facsimile, Transclusion}
-import org.podval.tools.publish.page.{DocumentContent, FullMarkupPage, LocalFeatures, MarkupPage, NodeFeatures,
-  PageContent, PageSource}
+import org.podval.tools.publish.page.{DocumentContent, FacsimilePages, FullMarkupPage, LocalFeatures, MarkupPage,
+  NodeFeatures, PageContent, PageSource, TransclusionExpand}
 
 private[publish] final class ReaderFeatures(
   val glossary: Boolean,
@@ -83,11 +82,11 @@ private[publish] object ReaderFeatures:
       */
     def noteTransclusions(content: PageContent, transclusionsToo: Boolean): Unit =
       val from: MarkupPage = content.source.page
-      if Transclusion.hasInlined(content.xml, from, transclusionsToo) then transclusion = true
+      if TransclusionExpand.hasInlined(content.xml, from, transclusionsToo) then transclusion = true
       content.footnotes.values.foreach: footnote =>
         footnote.nodes.foreach: node =>
           node.asElement.foreach: element =>
-            if Transclusion.hasInlined(element, from, transclusionsToo = false) then transclusion = true
+            if TransclusionExpand.hasInlined(element, from, transclusionsToo = false) then transclusion = true
 
     def absorbMarkup(page: MarkupPage, transclusionsToo: Boolean): Unit =
       page.content.foreach: content =>
@@ -102,7 +101,7 @@ private[publish] object ReaderFeatures:
 
     site.pages.pages.foreach:
       case page: FullMarkupPage =>
-        if Facsimile.needed(page) then facsimile = true
+        if FacsimilePages.needed(page) then facsimile = true
         absorbMarkup(page, transclusionsToo = false)
       case page: MarkupPage =>
         absorbMarkup(page, transclusionsToo = true)

@@ -2,11 +2,11 @@ package org.podval.tools.publish.site
 
 import org.podval.metadata.Names
 import org.podval.store.{Store, Stores}
-import org.podval.tools.publish.markup.{AsciiDocMarkup, AssetRef, EntityKind, EntityListSpec, Facsimile, HtmlMarkup,
+import org.podval.tools.publish.markup.{AsciiDocMarkup, AssetRef, EntityKind, EntityListSpec, HtmlMarkup,
   Link, LinkKind, MarkdownMarkup, Markup, TeiMarkup, XmlMarkup}
 import org.podval.tools.publish.page.{Alias, Alternates, AssetWithSourcePath, CollectionIndex, DirectoryPage,
-  EmbeddedAsset, EntityListPage, EntityLists, EntityListsContent, FacsimilePage, Feed, FrontMatter, GraphJson,
-  GraphPage, MapPage, MarkupPage, MentionsJson, Page, PageContent, PageParticipation, PageSource, PdfPage,
+  EmbeddedAsset, EntityListPage, EntityLists, EntityListsContent, FacsimilePage, FacsimilePages, Feed, FrontMatter,
+  GraphJson, GraphPage, MapPage, MarkupPage, MentionsJson, Page, PageContent, PageParticipation, PageSource, PdfPage,
   PlaceMap, Robots,
   SearchJson, SearchPage, SimpleMarkupPage, Sitemap, StoreContent, StoreIndexPage, StoreIndexes, StoreTree,
   TeiDocumentPage, YearIndexPage}
@@ -69,7 +69,7 @@ final class Pages(site: Site):
           case None => bySource.removed(source)
 
   def facsimilePage(page: Page): Option[FacsimilePage] =
-    val original: Page = Facsimile.original(page)
+    val original: Page = FacsimilePages.original(page)
     pages.collectFirst:
       case viewer: FacsimilePage if viewer.document.path == original.path => viewer
 
@@ -229,7 +229,7 @@ final class Pages(site: Site):
       if page.chunk then page.chunks.foreach(add)
       if page.pdf then add(PdfPage(page))
       if page.doc.exists(_.publishesTei) then add(TeiDocumentPage(page))
-      if Facsimile.needed(page) then add(FacsimilePage(page))
+      if FacsimilePages.needed(page) then add(FacsimilePage(page))
       
   private var selectorHopsVar: Set[Seq[String]] = Set.empty
 
@@ -805,12 +805,12 @@ final class Pages(site: Site):
             .orElse(findBySourceUnder(real, segs))
             .orElse(findFacsimileOf(real, dir, segs))
             .orElse(findWalk(joined, PathMatch.Full))
-        Facsimile.inboundRemainder(remainder).flatMap(lookup).orElse(lookup(remainder))
+        FacsimilePages.inboundRemainder(remainder).flatMap(lookup).orElse(lookup(remainder))
 
   // Translation `/alias/facsimile/P-xx` has no viewer page; use the original's.
   private def findFacsimileOf(real: Page, dir: Seq[String], segs: Seq[String]): Option[Page] =
     segs match
-      case Seq(name, Facsimile.fileName) =>
+      case Seq(name, FacsimilePages.fileName) =>
         findExact(Path(Path.normalize(dir :+ name)))
           .orElse(findBySourceUnder(real, Seq(name)))
           .flatMap(facsimilePage)

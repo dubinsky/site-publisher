@@ -2,7 +2,6 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.js
-import org.podval.tools.publish.markup.Facsimile
 import org.podval.tools.publish.site.Messages
 import org.podval.tools.publish.util.Icon
 import org.podval.xml.Xml
@@ -12,7 +11,7 @@ final class FacsimilePage(
   val document: FullMarkupPage
 ) extends SyntheticMarkupPage(
   document.site,
-  Facsimile.path(document)
+  FacsimilePages.path(document)
 ):
   // Live under /P/; do not synthesize a DirectoryPage at /P/index.html.
   override lazy val parent: Option[DirectoryPage] = document.parent
@@ -42,7 +41,7 @@ final class FacsimilePage(
   override def next: Option[Page] = nextFacsimile(document.next, _.next)
 
   override protected def syntheticContent: Xml.Element =
-    Facsimile.scroller(this)
+    FacsimilePages.scroller(this)
 
   @tailrec
   private def nextFacsimile(page: Option[Page], step: MarkupPage => Option[Page]): Option[Page] =

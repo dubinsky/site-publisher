@@ -2,7 +2,7 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.js
-import org.podval.tools.publish.markup.{Facsimile, TeiHtmlXmlWriterConfig}
+import org.podval.tools.publish.markup.TeiHtmlXmlWriterConfig
 import org.podval.tools.publish.site.{Messages, Path, Seo, Site}
 import org.podval.tools.publish.util.Icon
 import org.podval.xml.{Xml, XmlAttribute, XmlElement}
@@ -140,7 +140,7 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
           page.publishedPath.toString,
           Icon.fileLines,
           Messages.text("format.transcription"),
-          NamedWindows.targetAttr(page).orElse(Some(Facsimile.textTarget))
+          NamedWindows.targetAttr(page).orElse(Some(FacsimilePages.textTarget))
         ))
       else Option.when(formatIsChunked)(
         formatLink(page.publishedPath.toString, Icon.fileLines, Messages.text("format.onePage"))
@@ -158,7 +158,7 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
           viewer.publishedPath.toString,
           Icon.images,
           site.terms.heading("facsimile"),
-          NamedWindows.targetAttr(viewer).orElse(Some(Facsimile.facsimileTarget))
+          NamedWindows.targetAttr(viewer).orElse(Some(FacsimilePages.facsimileTarget))
         )
     ).flatten
     // Chunks and the viewer use the full document's .xml, not their own path. No target: this is not the facsimile pair.

@@ -1,7 +1,6 @@
 package org.podval.tools.publish.page
 
 import org.podval.tools.publish.js
-import org.podval.tools.publish.markup.Facsimile
 import org.podval.tools.publish.site.{PageError, Path, Site}
 import org.podval.xml.Xml
 
@@ -18,10 +17,10 @@ abstract class FullMarkupPage(site: Site, path: Path) extends MarkupPage(site, p
   override protected def formatSourcePage: Option[FullMarkupPage] = Some(this)
 
   override protected def facsimileAside: Option[Xml.Element] =
-    Option.when(Facsimile.needed(this))(Facsimile.aside(this))
+    Option.when(FacsimilePages.needed(this))(FacsimilePages.aside(this))
 
   override protected def extraLibraries: List[js.JSLibrary] =
-    Option.when(Facsimile.needed(this))(js.FacsimileAside).toList ++
+    Option.when(FacsimilePages.needed(this))(js.FacsimileAside).toList ++
       Option.when(PageHeader.showsCitation(this))(js.CitationCopy).toList
 
   final def aliases: Seq[Alias] =

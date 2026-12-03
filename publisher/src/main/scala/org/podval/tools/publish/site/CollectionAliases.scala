@@ -1,6 +1,7 @@
 package org.podval.tools.publish.site
 
-import org.podval.tools.publish.markup.{Facsimile, HtmlMarkup}
+import org.podval.tools.publish.markup.HtmlMarkup
+import org.podval.tools.publish.page.FacsimilePages
 import org.podval.tools.publish.util.Files
 import java.io.File
 
@@ -28,7 +29,7 @@ object CollectionAliases:
       .maxByOption(_.from.length)
       .flatMap: e =>
         val remainder: Seq[String] = segments.drop(e.from.length)
-        val segs: Seq[String] = originalFacsimile(Facsimile.inboundRemainder(remainder).getOrElse(remainder))
+        val segs: Seq[String] = originalFacsimile(FacsimilePages.inboundRemainder(remainder).getOrElse(remainder))
         // Same rule as `Pages.findViaAlias`: `/search` is the page; `/search.json` is the index file.
         if segs.isEmpty then
           Option.when(request.extension.isEmpty || request.extension == e.index.extension)(e.index)
@@ -47,9 +48,9 @@ object CollectionAliases:
 
   private def originalFacsimile(remainder: Seq[String]): Seq[String] =
     remainder match
-      case Seq(name, Facsimile.fileName) =>
+      case Seq(name, FacsimilePages.fileName) =>
         // `doc-ru+reg` serves the same viewer as `doc`. `+reg` is not a language.
-        Seq(FileName(name).transcribed.base, Facsimile.fileName)
+        Seq(FileName(name).transcribed.base, FacsimilePages.fileName)
       case other => other
 
   private def strings(values: Seq[String]): String =
