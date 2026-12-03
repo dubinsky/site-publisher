@@ -131,12 +131,7 @@ object StoreIndexes:
   def collectionGroup(collection: Page, body: Xml.Nodes): Xml.Element =
     li(
       className := "backlinks-collection",
-      a(
-        className := "page-ref",
-        href := collection.publishedPath.toString,
-        NamedWindows.targetAttr(collection).map(name => target := name),
-        collectionHeader(collection)
-      ),
+      collection.pageAnchor(Some(collectionHeader(collection))),
       body
     )
 

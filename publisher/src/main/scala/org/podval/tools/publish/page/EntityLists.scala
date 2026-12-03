@@ -102,12 +102,4 @@ object EntityLists:
     Xml.element(XmlElement.Ul).addClass("entity-lists-toc").setChildren(items)
 
   private def memberLink(page: Page, kind: EntityKind): Xml.Element =
-    NamedWindows.setXmlTarget(
-      Xml
-        .element(XmlElement.A)
-        .addClass("page-ref")
-        .addClass(kind.nameElement)
-        .setHref(page.real.publishedPath.toString)
-        .setText(displayName(page)),
-      page
-    )
+    page.pageAnchor(Some(displayName(page)), extraClass = Some(kind.nameElement))

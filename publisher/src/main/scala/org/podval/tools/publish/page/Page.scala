@@ -197,15 +197,22 @@ abstract class Page(
     entityDisplayName.orElse(storeName.map(_.label)).getOrElse:
       doc.flatMap(_.listTitle).fold(title)(nameLabel)
 
-  final def listRef(cls: Option[String] = None): Xml.Element =
-    val pageLink: Link = Link(this, fragment = None, isIntrapage = false)
+  final def pageAnchor(
+    label: Option[String],
+    extraClass: Option[String] = None,
+    icon: Option[Xml.Element] = None
+  ): Xml.Element =
     a(
       className := "page-ref",
-      cls.map(extra => className += extra),
-      href := pageLink.url,
-      this.icon.html,
-      listTitle
+      extraClass.map(extra => className += extra),
+      href := real.publishedPath.toString,
+      NamedWindows.targetAttr(this).map(name => target := name),
+      icon,
+      label
     )
+
+  final def listRef(cls: Option[String] = None): Xml.Element =
+    pageAnchor(Some(listTitle), extraClass = cls, icon = Some(this.icon.html))
 
   final def description: Option[String] = content(_.frontMatter.description).orElse(descriptionDefault)
   protected def descriptionDefault: Option[String] = None
@@ -230,13 +237,10 @@ abstract class Page(
     icon: Option[Icon] = None
   ): Xml.Element =
     val pageLink: Link = Link(this, fragment = None, isIntrapage = false)
-    a(
-      className := "page-ref",
-      cls.map(extra => className += extra),
-      href := pageLink.url,
-      NamedWindows.targetAttr(this).map(name => target := name),
-      Option.when(withIcon)(icon.getOrElse(this.icon).html),
-      Option.when(withTitle)(pageLink.titleReal)
+    pageAnchor(
+      label = Option.when(withTitle)(pageLink.titleReal),
+      extraClass = cls,
+      icon = Option.when(withIcon)(icon.getOrElse(this.icon).html)
     )
 
   final def navRef(icon: Icon): Xml.Element = ref(
