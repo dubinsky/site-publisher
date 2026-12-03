@@ -74,12 +74,12 @@ object MarkupRead:
                     "asset: true is only valid in standalone front matter"
                   )
                 frontMatter
-              case Left(error) =>
+              case Left(message) =>
                 if firstReading then
                   record(
                     PageError.MalformedFrontMatter,
                     s"Malformed FrontMatter: [$frontMatterContent]",
-                    Some(error)
+                    Some(IllegalArgumentException(message))
                   )
                 FrontMatter.empty
 

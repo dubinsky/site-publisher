@@ -87,11 +87,10 @@ object FrontMatter:
     case _ => false
 
   // `modified_time` cannot be a field: the codec would look for `modified-time`.
-  // A value that is not a date stays in `extraKeys` and leaves `modifiedTime` empty.
-  private def modifiedTimeOf(extraKeys: Chunk[(Yaml, Yaml)]): Option[Date] =
-    extraValue(extraKeys, "modified_time").flatMap: value =>
-      try Some(Date.codec.decodeValue(value))
-      catch case NonFatal(_) => None
+  private def modifiedTimeOf(extraKeys: Chunk[(Yaml, Yaml)]): Either[String, Option[Date]] =
+    extraValue(extraKeys, "modified_time") match
+      case Some(Yaml.Scalar(value, _)) => Date.parse(value).map(Some(_))
+      case _ => Right(None)
 
   private def extraValue(extraKeys: Chunk[(Yaml, Yaml)], name: String): Option[Yaml] =
     extraKeys.collectFirst:
@@ -144,13 +143,13 @@ object FrontMatter:
   def isAssetPassThrough(markup: String, sidecar: Option[String]): Boolean =
     sidecar.exists(text => parse(Some(text)).toOption.exists(_.asset)) && split(markup)._1.isEmpty
 
-  def parse(input: Option[String]): Either[Throwable, FrontMatter] =
+  def parse(input: Option[String]): Either[String, FrontMatter] =
     input.fold(Right(absent)): input =>
       if input.isEmpty
       then Right(empty)
       else decode(input)
 
-  private def decode(input: String): Either[Throwable, FrontMatter] =
+  private def decode(input: String): Either[String, FrontMatter] =
     try
       val yaml: Yaml = YamlReader.read(input)
       val fields: Fields = codec.decodeValue(yaml)
@@ -160,6 +159,7 @@ object FrontMatter:
           case _ => true
         )
         case _ => Chunk.empty
-      Right(FrontMatter(fields, extraKeys, modifiedTimeOf(extraKeys)))
+      modifiedTimeOf(extraKeys).map(modifiedTime => FrontMatter(fields, extraKeys, modifiedTime))
     catch
-      case error: Throwable if NonFatal(error) => Left(error)
+      case error: Throwable if NonFatal(error) =>
+        Left(Option(error.getMessage).getOrElse(error.getClass.getName))

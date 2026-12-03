@@ -33,17 +33,20 @@ object Date:
     case local: Local =>
       local.value.atTime(java.time.LocalTime.MIDNIGHT).atZone(zone).toOffsetDateTime
 
+  def parse(raw: String): Either[String, Date] =
+    val value: String = raw.trim
+    try Right(Local(LocalDate.parse(value))) // 2026-03-29
+    catch case _: DateTimeParseException =>
+      try Right(LocalTime(LocalDateTime.parse(value))) // 2010-01-28T14:24:00
+      catch case _: DateTimeParseException =>
+        try Right(OffsetTime(OffsetDateTime.parse(value))) //2010-01-28T14:24:00.004-05:00
+        catch case e: DateTimeParseException => Left(s"Not a date: $value ${e.getMessage}")
+
   def codec: YamlCodec[Date] = new YamlCodec[Date]:
     def encodeValue(date: Date): Yaml = Yaml.Scalar(date.toString)
 
     def decodeValue(yaml: Yaml): Date = yaml match
-      case Yaml.Scalar(value, _) => decodeLocalDateUnsafe(value.trim)
+      case Yaml.Scalar(value, _) => Date.parse(value) match
+        case Right(date) => date
+        case Left(message) => error(message)
       case _ => error("Expected scalar value")
-
-    private def decodeLocalDateUnsafe(value: String): Date =
-      try Local(LocalDate.parse(value)) // 2026-03-29
-      catch case e: DateTimeParseException =>
-        try LocalTime(LocalDateTime.parse(value)) // 2010-01-28T14:24:00
-        catch case e: DateTimeParseException =>
-          try OffsetTime(OffsetDateTime.parse(value)) //2010-01-28T14:24:00.004-05:00
-          catch case e: DateTimeParseException => throw IllegalArgumentException(s"Not a date: $value ${e.getMessage}")

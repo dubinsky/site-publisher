@@ -2,7 +2,7 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.site.{Messages, PageError, Path, Site}
-import org.podval.tools.publish.util.Icon
+import org.podval.tools.publish.util.{Date, Icon}
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
 import java.time.LocalDate
@@ -11,14 +11,11 @@ import java.time.format.DateTimeParseException
 final case class PostName(date: LocalDate, title: Option[String])
 
 object PostName:
-  def parse(stem: String): Either[DateTimeParseException, PostName] =
-    if stem.length < 10 then Left(DateTimeParseException("Date is too short", stem, 0))
-    else
-      try
-        val date: LocalDate = LocalDate.parse(stem.take(10))
-        val title: Option[String] = if stem.length > 11 then Some(stem.drop(11).trim) else None
-        Right(PostName(date, title))
-      catch case error: DateTimeParseException => Left(error)
+  def parse(stem: String): Either[String, PostName] =
+    if stem.length < 10 then Left("Date is too short")
+    else Date.parse(stem.take(10)).map: parsed =>
+      val title: Option[String] = if stem.length > 11 then Some(stem.drop(11).trim) else None
+      PostName(parsed.localDate, title)
 
 object Posts:
   def path(date: LocalDate, title: String): Path = Path(
@@ -114,12 +111,11 @@ final class Posts(site: Site) extends SyntheticMarkupPage(site, Path("posts").ht
     if !isPost && !isDaily then None else
       val fileName: String = sourcePath.fileName
       PostName.parse(fileName) match
-        case Left(error) =>
+        case Left(_) =>
           site.error(
             sourcePath,
             PageError.FileName,
-            s"Post and daily note names must start with date: $fileName",
-            Some(error)
+            s"Post and daily note names must start with date: $fileName"
           )
           None
         case Right(parsed) =>

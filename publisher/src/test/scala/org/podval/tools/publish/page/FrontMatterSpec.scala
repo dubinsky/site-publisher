@@ -54,14 +54,14 @@ final class FrontMatterSpec extends AnyFunSuite:
   }
 
   test("FrontMatter must be a mapping") {
-    val error: Throwable = FrontMatter.parse(FrontMatter.split(
+    val message: String = FrontMatter.parse(FrontMatter.split(
       """---
         |[yaml, markdown, test]
         |---
         |# Hello
         |""".stripMargin
     )._1).left.toOption.get
-    assert(error.getMessage.contains("Expected mapping for record"))
+    assert(message.contains("Expected mapping for record"))
   }
 
   test("round-trip without FrontMatter") {
@@ -147,6 +147,15 @@ final class FrontMatterSpec extends AnyFunSuite:
     val again: FrontMatter = FrontMatter.parse(Some(written.stripPrefix("---\n").stripSuffix("---\n"))).toOption.get
     assert(!again.citation)
     assert(again.equals(optedOut))
+  }
+
+  test("modified_time: not-a-date fails the fence") {
+    val message: String = FrontMatter.parse(Some(
+      """title: Hello
+        |modified_time: not-a-date
+        |""".stripMargin
+    )).left.toOption.get
+    assert(message.contains("Not a date: not-a-date"), message)
   }
 
   test("a non-date modified_time stays stashed and does not reject the page") {
