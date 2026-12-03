@@ -138,38 +138,50 @@ object TeiDate:
   private def loadBound(bound: Bound, useJulian: Boolean)(using Language.Spec): Either[String, Column] =
     val loaded: Either[String, Column] =
       if useJulian then
-        catchBound(julianBound(bound.name, bound.numbers, bound.last)).map: day =>
+        julianBound(bound.name, bound.numbers, bound.last).map: day =>
           Column(Some(dayString(day)), dayString(day.to(Gregorian)), dayString(day.to(Jewish)))
       else
-        catchBound(gregorianBound(bound.name, bound.numbers, bound.last)).map: day =>
+        gregorianBound(bound.name, bound.numbers, bound.last).map: day =>
           Column(None, dayString(day), dayString(day.to(Jewish)))
     loaded.left.map(message => s"$message (${bound.name}=${bound.raw})")
 
-  private def julianBound(name: String, numbers: Seq[Int], last: Boolean): Julian.Day =
-    numbers match
-      case Seq(year) =>
-        val y: Julian.Year = Julian.Year(year)
-        if last then y.lastDay else y.firstDay
-      case Seq(year, month) =>
-        val m: Julian.Month = Julian.Year(year).month(month)
-        if last then m.lastDay else m.firstDay
-      case Seq(year, month, day) =>
-        Julian.Year(year).month(month).day(day)
-      case _ =>
-        throw IllegalArgumentException(s"Too few dashes in '$name': ${numbers.mkString("-")}")
+  private enum Parts:
+    case Year(year: Int)
+    case YearMonth(year: Int, month: Int)
+    case Day(year: Int, month: Int, day: Int)
 
-  private def gregorianBound(name: String, numbers: Seq[Int], last: Boolean): Gregorian.Day =
+  private def parts(name: String, numbers: Seq[Int]): Either[String, Parts] =
     numbers match
-      case Seq(year) =>
-        val y: Gregorian.Year = Gregorian.Year(year)
-        if last then y.lastDay else y.firstDay
-      case Seq(year, month) =>
-        val m: Gregorian.Month = Gregorian.Year(year).month(month)
-        if last then m.lastDay else m.firstDay
-      case Seq(year, month, day) =>
-        Gregorian.Year(year).month(month).day(day)
-      case _ =>
-        throw IllegalArgumentException(s"Too few dashes in '$name': ${numbers.mkString("-")}")
+      case Seq(year) => Right(Parts.Year(year))
+      case Seq(year, month) => Right(Parts.YearMonth(year, month))
+      case Seq(year, month, day) => Right(Parts.Day(year, month, day))
+      case _ => Left(s"Too few dashes in '$name': ${numbers.mkString("-")}")
+
+  private def julianBound(name: String, numbers: Seq[Int], last: Boolean): Either[String, Julian.Day] =
+    parts(name, numbers).flatMap: parsed =>
+      catchBound:
+        parsed match
+          case Parts.Year(year) =>
+            val y: Julian.Year = Julian.Year(year)
+            if last then y.lastDay else y.firstDay
+          case Parts.YearMonth(year, month) =>
+            val m: Julian.Month = Julian.Year(year).month(month)
+            if last then m.lastDay else m.firstDay
+          case Parts.Day(year, month, day) =>
+            Julian.Year(year).month(month).day(day)
+
+  private def gregorianBound(name: String, numbers: Seq[Int], last: Boolean): Either[String, Gregorian.Day] =
+    parts(name, numbers).flatMap: parsed =>
+      catchBound:
+        parsed match
+          case Parts.Year(year) =>
+            val y: Gregorian.Year = Gregorian.Year(year)
+            if last then y.lastDay else y.firstDay
+          case Parts.YearMonth(year, month) =>
+            val m: Gregorian.Month = Gregorian.Year(year).month(month)
+            if last then m.lastDay else m.firstDay
+          case Parts.Day(year, month, day) =>
+            Gregorian.Year(year).month(month).day(day)
 
   private def catchBound[A](load: => A): Either[String, A] =
     try Right(load)
