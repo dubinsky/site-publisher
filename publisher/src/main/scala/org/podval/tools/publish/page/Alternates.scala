@@ -54,9 +54,6 @@ object Alternates:
       case first +: rest if rest.nonEmpty && Language.forDefaultName(first).isDefined => Some(first)
       case _ => None
 
-  def directoryLanguage(source: Path): Option[LanguageCode] =
-    alternateDirectoryCode(source).flatMap(Language.forDefaultName).map(LanguageCode.Known(_))
-
   /** After the scan, once every source page and its published path exist. */
   def build(site: Site): Index =
     val authored: Seq[MarkupPage] = site.pages.pages.collect:

@@ -18,7 +18,8 @@ object PageContent:
   ): PageContent =
     val xmlLang: Option[LanguageCode] = LanguageCode.parse(DocumentHeader.textXmlLang(xml))
     val suffix: Option[LanguageCode] = Alternates.suffixLanguage(source.sourcePath)
-    val directory: Option[LanguageCode] = Alternates.directoryLanguage(source.sourcePath)
+    val directory: Option[LanguageCode] =
+      Alternates.alternateDirectoryCode(source.sourcePath).flatMap(Language.forDefaultName).map(LanguageCode.Known(_))
     val front: Option[LanguageCode] = LanguageCode.parse(frontMatter.lang)
     // One cascade: TEI `text/@xml:lang`, else the filename suffix, else a site-root language
     // directory, else front matter, else the site html token. `lang` returns this stored code.

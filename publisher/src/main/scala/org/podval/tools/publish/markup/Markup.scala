@@ -83,7 +83,7 @@ abstract class Markup(
                 None
         val standAloneBad: Boolean = frontMatterStandAlone.isDefined && frontMatterStandAloneContent.isEmpty
 
-        if frontMatterInternalContent.isDefined && frontMatterStandAloneContent.isDefined then
+        if frontMatterInternalContent.isDefined && frontMatterStandAloneContent.isDefined && firstReading then
           record(
             PageError.AmbiguousFrontMatter,
             s"Ambiguous FrontMatter: both internal [$frontMatterInternalContent] and standalone [$frontMatterStandAloneContent] found"
