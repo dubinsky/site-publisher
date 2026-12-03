@@ -59,11 +59,15 @@ object SearchJson:
         else textOf(page, kind).map(text => build(page, kind, text))
 
   private def kindOf(page: FullMarkupPage): Option[String] =
-    if page.doc.exists(_.publishesTei) then Some("document")
-    else if page.entityKind.isDefined then Some("name")
-    else if page.store.exists(_.isCollection) then Some("collection")
-    else if page.store.isDefined || page.doc.exists(_.asEntityLists.isDefined) then None
-    else Some("note")
+    ContentKind.of(page) match
+      case ContentKind.TeiDocument => Some("document")
+      case ContentKind.Entity => Some("name")
+      case ContentKind.EntityLists => None
+      case ContentKind.Collection => Some("collection")
+      case ContentKind.Store => None
+      case ContentKind.Post => Some("note")
+      case ContentKind.Directory => Some("note")
+      case ContentKind.Note => Some("note")
 
   private def textOf(page: FullMarkupPage, kind: String): Option[String] =
     def authoredRaw: Option[Xml.Element] =

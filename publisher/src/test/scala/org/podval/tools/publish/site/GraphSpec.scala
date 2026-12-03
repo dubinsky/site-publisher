@@ -85,12 +85,21 @@ final class GraphSpec extends AnyFunSuite:
     assert(file.isFile, s"missing graph.json under $target")
     Files.read(file)
 
+  private def node(graph: String, id: String): String =
+    val marker: String = s""""id":"$id""""
+    val idAt: Int = graph.indexOf(marker)
+    assert(idAt >= 0, s"missing $id in $graph")
+    graph.substring(graph.lastIndexOf("{", idAt), graph.indexOf("}", idAt) + 1)
+
   test("emits graph.json and graph.html when enabled") {
     withSite(notes + ("_site_config.yml" -> config())): (_, target) =>
       val graph: String = json(target)
       assert(graph.contains(""""id":"/index.html""""), graph)
       assert(graph.contains(""""id":"/a.html""""), graph)
       assert(graph.contains(""""id":"/b.html""""), graph)
+      assert(node(graph, "/index.html").contains(""""kind":"directory""""), graph)
+      assert(node(graph, "/a.html").contains(""""kind":"page""""), graph)
+      assert(node(graph, "/b.html").contains(""""kind":"page""""), graph)
       assert(graph.contains(""""source":"/index.html","target":"/a.html","kind":"link""""), graph)
       assert(graph.contains(""""source":"/a.html","target":"/b.html","kind":"transclude""""), graph)
       assert(!graph.contains("/errors.html"), graph)
@@ -176,6 +185,7 @@ final class GraphSpec extends AnyFunSuite:
     withSite(dailyFiles + ("_site_config.yml" -> config())): (_, target) =>
       val graph: String = json(target)
       assert(graph.contains(""""id":"/2020/10/23/index.html""""), graph)
+      assert(node(graph, "/2020/10/23/index.html").contains(""""kind":"post""""), graph)
       assert(graph.contains(""""group":"days""""), graph)
   }
 
@@ -202,7 +212,8 @@ final class GraphSpec extends AnyFunSuite:
     withSite(archiveFiles + ("_site_config.yml" -> config())): (_, target) =>
       val graph: String = json(target)
       assert(graph.contains(""""id":"/archive/col/000.html""""), graph)
-      assert(graph.contains(""""kind":"tei""""), graph)
+      assert(node(graph, "/archive/col/000.html").contains(""""kind":"tei""""), graph)
+      assert(node(graph, "/archive/col/index.html").contains(""""kind":"store""""), graph)
   }
 
   test("named-windows emits node target") {
@@ -250,6 +261,10 @@ final class GraphSpec extends AnyFunSuite:
     )): (_, target) =>
       val graph: String = json(target)
       assert(graph.contains(""""id":"/note.html""""), graph)
+      assert(node(graph, "/note.html").contains(""""kind":"page""""), graph)
+      assert(node(graph, "/archive/index.html").contains(""""kind":"store""""), graph)
+      assert(node(graph, "/archive/case/index.html").contains(""""kind":"store""""), graph)
+      assert(node(graph, "/archive/case/doc.html").contains(""""kind":"tei""""), graph)
       assert(!graph.contains("/archive-years"), graph)
       assert(!graph.contains(""""source":"/archive-years.html""""), graph)
   }
@@ -289,8 +304,8 @@ final class GraphSpec extends AnyFunSuite:
       assert(graph.contains(""""source":"/other/index.html","target":"/other/rome.html","kind":"link""""), graph)
       assert(graph.contains(""""source":"/other/index.html","target":"/Shared.html","kind":"link""""), graph)
       assert(graph.contains(""""source":"/other/index.html","target":"/InlineOnly.html","kind":"link""""), graph)
-      val idAt: Int = graph.indexOf(""""id":"/other/index.html"""")
-      assert(idAt >= 0, graph)
-      val node: String = graph.substring(graph.lastIndexOf("{", idAt), graph.indexOf("}", idAt) + 1)
-      assert(!node.contains("inline-tag"), node)
+      val catalog: String = node(graph, "/other/index.html")
+      assert(catalog.contains(""""kind":"entity-lists""""), catalog)
+      assert(!catalog.contains("inline-tag"), catalog)
+      assert(node(graph, "/other/rome.html").contains(""""kind":"entity""""), graph)
   }

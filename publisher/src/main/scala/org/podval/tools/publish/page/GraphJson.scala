@@ -46,13 +46,15 @@ object GraphJson:
   private def idOf(page: FullMarkupPage): String = page.publishedPath.toString
 
   private def kindOf(page: FullMarkupPage): String =
-    if page.entityKind.isDefined then "entity"
-    else if page.doc.flatMap(_.asEntityLists).isDefined then "entity-lists"
-    else if page.doc.flatMap(_.documentHeader).isDefined then "tei"
-    else if page.store.isDefined then "store"
-    else if page.isPost then "post"
-    else if page.isDirectory then "directory"
-    else "page"
+    ContentKind.of(page) match
+      case ContentKind.TeiDocument => "tei"
+      case ContentKind.Entity => "entity"
+      case ContentKind.EntityLists => "entity-lists"
+      case ContentKind.Collection => "store"
+      case ContentKind.Store => "store"
+      case ContentKind.Post => "post"
+      case ContentKind.Directory => "directory"
+      case ContentKind.Note => "page"
 
   private def groupOf(page: FullMarkupPage): String =
     page.sourcePath.flatMap(_.path.headOption).getOrElse("")
