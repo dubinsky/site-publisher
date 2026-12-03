@@ -2,7 +2,7 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.js
-import org.podval.tools.publish.markup.{Facsimile, TeiHtmlXmlWriterConfig}
+import org.podval.tools.publish.markup.{Facsimile, LanguageCode, TeiHtmlXmlWriterConfig}
 import org.podval.tools.publish.site.{Messages, Path, Seo, Site}
 import org.podval.tools.publish.util.Icon
 import org.podval.xml.{Xml, XmlAttribute, XmlElement}
@@ -24,7 +24,7 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
   final def interfaceCode: String = site.languageSpec.language.get.name
 
   final def interfaceDir: String =
-    if interfaceCode == "he" || interfaceCode == "yi" then "rtl" else "ltr"
+    LanguageCode.direction(MarkupPage.languageCode(site.config.lang).getOrElse("en"))
 
   final def languagesDiffer: Boolean = lang != interfaceCode
 
@@ -302,6 +302,4 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
 object MarkupPage:
   /** Known names become the enum code. An unknown token is kept whole. */
   private[page] def languageCode(raw: Option[String]): Option[String] =
-    raw.map(_.trim).filter(_.nonEmpty).map: token =>
-      val primary: String = token.takeWhile(c => c != '-' && c != '_')
-      Language.forName(token).orElse(Language.forName(primary)).map(_.name).getOrElse(token)
+    LanguageCode.parse(raw).map(_.code)

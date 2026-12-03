@@ -566,3 +566,33 @@ final class PageLanguageSpec extends AnyFunSuite:
       refuteLang(openTag(page, """class="site-header""""))
       assert(!page.contains("""class="site-footer""""), page)
   }
+
+  test("site lang sets html dir from the language token") {
+    val plain: String =
+      """---
+        |title: Plain
+        |---
+        |Words.
+        |""".stripMargin
+    val cases: Seq[(String, String, String)] = Seq(
+      ("ar", "ar", "en"),
+      ("HE", "HE", "en"),
+      ("he", "he", "he"),
+      ("yi", "yi", "yi")
+    )
+    cases.foreach { case (siteLang, htmlLang, interfaceCode) =>
+      withFiles(Map(
+        "_site_config.yml" -> siteConfig.replace("lang: ru", s"lang: $siteLang"),
+        "plain.md" -> plain
+      )): (_, target) =>
+        val page: String = html(target, "plain.html")
+        val root: String = openTag(page, "<html")
+        assert(root.contains(s"""lang="$htmlLang""""), root)
+        assert(root.contains("""dir="rtl""""), root)
+        assert(root.contains(s"""data-interface-lang="$interfaceCode""""), root)
+        if interfaceCode == "en" then
+          val header: String = openTag(page, """class="site-header"""")
+          assert(header.contains("""lang="en""""), header)
+          assert(header.contains("""dir="rtl""""), header)
+    }
+  }

@@ -2,7 +2,7 @@ package org.podval.tools.publish.site
 
 import org.podval.metadata.{Language, Term, TermCatalog}
 import org.podval.tools.publish.js.HeadContribution
-import org.podval.tools.publish.markup.{AsciiDocMarkup, Link, TeiDate}
+import org.podval.tools.publish.markup.{AsciiDocMarkup, LanguageCode, Link, TeiDate}
 import org.podval.tools.publish.prose.ProseOptions
 import org.podval.tools.publish.page.{AuthoredHarvest, EmbeddedAsset, Errors, MarkupPage, PdfPage, Posts, SiteChrome,
   Tags}
@@ -375,11 +375,8 @@ object Site:
 
   /** `lang` from `_site_config.yml` (`en`, `ru`, `en-US`, `Russian`, …). Omitted or unknown is English. */
   def languageSpec(lang: Option[String]): Language.Spec =
-    lang.map(_.trim).filter(_.nonEmpty).flatMap(parseLanguage).getOrElse(Language.English).toSpec
-
-  private def parseLanguage(lang: String): Option[Language] =
-    val primary: String = lang.takeWhile(c => c != '-' && c != '_')
-    Language.forName(lang).orElse(Language.forName(primary))
+    LanguageCode.parse(lang).collect { case LanguageCode.Known(language) => language }
+      .getOrElse(Language.English).toSpec
 
   private lazy val siteSettingsJs: String =
     Files.readResource("/org/podval/tools/publish/site/siteSettings.js")

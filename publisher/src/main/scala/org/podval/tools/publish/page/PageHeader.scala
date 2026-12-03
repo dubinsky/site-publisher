@@ -2,7 +2,7 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.{Language, Name, Term, TermCatalog}
 import org.podval.store.Selector
-import org.podval.tools.publish.markup.{DocumentHeader, Footnote, PlainText, TeiMarkup}
+import org.podval.tools.publish.markup.{DocumentHeader, Footnote, LanguageCode, PlainText, TeiMarkup}
 import org.podval.tools.publish.site.{Messages, PageErrorReporter, Seo}
 import org.podval.tools.publish.util.{Date, Icon}
 import org.podval.xml.{Xml, XmlAttribute, XmlElement}
@@ -632,7 +632,7 @@ object PageHeader:
     node.asText.orElse(node.asElement.map(el => visibleText(el.getChildren))).getOrElse("")
 
   private def hasDocumentScript(code: String, text: String): Boolean =
-    val hit: Character.UnicodeBlock => Boolean = scriptOf(code)
+    val hit: Character.UnicodeBlock => Boolean = LanguageCode.scriptFamily(code)
     def rest(text: String): Boolean =
       if text.isEmpty then false
       else
@@ -640,19 +640,6 @@ object PageHeader:
         val block: Character.UnicodeBlock = Character.UnicodeBlock.of(cp)
         (block != null && hit(block)) || rest(text.substring(Character.charCount(cp)))
     rest(text)
-
-  private def scriptOf(code: String): Character.UnicodeBlock => Boolean =
-    val primary: String = code.takeWhile(_ != '-').toLowerCase
-    if primary == "he" || primary == "yi" then _.eq(Character.UnicodeBlock.HEBREW)
-    else if Set("ar", "ota", "fa").contains(primary) || code.contains("-Arab-AR") then arabicBlock
-    else _ => true
-
-  private def arabicBlock(block: Character.UnicodeBlock): Boolean =
-    block.eq(Character.UnicodeBlock.ARABIC) ||
-      block.eq(Character.UnicodeBlock.ARABIC_SUPPLEMENT) ||
-      block.eq(Character.UnicodeBlock.ARABIC_EXTENDED_A) ||
-      block.eq(Character.UnicodeBlock.ARABIC_PRESENTATION_FORMS_A) ||
-      block.eq(Character.UnicodeBlock.ARABIC_PRESENTATION_FORMS_B)
 
   /** Same string `copyContentLang` copies. Not `MarkupPage.languageCode`. */
   private def xmlLang(element: Xml.Element): Option[String] =

@@ -800,8 +800,11 @@ Canonical stays the page itself.
 A page with no alternate has no `hreflang`.
 There is no `Accept-Language` and no redirect.
 A name the catalog knows (`Russian`, `ru-RU`) is published as the code (`ru`).
-`dir` and `data-interface-lang` on `<html>` are the interface language, which is site `lang`, not `html lang`.
-`dir` is `rtl` for `he` and `yi`, and `ltr` otherwise.
+`dir` follows the site language token (known names collapsed to the catalog code, unknown token kept, omitted `en`).
+The hyphen-primary is lowercased, so it is `rtl` for primary `ar`, `ota`, `fa`, `he`, `yi` (any case of that primary)
+and for a case-sensitive `-Arab-AR`.
+It is `ltr` for a case-sensitive `ar-Latn-` or `ota-Latn-` and for everything else.
+`data-interface-lang` is still the interface language, which is English when the site token is unknown.
 The root rules `html[dir="ltr"]` and `html[dir="rtl"]` set both `direction` and `text-align`, so a Hebrew document does
 not right-align the Russian chrome.
 An `xml:lang` on a content element is also an HTML `lang` on that element.

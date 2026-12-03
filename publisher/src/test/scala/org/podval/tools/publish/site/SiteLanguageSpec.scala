@@ -14,4 +14,8 @@ final class SiteLanguageSpec extends AnyFunSuite:
     assert(Site.languageSpec(None) == Language.English.toSpec)
     assert(Site.languageSpec(Some("")) == Language.English.toSpec)
     assert(Site.languageSpec(Some("zz")) == Language.English.toSpec)
+    assert(Site.languageSpec(Some("ar")) == Language.English.toSpec)
+    assert(Site.languageSpec(Some("fa")) == Language.English.toSpec)
+    assert(Site.languageSpec(Some("ota")) == Language.English.toSpec)
+    assert(Site.languageSpec(Some("ar-Latn-EG")) == Language.English.toSpec)
   }

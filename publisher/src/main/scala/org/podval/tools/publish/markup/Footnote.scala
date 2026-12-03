@@ -119,13 +119,9 @@ object Footnote:
       marker
     )
 
-  /** Same split as `base.css` `[lang]`, including the Latin exceptions. Not `MarkupPage.interfaceDir`. */
+  /** Same function as `MarkupPage.interfaceDir`. Latin exceptions, so not rtl iff `he` or `yi`. */
   private[publish] def contentDir(lang: String): String =
-    if lang.contains("ar-Latn-") || lang.contains("ota-Latn-") then "ltr"
-    else
-      val primary: String = lang.takeWhile(_ != '-').toLowerCase
-      if Set("ar", "ota", "fa", "he", "yi").contains(primary) || lang.contains("-Arab-AR") then "rtl"
-      else "ltr"
+    LanguageCode.direction(lang)
 
   private def markSeries(element: Xml.Element, series: FootnoteSeries): Xml.Element =
     series match
