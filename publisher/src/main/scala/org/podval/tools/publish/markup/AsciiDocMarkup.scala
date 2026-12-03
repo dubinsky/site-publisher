@@ -273,8 +273,7 @@ object AsciiDocMarkup extends Markup(
 
   // Asciidoctor: <div class="sidebarblock"><div class="content">…; `content` is unwrapped first.
   private def convertSidebar(element: Xml.Element): Xml.Element =
-    if !element.isElement(XmlElement.Div) || !element.hasClass("sidebarblock") then element
-    else
+    Aside.convert(element, el => el.isElement(XmlElement.Div) && el.hasClass("sidebarblock")): element =>
       val children: Xml.Nodes = element.getChildren.filterNot(_.isWhitespace)
       val (titleEl, body) = MarkupSplit.titleAndBody(children, isBlockTitle)
       Aside.make(blockTitle(titleEl), body)
@@ -282,8 +281,7 @@ object AsciiDocMarkup extends Markup(
   // Asciidoctor: <div class="quoteblock"> optional div.title, blockquote, optional div.attribution.
   // Inner paragraph/content wrappers are still on the blockquote; unwrap them into the IR body.
   private def convertQuote(element: Xml.Element): Xml.Element =
-    if !element.isElement(XmlElement.Div) || !element.hasClass("quoteblock") then element
-    else
+    Quote.convert(element, el => el.isElement(XmlElement.Div) && el.hasClass("quoteblock")): element =>
       val children: Xml.Nodes = element.getChildren.filterNot(_.isWhitespace)
       val (titleEl, rest) = MarkupSplit.titleAndBody(children, isBlockTitle)
       val title: Option[String] = blockTitle(titleEl)
@@ -301,8 +299,7 @@ object AsciiDocMarkup extends Markup(
   // Asciidoctor: <div class="imageblock"><div class="content">img</div> optional div.title.
   // `content` is unwrapped first; title is a sibling after the image.
   private def convertImageBlock(element: Xml.Element): Xml.Element =
-    if !element.isElement(XmlElement.Div) || !element.hasClass("imageblock") then element
-    else
+    Figure.convert(element, el => el.isElement(XmlElement.Div) && el.hasClass("imageblock")): element =>
       val children: Xml.Nodes = element.getChildren.filterNot(_.isWhitespace)
       val (titleEl, body) = MarkupSplit.titleAndBody(children, isBlockTitle, titleLast = true)
       val caption: Option[String] = blockTitle(titleEl)
@@ -327,8 +324,7 @@ object AsciiDocMarkup extends Markup(
 
   // Asciidoctor: <div class="admonitionblock note"><table> icon + content cells.
   private def convertAdmonition(element: Xml.Element)(using Language.Spec): Xml.Element =
-    if !element.isElement(XmlElement.Div) || !element.hasClass("admonitionblock") then element
-    else
+    Admonition.convert(element, el => el.isElement(XmlElement.Div) && el.hasClass("admonitionblock")): element =>
       val typeName: String =
         element.getClasses.find(asciidocAdmonitionTypes.contains).getOrElse("note")
       val cells: Seq[Xml.Element] = element.gather(el =>

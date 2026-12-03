@@ -16,6 +16,13 @@ object Admonition:
 
   def isTitle(element: Xml.Element): Boolean = element.has(TitleClass)
 
+  def convert(
+    element: Xml.Element,
+    isSource: Xml.Element => Boolean
+  )(build: Xml.Element => Xml.Element): Xml.Element =
+    if !isSource(element) || is(element) then element
+    else build(element)
+
   def make(
     typeName: String,
     title: Option[String],

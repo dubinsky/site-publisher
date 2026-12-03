@@ -307,25 +307,21 @@ object DocBookMarkup extends Markup(
     dts ++ dds
 
   private def convertAdmonition(element: Xml.Element)(using Language.Spec): Xml.Element =
-    if !element.getName.localNameIn(admonitionTypes) || Admonition.is(element) then element
-    else
+    Admonition.convert(element, _.getName.localNameIn(admonitionTypes)): element =>
       val children: Xml.Nodes = element.getChildren.filterNot(_.isWhitespace)
       val (titleEl, body) = MarkupSplit.titleAndBody(children, isDbTitle)
       val title: Option[String] = titleEl.map(_.getText.trim).filter(_.nonEmpty)
       Admonition.make(element.getName.qName, title, body).setId(element.xmlId)
 
   private def convertAside(element: Xml.Element): Xml.Element =
-    if !element.isNamed("sidebar") || Aside.is(element) then element
-    else
+    Aside.convert(element, _.isNamed("sidebar")): element =>
       val children: Xml.Nodes = element.getChildren.filterNot(_.isWhitespace)
       val (titleEl, body) = MarkupSplit.titleAndBody(children, isDbTitle)
       val title: Option[String] = titleEl.map(_.getText.trim).filter(_.nonEmpty)
       Aside.make(title, body).setId(element.xmlId)
 
   private def convertQuote(element: Xml.Element): Xml.Element =
-    if (!element.isElement(XmlElement.Blockquote) && !element.isNamed("epigraph")) || Quote.is(element) then
-      element
-    else
+    Quote.convert(element, el => el.isElement(XmlElement.Blockquote) || el.isNamed("epigraph")): element =>
       val children: Xml.Nodes = element.getChildren.filterNot(_.isWhitespace)
       val (titleEl, rest) = MarkupSplit.titleAndBody(children, isDbTitle)
       val attribution: Xml.Nodes = rest.filter(node => node.asElement.exists(_.isNamed("attribution")))
@@ -336,9 +332,7 @@ object DocBookMarkup extends Markup(
       Quote.make(title, attribNodes, body).setId(element.xmlId)
 
   private def convertFigure(element: Xml.Element): Xml.Element =
-    if (!element.isNamed("figure") && !element.isNamed("informalfigure")) || Figure.is(element) then
-      element
-    else
+    Figure.convert(element, el => el.isNamed("figure") || el.isNamed("informalfigure")): element =>
       val children: Xml.Nodes = element.getChildren.filterNot(_.isWhitespace)
       val captions: Xml.Nodes = children.filter: node =>
         node.asElement.exists(el => isDbTitle(el) || el.isNamed("caption"))

@@ -17,6 +17,13 @@ object Quote:
   def isAttribution(element: Xml.Element): Boolean =
     element.isElement(XmlElement.Footer) && element.has(AttributionClass)
 
+  def convert(
+    element: Xml.Element,
+    isSource: Xml.Element => Boolean
+  )(build: Xml.Element => Xml.Element): Xml.Element =
+    if !isSource(element) || is(element) then element
+    else build(element)
+
   def make(
     title: Option[String],
     attribution: Xml.Nodes,

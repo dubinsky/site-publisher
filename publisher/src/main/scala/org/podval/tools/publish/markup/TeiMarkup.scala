@@ -291,8 +291,7 @@ object TeiMarkup extends Markup(
   // Figure in TEI: <figure> with <graphic url> (already <img>) and optional <head>/<figDesc>.
   // Convert after Xml2Html so Figure IR classes are not prefixed to tei-class.
   private def convertFigure(element: Xml.Element): Xml.Element =
-    if !element.isElement(XmlElement.Figure) || Figure.is(element) then element
-    else
+    Figure.convert(element, _.isElement(XmlElement.Figure)): element =>
       val children: Xml.Nodes = element.getChildren.filterNot(_.isWhitespace)
       val heads: Xml.Nodes = children.filter(isTeiCaption)
       val descs: Xml.Nodes = children.filter(isFigDesc)
@@ -319,15 +318,16 @@ object TeiMarkup extends Markup(
     case _ => element
 
   private def convertCit(element: Xml.Element): Xml.Element =
-    val children: Xml.Nodes = element.getChildren.filterNot(_.isWhitespace)
-    val quoted: Xml.Nodes = children.filter(isQuoted)
-    // cit without a quote is a bibliographic pointer, not a block quotation.
-    if quoted.isEmpty then element else
-      val body: Xml.Nodes = quoted.flatMap(unwrapQuoted)
-      val attribution: Xml.Nodes = children.filter(isCitAttribution).flatMap(asAttribution)
-      val id: Option[String] =
-        element.xmlId.orElse(quoted.flatMap(_.asElement).find(el => el.xmlId.isDefined).flatMap(_.xmlId))
-      Quote.make(None, attribution, body).setId(id)
+    Quote.convert(element, _.isNamed("cit")): element =>
+      val children: Xml.Nodes = element.getChildren.filterNot(_.isWhitespace)
+      val quoted: Xml.Nodes = children.filter(isQuoted)
+      // cit without a quote is a bibliographic pointer, not a block quotation.
+      if quoted.isEmpty then element else
+        val body: Xml.Nodes = quoted.flatMap(unwrapQuoted)
+        val attribution: Xml.Nodes = children.filter(isCitAttribution).flatMap(asAttribution)
+        val id: Option[String] =
+          element.xmlId.orElse(quoted.flatMap(_.asElement).find(el => el.xmlId.isDefined).flatMap(_.xmlId))
+        Quote.make(None, attribution, body).setId(id)
 
   // listBibl in teiHeader / fileDesc is catalogue metadata, not the document bibliography.
   // Identity of the list element is not stable across transform copies; skip by entry xml:id.
@@ -425,9 +425,10 @@ object TeiMarkup extends Markup(
     empty && (typed || classed)
 
   private def convertBareQuote(element: Xml.Element): Xml.Element =
-    val children: Xml.Nodes = element.getChildren.filterNot(_.isWhitespace)
-    val (bibl: Xml.Nodes, body: Xml.Nodes) = children.partition(isBibl)
-    Quote.make(None, bibl.flatMap(asAttribution), body).setId(element.xmlId)
+    Quote.convert(element, _.isNamed("quote")): element =>
+      val children: Xml.Nodes = element.getChildren.filterNot(_.isWhitespace)
+      val (bibl: Xml.Nodes, body: Xml.Nodes) = children.partition(isBibl)
+      Quote.make(None, bibl.flatMap(asAttribution), body).setId(element.xmlId)
 
   private def isQuoted(node: Xml.Node): Boolean =
     node.asElement.exists(el => el.isNamed("quote") || el.isNamed("q") || Quote.is(el))
