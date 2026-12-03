@@ -68,9 +68,9 @@ object SearchJson:
   private def textOf(page: FullMarkupPage, kind: String): Option[String] =
     def authoredRaw: Option[Xml.Element] =
       page.source.flatMap: source =>
-        val xml: Xml.Element = source.readRaw()
-        val name: String = source.markup.name
-        if xml.getName.qName == name && xml.hasClass(s"malformed-$name") then None else Some(xml)
+        source.readRaw() match
+          case MarkupRead.Parsed(_, xml) => Some(xml)
+          case MarkupRead.Malformed(_, _) => None
     kind match
       case "document" => authoredRaw.map(PlainText.diplomaticBody)
       case "name" => authoredRaw.map(xml => PlainText.visible(xml, skipNotes = false, skipTips = false))

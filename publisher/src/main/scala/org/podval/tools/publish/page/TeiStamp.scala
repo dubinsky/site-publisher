@@ -9,10 +9,13 @@ import org.podval.xml.{Xml, XmlAttribute, XmlDocument, XmlName}
   */
 object TeiStamp:
   def render(page: FullMarkupPage): String =
-    TeiXmlWriterConfig.render(XmlDocument.xml(stamp(page)))
+    page.source.get.readRaw() match
+      case MarkupRead.Parsed(_, raw) =>
+        TeiXmlWriterConfig.render(XmlDocument.xml(stamp(page, raw)))
+      case MarkupRead.Malformed(_, _) =>
+        ""
 
-  private def stamp(page: FullMarkupPage): Xml.Element =
-    val raw: Xml.Element = page.source.get.readRaw()
+  private def stamp(page: FullMarkupPage, raw: Xml.Element): Xml.Element =
     val (pre, rest) = raw.getChildren.span(node => !node.asElement.exists(_.isNamed("teiHeader")))
     rest match
       case head +: tail =>

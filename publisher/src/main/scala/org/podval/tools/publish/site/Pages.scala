@@ -6,8 +6,8 @@ import org.podval.tools.publish.markup.{AsciiDocMarkup, AssetRef, EntityKind, En
   Link, LinkKind, MarkdownMarkup, Markup, TeiMarkup, XmlMarkup}
 import org.podval.tools.publish.page.{Alias, Alternates, AssetWithSourcePath, CollectionIndex, DirectoryPage,
   EmbeddedAsset, EntityListPage, EntityLists, EntityListsContent, FacsimilePage, FacsimilePages, Feed, FrontMatter,
-  GraphJson, GraphPage, MapPage, MarkupPage, MentionsJson, Page, PageContent, PageParticipation, PageSource, PdfPage,
-  PlaceMap, Robots,
+  GraphJson, GraphPage, MapPage, MarkupPage, MarkupRead, MentionsJson, Page, PageContent, PageParticipation,
+  PageSource, PdfPage, PlaceMap, Robots,
   SearchJson, SearchPage, SimpleMarkupPage, Sitemap, StoreContent, StoreIndexPage, StoreIndexes, StoreTree,
   TeiDocumentPage, YearIndexPage}
 import org.podval.tools.publish.util.{Files, Strings}
@@ -412,28 +412,30 @@ final class Pages(site: Site):
         val others: List[Path] = markupSorted.filterNot(path => xmls.contains(path) || prose.contains(path))
         if xmls.length == 1 && others.isEmpty && (prose.length == 1 || prose.length == 2) then
           val xml: Path = xmls.head
-          val (_, element) = XmlMarkup.readAndParse(
+          MarkupRead.read(
+            markup = XmlMarkup,
             site = site,
             sourcePath = xml,
             frontMatterStandAlone = None,
             message = "Probing a same-stem prose file",
             firstReading = false,
             recordErrors = false
-          )
-          if TeiMarkup.isStoreRoot(element) then
-            if prose.length == 1 then Some((xml, Some(prose.head)))
-            else
-              site.error(
-                xml,
-                PageError.Duplicate,
-                s"multiple prose sidecars for ${xml.fileName}: ${prose.mkString(", ")}"
-              )
-              Some((xml, None))
-          else if prose.length == 1 && Pages.isMalformedXmlPlaceholder(element) then
-            // Not installed, and not read again.
-            site.error(xml, PageError.MalformedXml, s"malformed XML (${XmlMarkup.name})")
-            Some((prose.head, None))
-          else None
+          ) match
+            case MarkupRead.Parsed(_, element) if TeiMarkup.isStoreRoot(element) =>
+              if prose.length == 1 then Some((xml, Some(prose.head)))
+              else
+                site.error(
+                  xml,
+                  PageError.Duplicate,
+                  s"multiple prose sidecars for ${xml.fileName}: ${prose.mkString(", ")}"
+                )
+                Some((xml, None))
+            case MarkupRead.Malformed(_, _) if prose.length == 1 =>
+              // Not installed, and not read again.
+              site.error(xml, PageError.MalformedXml, s"malformed XML (${XmlMarkup.name})")
+              Some((prose.head, None))
+            case _ =>
+              None
         else None
     if sidecarChoice.isEmpty && markupSorted.length > 1 then
       site.error(
@@ -495,7 +497,7 @@ final class Pages(site: Site):
           frontMatterStandAlone = frontMatterStandAlone
         )
         markupPage.setSource(pageSource)
-        parsed.foreach((frontMatter, xml) => pageSource.cache(frontMatter, xml))
+        parsed.foreach(read => pageSource.cache(read.frontMatter, read.xml))
         storeProse.foreach: prosePath =>
           val proseMarkup: Markup = prosePath.extension.flatMap(Markup.forExtension).get
           val proseSource: PageSource = PageSource(
@@ -510,33 +512,36 @@ final class Pages(site: Site):
         if addIt then add(markupPage) else trackSource(markupPage)
         markupPage
 
-  // `None` skips the file: unknown dialect, or the parse-failure placeholder
-  // (`MalformedXml` is already recorded). A known root is `(markup, parsed element)`.
+  // `None` skips the file: unknown dialect, or a malformed read
+  // (`MalformedXml` is already recorded). A known root is `(markup, Some(parsed))`.
   private def resolveMarkup(
     sourcePath: Path,
     frontMatterStandAlone: Option[Path]
-  ): Option[(Markup, Option[(FrontMatter, Xml.Element)])] =
+  ): Option[(Markup, Option[MarkupRead.Parsed])] =
     if !sourcePath.extension.contains(XmlMarkup.extension) then
       // forName() only passes markup extensions.
       val markup: Markup = sourcePath.extension.flatMap(Markup.forExtension).get
       Some(markup, None)
     else
-      val (frontMatter, xml: Xml.Element) = XmlMarkup.readAndParse(
+      MarkupRead.read(
+        markup = XmlMarkup,
         site = site,
         sourcePath = sourcePath,
         frontMatterStandAlone = frontMatterStandAlone,
         message = "Reading to disambiguate XML dialect",
-        firstReading = true,
-      )
-      Markup.forElement(xml.getName.localName) match
-        case Some(markup) => Some(markup, Some((frontMatter, xml)))
-        case None =>
-          if !Pages.isMalformedXmlPlaceholder(xml) then
-            site.error(
-              sourcePath,
-              PageError.UnknownXml,
-              s"unknown XML root '${xml.getName.qName}'"
-            )
+        firstReading = true
+      ) match
+        case parsed @ MarkupRead.Parsed(_, xml) =>
+          Markup.forElement(xml.getName.localName) match
+            case Some(markup) => Some(markup, Some(parsed))
+            case None =>
+              site.error(
+                sourcePath,
+                PageError.UnknownXml,
+                s"unknown XML root '${xml.getName.qName}'"
+              )
+              None
+        case MarkupRead.Malformed(_, _) =>
           None
 
   // An empty `DirectoryPage` is the placeholder `getOrAddDirectory` created for this
@@ -1009,10 +1014,6 @@ final class Pages(site: Site):
     path.extension.fold(true)(pagePath.extension.contains)
 
 object Pages:
-  // `readAndParse` substitutes this element after it has already recorded `MalformedXml`.
-  private def isMalformedXmlPlaceholder(xml: Xml.Element): Boolean =
-    xml.getName.qName == XmlMarkup.name && xml.hasClass(s"malformed-${XmlMarkup.name}")
-
   /** Sidecar `asset: true` and no internal front matter: copy the file, do not process it.
     * A directory `index` so marked stays a `DirectoryPage` (`passThrough`); write copies the file.
     * Internal `---` plus a sidecar stays markup so `AmbiguousFrontMatter` is reported when the file is read.

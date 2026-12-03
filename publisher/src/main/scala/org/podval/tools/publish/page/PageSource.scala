@@ -81,16 +81,19 @@ final class PageSource(
 
   private def loadContent(): PageContent =
     def readParseAndCache(message: String, firstReading: Boolean): PageContent =
-      val (frontMatter: FrontMatter, xml: Xml.Element) = markup.readAndParse(
+      MarkupRead.read(
+        markup = markup,
         site = page.site,
         sourcePath = sourcePath,
         frontMatterStandAlone = frontMatterStandAlone,
         message = message,
         firstReading = firstReading,
         recordErrors = recordParseErrors
-      )
-
-      cache(frontMatter, xml, firstReading)
+      ) match
+        case MarkupRead.Parsed(frontMatter, xml) =>
+          cache(frontMatter, xml, firstReading)
+        case MarkupRead.Malformed(frontMatter, detail) =>
+          cache(frontMatter, fallbackBody(markup, detail), firstReading)
 
     contentVar match
       case None => readParseAndCache("Reading", firstReading = recordParseErrors)
@@ -98,12 +101,16 @@ final class PageSource(
         case None => readParseAndCache("Re-reading evicted", firstReading = false)
         case Some(cached) => cached
 
-  /** Source element before `process`. The published TEI is stamped from this, not from the HTML tree. */
-  def readRaw(): Xml.Element =
-    markup.readAndParse(
+  private def fallbackBody(markup: Markup, detail: String): Xml.Element =
+    Xml.element(markup.name).addClass(s"malformed-${markup.name}").setText(detail)
+
+  /** Source before `process`. The published TEI is stamped from this, not from the HTML tree. */
+  def readRaw(): MarkupRead =
+    MarkupRead.read(
+      markup = markup,
       site = page.site,
       sourcePath = sourcePath,
       frontMatterStandAlone = frontMatterStandAlone,
       message = "Reading TEI to publish",
       firstReading = false
-    )._2
+    )
