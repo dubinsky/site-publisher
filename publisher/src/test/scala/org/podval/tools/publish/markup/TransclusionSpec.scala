@@ -1,6 +1,6 @@
 package org.podval.tools.publish.markup
 
-import org.podval.tools.publish.site.{Site, SiteOptions}
+import org.podval.tools.publish.site.{Site, SiteOptions, TransclusionEdge}
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
 import java.io.File
@@ -389,6 +389,8 @@ final class TransclusionSpec extends AnyFunSuite:
           |title: Host
           |---
           |![[archive-years]]
+          |
+          |![[no-such-page]]
           |""".stripMargin
     )): (site, target) =>
       val leaf: String = html(target, "leaf.html")
@@ -402,17 +404,32 @@ final class TransclusionSpec extends AnyFunSuite:
       val edges = site.transclusions.all
       assert(edges.exists(edge =>
         edge.fromPage.publishedPath.toString == "/archive-years.html" &&
-          edge.toPage.exists(_.publishedPath.toString == "/leaf.html") &&
-          !edge.nonAuthoredTarget
-      ), edges.map(edge => (edge.fromPage.publishedPath, edge.href, edge.nonAuthoredTarget)))
+          (edge.target match
+            case TransclusionEdge.Target.Ok(page, _) =>
+              page.publishedPath.toString == "/leaf.html"
+            case _ =>
+              false)
+      ), edges.map(edge => (edge.fromPage.publishedPath, edge.href, edge.target)))
       assert(!edges.exists(edge =>
-        edge.href.contains("solo") || edge.toPage.exists(_.publishedPath.toString == "/solo.html")
+        edge.href.contains("solo") || (edge.target match
+          case TransclusionEdge.Target.Ok(page, _) =>
+            page.publishedPath.toString == "/solo.html"
+          case _ =>
+            false)
       ))
       assert(edges.exists(edge =>
         edge.fromPage.publishedPath.toString == "/host.html" &&
-          edge.nonAuthoredTarget &&
-          edge.toPage.isEmpty
-      ))
+          edge.href == "archive-years" &&
+          edge.target == TransclusionEdge.Target.NonAuthored
+      ), edges.map(edge => (edge.fromPage.publishedPath, edge.href, edge.target)))
+      val dangling: Seq[TransclusionEdge] = edges.filter(edge =>
+        edge.fromPage.publishedPath.toString == "/host.html" &&
+          edge.href == "no-such-page"
+      )
+      assert(
+        dangling.size == 1 && dangling.head.target == TransclusionEdge.Target.UnresolvedHref,
+        edges.map(edge => (edge.fromPage.publishedPath, edge.href, edge.target))
+      )
       val graph: String = Files.read(File(target, "graph.json"))
       assert(!graph.contains("archive-years"), graph)
       assert(!graph.contains(""""kind":"transclude""""), graph)

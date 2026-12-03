@@ -2,7 +2,8 @@ package org.podval.tools.publish.site
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup.{LinkKind, Region, Transclusion, WikiLink}
-import org.podval.tools.publish.page.{FullMarkupPage, MarkupPage, Page, PageContent, StoreIndexes}
+import org.podval.tools.publish.page.{AuthoredTransclusion, FullMarkupPage, MarkupPage, Page, PageContent,
+  StoreIndexes}
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
 import scala.collection.mutable
@@ -10,12 +11,18 @@ import scala.collection.mutable
 final class TransclusionEdge(
   val fromPage: MarkupPage,
   val fromRegion: Region,
-  val toPage: Option[FullMarkupPage],
-  val toRegion: Option[Region],
   val href: String,
-  val unresolvedFragment: Boolean,
-  val nonAuthoredTarget: Boolean
+  val target: TransclusionEdge.Target
 )
+
+object TransclusionEdge:
+  enum Target derives CanEqual:
+    /** `Pages.resolve` returned None. Not a `Source`. */
+    case UnresolvedHref
+    case Ok(page: FullMarkupPage, region: Region)
+    case UnresolvedFragment
+    case MissingPage
+    case NonAuthored
 
 final class TransclusionEdges:
   private var edges: List[TransclusionEdge] = List.empty
@@ -34,57 +41,34 @@ final class TransclusionEdges:
       else element.getHref.filterNot(Transclusion.isObsidianBase).map: href =>
         val fromRegion: Region = Region.hostOf(element, content)
         val kind: Option[LinkKind] = LinkKind.of(element)
-        from.site.pages.resolve(href, kind, from) match
+        val target: TransclusionEdge.Target = from.site.pages.resolve(href, kind, from) match
           case None =>
-            TransclusionEdge(
-              fromPage = from,
-              fromRegion = fromRegion,
-              toPage = None,
-              toRegion = None,
-              href = href,
-              unresolvedFragment = false,
-              nonAuthoredTarget = false
-            )
+            TransclusionEdge.Target.UnresolvedHref
           case Some(link) =>
-            Transclusion.authoredSource(link, href) match
-              case Transclusion.Source.Ok(page, region, _) =>
-                TransclusionEdge(
-                  fromPage = from,
-                  fromRegion = fromRegion,
-                  toPage = Some(page),
-                  toRegion = Some(region),
-                  href = href,
-                  unresolvedFragment = false,
-                  nonAuthoredTarget = false
-                )
-              case Transclusion.Source.UnresolvedFragment =>
-                TransclusionEdge(
-                  fromPage = from,
-                  fromRegion = fromRegion,
-                  toPage = None,
-                  toRegion = None,
-                  href = href,
-                  unresolvedFragment = true,
-                  nonAuthoredTarget = false
-                )
-              case Transclusion.Source.NonAuthored | Transclusion.Source.MissingPage =>
-                TransclusionEdge(
-                  fromPage = from,
-                  fromRegion = fromRegion,
-                  toPage = None,
-                  toRegion = None,
-                  href = href,
-                  unresolvedFragment = false,
-                  nonAuthoredTarget = true
-                )
+            AuthoredTransclusion(link, href) match
+              case AuthoredTransclusion.Source.Ok(page, region, _) =>
+                TransclusionEdge.Target.Ok(page, region)
+              case AuthoredTransclusion.Source.UnresolvedFragment =>
+                TransclusionEdge.Target.UnresolvedFragment
+              case AuthoredTransclusion.Source.MissingPage =>
+                TransclusionEdge.Target.MissingPage
+              case AuthoredTransclusion.Source.NonAuthored =>
+                TransclusionEdge.Target.NonAuthored
+        TransclusionEdge(
+          fromPage = from,
+          fromRegion = fromRegion,
+          href = href,
+          target = target
+        )
 
   def html(page: MarkupPage): Option[Xml.Element] =
     if page.hasSyntheticContent && !page.isDirectory then None
     else
       val hosts: Seq[MarkupPage] = edges
-        .filter(edge => edge.toPage.exists(to => (to: Page) == (page: Page)))
-        .filterNot(_.unresolvedFragment)
-        .filterNot(_.nonAuthoredTarget)
+        .filter: edge =>
+          edge.target match
+            case TransclusionEdge.Target.Ok(to, _) => (to: Page) == (page: Page)
+            case _ => false
         .filterNot(_.fromPage == page)
         .map(_.fromPage)
         .distinct

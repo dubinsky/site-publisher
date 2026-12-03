@@ -1,6 +1,6 @@
 package org.podval.tools.publish.page
 
-import org.podval.tools.publish.site.{Path, Site}
+import org.podval.tools.publish.site.{Path, Site, TransclusionEdge}
 import org.podval.tools.publish.util.{Icon, Json}
 
 final class GraphJson(site: Site) extends SyntheticAsset(site, GraphJson.path):
@@ -82,8 +82,11 @@ object GraphJson:
     if !site.config.graph.includeTransclusions then Seq.empty
     else
       site.transclusions.all.flatMap: edge =>
-        if edge.unresolvedFragment || edge.nonAuthoredTarget then Seq.empty
-        else edge.toPage.toSeq.flatMap(to => directed(edge.fromPage, to, "transclude", ids))
+        edge.target match
+          case TransclusionEdge.Target.Ok(to, _) =>
+            directed(edge.fromPage, to, "transclude", ids)
+          case _ =>
+            None
       .distinctBy(key)
 
   private def directed(fromPage: Page, toPage: Page, kind: String, ids: Set[String]): Option[Edge] =

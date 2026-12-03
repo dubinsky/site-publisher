@@ -41,7 +41,10 @@ private[publish] object ReaderFeatures:
 
   def detect(site: Site): ReaderFeatures =
     var detected: ReaderFeatures = ReaderFeatures.empty
-    var transclusion: Boolean = site.transclusions.all.exists(_.toPage.isDefined)
+    var transclusion: Boolean = site.transclusions.all.exists: edge =>
+      edge.target match
+        case TransclusionEdge.Target.Ok(_, _) => true
+        case _ => false
     var facsimile: Boolean = false
 
     def absorb(content: PageContent): Unit =

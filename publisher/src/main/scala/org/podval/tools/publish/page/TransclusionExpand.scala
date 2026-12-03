@@ -3,6 +3,7 @@ package org.podval.tools.publish.page
 import org.podval.tools.publish.markup.{BibliographyItem, Citation, Footnote, Glossary, Link, LinkKind, Pb, Region,
   Section, Tip, Toc, Transclusion, WikiLink}
 import org.podval.tools.publish.markup.Transclusion.*
+import AuthoredTransclusion.Source
 import org.podval.tools.publish.site.PageError
 import org.podval.tools.publish.util.Strings
 import org.podval.xml.{Xml, XmlElement}
@@ -17,8 +18,8 @@ object TransclusionExpand:
           if WikiLink.isTranscluded(element) then
             element.getHref.filterNot(Transclusion.isObsidianBase).foreach: href =>
               from.site.pages.resolve(href, LinkKind.of(element), from).foreach: link =>
-                Transclusion.authoredSource(link, href) match
-                  case Transclusion.Source.Ok(_, _, _) => found = true
+                AuthoredTransclusion(link, href) match
+                  case Source.Ok(_, _, _) => found = true
                   case _ =>
           if !found then element.childElements.foreach: child =>
             if !(dropChildHeader && child.isNamed("teiHeader")) then visit(child, dropChildHeader = false)
@@ -194,7 +195,7 @@ object TransclusionExpand:
           host
         )
       case Some(link) =>
-        authoredSource(link, href) match
+        AuthoredTransclusion(link, href) match
           case Source.MissingPage | Source.NonAuthored =>
             freeze(
               anchor,
