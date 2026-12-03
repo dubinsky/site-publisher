@@ -249,20 +249,32 @@ final class Pages(site: Site):
           .map(tree => StoreTree.pageAt(tree, url))
           .collectFirst { case Some(page) => page }
 
-  // Note: only (implied) directories are added without sourcePath
-  def getOrAddDirectory(path: Path): DirectoryPage =
-    require(path.fileName == DirectoryPage.fileName)
-    val (page: DirectoryPage, addIt: Boolean) = get(path.html) match
+  // Non-directory occupant: Duplicate and None. The occupant stays. Callers add a created page.
+  // Boolean: this page was created and must be added. An empty directory is filled by the caller.
+  private def claim(path: Path, sourcePath: Path): Option[(Page, Boolean)] =
+    get(path.html) match
+      case Some(directory: DirectoryPage) =>
+        Some((directory, false))
+      case Some(existing) =>
+        site.error(
+          sourcePath,
+          PageError.Duplicate,
+          s"$sourcePath collides with ${existing.path}"
+        )
+        None
       case None =>
-        (DirectoryPage(site, path.html), true)
-      case Some(page) => page match
-        case page: DirectoryPage =>
-          (page, false)
-        case page =>
-          throw IllegalArgumentException(s"Not a Directory: $path")
+        Some((DirectoryPage(site, path.html), true))
 
-    if addIt then add(page)
-    page
+  // Note: only (implied) directories are added without sourcePath
+  def getOrAddDirectory(path: Path, sourcePath: Path): Option[DirectoryPage] =
+    require(path.fileName == DirectoryPage.fileName)
+    claim(path, sourcePath).flatMap: (page, addIt) =>
+      page match
+        case directory: DirectoryPage =>
+          if addIt then add(directory)
+          Some(directory)
+        case _ =>
+          None
   
   private def scan(
     path: Seq[String],
@@ -325,8 +337,8 @@ final class Pages(site: Site):
       else
         val published: Path = toPath(sourcePath)
         index match
-          case None => Some(getOrAddDirectory(published))
-          case Some(found) if found.passThrough => Some(addPassThroughIndex(found.markup, published))
+          case None => getOrAddDirectory(published, sourcePath)
+          case Some(found) if found.passThrough => addPassThroughIndex(found.markup, published)
           case Some(found) =>
             addMarkup(found.markup, found.standAloneFrontMatter, published, found.storeProse)
 
@@ -472,17 +484,15 @@ final class Pages(site: Site):
           assets = nonFrontMatter
         )
 
-  private def addPassThroughIndex(sourcePath: Path, path: Path): Page =
-    val (page: DirectoryPage, addIt: Boolean) = get(path.html) match
-      case Some(page: DirectoryPage) =>
-        (page, false)
-      case Some(_) =>
-        throw IllegalArgumentException(s"Not a Directory: $path")
-      case None =>
-        (DirectoryPage(site, path.html), true)
-    page.setPassThrough(sourcePath)
-    if addIt then add(page) else trackSource(page)
-    page
+  private def addPassThroughIndex(sourcePath: Path, path: Path): Option[Page] =
+    claim(path, sourcePath).flatMap: (page, addIt) =>
+      page match
+        case directory: DirectoryPage =>
+          directory.setPassThrough(sourcePath)
+          if addIt then add(directory) else trackSource(directory)
+          Some(directory)
+        case _ =>
+          None
 
   private def addMarkup(
     sourcePath: Path,
@@ -549,21 +559,29 @@ final class Pages(site: Site):
   // An empty `DirectoryPage` is the placeholder `getOrAddDirectory` created for this
   // directory. Anything else already occupies the published path.
   private def claimPage(path: Path, sourcePath: Path): Option[(MarkupPage, Boolean)] =
-    get(path.html) match
-      case Some(directory: DirectoryPage) if directory.source.isEmpty =>
-        Some(directory, false)
-      case Some(existing) =>
-        site.error(
-          sourcePath,
-          PageError.Duplicate,
-          s"$sourcePath collides with ${existing.path}"
-        )
-        None
-      case None =>
-        val created: MarkupPage =
-          if path.fileName == DirectoryPage.fileName then DirectoryPage(site, path.html)
-          else SimpleMarkupPage(site, path.html)
-        Some(created, true)
+    if path.fileName == DirectoryPage.fileName then
+      claim(path, sourcePath).flatMap: (page, addIt) =>
+        page match
+          case directory: DirectoryPage if directory.source.isEmpty =>
+            Some((directory, addIt))
+          case existing =>
+            site.error(
+              sourcePath,
+              PageError.Duplicate,
+              s"$sourcePath collides with ${existing.path}"
+            )
+            None
+    else
+      get(path.html) match
+        case Some(existing) =>
+          site.error(
+            sourcePath,
+            PageError.Duplicate,
+            s"$sourcePath collides with ${existing.path}"
+          )
+          None
+        case None =>
+          Some((SimpleMarkupPage(site, path.html), true))
 
   private def resolveStores(): Unit =
     var hops: Set[Seq[String]] = Set.empty

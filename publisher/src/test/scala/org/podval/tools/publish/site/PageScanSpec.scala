@@ -1,5 +1,6 @@
 package org.podval.tools.publish.site
 
+import org.podval.tools.publish.page.Page
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
 import java.io.File
@@ -170,6 +171,54 @@ final class PageScanSpec extends AnyFunSuite:
       assert(errors.contains("/bad.md"), errors)
       val recorded: Int = errors.split("malformed XML \\(Markdown\\)", -1).length - 1
       assert(recorded == 1, errors)
+    finally
+      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
+  }
+
+  test("a non-directory on a directory path is Duplicate and parent is None") {
+    val path: NioPath = NioFiles.createTempDirectory("site-publisher-directory-claim")
+    try
+      val dir: File = path.toFile
+      Files.write(
+        File(dir, "_site_config.yml"),
+        """title: Directory Claim
+          |description: non-directory occupies a directory path
+          |url: http://claim.test
+          |author: Test
+          |email: test@claim.test
+          |lang: en
+          |""".stripMargin
+      )
+      Files.write(File(dir, "index.md"), "Home.\n")
+      Files.write(
+        File(dir, "holder.md"),
+        """---
+          |title: Holder
+          |aliases:
+          |  - notes/index
+          |---
+          |Holder.
+          |""".stripMargin
+      )
+      Files.write(File(dir, "notes/child.md"), "Child.\n")
+      val target: File = File(dir, "_site")
+      val site: Site = Site(SiteOptions(
+        sourceDirectoryPath = dir.getAbsolutePath,
+        targetDirectoryNameOpt = Some(target.getAbsolutePath),
+        treatErrorsAsWarnings = true,
+        logLevelOpt = Some("WARN")
+      ))
+      site.generate()
+      val errors: String = html(target, "errors.html")
+      assert(errors.contains("/notes/child.md collides with /notes/index.html"), errors)
+      assert(errors.contains("""id="duplicate""""), errors)
+      val occupants: List[Page] = site.pages.pages.filter(_.path.toString == "/notes/index.html")
+      assert(occupants.length == 1, site.pages.pages.map(_.path))
+      assert(!occupants.head.isDirectory)
+      assert(occupants.head.parent.isEmpty)
+      val children: List[Page] = site.pages.pages.filter(_.path.toString == "/notes/child.html")
+      assert(children.length == 1, site.pages.pages.map(_.path))
+      assert(children.head.parent.isEmpty)
     finally
       NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
   }

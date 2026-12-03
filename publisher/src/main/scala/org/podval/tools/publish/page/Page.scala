@@ -83,7 +83,10 @@ abstract class Page(
   def parent: Option[DirectoryPage] =
     val directory: Seq[String] = containingDirectory
     if directory.isEmpty then None
-    else Some(site.pages.getOrAddDirectory(Path(directory :+ DirectoryPage.fileName *).html))
+    else site.pages.getOrAddDirectory(
+      Path(directory :+ DirectoryPage.fileName *).html,
+      sourcePath.getOrElse(path)
+    )
 
   def isAlias: Boolean = false
 
