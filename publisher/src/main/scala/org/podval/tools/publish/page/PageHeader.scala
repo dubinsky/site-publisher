@@ -3,7 +3,7 @@ package org.podval.tools.publish.page
 import org.podval.metadata.{Language, Name, Term, TermCatalog}
 import org.podval.store.Selector
 import org.podval.tools.publish.markup.{DocumentHeader, Footnote, LanguageCode, PlainText, TeiMarkup}
-import org.podval.tools.publish.site.{Messages, PageErrorReporter, Seo}
+import org.podval.tools.publish.site.{Messages, PageErrorReporter, Seo, SiteCredit}
 import org.podval.tools.publish.util.{Date, Icon}
 import org.podval.xml.{CssClass, Xml, XmlAttribute, XmlElement}
 import org.podval.xml.dsl.{*, given}
@@ -372,8 +372,7 @@ object PageHeader:
     * The tail is `commitBlobUrl` of `Git.head` (`commit.getName`, the full object id).
     * It is not `Git.modificationDate` and not the branch-tip icon URL. */
   private def clipboardCitation(page: Page): String =
-    given Language.Spec = page.site.languageSpec
-    val sentence: String = citationLine(page)
+    val sentence: String = CitationSentence.of(page)
     val file: Option[String] = page.sourcePath.map(_.toString).flatMap(page.site.git.commitBlobUrl)
     if sentence.nonEmpty && file.nonEmpty then s"$sentence ${file.get}"
     else if sentence.nonEmpty then sentence
@@ -420,7 +419,7 @@ object PageHeader:
 
   /** TEI title is the archive path, or the page title when that path is empty.
     * A name page and a note use the page title. */
-  private def citationTitle(page: Page): Option[String] =
+  private[page] def citationTitle(page: Page): Option[String] =
     val chosen: String =
       if page.doc.exists(_.publishesTei) then
         val archive: String = addressLabel(page)
@@ -430,7 +429,7 @@ object PageHeader:
 
   /** TEI `titleStmt/author`, one name per element, document order. `?` stays.
     * A note is the YAML author. A name page has none. */
-  private def citationAuthors(page: Page): Seq[String] =
+  private[page] def citationAuthors(page: Page): Seq[String] =
     if page.doc.exists(_.publishesTei) then
       page.doc.flatMap(_.documentHeader).toSeq.flatMap(_.authors).flatMap(nonEmptyText)
     else if page.doc.exists(_.asMarkup.isDefined) then
@@ -446,57 +445,11 @@ object PageHeader:
     else if page.doc.exists(_.entityKind.isDefined) then None
     else page.frontMatter.date.map(_.toString).filter(_.nonEmpty)
 
-  /** Collection: address, visible title, credit, canonical URL.
-    * TEI: archive path, credit, canonical URL, transcriber, translator.
-    * A name page is the display name. A note is the title, then the YAML author last.
-    * Neither copies an archive path.
-    * Credit is the license name, then the edition title with the site URL, then the party with its site address.
-    * The page URL stays the address of the cited page. */
-  private def citationLine(page: Page): String =
-    given Language.Spec = page.site.languageSpec
-    val parts: Seq[String] =
-      if page.store.exists(_.isCollection) then
-        Seq(
-          Option(collectionAddress(page)).filter(_.nonEmpty),
-          collectionVisibleTitle(page),
-          creditClause(page),
-          Some(Seo.canonical(page))
-        ).flatten
-      else if page.doc.exists(_.publishesTei) then
-        val header: Option[DocumentHeader] = page.doc.flatMap(_.documentHeader)
-        val transcriber: Option[String] = header
-          .map(_.transcribers)
-          .map(plainText)
-          .filter(_.nonEmpty)
-          .map(names => Messages.text("meta.transcriber", "names" -> names))
-        val translator: Option[String] = header
-          .map(_.translators)
-          .map(plainText)
-          .filter(_.nonEmpty)
-          .map(names => Messages.text("meta.translator", "names" -> names))
-        Seq(
-          Option(addressLabel(page)).filter(_.nonEmpty),
-          creditClause(page),
-          Some(Seo.canonical(page)),
-          transcriber,
-          translator
-        ).flatten
-      else
-        val author: Option[String] = citationAuthors(page).headOption
-          .map(name => Messages.text("meta.author", "name" -> name))
-        Seq(
-          citationTitle(page),
-          creditClause(page),
-          Some(Seo.canonical(page)),
-          author
-        ).flatten
-    if parts.isEmpty then "" else parts.mkString(". ") + "."
-
   /** Ancestors `addressLabel` would use, plus this collection. Not for documents. */
   private[page] def collectionAddress(page: Page): String =
     joinCrumbs(visibleAncestors(page) :+ page)
 
-  private def collectionVisibleTitle(page: Page): Option[String] =
+  private[page] def collectionVisibleTitle(page: Page): Option[String] =
     page.store.flatMap(_.title).map(title =>
       PlainText.visible(title, skipNotes = true, skipTips = true).trim
     ).filter(_.nonEmpty)
@@ -506,35 +459,31 @@ object PageHeader:
     val self: Seq[Page] = if page.store.isEmpty then Seq(page) else Seq.empty
     joinCrumbs(visibleAncestors(page) ++ self)
 
-  private def attributionName(page: Page): Option[String] =
-    page.site.config.attribution.map(_.name.trim).filter(_.nonEmpty)
-
   /** Edition title, then the attribution party. License is not included. */
   private def editionParty(page: Page): Option[String] =
-    val title: Option[String] = Option(page.site.config.title).map(_.trim).filter(_.nonEmpty)
-    val parts: Seq[String] = title.toSeq ++ attributionName(page).toSeq
+    val credit: SiteCredit = page.site.credit
+    val parts: Seq[String] = credit.title.toSeq ++ credit.attributionName.toSeq
     Option.when(parts.nonEmpty)(parts.mkString(", "))
 
   /** License name, then the edition with the site URL as configured, then the party with its site address.
     * Any may be absent. */
-  private def creditClause(page: Page): Option[String] =
-    val licenseName: Option[String] = page.site.config.license.map(_.name.trim).filter(_.nonEmpty)
+  private[page] def creditClause(page: Page): Option[String] =
+    val credit: SiteCredit = page.site.credit
     val title: Option[String] =
-      Option(page.site.config.title).map(_.trim).filter(_.nonEmpty)
-        .map(name => withUrl(name, Some(page.site.uri.toString)))
+      credit.title.map(name => withUrl(name, Some(page.site.uri.toString)))
     val party: Option[String] =
-      attributionName(page).map(name => withUrl(name, page.site.config.attribution.flatMap(_.url)))
-    val parts: Seq[String] = licenseName.toSeq ++ title.toSeq ++ party.toSeq
+      credit.attributionName.map(name => withUrl(name, credit.attributionUrl))
+    val parts: Seq[String] = credit.licenseName.toSeq ++ title.toSeq ++ party.toSeq
     Option.when(parts.nonEmpty)(parts.mkString(", "))
 
   /** The page URL is a separate clause. This is the address of the named thing. */
   private def withUrl(name: String, url: Option[String]): String =
-    url.map(_.trim).filter(_.nonEmpty).fold(name)(link => s"$name ($link)")
+    url.filter(_.nonEmpty).fold(name)(link => s"$name ($link)")
 
   private def nonEmptyText(element: Xml.Element): Option[String] =
     Option(element.getText).map(_.trim).filter(_.nonEmpty)
 
-  private def plainText(elements: Seq[Xml.Element]): String =
+  private[page] def plainText(elements: Seq[Xml.Element]): String =
     elements.flatMap(nonEmptyText).mkString(", ")
 
   private def documentHeaderTable(page: MarkupPage): Option[Xml.Element] =

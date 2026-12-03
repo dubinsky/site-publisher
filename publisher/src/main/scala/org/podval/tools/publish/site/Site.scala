@@ -70,6 +70,8 @@ final class Site(options: SiteOptions) extends HeadContribution:
       )
     case Right(result) => result
 
+  private[publish] val credit: SiteCredit = SiteCredit.from(config)
+
   /** IANA zone from `timezone`, or the JVM default when `timezone` is omitted.
     * A present value that is not a `ZoneId` has already failed in `Config.decode`. */
   val zone: ZoneId = config.timezone.getOrElse(ZoneId.systemDefault)
@@ -147,11 +149,11 @@ final class Site(options: SiteOptions) extends HeadContribution:
   // Google Analytics
   val googleAnalytics: Option[String] = if !options.production then None else config.googleAnalytics
 
-  lazy val license: Option[Xml.Element] = config.license.map: license =>
+  lazy val license: Option[Xml.Element] = credit.licenseName.map: name =>
     link(
       rel := "license",
-      titleAttr := license.name.trim,
-      license.link.map(url => href := url.trim)
+      titleAttr := name,
+      credit.licenseLink.map(url => href := url)
     )
 
   lazy val favicon: Option[Xml.Element] =

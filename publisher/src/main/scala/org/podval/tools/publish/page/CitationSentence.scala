@@ -1,0 +1,52 @@
+package org.podval.tools.publish.page
+
+import org.podval.metadata.Language
+import org.podval.tools.publish.markup.DocumentHeader
+import org.podval.tools.publish.site.{Messages, Seo}
+
+object CitationSentence:
+  /** Collection: address, visible title, credit, canonical URL.
+    * TEI: archive path, credit, canonical URL, transcriber, translator.
+    * A name page is the display name. A note is the title, then the YAML author last.
+    * Neither copies an archive path.
+    * Credit is the license name, then the edition title with the site URL, then the party with its site address.
+    * The page URL stays the address of the cited page. */
+  def of(page: Page): String =
+    given Language.Spec = page.site.languageSpec
+    val parts: Seq[String] =
+      if page.store.exists(_.isCollection) then
+        Seq(
+          Option(PageHeader.collectionAddress(page)).filter(_.nonEmpty),
+          PageHeader.collectionVisibleTitle(page),
+          PageHeader.creditClause(page),
+          Some(Seo.canonical(page))
+        ).flatten
+      else if page.doc.exists(_.publishesTei) then
+        val header: Option[DocumentHeader] = page.doc.flatMap(_.documentHeader)
+        val transcriber: Option[String] = header
+          .map(_.transcribers)
+          .map(PageHeader.plainText)
+          .filter(_.nonEmpty)
+          .map(names => Messages.text("meta.transcriber", "names" -> names))
+        val translator: Option[String] = header
+          .map(_.translators)
+          .map(PageHeader.plainText)
+          .filter(_.nonEmpty)
+          .map(names => Messages.text("meta.translator", "names" -> names))
+        Seq(
+          Option(PageHeader.addressLabel(page)).filter(_.nonEmpty),
+          PageHeader.creditClause(page),
+          Some(Seo.canonical(page)),
+          transcriber,
+          translator
+        ).flatten
+      else
+        val author: Option[String] = PageHeader.citationAuthors(page).headOption
+          .map(name => Messages.text("meta.author", "name" -> name))
+        Seq(
+          PageHeader.citationTitle(page),
+          PageHeader.creditClause(page),
+          Some(Seo.canonical(page)),
+          author
+        ).flatten
+    if parts.isEmpty then "" else parts.mkString(". ") + "."
