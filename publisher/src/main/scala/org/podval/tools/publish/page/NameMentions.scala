@@ -5,7 +5,7 @@ import org.podval.xml.Xml
 import scala.collection.mutable
 
 /** `@ref` is the raw string. The page graph is not complete while the tree is converted. */
-final case class NameMention(ref: String, n: Option[String], form: String, kind: EntityKind)
+final case class NameMention(ref: String, n: Option[String], form: String, kind: EntityKind) derives CanEqual
 
 object NameMentions:
   private[publish] def harvest(xml: Xml.Element): Seq[NameMention] =

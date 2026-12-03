@@ -254,7 +254,7 @@ final class EntityListsSpec extends AnyFunSuite:
       )
       val table: Seq[CollectionAliases.Entry] = CollectionAliases.entries(site.pages)
       val name: CollectionAliases.Entry = table.find(_.from == Seq("name")).get
-      assert(name.to == Seq("name"), name.to)
+      assert(name.to == Some(Seq("name")), name.to)
       assert(name.index == Path("name", "index").html, name.index.toString)
       assert(
         CollectionAliases.rewrite(Path.fromHref("/name/alter-rebbe"), table)

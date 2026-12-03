@@ -79,7 +79,7 @@ final class PlaceMapSpec extends AnyFunSuite:
       assert(!places.contains("place-map"), places)
       assert(site.pages.rewriteRequest(Path.fromHref("/map")).exists(_.toString == "/map.html"))
       val alias = CollectionAliases.entries(site.pages).find(_.from == Seq("map")).get
-      assert(alias.to == Seq("map"), alias.to)
+      assert(alias.to == Some(Seq("map")), alias.to)
       assert(alias.index.toString == "/map.html", alias.index.toString)
   }
 
