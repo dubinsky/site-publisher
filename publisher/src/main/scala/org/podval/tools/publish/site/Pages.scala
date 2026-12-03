@@ -35,10 +35,6 @@ final class Pages(private[publish] val site: Site):
   private def aliasByPrefix_=(updated: Map[Seq[String], Alias]): Unit =
     registry.aliasByPrefix = updated
 
-  private def aliasDirectory(page: Page): Option[Seq[String]] = resolver.aliasDirectory(page)
-
-  private def indexEntities(): Unit = resolver.indexEntities()
-
   private def resolveStores(): Unit = StoreBind.run(this)
 
   def find(
@@ -129,7 +125,7 @@ final class Pages(private[publish] val site: Site):
         s"Duplicates for the path $path: ${pages.map(_.title).tail.mkString(", ")}"
       ))
 
-    indexEntities()
+    resolver.indexEntities()
     resolveEntityLists()
     // After entity-list pages exist. Earlier `resolveOption` reads must not stick.
     pages.foreach(page => StoreTree.node(page).freeze())
@@ -201,7 +197,7 @@ final class Pages(private[publish] val site: Site):
   def collectionAliasEntries: Seq[CollectionAliases.Entry] =
     aliasByPrefix.toSeq.flatMap: (from, alias) =>
       val real: Page = alias.real
-      aliasDirectory(real) match
+      resolver.aliasDirectory(real) match
         case Some(directory) =>
           Some(CollectionAliases.Entry(from, Some(directory), real.path))
         case None if real.leafIndex =>
