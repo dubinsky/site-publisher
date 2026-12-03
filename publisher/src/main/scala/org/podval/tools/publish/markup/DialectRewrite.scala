@@ -14,14 +14,7 @@ private[markup] object DialectRewrite:
     ifNotCode: Xml.Element => Xml.Nodes
   ): Xml.Rewrite =
     val children: Xml.Nodes = converted.getChildren.flatMapNodes: node =>
-      node.asElement match
-        case Some(child) =>
-          rewriteChild(child) match
-            case Xml.Rewrite.Keep(result) => Seq(result)
-            case Xml.Rewrite.Emit(nodes) => nodes
-            case Xml.Rewrite.Replace(nodes) => nodes
-        case None =>
-          Seq(node)
+      accept(node, Some(converted), rewriteChild)
     val ready: Xml.Element = converted.setChildren(children)
     emitWhole(ready) match
       case Some(nodes) =>
@@ -32,6 +25,21 @@ private[markup] object DialectRewrite:
         // `code` inside an existing `pre` is not wrapped again.
         // Those two paths do not lift a facsimile anchor out of a link.
         if parent.exists(_.isNamed("pre")) then Xml.Rewrite.Emit(Seq(result))
-        else convertCode(ready) match
+        else convertCode(result) match
           case Some(nodes) => Xml.Rewrite.Emit(nodes)
           case None => Xml.Rewrite.Emit(ifNotCode(result))
+
+  private def accept(
+    node: Xml.Node,
+    parent: Option[Xml.Element],
+    rewriteChild: Xml.Element => Xml.Rewrite
+  ): Xml.Nodes =
+    node.asElement match
+      case None => Seq(node)
+      case Some(element) =>
+        rewriteChild(element) match
+          case Xml.Rewrite.Emit(nodes) => nodes
+          case Xml.Rewrite.Keep(result) =>
+            Seq(result.setChildren(result.getChildren.flatMapNodes(accept(_, Some(result), rewriteChild))))
+          case Xml.Rewrite.Replace(nodes) =>
+            nodes.flatMapNodes(accept(_, parent, rewriteChild))
