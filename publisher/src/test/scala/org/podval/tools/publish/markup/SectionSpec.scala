@@ -1,8 +1,8 @@
 package org.podval.tools.publish.markup
 
 import org.asciidoctor.Asciidoctor
-import org.podval.tools.publish.site.{PageError, PageErrorReporter, Site}
-import org.podval.tools.publish.util.{Files, IdGenerator, SiteOptions}
+import org.podval.tools.publish.site.{PageError, PageErrorReporter, Site, SiteOptions}
+import org.podval.tools.publish.util.{Files, IdGenerator}
 import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlAttribute, XmlParser, XmlElement}
 import org.scalatest.funsuite.AnyFunSuite
 import zio.blocks.chunk.Chunk
