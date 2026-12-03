@@ -440,7 +440,7 @@ object PageHeader:
   /** TEI date is `creation/date/@when` only. A note uses a front-matter date. A name page has none. */
   private def citationDate(page: MarkupPage): Option[String] =
     if page.doc.exists(_.publishesTei) then
-      page.doc.flatMap(_.documentHeader).flatMap(_.date).flatMap(_.get("when")).map(_.trim).filter(_.nonEmpty)
+      page.doc.flatMap(_.documentHeader).flatMap(_.citationWhen)
     else if page.doc.exists(_.entityKind.isDefined) then None
     else page.frontMatter.date.map(_.toString).filter(_.nonEmpty)
 
@@ -543,7 +543,7 @@ object PageHeader:
         meta.description.flatMap(xmlLang).fold(cell)(cell.set(XmlAttribute.Lang, _))
       val rows: Seq[Xml.Element] = Seq(
         headerRow(Messages.text("doc.description"), description),
-        headerRow(Messages.text("doc.date"), keptCell(page, dateCell(meta.date))),
+        headerRow(Messages.text("doc.date"), keptCell(page, dateCell(Some(meta)))),
         headerRow(Messages.text("doc.who"), whoCell(page, meta.authors)),
         headerRow(Messages.text("doc.to"), addresseeCell(page, meta.addressee)),
         headerRow(Messages.text("doc.transcriber"), keptCell(page, joinedInner(meta.transcribers))),
@@ -663,16 +663,14 @@ object PageHeader:
     node.asText.exists(_.trim.nonEmpty) ||
       node.asElement.exists(_.getChildren.exists(hasVisibleNode))
 
-  private[page] def dateCell(date: Option[Xml.Element]): Xml.Nodes =
-    date.fold(Seq.empty[Xml.Node]): el =>
-      def present(name: String): Option[String] =
-        el.get(name).map(_.trim).filter(_.nonEmpty)
-      val notes: Xml.Nodes = el.childElements.filter(_.isNamed("note")).toSeq
-      present("when") match
-        case Some(when) => Seq(el.setChildren(Seq(Xml.text(when)) ++ notes))
-        case None if Seq("from", "to", "notBefore", "notAfter").exists(name => present(name).isDefined) =>
-          Seq(el)
-        case None => discardedChildren(el)
+  private[page] def dateCell(header: Option[DocumentHeader]): Xml.Nodes =
+    header.fold(Seq.empty[Xml.Node]): meta =>
+      meta.date.fold(Seq.empty[Xml.Node]): el =>
+        val notes: Xml.Nodes = el.childElements.filter(_.isNamed("note")).toSeq
+        meta.citationWhen match
+          case Some(when) => Seq(el.setChildren(Seq(Xml.text(when)) ++ notes))
+          case None if meta.temporalDate => Seq(el)
+          case None => discardedChildren(el)
 
   private val nameJoin: String = ", "
 

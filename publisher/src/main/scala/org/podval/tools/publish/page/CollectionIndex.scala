@@ -125,7 +125,7 @@ object CollectionIndex:
     val header: Option[DocumentHeader] = document.doc.flatMap(_.documentHeader)
     val cells: Seq[Xml.Element] = Seq(
       cell("description", convertedNodes(document, header.flatMap(_.description).fold(Seq.empty)(_.getChildren))),
-      cell("date", convertedNodes(document, PageHeader.dateCell(header.flatMap(_.date)))),
+      cell("date", convertedNodes(document, PageHeader.dateCell(header))),
       cell("author", convertedNodes(document, PageHeader.joinedInner(header.toSeq.flatMap(_.authors)))),
       cell("addressee", convertedNodes(document, header.flatMap(_.addressee).toSeq.map(el => el: Xml.Node))),
       cell("language", languageCell(document)),

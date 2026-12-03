@@ -76,7 +76,7 @@ final class YearIndexPage(
     Messages.text("years.noMonth")
 
   private def filingOf(page: Page): TeiDate.Filing =
-    page.doc.flatMap(_.documentHeader).flatMap(_.date).fold(TeiDate.emptyFiling)(TeiDate.filingYears)
+    page.doc.flatMap(_.documentHeader).fold(TeiDate.emptyFiling)(_.filedDate)
 
   private def yearSections(rows: Seq[(Page, TeiDate.Filing)]): Seq[Xml.Element] =
     val dated: Seq[(Int, Page, TeiDate.Filing)] =

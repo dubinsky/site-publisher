@@ -8,6 +8,9 @@ import org.podval.xml.XmlNode.flatMapNodes
 import java.io.File
 import scala.collection.mutable
 
+/** `@ref` is the raw string. The page graph is not complete while the tree is converted. */
+final case class NameMention(ref: String, n: Option[String], form: String)
+
 object TeiMarkup extends Markup(
   name = "TEI",
   xmlWriterConfig = TeiXmlWriterConfig,
@@ -86,6 +89,29 @@ object TeiMarkup extends Markup(
       stopAtCode = false
     )
     Markup.Processed(markHeadedDivs(withIr), title)
+
+  /** One walk of the raw tree. Tracks the open `pb` and records `persName` forms. */
+  private[publish] def nameMentions(xml: Xml.Element): Seq[NameMention] =
+    val found: mutable.ListBuffer[NameMention] = mutable.ListBuffer.empty
+    def walk(element: Xml.Element, n: Option[String], ancestors: List[Xml.Element]): Option[String] =
+      // A `pb` without `@n` does not open a page. `missing` and `empty` still do when `@n` is set.
+      val opened: Option[String] =
+        if element.isNamed("pb") then Pb.from(element).map(_.n).orElse(n)
+        else n
+      if element.isNamed("persName") then
+        val skipped: Boolean = ancestors.exists: el =>
+          el.isNamed("editor") && (
+            DocumentHeader.editorRole(el, "transcriber") ||
+            DocumentHeader.editorRole(el, "translator")
+          )
+        if !skipped then
+          val form: String = PlainText.visible(element, skipNotes = true, skipTips = true)
+          element.get("ref").map(_.trim).filter(_.nonEmpty).filter(_ => form.nonEmpty).foreach: ref =>
+            found += NameMention(ref, n, form)
+      element.childElements.foldLeft(opened): (current, child) =>
+        walk(child, current, element :: ancestors)
+    val _ = walk(xml, None, Nil)
+    found.toSeq
 
   private def convertNames(element: Xml.Element, errorReporter: PageErrorReporter): Xml.Element =
     DialectWalk.transform(element)(el =>
@@ -278,16 +304,17 @@ object TeiMarkup extends Markup(
     if !element.isNamed("pb") then element
     else
       given Language.Spec = errorReporter.languageSpec
-      val n: Option[String] = element.get("n").map(_.trim).filter(_.nonEmpty)
       val chrome: Option[(String, String)] = errorReporter.interfaceChrome
-      if attributeTrue(element, "missing") then
-        Pb.missingLine(n, empty = attributeTrue(element, "empty"), chrome = chrome)
-      else Pb.anchor(n, blank = n.exists(blankPages.contains), chrome = chrome)
-
-  private def attributeTrue(element: Xml.Element, name: String): Boolean =
-    element.get(name).exists: value =>
-      val trimmed: String = value.trim
-      trimmed == "true" || trimmed == "1"
+      Pb.from(element) match
+        case Some(pb) =>
+          val n: Option[String] = Some(pb.n)
+          if pb.isMissing then Pb.missingLine(n, empty = pb.isEmpty, chrome = chrome)
+          else Pb.anchor(n, blank = blankPages.contains(pb.n), chrome = chrome)
+        // `@n` is required on `Pb`. A break without it still renders; missing and empty are not on that value.
+        case None =>
+          if Pb.truth(element.get("missing")) then
+            Pb.missingLine(None, empty = Pb.truth(element.get("empty")), chrome = chrome)
+          else Pb.anchor(None, chrome = chrome)
 
   // Figure in TEI: <figure> with <graphic url> (already <img>) and optional <head>/<figDesc>.
   // Convert after Xml2Html so Figure IR classes are not prefixed to tei-class.

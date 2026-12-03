@@ -2,7 +2,7 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.{Language, Name, Term}
 import org.podval.tools.publish.markup.{CollectionPart, DocumentHeader, EntityKind, EntityListSpec, Footnote, Ids,
-  IndexLabel, Link, LinkKind, Markup, PageType, StoreIndex, TeiMarkup, Toc, WikiBlocks, WikiLink}
+  IndexLabel, Link, LinkKind, Markup, NameMention, PageType, Pb, StoreIndex, TeiMarkup, Toc, WikiBlocks, WikiLink}
 import org.podval.tools.publish.site.{PageError, Path}
 import org.podval.xml.{Xml, XmlAttribute, XmlElement}
 
@@ -105,6 +105,8 @@ sealed abstract class Content:
   def entityKind: Option[EntityKind] = None
   def entityRole: Option[String] = None
   def entityDisplayName: Option[String] = None
+  def mentions: Seq[NameMention] = Seq.empty
+  def geo: Option[Geo] = None
 
   final def asStore: Option[StoreContent] = this match
     case store: StoreContent => Some(store)
@@ -189,23 +191,27 @@ object Content:
         val header: DocumentHeader = DocumentHeader.harvest(xml).get
         if firstReading then
           TeiMarkup.reportSourceErrors(xml, source, namesWithoutRef = true)
+        val mentions: Seq[NameMention] = TeiMarkup.nameMentions(xml)
         val processed: Markup.Processed = source.markup.process(xml, source)
-        (processed.title, DocumentContent(header, PageContent.prepareAuthored(source, processed.body)))
+        (processed.title, DocumentContent(header, mentions, PageContent.prepareAuthored(source, processed.body)))
       case name =>
         EntityKind.forElement(name) match
           case Some(kind) =>
             val role: Option[String] = xml.get(XmlAttribute.Role).map(_.trim).filter(_.nonEmpty)
             val displayName: Option[String] = entityName(xml, kind)
+            val geo: Option[Geo] =
+              if kind != EntityKind.Place then None
+              else xml.gather(el => Option.when(el.isNamed("geo"))(el.getText)).flatMap(Geo.parse).headOption
             if firstReading then
               TeiMarkup.reportSourceErrors(xml, source, namesWithoutRef = false)
               displayName.foreach: display =>
                 val expected: String = TeiMarkup.expectedEntityFileName(display)
                 val id: String = source.sourcePath.fileName
-                // `@stable="true"` keeps a published id when the heading differs.
+                // `@stable` keeps a published id when the heading differs. `1` matches `@missing`.
                 if expected != id && !isStableEntity(xml) then
                   source.error(PageError.MisnamedEntity, s"should be named '$expected'")
             val processed: Markup.Processed = source.markup.process(xml, source)
-            (processed.title, EntityContent(kind, role, displayName, PageContent.prepareAuthored(source, processed.body)))
+            (processed.title, EntityContent(kind, role, displayName, geo, PageContent.prepareAuthored(source, processed.body)))
           case None =>
             val processed: Markup.Processed = source.markup.process(xml, source)
             (processed.title, MarkupContent(PageContent.prepareAuthored(source, processed.body)))
@@ -233,7 +239,7 @@ object Content:
           case None => reject(s"Unknown term: $id")
 
   private def isStableEntity(xml: Xml.Element): Boolean =
-    xml.get("stable").exists(_.trim == "true")
+    Pb.truth(xml.get("stable"))
 
   private def entityName(xml: Xml.Element, kind: EntityKind): Option[String] =
     xml.childElements
@@ -264,6 +270,7 @@ sealed abstract class AuthoredContent(
 
 final class DocumentContent(
   val header: DocumentHeader,
+  override val mentions: Seq[NameMention],
   prepared: Content.Prepared
 ) extends AuthoredContent(prepared):
   /** Raw cells the collector table publishes when this document sits in a collection. No citation hrefs. */
@@ -284,6 +291,7 @@ final class EntityContent(
   kind: EntityKind,
   role: Option[String],
   displayName: Option[String],
+  override val geo: Option[Geo],
   prepared: Content.Prepared
 ) extends AuthoredContent(prepared):
   override def entityKind: Option[EntityKind] = Some(kind)

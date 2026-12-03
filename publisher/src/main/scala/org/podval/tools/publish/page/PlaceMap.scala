@@ -2,7 +2,7 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.{Language, TermCatalog}
 import org.podval.tools.publish.markup.EntityKind
-import org.podval.tools.publish.site.Messages
+import org.podval.tools.publish.site.{Messages, PageError, Path, Site}
 import org.podval.tools.publish.util.Files
 import org.podval.xml.{Xml, XmlElement}
 import java.io.File
@@ -10,9 +10,23 @@ import java.text.Collator
 import java.util.Locale
 import scala.annotation.tailrec
 
+/** Latitude, then longitude, in range. The same pair TEI `geo` stores. */
+final case class Geo(lat: Double, lon: Double) derives CanEqual
+
+object Geo:
+  def parse(text: String): Option[Geo] =
+    text.trim.split("\\s+").toList match
+      case latText :: lonText :: Nil =>
+        for
+          lat <- latText.toDoubleOption
+          lon <- lonText.toDoubleOption
+          if lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180
+        yield Geo(lat, lon)
+      case _ => None
+
 /** The `/map` page draws this when any place has a TEI `geo` (latitude, then longitude).
   * Circle area follows how many cases name the place. A case is a collection whose parent
-  * groups by `case` or `дело`; leaves of one case count once. */
+  * groups by the `case` term; leaves of one case count once. */
 object PlaceMap:
   val maxSpanDegrees: Double = 15
 
@@ -32,16 +46,6 @@ object PlaceMap:
   private val maxRadius: Double = 18
   private val kmPerDegree: Double = 111.32
 
-  def parseGeo(text: String): Option[(Double, Double)] =
-    text.trim.split("\\s+").toList match
-      case latText :: lonText :: Nil =>
-        for
-          lat <- latText.toDoubleOption
-          lon <- lonText.toDoubleOption
-          if lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180
-        yield (lat, lon)
-      case _ => None
-
   /** Area follows the count. The radius follows the square root, and a small count stays visible. */
   def radius(cases: Int, maxCases: Int): Double =
     if cases <= 0 || maxCases <= 0 then minRadius
@@ -54,31 +58,26 @@ object PlaceMap:
 
   /** Places with a parseable `geo`. The emit check; case counts stay in [[render]]. */
   def located(pages: Seq[Page]): Seq[Page] =
-    pages.filter(page => page.entityKind.contains(EntityKind.Place) && geoOf(page).isDefined)
+    pages.filter(page => page.entityKind.contains(EntityKind.Place) && page.doc.flatMap(_.geo).isDefined)
 
   def render(members: Seq[Page]): Option[Xml.Element] =
     val places: Seq[Place] = placesOf(members)
     Option.when(places.nonEmpty):
       given Language.Spec = members.head.site.languageSpec
-      figure(places, Base.load(members.head.site.sourceDirectory), members.head.site.terms)
+      figure(places, Base.load(members.head.site), members.head.site.terms)
 
   private def placesOf(members: Seq[Page]): Seq[Place] =
     val counts: Map[Page, Int] = caseCounts(members)
     members.flatMap: page =>
-      geoOf(page).map: (lat, lon) =>
+      page.doc.flatMap(_.geo).map: geo =>
         Place(
           name = EntityLists.displayName(page),
           href = page.real.publishedPath.toString,
           target = NamedWindows.targetAttr(page),
-          lat = lat,
-          lon = lon,
+          lat = geo.lat,
+          lon = geo.lon,
           cases = counts.getOrElse(page, 0)
         )
-
-  private def geoOf(page: Page): Option[(Double, Double)] =
-    page.doc.toSeq.flatMap(_.xml.gather(element =>
-      Option.when(element.isNamed("geo"))(element.getText)
-    )).flatMap(parseGeo).headOption
 
   private def caseCounts(members: Seq[Page]): Map[Page, Int] =
     if members.isEmpty then Map.empty
@@ -100,9 +99,11 @@ object PlaceMap:
 
   private def isCase(page: Page): Boolean =
     page.store.exists(_.isCollection) &&
-      page.parent.flatMap(_.store).flatMap(_.selector).exists: selector =>
-        val name: String = selector.trim
-        name == "case" || name == "дело"
+      page.parent.flatMap(_.store).flatMap(_.selector).exists: raw =>
+        val name: String = raw.trim
+        val terms: TermCatalog = page.site.terms
+        terms.forName(name).exists(_.id == "case") ||
+          (name == "case" && terms.terms.exists(_.id == "case"))
 
   private def keep(places: Seq[Place]): Seq[Place] =
     if places.length <= 1 || fits(places) then places
@@ -238,14 +239,14 @@ object PlaceMap:
 
   private def basePaths(frame: Frame, lines: Seq[Base.Line]): Seq[Xml.Element] =
     Seq(
-      ("river", "place-map-river", "place-map-rivers"),
-      ("coast", "place-map-coast", "place-map-coasts")
+      (Base.LineKind.River, "place-map-river", "place-map-rivers"),
+      (Base.LineKind.Coast, "place-map-coast", "place-map-coasts")
     ).flatMap: (kind, pathClass, groupClass) =>
       val paths: Seq[Xml.Element] = lines.filter(_.kind == kind).flatMap(pathOf(frame, pathClass))
       Option.when(paths.nonEmpty)(Xml.element("g").addClass(groupClass).setChildren(paths))
 
   private def pathOf(frame: Frame, css: String)(line: Base.Line): Option[Xml.Element] =
-    val points: Seq[(Double, Double)] = line.points.map((lon, lat) => (frame.xOf(lon), frame.yOf(lat)))
+    val points: Seq[(Double, Double)] = line.points.map(geo => (frame.xOf(geo.lon), frame.yOf(geo.lat)))
     Option.when(points.length >= 2):
       val d: String = points.map((x, y) => s"${fmt(x)} ${fmt(y)}").mkString("M ", " L ", "")
       Xml.element("path").addClass(css).set("d", d)
@@ -382,25 +383,36 @@ object PlaceMap:
     Messages.text("map.caption", "lines" -> lines)
 
   private object Base:
-    final case class Line(kind: String, points: Seq[(Double, Double)])
+    enum LineKind derives CanEqual:
+      case Coast
+      case River
+
+    final case class Line(kind: LineKind, points: Seq[Geo])
 
     val fileName: String = "_place-map-base.txt"
+    private val sourcePath: Path = Path(Seq("_place-map-base"), Some("txt"))
 
     /** Site file. The publisher ships no rivers or coast. A missing file draws the map without them. */
-    def load(sourceDirectory: File): Seq[Line] =
-      val file: File = File(sourceDirectory, fileName)
+    def load(site: Site): Seq[Line] =
+      val file: File = File(site.sourceDirectory, fileName)
       if !file.isFile then Seq.empty
-      else Files.read(file).split("\n\\s*\n").toSeq.flatMap(parseBlock)
+      else Files.read(file).split("\n\\s*\n").toSeq.flatMap(parseBlock(site, _))
 
-    private def parseBlock(block: String): Option[Line] =
+    private def parseBlock(site: Site, block: String): Option[Line] =
       val rows: Seq[String] = block.linesIterator.map(_.trim).filter(_.nonEmpty).toSeq
-      val points: Seq[(Double, Double)] = rows.dropWhile(_.startsWith("#")).flatMap: row =>
-        row.split("\\s+").toList match
-          case lon :: lat :: Nil =>
-            for
-              x <- lon.toDoubleOption
-              y <- lat.toDoubleOption
-            yield (x, y)
-          case _ => None
-      val kind: String = if rows.headOption.exists(_.startsWith("# coast")) then "coast" else "river"
+      val kind: LineKind =
+        if rows.headOption.exists(_.startsWith("# coast")) then LineKind.Coast else LineKind.River
+      // A `#` line is a comment. A data row is longitude, then latitude — the opposite of TEI `geo`.
+      val points: Seq[Geo] = rows.flatMap: row =>
+        if row.startsWith("#") then None
+        else row.split("\\s+").toList match
+          case lonText :: latText :: Nil =>
+            (lonText.toDoubleOption, latText.toDoubleOption) match
+              case (Some(lon), Some(lat)) => Some(Geo(lat, lon))
+              case _ =>
+                site.error(sourcePath, PageError.PlaceMap, s"not a coordinate: $row")
+                None
+          case _ =>
+            site.error(sourcePath, PageError.PlaceMap, s"not a coordinate: $row")
+            None
       Option.when(points.length >= 2)(Line(kind, points))

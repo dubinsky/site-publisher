@@ -232,13 +232,18 @@ object TeiDate:
 
   def emptyFiling: Filing = undated("")
 
-  def filingYears(date: Xml.Element): Filing =
+  def filingYears(date: Xml.Element): Filing = filed(date)._1
+
+  /** One read of the temporal attributes: the filing, the `@when` token, and whether any is set. */
+  private[markup] def filed(date: Xml.Element): (Filing, Option[String], Boolean) =
     val values: Map[String, String] = temporalValues(date)
     val prose: String = PlainText.visible(date, skipNotes = true, skipTips = false)
-    if values.isEmpty || schematronErrors(values).nonEmpty then undated(prose)
-    else values.get("when") match
-      case Some(raw) => whenFiling(raw, prose)
-      case None => endsFiling(values, prose)
+    val filing: Filing =
+      if values.isEmpty || schematronErrors(values).nonEmpty then undated(prose)
+      else values.get("when") match
+        case Some(raw) => whenFiling(raw, prose)
+        case None => endsFiling(values, prose)
+    (filing, values.get("when"), values.nonEmpty)
 
   private def undated(label: String): Filing =
     Filing(Seq.empty, label, _ => Seq(Slot(0, 0, false)))

@@ -119,8 +119,8 @@ object Pb:
     node.asElement match
       case Some(el) if el.isNamed("teiHeader") => reading
       case Some(el) if el.isNamed("pb") =>
-        val n: Option[String] = el.get("n").map(_.trim).filter(_.nonEmpty)
-        reading.break(n, isTrue(el.get("missing")))
+        val pb: Option[Pb] = from(el)
+        reading.break(pb.map(_.n), pb.exists(_.isMissing))
       case Some(el) =>
         el.getChildren.foldLeft(reading)(fold)
       case None if node.isCharacters =>
@@ -128,24 +128,23 @@ object Pb:
       case None =>
         reading
 
-  def harvest(xml: Xml.Element): Seq[Pb] =
-    xml.gather(
-      el =>
-        if !el.isNamed("pb") then None
-        else el.get("n").map(_.trim).filter(_.nonEmpty).map: n =>
-          Pb(
-            n,
-            isTrue(el.get("missing")),
-            isTrue(el.get("empty")),
-            facs = el.get("facs").map(_.trim).filter(_.nonEmpty)
-          ),
-      stopAtCode = false
-    ).toSeq
-
-  private def isTrue(value: Option[String]): Boolean =
+  def truth(value: Option[String]): Boolean =
     value.exists: v =>
       val t: String = v.trim
       t == "true" || t == "1"
+
+  def from(element: Xml.Element): Option[Pb] =
+    if !element.isNamed("pb") then None
+    else element.get("n").map(_.trim).filter(_.nonEmpty).map: n =>
+      Pb(
+        n,
+        truth(element.get("missing")),
+        truth(element.get("empty")),
+        facs = element.get("facs").map(_.trim).filter(_.nonEmpty)
+      )
+
+  def harvest(xml: Xml.Element): Seq[Pb] =
+    xml.gather(from, stopAtCode = false).toSeq
 
   /** After harvest. Children are walked first, so the new `div` is not grouped again. */
   private[publish] def groupRuns(xml: Xml.Element, chrome: Option[(String, String)]): Xml.Element =

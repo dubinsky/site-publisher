@@ -98,6 +98,19 @@ final class TeiSourceErrorSpec extends AnyFunSuite:
       assert(PageError.MisnamedEntity.id == "misnamed-entity")
   }
 
+  test("@stable=1 omits that file from misnamed entity") {
+    val person: String =
+      """<person stable="1">
+        |  <persName>A B</persName>
+        |</person>
+        |""".stripMargin
+    withConfiguredSite(files.updated("people/ab.xml", person)): (_, target) =>
+      val errors: String = html(target, "errors.html")
+      assert(!errors.contains("misnamed entity"), errors)
+      assert(!errors.contains("should be named 'A_B'"), errors)
+      assert(errors.contains("name without @ref"), errors)
+  }
+
   test("@stable=true omits that file from misnamed entity") {
     val person: String =
       """<person stable="true">

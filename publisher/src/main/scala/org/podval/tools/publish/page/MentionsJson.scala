@@ -3,7 +3,7 @@ package org.podval.tools.publish.page
 import org.podval.tools.publish.markup.{EntityKind, EntityList, LinkKind, Pb}
 import org.podval.tools.publish.site.{PageError, Path, Seo, Site}
 import org.podval.tools.publish.util.{Git, Json}
-import org.podval.xml.{Xml, XmlAttribute}
+import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
 import java.nio.charset.StandardCharsets
 import scala.collection.mutable
@@ -139,7 +139,7 @@ object MentionsJson:
 
   /** The token `citationDate` stores. Absent `@when` omits the key on every entry of this document. */
   private def yearOf(document: Page): Option[String] =
-    document.doc.flatMap(_.documentHeader).flatMap(_.date).flatMap(_.get("when")).map(_.trim).filter(_.nonEmpty)
+    document.doc.flatMap(_.documentHeader).flatMap(_.citationWhen)
 
   private def pageUrl(document: Page, n: Option[String]): String =
     val canonical: String = Seo.canonical(document)
@@ -183,47 +183,16 @@ object MentionsJson:
 
   private def mentionsIn(page: Page): Seq[Mention] =
     if CollectionIndex.isReading(page) || !page.doc.exists(_.publishesTei) then Seq.empty
-    else page.source.toSeq.flatMap: source =>
-      val found: mutable.ListBuffer[Mention] = mutable.ListBuffer.empty
+    else
       val seen: mutable.Set[(Page, Option[String], String)] = mutable.Set.empty
-      def walk(element: Xml.Element, n: Option[String], ancestors: List[Xml.Element]): Option[String] =
-        // A `pb` without `@n` does not open a page. `missing` and `empty` still do when `@n` is set.
-        val opened: Option[String] =
-          if element.isNamed("pb") then element.get("n").map(_.trim).filter(_.nonEmpty).orElse(n)
-          else n
-        record(page, element, n, ancestors, seen, found)
-        element.childElements.foldLeft(opened): (current, child) =>
-          walk(child, current, element :: ancestors)
-      val _ = walk(source.readRaw(), None, Nil)
-      found.toSeq
-
-  private def record(
-    document: Page,
-    element: Xml.Element,
-    n: Option[String],
-    ancestors: List[Xml.Element],
-    seen: mutable.Set[(Page, Option[String], String)],
-    found: mutable.ListBuffer[Mention]
-  ): Unit =
-    if element.isNamed("persName") && !credited(ancestors) then
-      val form: String = element.getText.replaceAll("\\s+", " ").trim
-      element.get("ref").map(_.trim).filter(_.nonEmpty).filter(_ => form.nonEmpty).foreach: ref =>
+      page.doc.toSeq.flatMap(_.mentions).flatMap: name =>
         // `kind = None` title-walks and can bind a note with this stem.
-        document.site.pages.resolve(ref, Some(LinkKind.Entity(EntityKind.Person)), document).foreach: link =>
+        page.site.pages.resolve(name.ref, Some(LinkKind.Entity(EntityKind.Person)), page).flatMap: link =>
           val person: Page = link.page.real
-          if person.entityKind.contains(EntityKind.Person) then
-            val key: (Page, Option[String], String) = (person, n, form)
-            if !seen.contains(key) then
-              seen += key
-              found += new Mention(person, document, n, form)
-
-  /** Whole `@role`, same as `DocumentHeader.editors`. A two-word role is not a transcriber. */
-  private def credited(ancestors: List[Xml.Element]): Boolean =
-    ancestors.exists: el =>
-      el.isNamed("editor") && (
-        el.get(XmlAttribute.Role).contains("transcriber") ||
-        el.get(XmlAttribute.Role).contains("translator")
-      )
+          val key: (Page, Option[String], String) = (person, name.n, name.form)
+          if person.entityKind.contains(EntityKind.Person) && seen.add(key) then
+            Some(new Mention(person, page, name.n, name.form))
+          else None
 
   /** The original already has this person on this key, including the pre-`pb` bucket. Forms stay put. */
   private def dropRepeatedTranslations(mentions: Seq[Mention]): Seq[Mention] =

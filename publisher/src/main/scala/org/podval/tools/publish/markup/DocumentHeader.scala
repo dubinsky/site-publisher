@@ -6,6 +6,9 @@ import org.podval.xml.{Xml, XmlAttribute}
 final class DocumentHeader(
   val description: Option[Xml.Element],
   val date: Option[Xml.Element],
+  val filedDate: TeiDate.Filing,
+  val citationWhen: Option[String],
+  val temporalDate: Boolean,
   val authors: Seq[Xml.Element],
   val addressee: Option[Xml.Element],
   val transcribers: Seq[Xml.Element],
@@ -25,9 +28,15 @@ object DocumentHeader:
       val header: Option[Xml.Element] = child(xml, "teiHeader")
       val titleStmt: Option[Xml.Element] = header.flatMap(child(_, "fileDesc")).flatMap(child(_, "titleStmt"))
       val profileDesc: Option[Xml.Element] = header.flatMap(child(_, "profileDesc"))
+      val date: Option[Xml.Element] = profileDesc.flatMap(child(_, "creation")).flatMap(child(_, "date"))
+      val (filedDate, citationWhen, temporalDate) =
+        date.fold((TeiDate.emptyFiling, Option.empty[String], false))(TeiDate.filed)
       new DocumentHeader(
         description = profileDesc.flatMap(child(_, "abstract")),
-        date = profileDesc.flatMap(child(_, "creation")).flatMap(child(_, "date")),
+        date = date,
+        filedDate = filedDate,
+        citationWhen = citationWhen,
+        temporalDate = temporalDate,
         authors = titleStmt.toSeq.flatMap(children(_, "author")),
         addressee = profileDesc.flatMap(addresseeOf),
         transcribers = editors(titleStmt, "transcriber"),
@@ -76,8 +85,12 @@ object DocumentHeader:
   private def isReceived(action: Xml.Element): Boolean =
     action.get(XmlAttribute.Type).exists(_.trim.equalsIgnoreCase("received"))
 
+  /** Whole `@role`. A two-word role is neither transcriber nor translator. */
+  private[markup] def editorRole(element: Xml.Element, role: String): Boolean =
+    element.get(XmlAttribute.Role).contains(role)
+
   private def editors(titleStmt: Option[Xml.Element], role: String): Seq[Xml.Element] =
-    titleStmt.toSeq.flatMap(children(_, "editor")).filter(_.get(XmlAttribute.Role).contains(role))
+    titleStmt.toSeq.flatMap(children(_, "editor")).filter(editorRole(_, role))
 
   private def children(element: Xml.Element, name: String): Seq[Xml.Element] =
     element.childElements.filter(_.isNamed(name)).toSeq

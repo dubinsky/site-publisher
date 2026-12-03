@@ -1,19 +1,19 @@
 package org.podval.tools.publish.page
 
-import org.podval.tools.publish.site.{CollectionAliases, Path, Site, SiteOptions}
+import org.podval.tools.publish.site.{CollectionAliases, PageError, Path, Site, SiteOptions}
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
 import java.io.File
 import java.nio.file.{Files as NioFiles, Path as NioPath}
 
 final class PlaceMapSpec extends AnyFunSuite:
-  test("parseGeo reads latitude then longitude") {
-    assert(PlaceMap.parseGeo("54.68722 25.28000") == Some((54.68722, 25.28)))
-    assert(PlaceMap.parseGeo("  -10.5   20 ") == Some((-10.5, 20.0)))
-    assert(PlaceMap.parseGeo("91 10").isEmpty)
-    assert(PlaceMap.parseGeo("10 181").isEmpty)
-    assert(PlaceMap.parseGeo("1 2 3").isEmpty)
-    assert(PlaceMap.parseGeo("nope").isEmpty)
+  test("Geo.parse reads latitude then longitude") {
+    assert(Geo.parse("54.68722 25.28000") == Some(Geo(54.68722, 25.28)))
+    assert(Geo.parse("  -10.5   20 ") == Some(Geo(-10.5, 20.0)))
+    assert(Geo.parse("91 10").isEmpty)
+    assert(Geo.parse("10 181").isEmpty)
+    assert(Geo.parse("1 2 3").isEmpty)
+    assert(Geo.parse("nope").isEmpty)
   }
 
   test("circle area follows the case count") {
@@ -107,6 +107,41 @@ final class PlaceMapSpec extends AnyFunSuite:
       assert(index.contains("Имена"), index)
       assert(!index.contains("map.html"), index)
       assert(!index.contains(">Карта<"), index)
+  }
+
+  test("a bad coordinate row is a place map error and the line is kept") {
+    val badBase: String =
+      """# creek
+        |25.0 55.0
+        |not-a-point
+        |25.2 55.1
+        |
+        |# coast
+        |24.0 57.0
+        |24.5 57.2
+        |""".stripMargin
+    withSite(includeBase = false, source = files ++ Map("_place-map-base.txt" -> badBase)): (_, target) =>
+      val errors: String = html(target, "errors.html")
+      assert(errors.contains("place map"), errors)
+      assert(errors.contains("not a coordinate: not-a-point"), errors)
+      assert(errors.contains("/_place-map-base.txt"), errors)
+      assert(errors.contains("""id="place-map""""), errors)
+      assert(PageError.PlaceMap.id == "place-map")
+      val page: String = html(target, "map.html")
+      assert(page.contains("place-map-river"), page)
+      assert(page.contains("place-map-coast"), page)
+  }
+
+  test("a parent selector that is the catalog name дело still counts the case") {
+    val renamed: Map[String, String] = files.map: (name, content) =>
+      val path: String = name.replace("inv/case/", "inv/дело/")
+      val body: String =
+        if name == "inv.xml" then content.replace("""selector="case"""", """selector="дело"""")
+        else content
+      path -> body
+    withSite(source = renamed): (_, target) =>
+      val page: String = html(target, "map.html")
+      assert(page.contains("Вильна, 2"), page)
   }
 
   test("no parseable geo omits the map and the alias") {

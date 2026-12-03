@@ -151,6 +151,7 @@ final class MentionsJsonSpec extends AnyFunSuite:
         |      <persName ref="alter-rebbe">Шнееръ</persName>
         |      <persName ref="alter-rebbe">Шнеура Залмана</persName>
         |      <persName ref="alter-rebbe">Шнееръ   Залмана</persName>
+        |      <persName ref="alter-rebbe">С заметкой<note>не в индексе</note></persName>
         |      <persName ref="alter-rebbe">   </persName>
         |    </p>
         |    <pb n="006-2"/>
@@ -430,9 +431,10 @@ final class MentionsJsonSpec extends AnyFunSuite:
       val pre: String =
         s"""{"forms":["До листа"],"url":${Json.string(url004)},"year":"1798-08-11"}"""
       val first: String =
-        s"""{"n":"004-1","forms":["Шнееръ","Шнеура Залмана","Шнееръ Залмана"],"url":${Json.string(s"$url004#p004-1")},"year":"1798-08-11"}"""
+        s"""{"n":"004-1","forms":["Шнееръ","Шнеура Залмана","Шнееръ Залмана","С заметкой"],"url":${Json.string(s"$url004#p004-1")},"year":"1798-08-11"}"""
       val second: String =
         s"""{"n":"006-2","forms":["На втором"],"url":${Json.string(s"$url004#p006-2")},"year":"1798-08-11"}"""
+      assert(!rebbe.contains("не в индексе"), rebbe)
       assert(rebbe.indexOf(pre) >= 0, rebbe)
       assert(rebbe.indexOf(pre) < rebbe.indexOf(first), rebbe)
       assert(rebbe.indexOf(first) < rebbe.indexOf(second), rebbe)

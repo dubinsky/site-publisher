@@ -44,6 +44,7 @@ object PageError:
     case FootnoteNesting extends Kind("footnote nesting")
     case FootnoteCycle extends Kind("footnote cycle")
     case StoreCycle extends Kind("store cycle")
+    case PlaceMap extends Kind("place map")
 
     override def toString: String = label
 

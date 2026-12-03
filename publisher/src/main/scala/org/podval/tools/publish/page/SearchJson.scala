@@ -104,9 +104,8 @@ object SearchJson:
 
   private def whenOf(page: FullMarkupPage, kind: String): (String, Seq[Int]) = kind match
     case "document" =>
-      val filing: TeiDate.Filing = page.doc.flatMap(_.documentHeader).flatMap(_.date).fold(
-        TeiDate.emptyFiling
-      )(TeiDate.filingYears)
+      val filing: TeiDate.Filing =
+        page.doc.flatMap(_.documentHeader).fold(TeiDate.emptyFiling)(_.filedDate)
       (filing.label, filing.years)
     case "note" =>
       page.date.map(_.localDate).fold(("", Seq.empty[Int])): local =>
