@@ -58,6 +58,19 @@ final class ProsePrettyPrintSpec extends AnyFunSuite:
       assert(ProsePrettyPrint.run(Array(dir.toString)) == 1)
   }
 
+  test("a bad sidecar byte does not abort the walk") {
+    withDir: dir =>
+      val note: Path = dir.resolve("note.md")
+      Files.writeString(note, "Hello world. Next.\n")
+      Files.write(dir.resolve("note.yml"), Array[Byte](0xff.toByte))
+      val other: Path = dir.resolve("other.md")
+      Files.writeString(other, "Hello world. Next.\n")
+      assert(ProsePrettyPrint.run(Array(dir.toString)) == 1)
+      assert(Files.readString(note) == "Hello world. Next.\n")
+      assert(Files.readString(other).contains("Hello world.\nNext."))
+      assert(Files.readAllBytes(dir.resolve("note.yml")).sameElements(Array[Byte](0xff.toByte)))
+  }
+
   test("a named text file and an asset sidecar fail") {
     withDir: dir =>
       val text: Path = dir.resolve("a.txt")

@@ -70,28 +70,28 @@ object ProsePrettyPrint:
       case Left(_) =>
         skip(file.getPath, "bad-utf8")
         true
-      case Right(text) if assetPassThrough(file, text) =>
-        skip(file.getPath, "asset")
-        true
       case Right(text) =>
-        prose.format(text, options) match
-          case Left(failure) =>
-            skip(file.getPath, failure.reason)
+        val stem: String = Files.nameAndExtension(file.getName)._1
+        val side: Option[File] = FrontMatter.standAloneExtensions
+          .map(ext => new File(file.getParentFile, s"$stem.$ext"))
+          .find(_.isFile)
+        side.map(Files.readUtf8) match
+          case Some(Left(_)) =>
+            skip(file.getPath, "bad-utf8")
             true
-          case Right(output) =>
-            if output != text then Files.replaceUtf8(file, output)
-            val verb: String = if output == text then "unchanged" else "wrote"
-            println(s"$verb ${file.getPath}")
-            false
-
-  private def assetPassThrough(file: File, text: String): Boolean =
-    val internal: Boolean = FrontMatter.split(text)._1.isDefined
-    val sidecar: Option[File] = Seq("yml", "yaml")
-      .map(ext => new File(file.getParentFile, Files.nameAndExtension(file.getName)._1 + "." + ext))
-      .find(_.isFile)
-    val asset: Boolean = sidecar.exists: side =>
-      FrontMatter.parse(Some(NioFiles.readString(side.toPath, StandardCharsets.UTF_8))).exists(_.asset)
-    asset && !internal
+          case decoded =>
+            if FrontMatter.isAssetPassThrough(text, decoded.flatMap(_.toOption)) then
+              skip(file.getPath, "asset")
+              true
+            else prose.format(text, options) match
+              case Left(failure) =>
+                skip(file.getPath, failure.reason)
+                true
+              case Right(output) =>
+                if output != text then Files.replaceUtf8(file, output)
+                val verb: String = if output == text then "unchanged" else "wrote"
+                println(s"$verb ${file.getPath}")
+                false
 
   private def siteIgnore(directory: File): IgnoreNode =
     val file: File = new File(directory, "_site_ignore")

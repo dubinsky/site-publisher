@@ -3,6 +3,7 @@ package org.podval.tools.publish.prose
 import org.asciidoctor.ast.{Block, DescriptionList, Document, ListItem, StructuralNode}
 import org.asciidoctor.log.LogRecord
 import org.asciidoctor.{Asciidoctor, Options, SafeMode}
+import org.podval.tools.publish.page.FrontMatter
 import scala.jdk.CollectionConverters.*
 
 /** Reflow AsciiDoc by matching parsed lines back onto the original file. */
@@ -22,7 +23,7 @@ object AsciiDocProse extends ProseFormatter:
 
   override def format(source: String, options: ProseOptions): Either[ProseFailure, String] =
     if source.contains('\r') then Left(ProseFailure.Crlf)
-    else FrontMatterPeel.prose(source).flatMap: (prefix, body) =>
+    else withoutFence(source).flatMap: (prefix, body) =>
       asciidoctor.synchronized:
         logLines.clear()
         val document: Document = asciidoctor.load(escapeDirectives(body), loadOptions)
@@ -35,11 +36,20 @@ object AsciiDocProse extends ProseFormatter:
   /** `context` plus parsed lines, in preorder, for the stability test. */
   def structure(source: String): Either[ProseFailure, List[String]] =
     if source.contains('\r') then Left(ProseFailure.Crlf)
-    else FrontMatterPeel.prose(source).map: (_, body) =>
+    else withoutFence(source).map: (_, body) =>
       asciidoctor.synchronized:
         logLines.clear()
         val document: Document = asciidoctor.load(escapeDirectives(body), loadOptions)
         snapshot(document)
+
+  private def withoutFence(source: String): Either[ProseFailure, (String, String)] =
+    FrontMatter.fence(source) match
+      case FrontMatter.FenceScan.UnclosedToml =>
+        Left(ProseFailure.Malformed("unclosed-front-matter"))
+      case FrontMatter.FenceScan.Closed(fence) =>
+        Right((fence.rawPrefix, fence.body))
+      case FrontMatter.FenceScan.Absent =>
+        Right(("", source))
 
   private def snapshot(node: StructuralNode): List[String] =
     val lines: String = parsedLines(node).mkString("\n")

@@ -1021,12 +1021,12 @@ object Pages:
     sidecar match
       case None => false
       case Some(path) =>
-        Files.readUtf8(site.sourceFile(path)).toOption match
-          case None => false
-          case Some(text) =>
-            val asset: Boolean = FrontMatter.parse(Some(text)).toOption.exists(_.asset)
-            asset && Files.readUtf8(site.sourceFile(markupPath)).toOption.exists: markup =>
-              FrontMatter.split(markup)._1.isEmpty
+        Files.readUtf8(site.sourceFile(path)) match
+          case Left(_) => false
+          case Right(text) =>
+            FrontMatter.parse(Some(text)).toOption.exists(_.asset) &&
+              Files.readUtf8(site.sourceFile(markupPath)).toOption.exists: markup =>
+                FrontMatter.isAssetPassThrough(markup, Some(text))
 
   private final class ForMarkup(
     val markup: Path,

@@ -24,16 +24,8 @@ abstract class FullMarkupPage(site: Site, path: Path) extends MarkupPage(site, p
       Option.when(PageHeader.showsCitation(this))(js.CitationCopy).toList
 
   final def aliases: Seq[Alias] =
-    (postPath.toSeq ++ permalinkAlias.toSeq ++ frontMatter.aliases).map(Alias(site, this, _))
-
-  private def permalinkAlias: Option[String] = frontMatter.permalink match
-    case None => None
-    case Some(raw) =>
-      val permalink: String = raw.trim
-      if permalink.startsWith("/") then Some(permalink)
-      else
-        site.error(path, PageError.Permalink, s"permalink must be absolute: $raw")
-        None
+    (postPath.toSeq ++ frontMatter.aliases).map(alias => Alias(site, this, alias)) ++
+      absolutePermalink.toSeq.map(alias => Alias(site, this, alias))
 
   private def postPath: Option[String] = if !frontMatter.post then None else date match
     case None =>

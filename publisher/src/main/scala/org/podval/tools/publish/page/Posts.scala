@@ -8,6 +8,18 @@ import org.podval.xml.dsl.{*, given}
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 
+final case class PostName(date: LocalDate, title: Option[String])
+
+object PostName:
+  def parse(stem: String): Either[DateTimeParseException, PostName] =
+    if stem.length < 10 then Left(DateTimeParseException("Date is too short", stem, 0))
+    else
+      try
+        val date: LocalDate = LocalDate.parse(stem.take(10))
+        val title: Option[String] = if stem.length > 11 then Some(stem.drop(11).trim) else None
+        Right(PostName(date, title))
+      catch case error: DateTimeParseException => Left(error)
+
 object Posts:
   def path(date: LocalDate, title: String): Path = Path(
     f"${date.getYear}%04d",
@@ -101,45 +113,32 @@ final class Posts(site: Site) extends SyntheticMarkupPage(site, Path("posts").ht
 
     if !isPost && !isDaily then None else
       val fileName: String = sourcePath.fileName
-
-      for
-        date: LocalDate <-
-          try
-            if fileName.length < 10 then throw DateTimeParseException("Date is too short", fileName, 0)
-            Some(LocalDate.parse(fileName.substring(0, 10)))
-          catch case e: DateTimeParseException =>
-            site.error(
-              sourcePath, 
-              PageError.FileName, 
-              s"Post and daily note names must start with date: $fileName", 
-              Some(e)
-            )
-            None
-
-        title: String <-
-          val titleString: String = if fileName.length <= 11 then "" else fileName.substring(11).trim
+      PostName.parse(fileName) match
+        case Left(error) =>
+          site.error(
+            sourcePath,
+            PageError.FileName,
+            s"Post and daily note names must start with date: $fileName",
+            Some(error)
+          )
+          None
+        case Right(parsed) =>
+          val titleString: String = parsed.title.getOrElse("")
           val title: String = if titleString.nonEmpty then titleString else DirectoryPage.fileName
           val dailiesMixedWithPosts: Boolean = dailyNotesDirectoryName.contains(postsDirectoryName)
-          if dailiesMixedWithPosts
-          then Some(title) else
-            if isPost && titleString.isEmpty
-            then
-              site.error(
-                sourcePath, 
-                PageError.FileName, 
-                s"Post must have title: $fileName"
-              )
-              None
-            else
-              if isDaily && titleString.nonEmpty
-              then
-                site.error(
-                  sourcePath, 
-                  PageError.FileName, 
-                  s"Daily note can not have title: $fileName"
-                )
-                None
-              else
-                Some(title)
-      yield
-        Posts.path(date, title)
+          if dailiesMixedWithPosts then Some(Posts.path(parsed.date, title))
+          else if isPost && titleString.isEmpty then
+            site.error(
+              sourcePath,
+              PageError.FileName,
+              s"Post must have title: $fileName"
+            )
+            None
+          else if isDaily && titleString.nonEmpty then
+            site.error(
+              sourcePath,
+              PageError.FileName,
+              s"Daily note can not have title: $fileName"
+            )
+            None
+          else Some(Posts.path(parsed.date, title))

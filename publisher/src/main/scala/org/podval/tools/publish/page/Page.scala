@@ -2,7 +2,7 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.Names
 import org.podval.tools.publish.markup.{EntityKind, Link}
-import org.podval.tools.publish.site.{Path, Site}
+import org.podval.tools.publish.site.{Href, PageError, Path, Site}
 import org.podval.tools.publish.util.{Date, Http, Icon}
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
@@ -132,9 +132,16 @@ abstract class Page(
       .orElse(content(_.frontMatter.date))
       .orElse(permalinkPostDate.map(Date.Local(_)))
 
+  private[page] lazy val absolutePermalink: Option[Path] = frontMatter.permalink match
+    case None => None
+    case Some(raw) =>
+      if Href.parse(raw).absolute then Some(path.resolveAlias(raw))
+      else
+        site.error(path, PageError.Permalink, s"permalink must be absolute: $raw")
+        None
+
   private def permalinkPostDate: Option[LocalDate] =
-    frontMatter.permalink.map(_.trim).filter(_.startsWith("/")).flatMap: raw =>
-      Posts.date(path.resolveAlias(raw))
+    absolutePermalink.flatMap(Posts.date)
 
   final def dateModified: Option[Date] = content(_.frontMatter.modifiedTime)
   final def dateModifiedGit: Option[Instant] = sourcePath.map(_.toString).flatMap(site.git.modificationDate)

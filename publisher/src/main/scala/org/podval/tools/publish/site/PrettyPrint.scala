@@ -1,7 +1,8 @@
 package org.podval.tools.publish.site
 
 import org.podval.tools.publish.markup.{DocBookMarkup, EntityKind, Markup, TeiMarkup, XmlMarkup}
-import org.podval.tools.publish.prose.{FrontMatterPeel, ProseFormatter, ProseKind}
+import org.podval.tools.publish.page.FrontMatter
+import org.podval.tools.publish.prose.{ProseFormatter, ProseKind}
 import org.podval.tools.publish.util.Files
 import org.podval.xml.{Xml, XmlParser, XmlWriterConfig}
 import java.io.File
@@ -63,7 +64,7 @@ object PrettyPrint:
     extension.flatMap(Markup.forExtension).flatMap(_.proseFormatter)
 
   private def sidecar(site: Site, markup: Path): Option[Path] =
-    Seq("yml", "yaml")
+    FrontMatter.standAloneExtensions
       .map(markup.withExtension)
       .find(path => site.sourceFile(path).isFile)
 
@@ -129,7 +130,9 @@ object PrettyPrint:
       site.log.info(s"pretty-print $relativePath")
       Counts().incConsidered.incWrote.plus(kind)
 
-  def peelFrontMatter(raw: String): (String, String) = FrontMatterPeel.yaml(raw)
+  def peelFrontMatter(raw: String): (String, String) = FrontMatter.fence(raw) match
+    case FrontMatter.FenceScan.Closed(fence) => (fence.rawPrefix, fence.body)
+    case FrontMatter.FenceScan.UnclosedToml | FrontMatter.FenceScan.Absent => ("", raw)
 
   private def internalSubset(body: String): Boolean =
     val start: Int = body.indexOf("<!DOCTYPE")
