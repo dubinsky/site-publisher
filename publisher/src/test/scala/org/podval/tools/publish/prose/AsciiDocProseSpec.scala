@@ -240,10 +240,12 @@ final class AsciiDocProseSpec extends AnyFunSuite:
   test("a description marker after a sentence end is not a lead-in") {
     assert(!AsciiDocLeadIn.matches("Hello world. See the operator:: now. Next."))
     assert(AsciiDocLeadIn.matches("See the operator:: now"))
+    assert(AsciiDocLeadIn.matches("See the operator:: now. Next."))
     val source: String = "Hello world.\nSee the operator:: now. Next.\n"
     val once: String = format(source)
-    assert(once.startsWith("Hello world.\n"), once)
-    assert(structure(source) == structure(once))
+    assert(once == "Hello world. See the operator:: now.\nNext.\n", once)
+    assert(structure(source) == List("document:", "paragraph:Hello world. See the operator:: now. Next."))
+    assert(structure(once) == List("document:", "dlist:"))
   }
 
   test("a width that does not fit in an int is rejected") {

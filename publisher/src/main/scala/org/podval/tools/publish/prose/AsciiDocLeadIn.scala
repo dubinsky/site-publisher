@@ -28,8 +28,7 @@ object AsciiDocLeadIn:
       val term: String = line.substring(0, marker)
       val after: String = line.substring(marker + 2)
       val boundary: Boolean = after.headOption.exists(ch => ch == ' ' || ch == '\t')
-      boundary && !term.head.isWhitespace && !term.contains(':') &&
-        !sentenceBoundary(term) && !sentenceBoundary(after)
+      boundary && !term.head.isWhitespace && !term.contains(':') && !sentenceBoundary(term)
 
   private def sentenceBoundary(text: String): Boolean =
     text.sliding(2).exists: pair =>
