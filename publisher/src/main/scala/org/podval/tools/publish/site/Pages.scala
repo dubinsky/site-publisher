@@ -192,11 +192,18 @@ final class Pages(site: Site):
 
   private var aliasByPrefix: Map[Seq[String], Alias] = Map.empty
 
-  /** Store/directory alias prefixes for the Worker table (`from` → collection directory `to`). */
+  /** Store/directory alias prefixes for the Worker table (`from` → collection directory `to`).
+    * A leaf index is emitted with no `to`. */
   def collectionAliasEntries: Seq[CollectionAliases.Entry] =
     aliasByPrefix.toSeq.flatMap: (from, alias) =>
-      aliasTargetDirectory(alias.real).map: to =>
-        CollectionAliases.Entry(from, to, alias.real.path)
+      val real: Page = alias.real
+      aliasDirectory(real) match
+        case Some(directory) =>
+          Some(CollectionAliases.Entry(from, Some(directory), real.path))
+        case None if real.leafIndex =>
+          Some(CollectionAliases.Entry(from, None, real.path))
+        case None =>
+          None
 
   private def aliasTargetDirectory(page: Page): Option[Seq[String]] =
     aliasDirectory(page).orElse:
@@ -773,7 +780,7 @@ final class Pages(site: Site):
   // page is a directory or a TEI `store`/`collection`. Exact `/short` is the target itself.
   // A different extension on that stem (`/search.json` next to the `/search` page) is another file.
   // Does not recurse through `find` (the expanded path still starts with the alias prefix).
-  private def findViaAlias(path: Path): Option[Page] =
+  private[site] def findViaAlias(path: Path): Option[Page] =
     val segments: Seq[String] = path.path
     if segments.isEmpty then None
     else

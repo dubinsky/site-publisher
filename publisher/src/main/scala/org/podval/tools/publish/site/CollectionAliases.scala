@@ -14,7 +14,7 @@ object CollectionAliases:
 
   final class Entry(
     val from: Seq[String],
-    val to: Seq[String],
+    val to: Option[Seq[String]],
     val index: Path
   )
 
@@ -34,12 +34,14 @@ object CollectionAliases:
         if segs.isEmpty then
           Option.when(request.extension.isEmpty || request.extension == e.index.extension)(e.index)
         // Prefix match stays on the raw request. Normalize only the joined target, as `Pages.findUnderAliased` does.
-        else Some(Path(Path.normalize(e.to ++ segs), request.extension.orElse(Some(HtmlMarkup.extension))))
+        else e.to.map: to =>
+          Path(Path.normalize(to ++ segs), request.extension.orElse(Some(HtmlMarkup.extension)))
 
   def json(table: Seq[Entry]): String =
     val body: String = table.map: e =>
       val indexExt: String = e.index.extension.map(ext => s""""$ext"""").getOrElse("null")
-      s"""{"from":${strings(e.from)},"to":${strings(e.to)},"index":{"path":${strings(e.index.path)},"extension":$indexExt}}"""
+      val toJson: String = e.to.fold("null")(strings)
+      s"""{"from":${strings(e.from)},"to":$toJson,"index":{"path":${strings(e.index.path)},"extension":$indexExt}}"""
     .mkString(",")
     s"""{"aliases":[$body]}\n"""
 

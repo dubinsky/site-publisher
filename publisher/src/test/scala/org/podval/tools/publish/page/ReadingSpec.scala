@@ -39,6 +39,46 @@ final class ReadingSpec extends AnyFunSuite:
     ).foreach(name => assert(FileName(name) == new FileName(name, None, name, None), name))
   }
 
+  test("fileBase matches FileName.base") {
+    val stems: Seq[String] = Seq(
+      "doc+reg",
+      "doc-ru",
+      "doc-he",
+      "doc-en",
+      "doc-ru+reg",
+      "doc+reg+reg",
+      "2020-10-23-en",
+      "2020-10-23",
+      "re-eh",
+      "tisha-b-av",
+      "internet-of-things-in-scala-on",
+      "doc-eh",
+      "doc-RU",
+      "doc-uk",
+      "nine-days",
+      "ki-seitzei",
+      "vo-eschanan",
+      "2020-10-23-slug"
+    )
+    val script: String =
+      """import { fileBase } from "./rewrite.js";
+        |const stems = process.env.STEMS.split("\n");
+        |process.stdout.write(stems.map((stem) => fileBase(stem)).join("\n"));
+        |""".stripMargin
+    val builder: ProcessBuilder = new ProcessBuilder("node", "--input-type=module", "-e", script)
+      .directory(rewriteJs.getParentFile)
+      .redirectErrorStream(true)
+    builder.environment().put("STEMS", stems.mkString("\n"))
+    val process: Process = builder.start()
+    val output: String = new String(process.getInputStream.readAllBytes(), StandardCharsets.UTF_8)
+    val code: Int = process.waitFor()
+    assert(code == 0, output)
+    val bases: Seq[String] = output.split("\n", -1).toSeq
+    assert(bases.length == stems.length, output)
+    stems.zip(bases).foreach: (stem, base) =>
+      assert(base == FileName(stem).base, stem)
+  }
+
   private def tei(
     body: String,
     lang: Option[String] = Some("ru"),

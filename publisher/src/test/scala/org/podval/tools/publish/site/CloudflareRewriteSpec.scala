@@ -9,7 +9,7 @@ import java.nio.file.{Files as NioFiles, Path as NioPath}
 
 final class CloudflareRewriteSpec extends AnyFunSuite:
   private val table: Seq[CollectionAliases.Entry] = Seq(
-    new CollectionAliases.Entry(Seq("col"), Seq("col"), Path("col").html)
+    new CollectionAliases.Entry(Seq("col"), Some(Seq("col")), Path("col").html)
   )
 
   private def plain(stem: String): FileName = new FileName(stem, None, stem, None)

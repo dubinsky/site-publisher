@@ -1,6 +1,6 @@
 import { languageCodes } from "./language-codes.js";
 
-// Mirrors org.podval.tools.publish.site.CollectionAliases / Path.fromHref / Facsimile.inboundRemainder.
+// Mirrors org.podval.tools.publish.site.CollectionAliases.rewrite / Path.fromHref / FacsimilePages.inboundRemainder / FileName.
 
 const languageCodeSet = new Set(languageCodes);
 
@@ -29,18 +29,13 @@ function normalize(segments) {
   return acc;
 }
 
-export function splitLang(name) {
-  // `+reg` is a reading, not a language, even when the stem under it would match `-xx`.
-  if (name.endsWith("+reg")) return { base: name, lang: null };
-  const dash = name.lastIndexOf("-");
-  if (dash === -1 || dash !== name.length - 3) return { base: name, lang: null };
-  const lang = name.slice(dash + 1);
-  if (!languageCodeSet.has(lang)) return { base: name, lang: null };
-  return { base: name.slice(0, dash), lang };
-}
-
-function withoutReading(name) {
-  return name.endsWith("+reg") ? name.slice(0, -"+reg".length) : name;
+export function fileBase(name) {
+  if (name.endsWith("+reg")) return fileBase(name.slice(0, -"+reg".length));
+  const tail = name.slice(-3);
+  if (tail.length === 3 && tail.startsWith("-") && languageCodeSet.has(tail.slice(1))) {
+    return name.slice(0, -3);
+  }
+  return name;
 }
 
 export function inboundFacsimile(remainder) {
@@ -52,8 +47,8 @@ export function inboundFacsimile(remainder) {
 
 export function originalFacsimile(remainder) {
   if (remainder.length === 2 && remainder[1] === "facsimile") {
-    // Strip `+reg` before splitLang so `doc-ru+reg` serves the same viewer as `doc`.
-    return [splitLang(withoutReading(remainder[0])).base, "facsimile"];
+    // `doc-ru+reg` serves the same viewer as `doc`. `+reg` is not a language.
+    return [fileBase(remainder[0]), "facsimile"];
   }
   return remainder;
 }
@@ -80,6 +75,7 @@ export function rewritePath(pathname, aliases) {
     const base = "/" + (index.path ?? []).join("/");
     return extension ? `${base}.${extension}` : base;
   }
+  if (best.to == null) return null;
   const extension = parsed.extension ?? "html";
   // Prefix match uses the raw path. Normalize only the joined target.
   const path = normalize(best.to.concat(segs));
