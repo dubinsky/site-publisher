@@ -426,17 +426,14 @@ object DocBookMarkup extends Markup(
       element.get("language").map(_.trim).filter(_.nonEmpty)
     element.getName.qName match
       case "literal" =>
-        Some(Seq(withLanguage(element.renameKeepingClass("code"), language)))
+        Some(Seq(LanguageClass.of(element.renameKeepingClass("code"), language)))
       case "code" =>
-        Some(Seq(wrapIfMultiline(withLanguage(element, language))))
+        Some(Seq(wrapIfMultiline(LanguageClass.of(element, language))))
       case "programlisting" | "screen" | "literallayout" =>
-        val code: Xml.Element = withLanguage(Xml.element(XmlElement.Code).setChildren(element.getChildren), language)
+        val code: Xml.Element = LanguageClass.of(Xml.element(XmlElement.Code).setChildren(element.getChildren), language)
         Some(Seq(Xml.element(XmlElement.Pre).setChildren(Seq(code))))
       case _ =>
         None
-
-  private def withLanguage(element: Xml.Element, language: Option[String]): Xml.Element =
-    LanguageClass.of(element, language)
 
   private def wrapIfMultiline(code: Xml.Element): Xml.Element =
     if code.getText.contains('\n') then Xml.element(XmlElement.Pre).setChildren(Seq(code)) else code

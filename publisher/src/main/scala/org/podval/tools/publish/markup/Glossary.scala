@@ -24,7 +24,9 @@ object Glossary:
     .setChildren(children)
 
   def termId(explicit: Option[String], text: String): Option[String] =
-    explicit.orElse(Option.when(text.trim.nonEmpty)(IdGenerator.toId(text)))
+    explicit.orElse:
+      val id: String = IdGenerator.toId(text)
+      Option.when(id.nonEmpty)(id)
 
   def definitions(
     xml: Xml.Element
