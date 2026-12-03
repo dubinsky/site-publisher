@@ -5,7 +5,7 @@ import org.podval.tools.publish.markup.{Bibliography, BibliographyItem, Citation
   EntityKind, Footnote, Glossary, Ids, LanguageCode, Link, Pb, Section, Tip, Toc, Transclusion, WikiBlocks, WikiLink}
 import org.podval.tools.publish.site.{PageError, PageErrorReporter}
 import org.podval.tools.publish.util.IdGenerator
-import org.podval.xml.Xml
+import org.podval.xml.{Xml, XmlElement}
 import java.io.File
 
 /** Prepared once per document (`PageContent.apply`); resolved per chunk in `markupContent`. */
@@ -179,6 +179,8 @@ final class PageContent private(
     isTerminal: Boolean
   ): Xml.Element =
     val isChunked: Boolean = sectionId.isDefined || !isTerminal
+    val footnoteRender: FootnoteRender =
+      if isChunked then FootnoteRender.Chunk else FootnoteRender.FullPage
 
     val selected: Xml.Element = authored.selectedXml(
       toc.select(
@@ -197,30 +199,59 @@ final class PageContent private(
     )
 
     val combined: Map[String, Footnote] = footnotes ++ extraFootnotes
-    val scopeReport: PageErrorReporter =
-      if isChunked then PageErrorReporter.Silent else source
-    val emitLeftovers: Boolean = !isChunked
-    val emitted: Map[String, Footnote] = Footnote.numbered(
-      expanded,
-      combined,
-      scopeReport,
-      localTables = true,
-      hostTree = Some(xml),
-      hostFootnotes = footnotes,
-      emitLeftovers = emitLeftovers
-    )
-    if !isChunked then Footnote.reportOrphans(combined, expanded, source)
-
+    // Collector index and document header are page chrome, not layout tables.
+    val isLayoutTable: Xml.Element => Boolean = element =>
+      element.isElement(XmlElement.Table) &&
+        !element.has(CollectionIndex.TableClass) &&
+        !element.has(PageHeader.DocumentHeaderClass)
     // Add bodies of the footnotes referenced in the selected XML.
     // Only a TEI document stamps the list. A chunk renders on this page, so `source.page` is the owner.
     val footnoteChrome: Option[(String, String)] =
       if source.page.doc.exists(_.publishesTei) then source.interfaceChrome else None
-    val withFootnotes: Xml.Element = Footnote.appendReferenced(
-      expanded,
-      emitted,
-      emitLeftovers = emitLeftovers,
-      chrome = footnoteChrome
-    )
+    val (emitted: Map[String, Footnote], withFootnotes: Xml.Element) = footnoteRender match
+      case FootnoteRender.FullPage =>
+        val scopeReport: PageErrorReporter = source
+        val emitLeftovers: Boolean = true
+        val emitted: Map[String, Footnote] = Footnote.numbered(
+          expanded,
+          combined,
+          scopeReport,
+          localTables = true,
+          hostTree = Some(xml),
+          hostFootnotes = footnotes,
+          emitLeftovers = emitLeftovers,
+          isLayoutTable = isLayoutTable
+        )
+        Footnote.reportOrphans(combined, expanded, source)
+        val withFootnotes: Xml.Element = Footnote.appendReferenced(
+          expanded,
+          emitted,
+          emitLeftovers = emitLeftovers,
+          chrome = footnoteChrome,
+          isLayoutTable = isLayoutTable
+        )
+        (emitted, withFootnotes)
+      case FootnoteRender.Chunk =>
+        val scopeReport: PageErrorReporter = PageErrorReporter.Silent
+        val emitLeftovers: Boolean = false
+        val emitted: Map[String, Footnote] = Footnote.numbered(
+          expanded,
+          combined,
+          scopeReport,
+          localTables = true,
+          hostTree = Some(xml),
+          hostFootnotes = footnotes,
+          emitLeftovers = emitLeftovers,
+          isLayoutTable = isLayoutTable
+        )
+        val withFootnotes: Xml.Element = Footnote.appendReferenced(
+          expanded,
+          emitted,
+          emitLeftovers = emitLeftovers,
+          chrome = footnoteChrome,
+          isLayoutTable = isLayoutTable
+        )
+        (emitted, withFootnotes)
 
     // Resolve citations
     val (withCitations: Xml.Element, unknownCitations: Seq[String]) = bibliography.resolve(withFootnotes)
@@ -231,9 +262,9 @@ final class PageContent private(
 
     // A chunk does not report; the full page does. Silent has no interface chrome,
     // so a note without xml:lang would keep the document direction.
-    val linkReport: PageErrorReporter =
-      if !isChunked then source
-      else new PageErrorReporter:
+    val linkReport: PageErrorReporter = footnoteRender match
+      case FootnoteRender.FullPage => source
+      case FootnoteRender.Chunk => new PageErrorReporter:
         override def error(
           kind: PageError.Kind,
           message: String,

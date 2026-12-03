@@ -5,10 +5,12 @@ import org.podval.store.Selector
 import org.podval.tools.publish.markup.{DocumentHeader, Footnote, LanguageCode, PlainText, TeiMarkup}
 import org.podval.tools.publish.site.{Messages, PageErrorReporter, Seo}
 import org.podval.tools.publish.util.{Date, Icon}
-import org.podval.xml.{Xml, XmlAttribute, XmlElement}
+import org.podval.xml.{CssClass, Xml, XmlAttribute, XmlElement}
 import org.podval.xml.dsl.{*, given}
 
 object PageHeader:
+  object DocumentHeaderClass extends CssClass("document-header")
+
   def of(page: MarkupPage): Xml.Element = of(page, page)
 
   def of(page: MarkupPage, rendered: MarkupPage): Xml.Element =
@@ -550,7 +552,7 @@ object PageHeader:
         headerRow(Messages.text("doc.translation"), keptCell(page, joinedInner(meta.translators)))
       ).flatten
       Option.when(rows.nonEmpty)(
-        Xml.element(XmlElement.Table).addClass("document-header").setChildren(rows)
+        Xml.element(XmlElement.Table).add(DocumentHeaderClass).setChildren(rows)
       )
 
   /** A line whose converted value has no text is omitted. `?` and other authored text stay. */

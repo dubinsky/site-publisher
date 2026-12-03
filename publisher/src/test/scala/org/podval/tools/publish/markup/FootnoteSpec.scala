@@ -1,5 +1,6 @@
 package org.podval.tools.publish.markup
 
+import org.podval.tools.publish.page.{CollectionIndex, PageHeader}
 import org.podval.tools.publish.site.{PageError, PageErrorReporter}
 import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlElement, XmlParser}
 import org.scalatest.funsuite.AnyFunSuite
@@ -632,6 +633,48 @@ final class FootnoteSpec extends AnyFunSuite:
     val tableAt: Int = dumped.indexOf("collection-index")
     val footnotesAt: Int = dumped.indexOf("""class="footnotes"""")
     assert(tableAt >= 0 && footnotesAt > tableAt, dumped)
+  }
+
+  test("localTables true predicate keeps chrome notes document-scoped and letters a layout table") {
+    val chrome: Xml.Element = cellTable(Chunk(Footnote.link("chrome"))).add(CollectionIndex.TableClass)
+    val header: Xml.Element = cellTable(Chunk(Footnote.link("header"))).add(PageHeader.DocumentHeaderClass)
+    val layout: Xml.Element = cellTable(Chunk(Footnote.link("layout")))
+    val xml: Xml.Element = Xml.element(XmlElement.Div).setChildren(Chunk(
+      chrome,
+      header,
+      layout,
+      Footnote.body("chrome", Chunk(Xml.text("index note"))),
+      Footnote.body("header", Chunk(Xml.text("header note"))),
+      Footnote.body("layout", Chunk(Xml.text("layout note")))
+    ))
+    val isLayoutTable: Xml.Element => Boolean = element =>
+      element.isElement(XmlElement.Table) &&
+        !element.has(CollectionIndex.TableClass) &&
+        !element.has(PageHeader.DocumentHeaderClass)
+    val finished: Xml.Element = Footnote.finish(
+      xml,
+      PageErrorReporter.Silent,
+      localTables = true,
+      isLayoutTable = isLayoutTable
+    )
+    val dumped: String = render(finished)
+    assert(dumped.contains(CollectionIndex.TableClass.name), dumped)
+    assert(dumped.contains(PageHeader.DocumentHeaderClass.name), dumped)
+    assert(dumped.contains("""id="_footnote_1""""), dumped)
+    assert(dumped.contains("""id="_footnote_2""""), dumped)
+    assert(!dumped.contains("""id="_footnote_3""""), dumped)
+    assert(dumped.contains("""id="_table_1_fn_a""""), dumped)
+    assert(!dumped.contains("_table_2"), dumped)
+    assert(dumped.contains("index note"), dumped)
+    assert(dumped.contains("header note"), dumped)
+    assert(dumped.contains("layout note"), dumped)
+    val wrappers: Seq[Xml.Element] = finished.gather(el =>
+      Option.when(el.hasClass("table-with-notes"))(el)
+    )
+    assert(wrappers.size == 1, dumped)
+    assert(wrappers.head.getText.contains("layout note"), dumped)
+    assert(!wrappers.head.getText.contains("index note"), dumped)
+    assert(!wrappers.head.getText.contains("header note"), dumped)
   }
 
   test("reuse of a document id from inside a note stays arabic, not nested") {

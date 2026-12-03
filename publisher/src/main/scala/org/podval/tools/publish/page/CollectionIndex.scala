@@ -3,11 +3,13 @@ package org.podval.tools.publish.page
 import org.podval.metadata.{Language, TermCatalog}
 import org.podval.tools.publish.markup.{CollectionPart, DocumentHeader, LanguageCode, PageType, Pb, TeiMarkup}
 import org.podval.tools.publish.site.{FileName, Messages, PageError, PageErrorReporter, Path, Site}
-import org.podval.xml.{Xml, XmlElement}
+import org.podval.xml.{CssClass, Xml, XmlElement}
 
 /** Collection directory index: collector `table.collection-index`, generated at render.
   * Originals are rows; `{base}-{xx}` translations are Язык links, not rows. */
 object CollectionIndex:
+  object TableClass extends CssClass("collection-index")
+
   final class Column(
     val heading: String,
     val cssClass: String
@@ -38,7 +40,7 @@ object CollectionIndex:
       titleRow(page, title).toSeq ++ documents.map(documentRow(store, _))
     ).map(el => el: Xml.Node)
     val table: Xml.Element =
-      Xml.element(XmlElement.Table).addClass("collection-index").setChildren(header +: body)
+      Xml.element(XmlElement.Table).add(TableClass).setChildren(header +: body)
     val scroll: Xml.Element =
       Xml.element(XmlElement.Div).addClass("collection-scroll").setChildren(Seq(table))
     TeiMarkup.finishFootnotes(
