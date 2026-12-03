@@ -192,8 +192,7 @@ final class Pages(site: Site):
 
   private var aliasByPrefix: Map[Seq[String], Alias] = Map.empty
 
-  /** Store/directory alias prefixes for the Worker table (`from` → collection directory `to`).
-    * A leaf index is emitted with no `to`. */
+  /** Worker table rows: a directory, store, entity-list, or leaf index. A leaf `to` is absent. */
   def collectionAliasEntries: Seq[CollectionAliases.Entry] =
     aliasByPrefix.toSeq.flatMap: (from, alias) =>
       val real: Page = alias.real
@@ -204,10 +203,6 @@ final class Pages(site: Site):
           Some(CollectionAliases.Entry(from, None, real.path))
         case None =>
           None
-
-  private def aliasTargetDirectory(page: Page): Option[Seq[String]] =
-    aliasDirectory(page).orElse:
-      Option.when(page.leafIndex)(page.path.withoutHtml.path)
 
   /** Public href. Alias prefixes stay inbound (`findViaAlias`, the worker table).
     * They are not substituted into emitted hrefs. */
