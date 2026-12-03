@@ -304,25 +304,42 @@ final class TeiMarkupSpec extends AnyFunSuite:
 
     val omitted: StoreIndex = StoreIndex(parse("<collection/>")).get
     assert(omitted.pageType == PageType.Manuscript, omitted.pageType)
-    assert(omitted.pageTypeName.isEmpty)
+    assert(roundTrip(omitted).get("pageType").isEmpty)
 
     val empty: StoreIndex = StoreIndex(parse("""<collection pageType=""/>""")).get
     assert(empty.pageType == PageType.Manuscript, empty.pageType)
-    assert(empty.pageTypeName.contains(""))
+    assert(roundTrip(empty).get("pageType").isEmpty)
+
+    val word: StoreIndex = StoreIndex(parse("""<collection pageType="manuscript"/>""")).get
+    assert(word.pageType == PageType.Manuscript, word.pageType)
+    assert(roundTrip(word).get("pageType").isEmpty)
 
     val spaces: StoreIndex = StoreIndex(parse("""<collection pageType="   "/>""")).get
     assert(spaces.pageType == PageType.Manuscript, spaces.pageType)
+    assert(roundTrip(spaces).get("pageType").isEmpty)
 
     val paddedBook: StoreIndex = StoreIndex(parse("""<collection pageType=" book "/>""")).get
     assert(paddedBook.pageType == PageType.Book, paddedBook.pageType)
+    assert(roundTrip(paddedBook).get("pageType").contains("book"))
 
     val folio: StoreIndex = StoreIndex(parse("""<collection pageType="folio"/>""")).get
     assert(folio.pageType == PageType.Unknown("folio"), folio.pageType)
-    assert(folio.pageTypeName.contains("folio"))
+    assert(roundTrip(folio).get("pageType").contains("folio"))
 
     val padded: StoreIndex = StoreIndex(parse("""<collection pageType=" folio "/>""")).get
     assert(padded.pageType == PageType.Unknown("folio"), padded.pageType)
+    assert(roundTrip(padded).get("pageType").contains("folio"))
+
+    val caps: StoreIndex = StoreIndex(parse("""<collection pageType="BOOK"/>""")).get
+    assert(caps.pageType == PageType.Unknown("BOOK"), caps.pageType)
+    assert(roundTrip(caps).get("pageType").contains("BOOK"))
   }
+
+  private def roundTrip(index: StoreIndex): Xml.Element =
+    val encoded: Xml.Element = StoreIndex.codec.encode(index)
+    val again: StoreIndex = StoreIndex(parse(XmlWriterConfig.Plain.render(encoded))).get
+    assert(again.pageType == index.pageType, again.pageType)
+    encoded
 
   test("collection part title keeps inline markup") {
     val index = StoreIndex(parse(

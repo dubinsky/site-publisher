@@ -156,7 +156,7 @@ object Content:
       val merged: StoreIndex = StoreIndex(xml).get
       val label: IndexLabel =
         resolveLabel(source, merged.ref, merged.plural, authored = merged.names.nonEmpty)
-      val store: StoreContent = new StoreContent(StoreIndex.decoded(merged, label))
+      val store: StoreContent = new StoreContent(merged.copy(label = Some(label)))
       if firstReading then
         (store.title.toSeq ++ store.description.toSeq ++ store.body.toSeq).foreach: fragment =>
           TeiMarkup.reportSourceErrors(fragment, source, namesWithoutRef = true)
@@ -307,11 +307,11 @@ final class MarkupContent(
 ) extends AuthoredContent(prepared)
 
 final class StoreContent(
-  val index: StoreIndex.Decoded
+  val index: StoreIndex
 ) extends Content:
   def pluralTerm: Option[Term] = index.label match
-    case IndexLabel.PluralTerm(term) => Some(term)
-    case IndexLabel.NoLabel => None
+    case Some(IndexLabel.PluralTerm(term)) => Some(term)
+    case _ => None
   def selector: Option[String] = index.selector
   def hrefs: Seq[StoreFile] = index.hrefs
   def hrefSelectors: Seq[Option[String]] = index.hrefSelectors

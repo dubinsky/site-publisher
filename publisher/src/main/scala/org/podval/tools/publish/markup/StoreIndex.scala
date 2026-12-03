@@ -15,13 +15,15 @@ final case class StoreIndex(
   plural: Boolean = false,
   n: Option[String] = None,
   alias: Option[String] = None,
-  @Modifier.rename("pageType") pageTypeName: Option[String] = None,
+  @Modifier.config(XmlCodec.Attribute, "")
+  pageType: PageType = PageType.Manuscript,
   names: Seq[Name] = Seq.empty,
   @Modifier.rename("title") titles: Seq[Xml.Element] = Seq.empty,
   @Modifier.rename("abstract") description: Option[Xml.Element] = None,
   body: Option[Xml.Element] = None,
   parts: Seq[CollectionPart] = Seq.empty,
   axis: Option[StoreIndex.Axis] = None,
+  @Modifier.transient() label: Option[IndexLabel] = None,
   @Modifier.transient() hrefs: Seq[StoreFile] = Seq.empty,
   @Modifier.transient() hrefSelectors: Seq[Option[String]] = Seq.empty,
   @Modifier.transient() rejectedFiles: Seq[String] = Seq.empty,
@@ -30,58 +32,17 @@ final case class StoreIndex(
 ) derives CanEqual:
   def selector: Option[String] = axis.flatMap(_.selector)
 
-  def pageType: PageType = PageType.parse(pageTypeName)
-
   def title: Option[Xml.Element] = StoreIndex.selectTitle(titles)
 
   def displayName(lang: String): Option[String] = StoreIndex.displayName(names, lang)
 
 object StoreIndex:
-  final case class Decoded(
-    label: IndexLabel,
-    n: Option[String],
-    alias: Option[String],
-    pageTypeName: Option[String],
-    names: Seq[Name],
-    titles: Seq[Xml.Element],
-    description: Option[Xml.Element],
-    body: Option[Xml.Element],
-    parts: Seq[CollectionPart],
-    axis: Option[Axis],
-    hrefs: Seq[StoreFile],
-    hrefSelectors: Seq[Option[String]],
-    rejectedFiles: Seq[String],
-    isCollection: Boolean
-  ) derives CanEqual:
-    def selector: Option[String] = axis.flatMap(_.selector)
-    def pageType: PageType = PageType.parse(pageTypeName)
-    def title: Option[Xml.Element] = StoreIndex.selectTitle(titles)
-    def displayName(lang: String): Option[String] = StoreIndex.displayName(names, lang)
-
   def selectTitle(titles: Seq[Xml.Element]): Option[Xml.Element] =
     val nonempty: Seq[Xml.Element] = titles.filter(_.getText.trim.nonEmpty)
     nonempty.find(_.get(XmlAttribute.Type).contains("main")).orElse(nonempty.headOption)
 
   def displayName(names: Seq[Name], lang: String): Option[String] =
     names.find(_.languageSpec.language.exists(_.name == lang)).orElse(names.headOption).map(_.name)
-
-  def decoded(raw: StoreIndex, label: IndexLabel): Decoded =
-    Decoded(
-      label = label,
-      n = raw.n,
-      alias = raw.alias,
-      pageTypeName = raw.pageTypeName,
-      names = raw.names,
-      titles = raw.titles,
-      description = raw.description,
-      body = raw.body,
-      parts = raw.parts,
-      axis = raw.axis,
-      hrefs = raw.hrefs,
-      hrefSelectors = raw.hrefSelectors,
-      rejectedFiles = raw.rejectedFiles,
-      isCollection = raw.isCollection
-    )
 
   @Modifier.config(XmlCodec.Element, "by")
   @Modifier.config(XmlCodec.IgnoreUnknown, "")
@@ -122,7 +83,11 @@ object StoreIndex:
       )
 
     override def encodeNamed(name: String, value: StoreIndex): Xml.Element =
-      val encoded: Xml.Element = derivedCodec.encodeNamed(name, value)
+      val derived: Xml.Element = derivedCodec.encodeNamed(name, value)
+      // Manuscript is the default, including "", whitespace, and the word manuscript.
+      val encoded: Xml.Element =
+        if value.pageType != PageType.Manuscript then derived
+        else derived.setAttributes(derived.getAttributes.filterNot((attr, _) => attr.localName == "pageType"))
       val accepted: Seq[(StoreFile, Option[String])] =
         value.hrefs.zip(value.hrefSelectors)
       if accepted.isEmpty then encoded
