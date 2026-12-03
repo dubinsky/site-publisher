@@ -2,7 +2,7 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.{Language, Name, Term}
 import org.podval.tools.publish.markup.{CollectionPart, DocumentHeader, EntityKind, EntityListSpec, Footnote, Geo, Ids,
-  IndexLabel, Link, LinkKind, Markup, NameMention, PageType, Pb, StoreIndex, TeiMarkup, Toc, WikiBlocks, WikiLink}
+  IndexLabel, Link, Markup, NameMention, PageType, Pb, StoreIndex, TeiMarkup, Toc, WikiBlocks, WikiLink}
 import org.podval.tools.publish.site.{PageError, Path, StoreFile}
 import org.podval.xml.{Xml, XmlAttribute, XmlElement}
 
@@ -26,7 +26,7 @@ private[publish] final class NodeFeatures(
   )
 
 private[publish] object NodeFeatures:
-  final class Citation(val href: String, val kind: Option[LinkKind])
+  final class Citation(val href: String, val kind: Option[EntityKind])
 
   val empty: NodeFeatures = NodeFeatures(false, Set.empty, Nil)
 
@@ -47,7 +47,10 @@ private[publish] object NodeFeatures:
           case _ =>
         if recordCitations && Link.isInternal(element) && !WikiLink.isTranscluded(element) then
           element.getHref.foreach: href =>
-            citations = Citation(href, LinkKind.of(element)) :: citations
+            citations = Citation(
+              href,
+              EntityKind.values.find(entityKind => element.hasClass(entityKind.nameElement))
+            ) :: citations
         element.childElements.foreach: child =>
           if !(dropChildHeader && child.isNamed("teiHeader")) then visit(child, dropChildHeader = false)
     val dropDirectHeader: Boolean = skipDirectHeader && root.isNamed("TEI")

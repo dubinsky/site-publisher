@@ -1,7 +1,7 @@
 package org.podval.tools.publish.site
 
 import org.podval.metadata.Language
-import org.podval.tools.publish.markup.{LinkKind, Region, Transclusion, WikiLink}
+import org.podval.tools.publish.markup.{EntityKind, Region, Transclusion, WikiLink}
 import org.podval.tools.publish.page.{AuthoredTransclusion, FullMarkupPage, MarkupPage, Page, PageContent,
   StoreIndexes}
 import org.podval.xml.Xml
@@ -40,7 +40,7 @@ final class TransclusionEdges:
       if !WikiLink.isTranscluded(element) then None
       else element.getHref.filterNot(Transclusion.isObsidianBase).map: href =>
         val fromRegion: Region = Region.hostOf(element, content)
-        val kind: Option[LinkKind] = LinkKind.of(element)
+        val kind: Option[EntityKind] = EntityKind.values.find(entityKind => element.hasClass(entityKind.nameElement))
         val target: TransclusionEdge.Target = from.site.pages.resolve(href, kind, from) match
           case None =>
             TransclusionEdge.Target.UnresolvedHref

@@ -2,7 +2,7 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup.{Bibliography, BibliographyItem, Citation, DocumentHeader,
-  Footnote, Glossary, Ids, LanguageCode, Link, LinkKind, Pb, Section, Tip, Toc, Transclusion, WikiBlocks, WikiLink}
+  EntityKind, Footnote, Glossary, Ids, LanguageCode, Link, Pb, Section, Tip, Toc, Transclusion, WikiBlocks, WikiLink}
 import org.podval.tools.publish.site.{PageError, PageErrorReporter}
 import org.podval.tools.publish.util.IdGenerator
 import org.podval.xml.Xml
@@ -379,7 +379,7 @@ final class PageContent private(
   ): Xml.Element =
     // The text node is the label and may be gone. `data-wiki-ref` is the key, not the label.
     val linkRef: String = element.get("data-wiki-ref").filter(_.nonEmpty).getOrElse(ref)
-    val kind: Option[LinkKind] = LinkKind.of(element)
+    val kind: Option[EntityKind] = EntityKind.values.find(entityKind => element.hasClass(entityKind.nameElement))
     source.page.site.pages.resolve(linkRef, kind, source.page) match
       case None =>
         // Report error for the full page only, not for chunks.

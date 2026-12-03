@@ -13,7 +13,7 @@ final class CategoryLink(
 )
 
 /** Membership from a page's `categories` property to an authored hub.
-  * Not a `LinkKind`: the value is a wiki target, resolved like a body link.
+  * The value is a wiki target, resolved like a body link.
   */
 final class Categories:
   private var membershipVar: List[CategoryLink] = Nil

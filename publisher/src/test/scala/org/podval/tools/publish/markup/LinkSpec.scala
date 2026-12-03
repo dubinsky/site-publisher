@@ -8,7 +8,7 @@ import java.io.File
 import java.nio.file.{Files as NioFiles, Path as NioPath}
 
 final class LinkSpec extends AnyFunSuite:
-  private def resolve(ref: String, kind: Option[LinkKind], from: Page): Option[Link] =
+  private def resolve(ref: String, kind: Option[EntityKind], from: Page): Option[Link] =
     from.site.pages.resolve(ref, kind, from)
 
   private def withSite(body: Site => Unit): Unit =

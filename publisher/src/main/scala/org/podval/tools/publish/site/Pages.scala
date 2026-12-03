@@ -3,7 +3,7 @@ package org.podval.tools.publish.site
 import org.podval.metadata.Names
 import org.podval.store.{Store, Stores}
 import org.podval.tools.publish.markup.{AsciiDocMarkup, AssetRef, EntityKind, EntityListSpec, HtmlMarkup,
-  Link, LinkKind, MarkdownMarkup, Markup, TeiMarkup, XmlMarkup}
+  Link, MarkdownMarkup, Markup, TeiMarkup, XmlMarkup}
 import org.podval.tools.publish.page.{Alias, Alternates, AssetWithSourcePath, CollectionIndex, DirectoryPage,
   EmbeddedAsset, EntityListPage, EntityLists, EntityListsContent, FacsimilePage, FacsimilePages, Feed, FrontMatter,
   GraphJson, GraphPage, MapPage, MarkupPage, MarkupRead, MentionsJson, Page, PageContent, PageParticipation,
@@ -749,16 +749,16 @@ final class Pages(site: Site):
               aliasByPrefix = aliasByPrefix.updated(key, new Alias(site, target.real, short.html))
 
   // Entity refs (`persName` / `placeName` / `orgName` `@ref`) look up (kind, filename)
-  // and do not title-walk. Other LinkKind values still fall through to path/title search.
+  // and do not title-walk.
   def find(
     path: Path,
     mode: PathMatch,
-    kind: Option[LinkKind]
+    kind: Option[EntityKind]
   ): Option[Page] =
     kind match
-      case Some(LinkKind.Entity(entityKind)) =>
+      case Some(entityKind) =>
         findEntity(path, entityKind)
-      case _ =>
+      case None =>
         // Exact path first so `/P/index.html` is the chunked TOC, not title-walked to `/P.html`.
         findExact(path)
           .orElse(findViaAlias(path))
@@ -859,7 +859,7 @@ final class Pages(site: Site):
   // fragment could be `#section`, `#section#subsection`, `#^block`, or #id.
   def resolve(
     ref: String,
-    kind: Option[LinkKind],
+    kind: Option[EntityKind],
     from: Page
   ): Option[Link] =
     val (pathStringRaw: String, fragmentStr: Option[String]) = Strings.splitFirst(ref, '#')
