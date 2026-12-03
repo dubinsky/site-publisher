@@ -1,7 +1,7 @@
 package org.podval.tools.publish.markup
 
 import org.podval.metadata.{Language, Name}
-import org.podval.tools.publish.site.Path
+import org.podval.tools.publish.site.StoreFile
 import org.podval.xml.{Xml, XmlAttribute, XmlCodec, XmlTag}
 import XmlCodec.given
 import zio.blocks.schema.{Modifier, Schema}
@@ -22,7 +22,7 @@ final case class StoreIndex(
   body: Option[Xml.Element] = None,
   parts: Seq[CollectionPart] = Seq.empty,
   axis: Option[StoreIndex.Axis] = None,
-  @Modifier.transient() hrefs: Seq[String] = Seq.empty,
+  @Modifier.transient() hrefs: Seq[StoreFile] = Seq.empty,
   @Modifier.transient() hrefSelectors: Seq[Option[String]] = Seq.empty,
   @Modifier.transient() rejectedFiles: Seq[String] = Seq.empty,
   // Tag field: the wrapper is `<collection>` or `<store>`.
@@ -48,7 +48,7 @@ object StoreIndex:
     body: Option[Xml.Element],
     parts: Seq[CollectionPart],
     axis: Option[Axis],
-    hrefs: Seq[String],
+    hrefs: Seq[StoreFile],
     hrefSelectors: Seq[Option[String]],
     rejectedFiles: Seq[String],
     isCollection: Boolean
@@ -113,8 +113,8 @@ object StoreIndex:
     override def elementNameOf(value: StoreIndex): String = derivedCodec.elementNameOf(value)
 
     override def unsafeDecode(element: Xml.Element): StoreIndex =
-      val (hrefs: Seq[String], hrefSelectors: Seq[Option[String]], rejectedFiles: Seq[String]) =
-        listedFiles(element)
+      val (accepted, rejectedFiles) = listedFiles(element)
+      val (hrefs, hrefSelectors) = accepted.unzip
       derivedCodec.unsafeDecode(element).copy(
         hrefs = hrefs,
         hrefSelectors = hrefSelectors,
@@ -123,22 +123,22 @@ object StoreIndex:
 
     override def encodeNamed(name: String, value: StoreIndex): Xml.Element =
       val encoded: Xml.Element = derivedCodec.encodeNamed(name, value)
-      val accepted: Seq[(String, Option[String])] =
-        value.hrefs.zip(value.hrefSelectors).filter((href, _) => href.nonEmpty)
+      val accepted: Seq[(StoreFile, Option[String])] =
+        value.hrefs.zip(value.hrefSelectors)
       if accepted.isEmpty then encoded
       else
         // The derived catalog <by> has no <file>. Filling it would put a later
         // run ahead of a leading unsuffixed <file>.
         val kept: Seq[Xml.Node] = encoded.getChildren.filterNot: node =>
           node.asElement.exists(el => el.isNamed("by") && el.childrenNamed("file").isEmpty)
-        val runs: List[(Option[String], List[String])] =
-          accepted.foldLeft(List.empty[(Option[String], List[String])]):
-            case ((selector, hrefs) :: earlier, (href, next)) if next == selector =>
-              (selector, href :: hrefs) :: earlier
-            case (earlier, (href, selector)) =>
-              (selector, List(href)) :: earlier
+        val runs: List[(Option[String], List[StoreFile])] =
+          accepted.foldLeft(List.empty[(Option[String], List[StoreFile])]):
+            case ((selector, hrefs) :: earlier, (file, next)) if next == selector =>
+              (selector, file :: hrefs) :: earlier
+            case (earlier, (file, selector)) =>
+              (selector, List(file)) :: earlier
         val appended: Seq[Xml.Node] = runs.reverse.flatMap: (selector, hrefsRev) =>
-          val files: Seq[Xml.Node] = hrefsRev.reverse.map(href => Xml.element("file").setText(href))
+          val files: Seq[Xml.Node] = hrefsRev.reverse.map(file => Xml.element("file").setText(file.name))
           selector match
             case Some(selectorName) =>
               Seq(Xml.element("by").set("selector", selectorName).setChildren(files))
@@ -158,7 +158,7 @@ object StoreIndex:
 
   // Include elements contribute nothing. Empty text is not a member.
   // A slash, `.`, or `..` is rejected, not resolved.
-  private def listedFiles(element: Xml.Element): (Seq[String], Seq[Option[String]], Seq[String]) =
+  private def listedFiles(element: Xml.Element): (Seq[(StoreFile, Option[String])], Seq[String]) =
     val found: Seq[(String, Option[String])] =
       element.gatherWithContext(
         gatherElement = (el, by) =>
@@ -171,8 +171,9 @@ object StoreIndex:
         isContext = _.isNamed("by"),
         stopAtCode = false
       )
-    val (rejected, accepted) = found.partition((text, _) => !Path.safeSegment(text))
-    (accepted.map(_._1), accepted.map(_._2), rejected.map(_._1))
+    val (rejected, accepted) =
+      found.partitionMap((text, selector) => StoreFile.parse(text).map(file => (file, selector)))
+    (accepted, rejected)
 
   def apply(xml: Xml.Element): Option[StoreIndex] =
     Option.when(TeiMarkup.isStoreRoot(xml)):

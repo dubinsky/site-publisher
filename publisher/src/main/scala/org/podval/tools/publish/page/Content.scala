@@ -3,7 +3,7 @@ package org.podval.tools.publish.page
 import org.podval.metadata.{Language, Name, Term}
 import org.podval.tools.publish.markup.{CollectionPart, DocumentHeader, EntityKind, EntityListSpec, Footnote, Geo, Ids,
   IndexLabel, Link, LinkKind, Markup, NameMention, PageType, Pb, StoreIndex, TeiMarkup, Toc, WikiBlocks, WikiLink}
-import org.podval.tools.publish.site.{PageError, Path}
+import org.podval.tools.publish.site.{PageError, Path, StoreFile}
 import org.podval.xml.{Xml, XmlAttribute, XmlElement}
 
 /** Choice, apparatus, and unresolved citation hrefs on one tree. Not glossary. */
@@ -309,7 +309,7 @@ final class StoreContent(
     case IndexLabel.PluralTerm(term) => Some(term)
     case IndexLabel.NoLabel => None
   def selector: Option[String] = index.selector
-  def hrefs: Seq[String] = index.hrefs
+  def hrefs: Seq[StoreFile] = index.hrefs
   def hrefSelectors: Seq[Option[String]] = index.hrefSelectors
   def rejectedFiles: Seq[String] = index.rejectedFiles
   def names: Seq[Name] = index.names
@@ -330,8 +330,8 @@ final class StoreContent(
 
   def resolvedPaths(sourcePath: Path): Seq[Path] =
     require(hrefSelectors.length == hrefs.length, "store file selectors")
-    hrefs.zip(hrefSelectors).map: (name, selector) =>
-      sourcePath.resolveStoreFile(name, selector)
+    hrefs.zip(hrefSelectors).map: (file, selector) =>
+      sourcePath.resolveStoreFile(file, selector)
 
   /** Title, description, and body as stored. No `convertFragment`, no citation hrefs. */
   override val localFeatures: LocalFeatures =
@@ -373,7 +373,7 @@ final class StoreContent(
     resolvedPaths(sourcePath).zip(hrefs).toList.flatMap: (resolved, href) =>
       findBySource(resolved) match
         case None =>
-          page.site.error(sourcePath, PageError.Unresolved, s"unresolved store include '$href'")
+          page.site.error(sourcePath, PageError.Unresolved, s"unresolved store include '${href.name}'")
           None
         case Some(child) =>
           Some(child)

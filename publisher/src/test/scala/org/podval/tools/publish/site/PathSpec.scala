@@ -97,19 +97,27 @@ final class PathSpec extends AnyFunSuite:
 
   test("resolveStoreFile joins a file name under the selector") {
     assert(Path("archive").indexedDirectory == Seq("archive"))
-    assert(Path("archive").resolveStoreFile("books.xml", Some("archive")).toString == "/archive/books.xml")
-    assert(Path("archive", "books").resolveStoreFile("derzhavin.xml", Some("book")).toString ==
+    assert(Path("archive").resolveStoreFile(storeFile("books.xml"), Some("archive")).toString == "/archive/books.xml")
+    assert(Path("archive", "books").resolveStoreFile(storeFile("derzhavin.xml"), Some("book")).toString ==
       "/archive/books/book/derzhavin.xml")
-    assert(Path("archive", "rgada").resolveStoreFile("VII.xml", Some("category")).toString ==
+    assert(Path("archive", "rgada").resolveStoreFile(storeFile("VII.xml"), Some("category")).toString ==
       "/archive/rgada/category/VII.xml")
     assert(Path("manual", "index").indexedDirectory == Seq("manual"))
-    assert(Path("manual", "index").resolveStoreFile("about.md", None).toString == "/manual/about.md")
-    assert(Path("stores").resolveStoreFile("zebra.md", Some("note")).toString == "/stores/note/zebra.md")
-    assert(Path("archive").resolveStoreFile("books.xml", Some("..")).toString == "/archive/books.xml")
-    assert(Path("archive").resolveStoreFile("books.xml", Some("a/b")).toString == "/archive/books.xml")
-    assert(Path("archive").resolveStoreFile("books.xml", Some("")).toString == "/archive/books.xml")
-    assert(Path("archive").resolveStoreFile("books.xml", None).toString == "/archive/books.xml")
-    assert(Path("archive", "books").resolveStoreFile("255.2", Some("book")).toString == "/archive/books/book/255.2")
+    assert(Path("manual", "index").resolveStoreFile(storeFile("about.md"), None).toString == "/manual/about.md")
+    assert(Path("stores").resolveStoreFile(storeFile("zebra.md"), Some("note")).toString == "/stores/note/zebra.md")
+    assert(Path("archive").resolveStoreFile(storeFile("books.xml"), Some("..")).toString == "/archive/books.xml")
+    assert(Path("archive").resolveStoreFile(storeFile("books.xml"), Some("a/b")).toString == "/archive/books.xml")
+    assert(Path("archive").resolveStoreFile(storeFile("books.xml"), Some("")).toString == "/archive/books.xml")
+    assert(Path("archive").resolveStoreFile(storeFile("books.xml"), None).toString == "/archive/books.xml")
+    assert(Path("archive", "books").resolveStoreFile(storeFile("255.2"), Some("book")).toString ==
+      "/archive/books/book/255.2")
+  }
+
+  test("StoreFile.parse rejects empty, slash, and dot names") {
+    Seq("", "a/b", ".", "..").foreach: name =>
+      StoreFile.parse(name) match
+        case Left(raw) => assert(raw == name)
+        case Right(_) => fail(name)
   }
 
   test("nameAndExtension keeps a leading dot, an empty suffix, and digits in the name") {
@@ -138,3 +146,8 @@ final class PathSpec extends AnyFunSuite:
     assert(Href.parse("clip.mp4").findMode == PathMatch.Suffix)
     assert(Href.parse("/clip.mp4").findMode == PathMatch.Full)
   }
+
+  private def storeFile(name: String): StoreFile =
+    StoreFile.parse(name) match
+      case Right(file) => file
+      case Left(rejected) => fail(rejected)

@@ -140,8 +140,8 @@ final class TeiMarkupSpec extends AnyFunSuite:
         |</store>""".stripMargin
     val parsed: Xml.Element = parse(input)
     val index = StoreIndex(parsed).get
-    assert(index.hrefs == Seq("this-file-does-not-exist.xml", "derzhavin.xml"), index.hrefs)
-    assert(!index.hrefs.contains("books/book/derzhavin.xml"), index.hrefs)
+    assert(index.hrefs.map(_.name) == Seq("this-file-does-not-exist.xml", "derzhavin.xml"), index.hrefs)
+    assert(!index.hrefs.map(_.name).contains("books/book/derzhavin.xml"), index.hrefs)
     assert(index.rejectedFiles == Seq("books/book/derzhavin.xml"), index.rejectedFiles)
     assert(index.hrefSelectors == Seq(Some("book"), Some("book")), index.hrefSelectors)
     assert(index.selector.contains("book"), index.selector)
@@ -149,7 +149,7 @@ final class TeiMarkupSpec extends AnyFunSuite:
     val namespaced: StoreIndex = StoreIndex(parse(
       """<store xmlns="http://www.tei-c.org/ns/1.0"><file>books.xml</file></store>"""
     )).get
-    assert(namespaced.hrefs == Seq("books.xml"), namespaced.hrefs)
+    assert(namespaced.hrefs.map(_.name) == Seq("books.xml"), namespaced.hrefs)
     assert(namespaced.hrefSelectors == Seq(None), namespaced.hrefSelectors)
     val dumped: String = render(process(input))
     assert(!dumped.contains("this-file-does-not-exist"), dumped)
@@ -174,7 +174,7 @@ final class TeiMarkupSpec extends AnyFunSuite:
     assert(!encoded.contains("book/derzhavin.xml"), encoded)
     assert(!encoded.contains("book/other.xml"), encoded)
     val again: StoreIndex = StoreIndex(parse(encoded)).get
-    assert(again.hrefs == Seq("derzhavin.xml"), again.hrefs)
+    assert(again.hrefs.map(_.name) == Seq("derzhavin.xml"), again.hrefs)
     assert(again.hrefSelectors == Seq(Some("book")), again.hrefSelectors)
     assert(again.selector.contains("book"), again.selector)
     assert(again.rejectedFiles.isEmpty, again.rejectedFiles)
@@ -192,7 +192,7 @@ final class TeiMarkupSpec extends AnyFunSuite:
         |</store>""".stripMargin
     )).get
     val again: StoreIndex = StoreIndex(parse(XmlWriterConfig.Plain.render(StoreIndex.codec.encode(decoded)))).get
-    assert(again.hrefs == Seq("a.xml", "b.xml"), again.hrefs)
+    assert(again.hrefs.map(_.name) == Seq("a.xml", "b.xml"), again.hrefs)
     assert(again.hrefSelectors == Seq(Some("book"), Some("case")), again.hrefSelectors)
     assert(again.selector.contains("book"), again.selector)
   }
@@ -207,7 +207,7 @@ final class TeiMarkupSpec extends AnyFunSuite:
         |</store>""".stripMargin
     )).get
     val again: StoreIndex = StoreIndex(parse(XmlWriterConfig.Plain.render(StoreIndex.codec.encode(decoded)))).get
-    assert(again.hrefs == Seq("root.xml", "a.xml"), again.hrefs)
+    assert(again.hrefs.map(_.name) == Seq("root.xml", "a.xml"), again.hrefs)
     assert(again.hrefSelectors == Seq(None, Some("book")), again.hrefSelectors)
     assert(again.selector.contains("book"), again.selector)
   }

@@ -55,12 +55,11 @@ final case class Path(
   def indexedDirectory: Seq[String] =
     if fileName == DirectoryPage.fileName then path.init else path
 
-  /** `name` is one file name. A slash does not reach here.
+  /** `file` is one file name. A slash does not reach here.
     * `selector` is an extra segment unless `indexedDirectory` already ends with it.
     */
-  def resolveStoreFile(name: String, selector: Option[String]): Path =
-    require(!name.contains('/') && name != "." && name != "..", s"not a file name: $name")
-    val extra: Path = Path.fromHref(name)
+  def resolveStoreFile(file: StoreFile, selector: Option[String]): Path =
+    val extra: Path = Path.fromHref(file.name)
     val indexed: Seq[String] = indexedDirectory
     val prefix: Seq[String] = Path.selectorSegment(selector, indexed).toSeq
     Path(Path.normalize(indexed ++ prefix ++ extra.path), extra.extension)
