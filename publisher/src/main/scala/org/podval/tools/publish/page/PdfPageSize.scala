@@ -1,4 +1,4 @@
-package org.podval.tools.publish.util
+package org.podval.tools.publish.page
 
 final class PdfPageSize(
   val widthIn: Double,

@@ -1,6 +1,6 @@
 package org.podval.tools.publish.page
 
-import org.podval.tools.publish.util.{Files, PdfFolioStyle, Icon, PdfNamedDestinations, PdfPageNumbers, PdfPageSize}
+import org.podval.tools.publish.util.{Files, Icon}
 import com.microsoft.playwright.{Browser, BrowserType, Playwright, Page as PlaywrightPage}
 import com.microsoft.playwright.options.{Margin, Media, WaitUntilState}
 import scala.jdk.CollectionConverters.MapHasAsJava

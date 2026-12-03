@@ -1,6 +1,7 @@
-package org.podval.tools.publish.util
+package org.podval.tools.publish.page
 
-import com.microsoft.playwright.Page
+import com.microsoft.playwright.Page as PlaywrightPage
+import org.podval.tools.publish.util.{AwtUtil, Files}
 import scala.jdk.CollectionConverters.MapHasAsScala
 import java.awt.Color
 
@@ -26,7 +27,7 @@ object PdfFolioStyle:
     color = Color(0x33, 0x33, 0x33)
   )
   
-  def forPage(page: Page): PdfFolioStyle =
+  def forPage(page: PlaywrightPage): PdfFolioStyle =
     val raw = page.evaluate(s"(() => { ${PdfFolioStyle.js}; return pdfFolioStyle(); })()")
       .asInstanceOf[java.util.Map[String, Matchable]]
       .asScala

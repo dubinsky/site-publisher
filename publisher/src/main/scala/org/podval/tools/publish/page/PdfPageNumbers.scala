@@ -1,5 +1,6 @@
-package org.podval.tools.publish.util
+package org.podval.tools.publish.page
 
+import org.podval.tools.publish.util.FolioFont
 import org.apache.pdfbox.Loader
 import org.apache.pdfbox.pdmodel.{PDDocument, PDPage, PDPageContentStream, PDPageTree}
 import org.apache.pdfbox.pdmodel.PDPageContentStream.AppendMode
@@ -93,14 +94,14 @@ object PdfPageNumbers:
       .getOrElse(PDType1Font(FontName.TIMES_ROMAN))
 
   /** First TTF/OTF for the CSS stack: Google Fonts, else this machine. */
-  private[util] def fontBytesFor(style: PdfFolioStyle): Option[Array[Byte]] =
+  private[page] def fontBytesFor(style: PdfFolioStyle): Option[Array[Byte]] =
     namedFamilies(style).view.flatMap: family =>
       FolioFont.googleTtf(family, style.fontWeight, style.italic)
         .orElse(fontFileForOne(family, style).map(file => NFiles.readAllBytes(file.toPath)))
     .headOption
 
   /** Installed TTF/OTF only (fc-match, else a font-dir scan). */
-  private[util] def fontFileFor(style: PdfFolioStyle): Option[File] =
+  private[page] def fontFileFor(style: PdfFolioStyle): Option[File] =
     namedFamilies(style).view.flatMap(family => fontFileForOne(family, style)).headOption
 
   private def namedFamilies(style: PdfFolioStyle): Seq[String] =

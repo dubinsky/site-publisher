@@ -1,4 +1,4 @@
-package org.podval.tools.publish.util
+package org.podval.tools.publish.page
 
 import org.apache.pdfbox.Loader
 import org.apache.pdfbox.pdmodel.{PDDocument, PDPageTree}

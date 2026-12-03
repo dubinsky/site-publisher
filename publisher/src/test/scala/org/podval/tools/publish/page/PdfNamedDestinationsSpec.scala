@@ -1,4 +1,4 @@
-package org.podval.tools.publish.util
+package org.podval.tools.publish.page
 
 import org.apache.pdfbox.pdmodel.{PDDestinationNameTreeNode, PDDocument, PDDocumentNameDictionary, PDPage}
 import org.apache.pdfbox.pdmodel.common.PDRectangle
