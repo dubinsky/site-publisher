@@ -249,8 +249,6 @@ final class Pages(site: Site):
           .map(tree => StoreTree.pageAt(tree, url))
           .collectFirst { case Some(page) => page }
 
-  // Non-directory occupant: Duplicate and None. The occupant stays. Callers add a created page.
-  // Boolean: this page was created and must be added. An empty directory is filled by the caller.
   private def claim(path: Path, sourcePath: Path): Option[(Page, Boolean)] =
     get(path.html) match
       case Some(directory: DirectoryPage) =>
