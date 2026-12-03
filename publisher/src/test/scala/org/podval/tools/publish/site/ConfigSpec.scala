@@ -1,8 +1,12 @@
 package org.podval.tools.publish.site
 
+import org.podval.tools.publish.markup.TeiCalendar
 import org.scalatest.funsuite.AnyFunSuite
+import java.time.ZoneId
 
 final class ConfigSpec extends AnyFunSuite:
+  given CanEqual[ZoneId, ZoneId] = CanEqual.derived
+
   private def decode(yaml: String): Config =
     Config.decode(yaml) match
       case Left(error) => fail(error.getMessage)
@@ -12,6 +16,13 @@ final class ConfigSpec extends AnyFunSuite:
     Config.decode(yaml) match
       case Left(error) => error.getMessage
       case Right(_) => fail("expected an unknown config key")
+
+  private def decodeError(yaml: String): String =
+    Config.decode(yaml) match
+      case Left(error: IllegalArgumentException) => error.getMessage
+      case Left(error) =>
+        fail(s"expected IllegalArgumentException, got ${error.getClass.getName}: ${error.getMessage}")
+      case Right(_) => fail("expected decode to fail")
 
   private val required: String =
     """title: T
@@ -38,7 +49,47 @@ final class ConfigSpec extends AnyFunSuite:
 
   test("tei-default-calendar maps from kebab-case") {
     val config: Config = decode(required + "tei-default-calendar: julian\n")
-    assert(config.teiDefaultCalendar.contains("julian"))
+    assert(config.teiDefaultCalendar.contains(TeiCalendar.Julian))
+  }
+
+  test("omitted timezone is none") {
+    assert(decode(required).timezone.isEmpty)
+  }
+
+  test("timezone decodes a zone id") {
+    val zone: ZoneId = ZoneId.of("America/New_York")
+    assert(decode(required + "timezone: America/New_York\n").timezone.contains(zone))
+  }
+
+  test("unknown timezone quotes the scalar") {
+    val message: String = decodeError(required + "timezone: Not/AZone\n")
+    assert(message.contains("Unknown timezone 'Not/AZone'"), message)
+  }
+
+  test("a blank timezone is a decode error") {
+    val message: String = decodeError(required + "timezone: \"\"\n")
+    assert(message.contains("Unknown timezone ''"), message)
+  }
+
+  test("a padded timezone is a decode error") {
+    val message: String = decodeError(required + "timezone: \" UTC \"\n")
+    assert(message.contains("Unknown timezone ' UTC '"), message)
+  }
+
+  test("padded tei-default-calendar trims") {
+    val julian: Config = decode(required + "tei-default-calendar: \" julian \"\n")
+    val gregorian: Config = decode(required + "tei-default-calendar: \" gregorian \"\n")
+    assert(julian.teiDefaultCalendar.contains(TeiCalendar.Julian))
+    assert(gregorian.teiDefaultCalendar.contains(TeiCalendar.Gregorian))
+  }
+
+  test("unknown tei-default-calendar quotes the trimmed name") {
+    val message: String = decodeError(required + "tei-default-calendar: \" hebrew \"\n")
+    assert(message.contains("Unknown tei-default-calendar 'hebrew'"), message)
+  }
+
+  test("whitespace-only tei-default-calendar is omitted") {
+    assert(decode(required + "tei-default-calendar: \"   \"\n").teiDefaultCalendar.isEmpty)
   }
 
   test("named-windows defaults to false") {

@@ -36,19 +36,6 @@ final class TeiDateSpec extends AnyFunSuite:
     val reporter: Reporter = Reporter(language, julian)
     (render(TeiDate.convert(parse(xml), reporter)), reporter)
 
-  test("defaultIsJulian: omitted and gregorian are false; julian is true") {
-    assert(!TeiDate.defaultIsJulian(None))
-    assert(!TeiDate.defaultIsJulian(Some("")))
-    assert(!TeiDate.defaultIsJulian(Some("gregorian")))
-    assert(TeiDate.defaultIsJulian(Some("julian")))
-  }
-
-  test("defaultIsJulian rejects unknown values") {
-    val thrown: IllegalArgumentException =
-      intercept[IllegalArgumentException](TeiDate.defaultIsJulian(Some("hebrew")))
-    assert(thrown.getMessage.contains("hebrew"), thrown.getMessage)
-  }
-
   test("point date with Gregorian default has no Julian row") {
     val (dumped, reporter) = convert("""<date when="1798-08-11">11 августа</date>""")
     assert(reporter.errors.isEmpty, reporter.errors)

@@ -2,7 +2,7 @@ package org.podval.tools.publish.site
 
 import org.podval.metadata.{Language, Term, TermCatalog}
 import org.podval.tools.publish.js.HeadContribution
-import org.podval.tools.publish.markup.{AsciiDocMarkup, LanguageCode, Link, TeiDate}
+import org.podval.tools.publish.markup.{AsciiDocMarkup, LanguageCode, Link, TeiCalendar}
 import org.podval.tools.publish.prose.ProseOptions
 import org.podval.tools.publish.page.{AuthoredHarvest, EmbeddedAsset, Errors, MarkupPage, PdfPage, Posts, SiteChrome,
   Tags}
@@ -15,7 +15,6 @@ import org.slf4j.{Logger, LoggerFactory}
 import java.io.File
 import java.net.{URI, URISyntaxException}
 import java.time.{Instant, OffsetDateTime, ZoneId}
-import scala.util.Try
 
 final class Site(options: SiteOptions) extends HeadContribution:
   private val themeStylesheetPath: Path =
@@ -75,9 +74,9 @@ final class Site(options: SiteOptions) extends HeadContribution:
       )
     case Right(result) => result
 
-  /** IANA zone from `timezone`, or the JVM default when it is omitted or invalid. */
-  val zone: ZoneId =
-    config.timezone.flatMap(name => Try(ZoneId.of(name)).toOption).getOrElse(ZoneId.systemDefault)
+  /** IANA zone from `timezone`, or the JVM default when `timezone` is omitted.
+    * A present value that is not a `ZoneId` has already failed in `Config.decode`. */
+  val zone: ZoneId = config.timezone.getOrElse(ZoneId.systemDefault)
 
   def toOffsetDateTime(instant: Instant): OffsetDateTime = instant.atZone(zone).toOffsetDateTime
 
@@ -87,7 +86,7 @@ final class Site(options: SiteOptions) extends HeadContribution:
 
   val languageSpec: Language.Spec = Site.languageSpec(config.lang)
 
-  val teiDefaultCalendarIsJulian: Boolean = TeiDate.defaultIsJulian(config.teiDefaultCalendar)
+  val teiDefaultCalendarIsJulian: Boolean = config.teiDefaultCalendar.contains(TeiCalendar.Julian)
 
   val uri: URI = URI(config.url)
 

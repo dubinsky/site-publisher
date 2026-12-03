@@ -27,16 +27,6 @@ object TeiDate:
     ("notAfter", Messages.text("date.notAfter"), true)
   )
 
-  def defaultIsJulian(value: Option[String]): Boolean =
-    value.map(_.trim).filter(_.nonEmpty) match
-      case None => false
-      case Some(name) if name == gregorianName => false
-      case Some(name) if name == julianName => true
-      case Some(name) =>
-        throw IllegalArgumentException(
-          s"Unknown tei-default-calendar '$name' (expected $julianName or $gregorianName)"
-        )
-
   def convert(element: Xml.Element, errorReporter: PageErrorReporter): Xml.Element =
     // The wrapped `<date>` is visited again as a child of `span.date-ref`.
     if !element.isNamed("date") || element.get(Converted).isDefined then element

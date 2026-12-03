@@ -1,6 +1,6 @@
 package org.podval.tools.publish.page
 
-import org.podval.tools.publish.markup.{DocumentHeader, TeiXmlWriterConfig}
+import org.podval.tools.publish.markup.{DocumentHeader, TeiCalendar, TeiXmlWriterConfig}
 import org.podval.tools.publish.site.Config
 import org.podval.xml.{Xml, XmlAttribute, XmlDocument, XmlName}
 
@@ -95,16 +95,11 @@ object TeiStamp:
         elem(root, "language", Seq(Xml.text(code))).set("ident", code)
       ))
 
-  private def calendarDesc(root: Xml.Element, calendar: Option[String]): Option[Xml.Element] =
-    calendar.map(_.trim).filter(_.nonEmpty).map: id =>
+  private def calendarDesc(root: Xml.Element, calendar: Option[TeiCalendar]): Option[Xml.Element] =
+    calendar.map: cal =>
       val calendarEl: Xml.Element =
-        elem(root, "calendar", Seq(para(root, calendarProse(id)))).set(XmlAttribute.XmlId, id)
+        elem(root, "calendar", Seq(para(root, cal.prose))).set(XmlAttribute.XmlId, cal.xmlId)
       elem(root, "calendarDesc", Seq(calendarEl))
-
-  private def calendarProse(id: String): String =
-    val word: String = id.trim
-    val titled: String = word.take(1).toUpperCase + word.drop(1)
-    s"$titled calendar"
 
   private def revisionDesc(root: Xml.Element, page: FullMarkupPage): Xml.Element =
     val sha: Option[String] = page.site.git.head.map(_.sha)
