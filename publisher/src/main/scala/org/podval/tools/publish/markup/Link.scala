@@ -1,23 +1,6 @@
 package org.podval.tools.publish.markup
 
-import org.podval.tools.publish.page.Page
 import org.podval.xml.{CssClass, Xml}
-
-final class Link(
-  val page: Page,
-  val fragment: Option[Link.ToFragment],
-  val isIntrapage: Boolean
-):
-  def url: String = withFragment(page.real.publishedPath.toString, _.id)
-  def title: String = withFragment(page.title, _.title)
-  def titleReal: String = withFragment(page.real.title, _.title)
-
-  private def withFragment(
-    fromPage: String,
-    get: Link.ToFragment => String
-  ): String = fragment match
-    case None => s"$fromPage" // Note: not just "#", to deal with the possibility of being chunked
-    case Some(fragment) => (if isIntrapage then "" else fromPage) + s"#${get(fragment)}"
 
 object Link:
   object InternalLinkClass extends CssClass("internal-link")

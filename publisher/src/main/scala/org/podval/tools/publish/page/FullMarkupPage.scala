@@ -14,7 +14,8 @@ abstract class FullMarkupPage(site: Site, path: Path) extends MarkupPage(site, p
   final override def markupContent: Option[Xml.Element] =
     markupContent(sectionId = None, isTerminal = true)
   final override def pageHeader: Option[Xml.Element] = Option.when(source.isDefined)(PageHeader.of(this))
-  final def chunks: Seq[ChunkedMarkupPage] = content.map(_.toc.chunks(this)).getOrElse(Seq.empty)
+  final def chunks: Seq[ChunkedMarkupPage] =
+    content.map(pageContent => ChunkedMarkupPage.chunks(pageContent.toc, this)).getOrElse(Seq.empty)
   override protected def formatSourcePage: Option[FullMarkupPage] = Some(this)
 
   override protected def facsimileAside: Option[Xml.Element] =

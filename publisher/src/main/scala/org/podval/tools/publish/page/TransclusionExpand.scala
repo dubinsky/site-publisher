@@ -1,6 +1,6 @@
 package org.podval.tools.publish.page
 
-import org.podval.tools.publish.markup.{BibliographyItem, Citation, EntityKind, Footnote, Glossary, Link, Pb, Region,
+import org.podval.tools.publish.markup.{BibliographyItem, Citation, EntityKind, Footnote, Glossary, Link, Pb,
   Section, Tip, Toc, Transclusion, WikiLink}
 import org.podval.tools.publish.markup.Transclusion.*
 import AuthoredTransclusion.Source

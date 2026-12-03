@@ -254,7 +254,7 @@ final class SectionSpec extends AnyFunSuite:
   }
 
   private def tocHtml(toc: Toc, current: Option[String], tocDepth: Int = 2): String =
-    HtmlXmlWriterConfig.render(toc.html(current, tocDepth, chunkDepth = Some(2)))
+    HtmlXmlWriterConfig.render(toc.html(current, tocDepth, sectionHref = id => s"$id.html#$id"))
 
   test("chunked TOC expands current path and leaves other branches as titles") {
     val a1: Section = Section("a1", "A1", Seq.empty)
@@ -333,7 +333,7 @@ final class SectionSpec extends AnyFunSuite:
     val a1: Section = Section("a1", "A1", Seq.empty)
     val b1: Section = Section("b1", "B1", Seq.empty)
     val toc: Toc = new Toc(Seq(Section("a", "A", Seq(a1)), Section("b", "B", Seq(b1))))
-    val rendered: String = HtmlXmlWriterConfig.render(toc.html(None, tocDepth = 2, chunkDepth = None))
+    val rendered: String = HtmlXmlWriterConfig.render(toc.html(None, tocDepth = 2, sectionHref = id => s"#$id"))
     assert(rendered.contains("A1"))
     assert(rendered.contains("B1"))
   }

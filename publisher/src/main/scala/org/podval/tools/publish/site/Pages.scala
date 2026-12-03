@@ -2,8 +2,10 @@ package org.podval.tools.publish.site
 
 import org.podval.metadata.Names
 import org.podval.store.{Store, Stores}
+import org.podval.tools.publish.markup
 import org.podval.tools.publish.markup.{AsciiDocMarkup, AssetRef, EntityKind, EntityListSpec, HtmlMarkup,
-  Link, MarkdownMarkup, Markup, TeiMarkup, XmlMarkup}
+  MarkdownMarkup, Markup, TeiMarkup, XmlMarkup}
+import org.podval.tools.publish.page
 import org.podval.tools.publish.page.{Alias, Alternates, AssetWithSourcePath, CollectionIndex, DirectoryPage,
   EmbeddedAsset, EntityListPage, EntityLists, EntityListsContent, FacsimilePage, FacsimilePages, Feed, FrontMatter,
   GraphJson, GraphPage, MapPage, MarkupPage, MarkupRead, MentionsJson, Page, PageContent, PageParticipation,
@@ -877,7 +879,7 @@ final class Pages(site: Site):
     ref: String,
     kind: Option[EntityKind],
     from: Page
-  ): Option[Link] =
+  ): Option[page.Link] =
     val (pathStringRaw: String, fragmentStr: Option[String]) = Strings.splitFirst(ref, '#')
     val pathString: String = pathStringRaw.trim
     val href: Href = Href.parse(pathString)
@@ -892,9 +894,9 @@ final class Pages(site: Site):
       else find(path, href.findMode, kind)
 
     to.map: to =>
-      val fragment: Option[Link.ToFragment] = fragmentStr.map(_.trim).filter(_.nonEmpty).flatMap: fragment =>
+      val fragment: Option[markup.Link.ToFragment] = fragmentStr.map(_.trim).filter(_.nonEmpty).flatMap: fragment =>
         val content: Option[PageContent] = to.real.content
-        val resolved: Option[Link.ToFragment] =
+        val resolved: Option[markup.Link.ToFragment] =
           if fragment.startsWith("^")
           then content.flatMap(_.blocks.resolve(id = fragment.substring(1).trim))
           else if fragment.contains("#")
@@ -907,9 +909,9 @@ final class Pages(site: Site):
         // the generated ids even when a file is rendered above that list.
         val generated: Boolean =
           content.isEmpty || to.real.keepUnauthoredFragment
-        resolved.orElse(Option.when(generated)(Link.ToId(fragment)))
+        resolved.orElse(Option.when(generated)(markup.Link.ToId(fragment)))
 
-      Link(
+      page.Link(
         page = to,
         isIntrapage = from == to,
         fragment = fragment

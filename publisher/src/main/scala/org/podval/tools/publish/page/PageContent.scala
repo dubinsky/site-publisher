@@ -1,8 +1,9 @@
 package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
+import org.podval.tools.publish.markup
 import org.podval.tools.publish.markup.{Bibliography, BibliographyItem, Citation, DocumentHeader,
-  EntityKind, Footnote, Glossary, Ids, LanguageCode, Link, Pb, Section, Tip, Toc, Transclusion, WikiBlocks, WikiLink}
+  EntityKind, Footnote, Glossary, Ids, LanguageCode, Pb, Section, Tip, Toc, Transclusion, WikiBlocks, WikiLink}
 import org.podval.tools.publish.site.{PageError, PageErrorReporter}
 import org.podval.tools.publish.util.IdGenerator
 import org.podval.xml.{Xml, XmlElement}
@@ -139,7 +140,7 @@ object PageContent:
     // This has to happen before calculating backlinks.
     if result.isA && !Section.isPermalink(result) then result.getHref.foreach: href =>
       if source.page.site.isInternalLink(href, source) then
-        result = result.add(Link.InternalLinkClass)
+        result = result.add(markup.Link.InternalLinkClass)
 
     // Embed
     if result.isA && WikiLink.isTranscluded(result) then result.getHref.foreach: href =>
@@ -306,7 +307,7 @@ final class PageContent private(
   private def markInternalLink(element: Xml.Element): Xml.Element =
     if element.isA && !Section.isPermalink(element) then
       element.getHref.fold(element): href =>
-        if source.page.site.isInternalLink(href, source) then element.add(Link.InternalLinkClass)
+        if source.page.site.isInternalLink(href, source) then element.add(markup.Link.InternalLinkClass)
         else element
     else element
 
@@ -329,10 +330,11 @@ final class PageContent private(
     val fullPage: Option[FullMarkupPage] = source.page.asFullMarkupPage
     def tocHtml: Xml.Element =
       given Language.Spec = source.page.site.languageSpec
+      val chunkDepth: Option[Int] = Option.when(isChunked)(fullPage.map(_.chunkDepth).getOrElse(2))
       source.page.withDocumentLang(toc.html(
         sectionId = sectionId,
         tocDepth = fullPage.map(_.tocDepth).getOrElse(2),
-        chunkDepth = Option.when(isChunked)(fullPage.map(_.chunkDepth).getOrElse(2))
+        sectionHref = id => s"${ChunkedMarkupPage.chunkName(toc, id, chunkDepth)}#$id"
       ))
     val withPlaceholder: Xml.Element = root.transform(element =>
       if tocAdded || !element.has(Toc.PlaceholderClass) then element else
@@ -362,7 +364,7 @@ final class PageContent private(
     val skipCopy: Boolean = inThisCopy || WikiLink.isTranscluded(result)
 
     // Resolve internal links, including the ones in footnote bodies
-    if !skipCopy && Link.isInternal(result) then result.getHref.foreach: ref =>
+    if !skipCopy && markup.Link.isInternal(result) then result.getHref.foreach: ref =>
       result = resolveInternalLink(result, ref, isChunked, attachTips)
 
     if !skipCopy then
@@ -416,7 +418,7 @@ final class PageContent private(
         // Report error for the full page only, not for chunks.
         if !isChunked then
           source.error(PageError.Unresolved, s"unresolved internal link '$linkRef' of kind $kind: $element")
-        element.add(Link.UnresolvedLinkClass)
+        element.add(markup.Link.UnresolvedLinkClass)
       case Some(linkTo) =>
         if WikiLink.isTranscluded(element) then element
         else
@@ -426,7 +428,7 @@ final class PageContent private(
               case Some(page) =>
                 val id: String = linkTo.fragment.get.id
                 val sectionId: Option[String] = ids.sectionById(id)
-                s"${toc.chunkName(sectionId, page.chunkDepth)}#$id"
+                s"${ChunkedMarkupPage.chunkName(toc, sectionId, page.chunkDepth)}#$id"
 
           var result: Xml.Element = element.setHref(href)
           if !linkTo.isIntrapage then

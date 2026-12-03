@@ -1,6 +1,7 @@
 package org.podval.tools.publish.site
 
-import org.podval.tools.publish.markup.{Link, PlainText}
+import org.podval.tools.publish.markup.PlainText
+import org.podval.tools.publish.page.Link
 import org.podval.xml.Xml
 
 final class LinkContext private(

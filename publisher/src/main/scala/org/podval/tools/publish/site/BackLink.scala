@@ -1,7 +1,7 @@
 package org.podval.tools.publish.site
 
-import org.podval.tools.publish.markup.{EntityKind, Ids, Link, WikiLink}
-import org.podval.tools.publish.page.MarkupPage
+import org.podval.tools.publish.markup.{EntityKind, Ids, WikiLink}
+import org.podval.tools.publish.page.{Link, MarkupPage}
 import org.podval.xml.Xml
 
 final class BackLink private(

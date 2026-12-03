@@ -1,6 +1,5 @@
 package org.podval.tools.publish.page
 
-import org.podval.tools.publish.markup.{Link, Region}
 import org.podval.tools.publish.util.Strings
 
 object AuthoredTransclusion:

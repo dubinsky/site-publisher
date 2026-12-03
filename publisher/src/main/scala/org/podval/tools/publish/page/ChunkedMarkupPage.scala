@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
 import org.podval.tools.publish.js
-import org.podval.tools.publish.markup.Section
+import org.podval.tools.publish.markup.{HtmlMarkup, Section, Toc}
 import org.podval.tools.publish.util.Icon
 import org.podval.xml.Xml
 
@@ -63,4 +63,33 @@ final class ChunkedMarkupPage(
     val i: Int = all.indexWhere(_.path == path)
     Option.when(i >= 0 && i < all.length - 1)(all(i + 1))
 
-  
+object ChunkedMarkupPage:
+  def chunks(toc: Toc, page: FullMarkupPage): Seq[ChunkedMarkupPage] =
+    val root: ChunkedMarkupPage = ChunkedMarkupPage(
+      page,
+      sectionId = None,
+      isTerminal = false,
+      name = DirectoryPage.fileName
+    )
+    val rest: Seq[ChunkedMarkupPage] =
+      for section <- toc.flatten if section.depth == page.chunkDepth - 2 || section.depth == page.chunkDepth - 1
+      yield ChunkedMarkupPage(
+        page,
+        sectionId = Some(section.id),
+        isTerminal = section.depth == page.chunkDepth - 1,
+        name = section.id
+      )
+    root +: rest
+
+  def chunkName(toc: Toc, sectionId: String, chunkDepth: Option[Int]): String = chunkDepth match
+    case None => ""
+    case Some(chunkDepth) => chunkName(toc, Some(sectionId), chunkDepth)
+
+  def chunkName(toc: Toc, sectionId: Option[String], chunkDepth: Int): String = sectionId match
+    case None =>
+      s"${DirectoryPage.fileName}.${HtmlMarkup.extension}"
+    case Some(sectionId) =>
+      var section: Section = toc.getSection(sectionId)
+      while section.depth > chunkDepth - 1 do section = section.parent.get
+      s"${section.id}.${HtmlMarkup.extension}"
+

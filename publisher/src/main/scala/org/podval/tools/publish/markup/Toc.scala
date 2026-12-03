@@ -1,7 +1,6 @@
 package org.podval.tools.publish.markup
 
 import org.podval.metadata.Language
-import org.podval.tools.publish.page.{ChunkedMarkupPage, DirectoryPage, FullMarkupPage}
 import org.podval.xml.{CssClass, Xml, XmlElement}
 import org.podval.xml.dsl.{*, given}
 import org.podval.tools.publish.site.{Messages, PageError, PageErrorReporter}
@@ -23,36 +22,7 @@ final class Toc(sections: Seq[Section]) extends Sections(sections):
     )
       .map(Link.ToSection(_))
 
-  def chunks(page: FullMarkupPage): Seq[ChunkedMarkupPage] =
-    val root: ChunkedMarkupPage = ChunkedMarkupPage(
-      page,
-      sectionId = None,
-      isTerminal = false,
-      name = DirectoryPage.fileName
-    )
-    val rest: Seq[ChunkedMarkupPage] =
-      for section <- flatten if section.depth == page.chunkDepth - 2 || section.depth == page.chunkDepth - 1
-      yield ChunkedMarkupPage(
-        page,
-        sectionId = Some(section.id),
-        isTerminal = section.depth == page.chunkDepth - 1,
-        name = section.id
-      )
-    root +: rest
-
   def getSection(id: String): Section = getById(id)
-
-  def chunkName(sectionId: String, chunkDepth: Option[Int]): String = chunkDepth match
-    case None => ""
-    case Some(chunkDepth) => chunkName(Some(sectionId), chunkDepth)
-
-  def chunkName(sectionId: Option[String], chunkDepth: Int): String = sectionId match
-    case None =>
-      s"${DirectoryPage.fileName}.${HtmlMarkup.extension}"
-    case Some(sectionId) =>
-      var section: Section = getById(sectionId)
-      while section.depth > chunkDepth - 1 do section = section.parent.get
-      s"${section.id}.${HtmlMarkup.extension}"
 
   // Select XML
   // sectionId  isTerminal  what is it?         what is included?
@@ -86,7 +56,7 @@ final class Toc(sections: Seq[Section]) extends Sections(sections):
   def html(
     sectionId: Option[String],
     tocDepth: Int,
-    chunkDepth: Option[Int]
+    sectionHref: String => String
   )(using spec: Language.Spec = Language.English.toSpec): Xml.Element =
     val current: Option[Section] = sectionId.map(getById)
     div(className := "toc",
@@ -95,7 +65,7 @@ final class Toc(sections: Seq[Section]) extends Sections(sections):
         sections,
         current,
         tocDepth,
-        chunkDepth
+        sectionHref
       )
     )
 
@@ -122,19 +92,18 @@ final class Toc(sections: Seq[Section]) extends Sections(sections):
     sections: Seq[Section],
     current: Option[Section],
     tocDepth: Int,
-    chunkDepth: Option[Int]
+    sectionHref: String => String
   ): Xml.Element =
     ul(className := "toc", sections.map(section =>
-      val sectionId: String = section.id
       li(
         className := itemClass(section, current),
-        a(href := s"${chunkName(sectionId, chunkDepth)}#$sectionId", section.title),
+        a(href := sectionHref(section.id), section.title),
         Option.when(showChildren(section, current, tocDepth))(
           sectionList(
             section.sections,
             current,
             tocDepth,
-            chunkDepth
+            sectionHref
           )
         )
       )
