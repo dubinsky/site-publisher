@@ -139,3 +139,20 @@ object StoreIndexes:
       ),
       body
     )
+
+  def groupedCollectionItems[A](
+    site: Site,
+    items: Seq[A]
+  )(
+    collectionOf: A => Option[Page],
+    titleOf: A => String,
+    render: A => Xml.Element
+  ): Seq[Xml.Element] =
+    val grouped: Map[Option[Page], Seq[A]] = items.groupBy(collectionOf)
+    val ordered: Seq[Page] = orderCollections(site, grouped.keys.flatten.toSeq)
+    val groups: Seq[Xml.Element] = ordered.flatMap: collection =>
+      grouped.get(Some(collection)).map: members =>
+        collectionGroup(collection, Seq(ul(members.sortBy(titleOf).map(render))))
+    val rest: Seq[Xml.Element] =
+      grouped.get(None).toSeq.flatMap(members => members.sortBy(titleOf).map(render))
+    groups ++ rest

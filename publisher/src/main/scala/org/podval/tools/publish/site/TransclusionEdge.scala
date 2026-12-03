@@ -98,15 +98,8 @@ final class TransclusionEdges:
         ))
 
   private def grouped(page: MarkupPage, hosts: Seq[MarkupPage]): Seq[Xml.Element] =
-    val byCollection: Map[Option[Page], Seq[MarkupPage]] =
-      hosts.groupBy(from => StoreIndexes.collectionOf(from))
-    val collectionOrder: Seq[Page] =
-      StoreIndexes.orderCollections(page.site, byCollection.keys.flatten.toSeq)
-    collectionOrder.flatMap: collection =>
-      byCollection.get(Some(collection)).map: members =>
-        StoreIndexes.collectionGroup(
-          collection,
-          Seq(ul(members.sortBy(_.title).map(from => li(from.ref()))))
-        )
-    ++ byCollection.get(None).toSeq.flatMap: members =>
-      members.sortBy(_.title).map(from => li(from.ref()))
+    StoreIndexes.groupedCollectionItems(page.site, hosts)(
+      collectionOf = from => StoreIndexes.collectionOf(from),
+      titleOf = _.title,
+      render = from => li(from.ref())
+    )

@@ -1,7 +1,7 @@
 package org.podval.tools.publish.site
 
 import org.podval.metadata.Language
-import org.podval.tools.publish.page.{MarkupPage, NamedWindows, Page, StoreIndexes}
+import org.podval.tools.publish.page.{MarkupPage, NamedWindows, StoreIndexes}
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
 
@@ -31,18 +31,11 @@ final class BackLinks:
     page: MarkupPage,
     pageBackLinks: Seq[(MarkupPage, List[BackLink])]
   ): Seq[Xml.Element] =
-    val grouped: Map[Option[Page], Seq[(MarkupPage, List[BackLink])]] =
-      pageBackLinks.groupBy((from, _) => StoreIndexes.collectionOf(from))
-    val collectionOrder: Seq[Page] =
-      StoreIndexes.orderCollections(page.site, grouped.keys.flatten.toSeq)
-    collectionOrder.flatMap: collection =>
-      grouped.get(Some(collection)).map: members =>
-        StoreIndexes.collectionGroup(
-          collection,
-          Seq(ul(members.sortBy(_._1.title).map((from, links) => fromItem(from, links))))
-        )
-    ++ grouped.get(None).toSeq.flatMap: members =>
-      members.sortBy(_._1.title).map((from, links) => fromItem(from, links))
+    StoreIndexes.groupedCollectionItems(page.site, pageBackLinks)(
+      collectionOf = (from, _) => StoreIndexes.collectionOf(from),
+      titleOf = _._1.title,
+      render = (from, links) => fromItem(from, links)
+    )
 
   private def fromItem(from: MarkupPage, links: List[BackLink]): Xml.Element =
     // First mention that remains on the page. Header-only mentions stay on the document.
