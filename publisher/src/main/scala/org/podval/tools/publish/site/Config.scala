@@ -3,9 +3,8 @@ package org.podval.tools.publish.site
 import org.podval.tools.publish.markup.TeiCalendar
 import org.podval.tools.publish.util.SchemaUtil
 import zio.blocks.schema.Schema
-import zio.blocks.schema.yaml.{Yaml, YamlCodec, YamlFormat, YamlReader}
+import zio.blocks.schema.yaml.{Yaml, YamlCodec, YamlCodecError, YamlFormat, YamlReader}
 import java.time.{DateTimeException, ZoneId}
-import scala.util.control.NonFatal
 
 final class Config(
   val title: String,
@@ -114,14 +113,11 @@ object Config:
     * `license`, is an error.
     */
   def decode(input: String): Either[String, Config] =
+    val yaml: Yaml = YamlReader.read(input)
+    val unknown: List[String] = SchemaUtil.unknownKeys(yaml, schema)
     val decoded: Either[String, Fields] =
-      try
-        val yaml: Yaml = YamlReader.read(input)
-        val unknown: List[String] = SchemaUtil.unknownKeys(yaml, schema)
-        if unknown.nonEmpty then Left(s"Unknown config keys: ${unknown.mkString(", ")}")
-        else Right(codec.decodeValue(omitBlankCalendar(yaml)))
-      catch case error: Throwable if NonFatal(error) =>
-        Left(error.getMessage)
+      if unknown.nonEmpty then Left(s"Unknown config keys: ${unknown.mkString(", ")}")
+      else decodeFields(omitBlankCalendar(yaml))
     decoded.flatMap: fields =>
       for
         timezone <- fields.timezone.fold[Either[String, Option[ZoneId]]](Right(None))(raw =>
@@ -155,6 +151,11 @@ object Config:
         graph = fields.graph,
         search = fields.search
       )
+
+  private def decodeFields(yaml: Yaml): Either[String, Fields] =
+    try Right(codec.decodeValue(yaml))
+    catch case error: YamlCodecError =>
+      Left(Option(error.getMessage).getOrElse(error.getClass.getName))
 
   // Stock `Schema[ZoneId]` trims. A padded id must stay a decode error. The calendar name is trimmed.
   private def zoneId(raw: String): Either[String, ZoneId] =
