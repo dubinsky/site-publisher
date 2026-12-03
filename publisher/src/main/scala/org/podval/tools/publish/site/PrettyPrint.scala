@@ -37,8 +37,7 @@ object PrettyPrint:
     ignore: Ignore,
     log: Logger,
     proseOptions: ProseOptions
-  ):
-    def sourceFile(sourcePath: Path): File = sourcePath.file(directory)
+  )
 
   /** v1 returns the dialect config. `rootLocalName` is the switch for a later per-kind config. */
   def writerConfig(markup: Markup, rootLocalName: String): XmlWriterConfig =
@@ -85,7 +84,7 @@ object PrettyPrint:
   private def sidecar(source: Source, markup: Path): Option[Path] =
     FrontMatter.standAloneExtensions
       .map(markup.withExtension)
-      .find(path => source.sourceFile(path).isFile)
+      .find(path => path.file(source.directory).isFile)
 
   private def format(source: Source, file: File, kind: SourceKind): Counts =
     val relativePath: String = relative(source, file)
