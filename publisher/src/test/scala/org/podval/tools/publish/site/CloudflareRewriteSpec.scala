@@ -91,7 +91,8 @@ final class CloudflareRewriteSpec extends AnyFunSuite:
       Some("/col/doc.html")
     ),
     Expect("/col/./doc", "/col/./doc", "doc", None, "doc", doc, Some("/col/doc.html")),
-    Expect("foo", "/foo", "foo", None, "foo", plain("foo"), None)
+    Expect("foo", "/foo", "foo", None, "foo", plain("foo"), None),
+    Expect("foo.", "/foo.", "foo.", None, "foo.", plain("foo."), None)
   )
 
   private def cloudflare(name: String): File =

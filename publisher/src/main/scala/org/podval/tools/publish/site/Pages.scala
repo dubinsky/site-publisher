@@ -907,9 +907,10 @@ final class Pages(site: Site):
         val pathString: String = pathStringRaw.trim
         val isWiki: Boolean = AssetRef.isWikiEmbed(element)
         val stripped: Xml.Element = AssetRef.clearWikiEmbed(element)
+        val href: Href = Href.parse(pathString)
         if pathString.isEmpty || !from.site.isInternalLink(pathString, errorReporter) then stripped
-        else if !isAssetPath(pathString) then stripped
-        else lookupAsset(pathString, from, isWiki) match
+        else if !href.asset then stripped
+        else lookupAsset(href, pathString, from, isWiki) match
           case None =>
             if reportMissing then
               errorReporter.error(PageError.MissingAsset, s"missing asset '$ref'")
@@ -918,15 +919,10 @@ final class Pages(site: Site):
             val url: String = page.path.toString + fragment.fold("")(f => s"#$f")
             stripped.set(attr, url)
 
-  private def isAssetPath(pathString: String): Boolean =
-    Href.parse(pathString).asset
-
-  private def lookupAsset(pathString: String, from: Page, isWiki: Boolean): Option[Page] =
-    val href: Href = Href.parse(pathString)
-    val path: Path =
-      if isWiki && !href.absolute && pathString.contains("/")
-      then from.path.resolveFrom("/" + pathString)
-      else from.path.resolveFrom(pathString)
+  private def lookupAsset(href: Href, pathString: String, from: Page, isWiki: Boolean): Option[Page] =
+    val absolute: Boolean = href.absolute || (isWiki && pathString.contains("/"))
+    val base: Seq[String] = if absolute || from.path.path.isEmpty then Seq.empty else from.path.path.init
+    val path: Path = Path(Path.normalize(base ++ href.segments), href.extension)
     find(path, PathMatch.Full, kind = None).orElse:
       if !isWiki || pathString.contains('/') then None
       else
