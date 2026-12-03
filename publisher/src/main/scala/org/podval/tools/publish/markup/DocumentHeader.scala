@@ -86,7 +86,7 @@ object DocumentHeader:
     action.get(XmlAttribute.Type).exists(_.trim.equalsIgnoreCase("received"))
 
   /** Whole `@role`. A two-word role is neither transcriber nor translator. */
-  private[markup] def editorRole(element: Xml.Element, role: String): Boolean =
+  private[publish] def editorRole(element: Xml.Element, role: String): Boolean =
     element.get(XmlAttribute.Role).contains(role)
 
   private def editors(titleStmt: Option[Xml.Element], role: String): Seq[Xml.Element] =

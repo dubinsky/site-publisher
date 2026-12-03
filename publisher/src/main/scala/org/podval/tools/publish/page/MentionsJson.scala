@@ -187,7 +187,7 @@ object MentionsJson:
       val seen: mutable.Set[(Page, Option[String], String)] = mutable.Set.empty
       page.doc.toSeq.flatMap(_.mentions).flatMap: name =>
         // `kind = None` title-walks and can bind a note with this stem.
-        page.site.pages.resolve(name.ref, Some(EntityKind.Person), page).flatMap: link =>
+        page.site.pages.resolve(name.ref, Some(name.kind), page).flatMap: link =>
           val person: Page = link.page.real
           val key: (Page, Option[String], String) = (person, name.n, name.form)
           if person.entityKind.contains(EntityKind.Person) && seen.add(key) then

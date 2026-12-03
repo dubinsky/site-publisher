@@ -2,7 +2,7 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.{Language, Name, Term}
 import org.podval.tools.publish.markup.{CollectionPart, DocumentHeader, EntityKind, EntityListSpec, Footnote, Geo, Ids,
-  IndexLabel, Link, Markup, NameMention, PageType, Pb, StoreIndex, TeiMarkup, Toc, WikiBlocks, WikiLink}
+  IndexLabel, Link, Markup, PageType, Pb, StoreIndex, TeiMarkup, Toc, WikiBlocks, WikiLink}
 import org.podval.tools.publish.site.{PageError, Path, StoreFile}
 import org.podval.xml.{Xml, XmlAttribute, XmlElement}
 
@@ -190,7 +190,7 @@ object Content:
         val header: DocumentHeader = DocumentHeader.harvest(xml).get
         if firstReading then
           TeiMarkup.reportSourceErrors(xml, source, namesWithoutRef = true)
-        val mentions: Seq[NameMention] = TeiMarkup.nameMentions(xml)
+        val mentions: Seq[NameMention] = NameMentions.harvest(xml)
         val processed: Markup.Processed = source.markup.process(xml, source)
         (processed.title, DocumentContent(header, mentions, PageContent.prepareAuthored(source, processed.body)))
       case name =>

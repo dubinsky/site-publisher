@@ -653,3 +653,10 @@ final class MentionsJsonSpec extends AnyFunSuite:
     assert(secondError.getMessage.contains("Unparsed elements"), secondError.getMessage)
     assert(secondError.getMessage.contains("ptr"), secondError.getMessage)
   }
+
+  test("a placeName is a place mention") {
+    val mentions: Seq[NameMention] = NameMentions.harvest(parse(
+      """<placeName ref="minsk">Минск</placeName>"""
+    ))
+    assert(mentions == Seq(NameMention("minsk", None, "Минск", EntityKind.Place)))
+  }
