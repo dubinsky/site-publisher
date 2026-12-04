@@ -18,7 +18,7 @@ object MarkdownWikiLink:
         val matched: String = text.substring(start, end + WikiLink.end.length)
         val after: String = text.substring(end + WikiLink.end.length)
         val link: Xml.Node = WikiLink.parseTarget(matched) match
-          case Some(target) => WikiLink.make(target.transclude, target.ref, target.label)
+          case Some(target) => WikiLink.make(target)
           case None => Xml.text(matched)
         convert(
           result ++ Option.when(before.nonEmpty)(Xml.text(before)).toSeq ++ Seq(link),

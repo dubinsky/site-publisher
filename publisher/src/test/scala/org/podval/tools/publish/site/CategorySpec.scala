@@ -68,11 +68,11 @@ final class CategorySpec extends AnyFunSuite:
     val transcluded: WikiLink.Target = WikiLink.parseTarget("![[Note]]").get
     assert(transcluded.transclude)
     assert(transcluded.ref == "Note")
-    assert(transcluded.label.isEmpty)
+    assert(transcluded.title.isEmpty)
     val labeled: WikiLink.Target = WikiLink.parseTarget("[[Note|label]]").get
     assert(!labeled.transclude)
     assert(labeled.ref == "Note")
-    assert(labeled.label.contains("label"))
+    assert(labeled.title.contains("label"))
     assert(WikiLink.parseTarget("Note").isEmpty)
   }
 

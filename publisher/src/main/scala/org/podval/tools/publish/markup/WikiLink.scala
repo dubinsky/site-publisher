@@ -4,7 +4,39 @@ import org.podval.tools.publish.util.{Files, Media, Strings}
 import org.podval.xml.{CssClass, Xml, XmlAttribute, XmlElement}
 
 object WikiLink:
-  final case class Target(transclude: Boolean, ref: String, label: Option[String])
+  final case class PixelSize(width: Int, height: Option[Int], raw: String)
+
+  final case class Target(
+    transclude: Boolean,
+    path: String,
+    fragment: Option[String],
+    pixels: Option[PixelSize],
+    title: Option[String]
+  ):
+    def ref: String = fragment.fold(path)(value => s"$path#$value")
+
+    def displayLabel: String = title.orElse(pixels.map(_.raw)).getOrElse(ref)
+
+  // Obsidian `![[image|WIDTH]]` / `![[image|WIDTHxHEIGHT]]` (pixels). Size is `data-wiki-label`.
+  private val imageSizeBoth = raw"(\d+)[xX](\d+)".r
+  private val imageSizeWidth = raw"(\d+)".r
+
+  def fromStored(transclude: Boolean, ref: String, label: Option[String]): Target =
+    val (path: String, fragmentRaw: Option[String]) = Strings.splitFirst(ref, '#')
+    val fragment: Option[String] = fragmentRaw.filter(_.nonEmpty)
+    val token: Option[String] = label.map(_.trim).filter(text => text.nonEmpty && text != ref)
+    val pixels: Option[PixelSize] = token.flatMap: text =>
+      text match
+        case imageSizeBoth(width, height) =>
+          (width.toIntOption.filter(_ > 0), height.toIntOption.filter(_ > 0)) match
+            case (Some(w), Some(h)) => Some(PixelSize(w, Some(h), text))
+            case _ => None
+        case imageSizeWidth(width) =>
+          width.toIntOption.filter(_ > 0).map(w => PixelSize(w, None, text))
+        case _ =>
+          None
+    val title: Option[String] = if pixels.nonEmpty then None else token
+    Target(transclude, path, fragment, pixels, title)
 
   def parseTarget(raw: String): Option[Target] =
     val trimmed: String = raw.trim
@@ -19,7 +51,7 @@ object WikiLink:
       val (refRaw: String, labelRaw: Option[String]) = Strings.split(inner, '|')
       val ref: String = refRaw.trim
       val label: Option[String] = labelRaw.map(_.trim).filter(_.nonEmpty)
-      Option.when(ref.nonEmpty)(Target(transclude, ref, label))
+      Option.when(ref.nonEmpty)(fromStored(transclude, ref, label))
 
   private object WikiLinkClass extends CssClass("wiki-link")
 
@@ -31,16 +63,15 @@ object WikiLink:
 
   def isTranscluded(element: Xml.Element): Boolean = element.has(TranscludeClass)
 
-  def make(transclude: Boolean, ref: String, title: Option[String]): Xml.Element =
-    val label: String = title.getOrElse(ref)
+  def make(target: Target): Xml.Element =
     Xml
       .element(XmlElement.A)
       .add(WikiLinkClass)
-      .add(Option.when(transclude)(TranscludeClass))
-      .set(XmlAttribute.Href, Option.when(ref.nonEmpty)(ref))
-      .set("data-wiki-ref", ref)
-      .set("data-wiki-label", label)
-      .setText(wikiLinkText(transclude, label))
+      .add(Option.when(target.transclude)(TranscludeClass))
+      .set(XmlAttribute.Href, Option.when(target.ref.nonEmpty)(target.ref))
+      .set("data-wiki-ref", target.ref)
+      .set("data-wiki-label", target.displayLabel)
+      .setText(wikiLinkText(target.transclude, target.displayLabel))
 
   private[markup] def wikiLinkStart(transclude: Boolean): String =
     if transclude then startTransclusion else startLink
@@ -55,56 +86,39 @@ object WikiLink:
 
   // see https://obsidian.md/help/embeds
   def embed(element: Xml.Element, ref: String): Option[Xml.Element] =
-    val (path: String, _) = Strings.splitFirst(ref, '#')
-    val embedded: Option[Xml.Element] = Files.nameAndExtension(path)._2.map(_.toLowerCase) match
+    val target: Target = fromStored(isTranscluded(element), ref, element.get("data-wiki-label"))
+    val embedded: Option[Xml.Element] = Files.nameAndExtension(target.path)._2.map(_.toLowerCase) match
       case Some(extension) if Media.isImage(extension) =>
         // Note: FlexMark inlines image links for the ![]() references, so I do not get to do it -
         // and it does not process image sizes...
-        val (width: Option[Int], height: Option[Int]) = imageSize(element.get("data-wiki-label").getOrElse(""))
         Some(Xml
           .element(XmlElement.Img)
-          .set(XmlAttribute.Src, path)
-          .set(XmlAttribute.Alt, s"Image: $path")
-          .set("width", width.map(_.toString))
-          .set("height", height.map(_.toString))
+          .set(XmlAttribute.Src, target.path)
+          .set(XmlAttribute.Alt, s"Image: ${target.path}")
+          .set("width", target.pixels.map(_.width.toString))
+          .set("height", target.pixels.flatMap(_.height).map(_.toString))
         )
       case Some(extension) if Media.isAudio(extension) =>
         Some(Xml
           .element(XmlElement.Audio)
-          .set(XmlAttribute.Src, path)
+          .set(XmlAttribute.Src, target.path)
           .set("controls", true.toString)
         )
       case Some(extension) if Media.isVideo(extension) =>
-        Some(Video.make(path, embedLabel(element, path)))
+        Some(Video.make(target.path, embedLabel(element, target.path)))
       case Some("pdf") =>
-        Some(PdfEmbed.fromRef(ref, embedLabel(element, path)))
+        Some(PdfEmbed.fromRef(target, element))
       case _ =>
         None
     embedded.map(AssetRef.markWikiEmbed)
 
-  private def embedLabel(element: Xml.Element, path: String): String =
+  private[markup] def embedLabel(element: Xml.Element, path: String): String =
     val name: String = wikiEmbedInner(element)
     val fileName: String = path.split('/').lastOption.getOrElse(path)
     val ext: Option[String] = Files.nameAndExtension(name)._2.map(_.toLowerCase)
     if name.isEmpty || name == path || ext.exists(Media.isAsset) then fileName
     else name
 
-  // Obsidian `![[image|WIDTH]]` / `![[image|WIDTHxHEIGHT]]` (pixels). Size is `data-wiki-label`.
-  private val imageSizeBoth = raw"(\d+)[xX](\d+)".r
-  private val imageSizeWidth = raw"(\d+)".r
-
   private def wikiEmbedInner(element: Xml.Element): String =
     val inner: String = element.getText.trim.stripPrefix(startTransclusion).stripSuffix(end).trim
     Strings.splitFirst(inner, '#')._1.trim
-
-  private def imageSize(text: String): (Option[Int], Option[Int]) =
-    text.trim match
-      case imageSizeBoth(width, height) =>
-        (positivePx(width), positivePx(height)) match
-          case (Some(w), Some(h)) => (Some(w), Some(h))
-          case _ => (None, None)
-      case imageSizeWidth(width) => (positivePx(width), None)
-      case _ => (None, None)
-
-  private def positivePx(raw: String): Option[Int] =
-    raw.toIntOption.filter(_ > 0)

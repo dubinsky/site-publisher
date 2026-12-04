@@ -19,7 +19,14 @@ final class PdfEmbedSpec extends AnyFunSuite:
     xml.gather(element => Option.when(PdfEmbed.is(element))(element)).toSeq
 
   test("fromRef with page and height") {
-    val xml: Xml.Element = PdfEmbed.fromRef("sample.pdf#page=2&height=480", "Handout")
+    val target: WikiLink.Target = WikiLink.Target(
+      transclude = true,
+      path = "sample.pdf",
+      fragment = Some("page=2&height=480"),
+      pixels = None,
+      title = Some("Handout")
+    )
+    val xml: Xml.Element = PdfEmbed.fromRef(target, Xml.element(XmlElement.A))
     val dumped: String = render(xml)
     assert(PdfEmbed.is(xml), dumped)
     assert(dumped.contains("""data="sample.pdf#page=2""""), dumped)

@@ -14,8 +14,10 @@ final class WikiLinkSpec extends AnyFunSuite:
   private def render(element: Xml.Element): String =
     HtmlXmlWriterConfig.render(Xml.element(XmlElement.P).setChildren(Chunk(element)))
 
-  private def embedImage(ref: String, title: Option[String]): Xml.Element =
-    val a: Xml.Element = WikiLink.make(transclude = true, ref, title)
+  private def embedImage(ref: String, pipe: Option[String]): Xml.Element =
+    val syntax: String = pipe.fold(s"![[$ref]]")(label => s"![[$ref|$label]]")
+    val target: WikiLink.Target = WikiLink.parseTarget(syntax).get
+    val a: Xml.Element = WikiLink.make(target)
     WikiLink.embed(a, ref).get
 
   test("embed image without size has no width or height") {
@@ -46,7 +48,7 @@ final class WikiLinkSpec extends AnyFunSuite:
   test("resolve uses data-wiki-ref when the label differs and the text node is gone") {
     withSite: site =>
       val home: Page = site.pages.pages.find(_.title == "Home").get
-      val made: Xml.Element = WikiLink.make(transclude = false, "notes", Some("Visible Label"))
+      val made: Xml.Element = WikiLink.make(WikiLink.parseTarget("[[notes|Visible Label]]").get)
       assert(made.get("data-wiki-ref").contains("notes"))
       assert(made.get("data-wiki-label").contains("Visible Label"))
       val labeled: Xml.Element = made.setHref("Visible Label")
