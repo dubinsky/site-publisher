@@ -137,8 +137,9 @@ object Config:
         domain <- Hostname.parse("domain", fields.domain)
         attribution <- attributionError(fields.attribution)
         _ <- licenseError(fields.license).toLeft(())
+        googleAnalytics <- googleAnalyticsId(fields.googleAnalytics)
       yield Config(
-        title = fields.title,
+        title = fields.title.trim,
         description = fields.description,
         domain = domain,
         author = fields.author,
@@ -149,11 +150,11 @@ object Config:
         favicon = fields.favicon,
         attribution = attribution,
         license = fields.license,
-        googleAnalytics = fields.googleAnalytics,
+        googleAnalytics = googleAnalytics,
         paginatePosts = fields.paginatePosts,
         headerPages = fields.headerPages,
         home = fields.home,
-        facsimilesUrl = fields.facsimilesUrl,
+        facsimilesUrl = fields.facsimilesUrl.map(_.trim).filter(_.nonEmpty),
         namedWindows = fields.namedWindows,
         checkLinks = fields.checkLinks,
         teiDefaultCalendar = teiDefaultCalendar,
@@ -195,6 +196,14 @@ object Config:
         case None => Right(Some(Attribution(attribution.name)))
         case Some(domain) =>
           Hostname.parse("attribution.domain", domain).map(host => Some(Attribution(attribution.name, Some(host))))
+
+  private def googleAnalyticsId(raw: Option[String]): Either[String, Option[String]] =
+    raw match
+      case None => Right(None)
+      case Some(value) =>
+        val trimmed: String = value.trim
+        if trimmed.isEmpty then Left("google-analytics is blank")
+        else Right(Some(trimmed))
 
   private def licenseError(license: Option[License]): Option[String] = license.flatMap: license =>
     if license.name.trim.isEmpty then Some("license.name is blank")

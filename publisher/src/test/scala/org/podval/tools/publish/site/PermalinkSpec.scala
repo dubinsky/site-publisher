@@ -1,6 +1,6 @@
 package org.podval.tools.publish.site
 
-import org.podval.tools.publish.page.FrontMatter
+import org.podval.tools.publish.page.{FrontMatter, Posts}
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
 import org.slf4j.event.Level
@@ -83,12 +83,17 @@ final class PermalinkSpec extends AnyFunSuite:
     withSite(files): (site, target) =>
       val custom = site.pages.pages.find(_.path == Path("notes", "custom").html).get
       assert(custom.isPost)
+      assert(custom.postDate.isEmpty)
       assert(custom.date.map(_.localDate).contains(LocalDate.parse("2026-09-01")))
       val auto = site.pages.pages.find(_.path == Path("notes", "same-name").html).get
       assert(auto.isPost)
+      assert(auto.postDate.isEmpty)
       assert(auto.date.map(_.localDate).contains(LocalDate.parse("2026-05-02")))
+      val autoAlias = site.pages.pages.find(_.path == Path("2026", "05", "02", "same-name").html).get
+      assert(autoAlias.postDate.contains(LocalDate.parse("2026-05-02")))
       val directory = site.pages.pages.find(_.path == Path("2026", "08", "01", "hello").html).get
       assert(directory.isPost)
+      assert(directory.postDate.contains(LocalDate.parse("2026-08-01")))
       val about = site.pages.pages.find(_.path == Path("about").html).get
       assert(!about.isPost)
       val relative = site.pages.pages.find(_.path == Path("notes", "relative").html).get
@@ -138,6 +143,11 @@ final class PermalinkSpec extends AnyFunSuite:
       assert(errors.split("permalink must be absolute: 2026/09/01/not-absolute").length - 1 == 1, errors)
       assert(!errors.contains("id=\"malformed-front-matter\""), errors)
       assert(!errors.contains("malformed frontmatter:"), errors)
+  }
+
+  test("Posts.date agrees with the path Posts.path just built") {
+    val day: LocalDate = LocalDate.parse("2026-06-01")
+    assert(Posts.date(Posts.path(day, "slug")).contains(day))
   }
 
   test("permalink decodes absolute, relative, and blank") {

@@ -124,7 +124,13 @@ abstract class Page(
   
   private[publish] def frontMatter: FrontMatter = content.fold(FrontMatter.absent)(_.frontMatter)
 
-  final lazy val postDate: Option[LocalDate] = Posts.date(path)
+  // Only the page whose path Posts.path just built. A post: true page keeps front matter.
+  private var storedPostDate: Option[LocalDate] = None
+
+  private[publish] def rememberPostDate(day: LocalDate): Unit =
+    storedPostDate = Some(day)
+
+  final lazy val postDate: Option[LocalDate] = storedPostDate.orElse(Posts.date(path))
 
   // `_posts` path, `post: true`, or absolute permalink `/YYYY/MM/DD/title`.
   final def isPost: Boolean =
@@ -152,8 +158,8 @@ abstract class Page(
 
   final def title: String =
     entityDisplayName
-    .orElse(content(_.title.map(_.getText)))
-    .orElse(content(_.frontMatter.title))
+    .orElse(content(_.title.map(_.getText.trim).filter(_.nonEmpty)))
+    .orElse(content(_.frontMatter.title.map(_.trim).filter(_.nonEmpty)))
     .getOrElse(titleDefault)
 
   def titleDefault: String = titleFromPath

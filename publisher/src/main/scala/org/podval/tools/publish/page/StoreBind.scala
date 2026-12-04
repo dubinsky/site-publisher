@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
 import org.podval.tools.publish.markup.{PageErrorKind, StoreListing}
-import org.podval.tools.publish.site.{Pages, Path}
+import org.podval.tools.publish.site.{FileName, Pages, Path}
 
 private[publish] object StoreBind:
   def run(pages: Pages): Unit =
@@ -88,13 +88,16 @@ private[publish] object StoreBind:
     allPages.foreach: extra =>
       extra.sourcePath.foreach: extraSource =>
         if isUnlisted(extraSource, sourcePath, indexed, listed) &&
-           !CollectionIndex.isTranslation(extra) &&
-           !CollectionIndex.isReading(extra) then
+           !mayBeUnlisted(extraSource) then
           page.site.error(
             extraSource,
             PageErrorKind.NotInStore,
             s"not listed in store $sourcePath"
           )
+
+  /** A `+reg` reading is not an include. A translation still has to be named. */
+  private[publish] def mayBeUnlisted(sourcePath: Path): Boolean =
+    FileName(sourcePath.fileName).reading
 
   def selectorHops(
     indexed: Seq[String],

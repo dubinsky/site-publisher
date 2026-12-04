@@ -374,6 +374,29 @@ final class CollectionIndexSpec extends AnyFunSuite:
       assert(errors.contains("/manual/stray.md"), errors)
   }
 
+  test("an unlisted translation under a membership list is one NotInStore row") {
+    withSite(Map(
+      "listed.xml" ->
+        """<collection n="1">
+          |  <title>Listed</title>
+          |  <file>000.xml</file>
+          |</collection>
+          |""".stripMargin,
+      "listed/000.xml" -> tei("Listed original"),
+      "listed/000-ru.xml" -> tei(
+        abstractText = "Unlisted translation",
+        lang = "ru",
+        body = "translation"
+      )
+    )): (_, target) =>
+      assert(File(target, "listed/000.html").isFile)
+      assert(!File(target, "listed/000-ru.html").isFile, "unlisted translation")
+      val errors: String = html(target, "errors.html")
+      val rows: Int = errors.split("<li>").drop(1).count(_.contains("not listed in store"))
+      assert(rows == 1, errors)
+      assert(errors.contains("000-ru"), errors)
+  }
+
   test("book pageType uses numeric page names") {
     withSite(Map(
       "book.xml" ->

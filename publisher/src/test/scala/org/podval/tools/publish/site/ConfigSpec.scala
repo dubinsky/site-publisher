@@ -34,6 +34,31 @@ final class ConfigSpec extends AnyFunSuite:
     assert(decode(required).facsimilesUrl.isEmpty)
   }
 
+  test("title is trimmed once and a blank title stays blank") {
+    val padded: Config = decode(required.replace("title: T\n", "title: \"  Site  \"\n"))
+    assert(padded.title == "Site")
+    assert(SiteCredit.from(padded).title.contains("Site"))
+    val blank: Config = decode(required.replace("title: T\n", "title: \"   \"\n"))
+    assert(blank.title == "")
+    assert(SiteCredit.from(blank).title.isEmpty)
+    val named: Config = decode(required + "attribution:\n  name: \"  Party  \"\n")
+    assert(named.attribution.get.name == "  Party  ")
+    assert(SiteCredit.from(named).attributionName.contains("Party"))
+  }
+
+  test("facsimiles-url is trimmed and whitespace-only is absent") {
+    val padded: Config = decode(required + "facsimiles-url: \"  https://cdn.example/facs/  \"\n")
+    assert(padded.facsimilesUrl.contains("https://cdn.example/facs/"))
+    assert(decode(required + "facsimiles-url: \"   \"\n").facsimilesUrl.isEmpty)
+  }
+
+  test("a blank google-analytics id is rejected and a padded id is trimmed") {
+    assert(decode(required).googleAnalytics.isEmpty)
+    assert(decodeError(required + "google-analytics: \"   \"\n") == "google-analytics is blank")
+    assert(decodeError(required + "google-analytics: \"\"\n") == "google-analytics is blank")
+    assert(decode(required + "google-analytics: \"  G-XXXX  \"\n").googleAnalytics.contains("G-XXXX"))
+  }
+
   test("facsimiles-url maps from kebab-case") {
     val config: Config = decode(
       required + "facsimiles-url: https://storage.googleapis.com/facsimiles.alter-rebbe.org/\n"

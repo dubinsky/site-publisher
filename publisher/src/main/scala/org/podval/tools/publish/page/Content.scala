@@ -342,7 +342,10 @@ final class EntityListsContent(
   /** List hrefs are already published paths. The file is resolved here, at write, from the catalog page. */
   private def proseThenList(detached: PageSource, generated: Xml.Element): Xml.Element =
     val prose: PageContent = detached.content
+    val headingText: Option[String] =
+      prose.title.map(_.getText.trim).filter(_.nonEmpty)
+        .orElse(prose.frontMatter.title.map(_.trim).filter(_.nonEmpty))
     val heading: Option[Xml.Element] =
-      prose.title.orElse(prose.frontMatter.title.map(text => Xml.element(XmlElement.H1).setText(text)))
+      headingText.map(text => Xml.element(XmlElement.H1).setText(text))
     val body: Option[Xml.Element] = prose.markupContent(sectionId = None, isTerminal = true)
     Xml.element(XmlElement.Div).setChildren(heading.toSeq ++ body.toSeq :+ generated)

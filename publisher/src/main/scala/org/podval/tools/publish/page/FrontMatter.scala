@@ -62,16 +62,28 @@ object FrontMatter:
     citation: Boolean = true,
   )
 
+  enum PermalinkRead:
+    case Blank
+    case Absolute(path: Path)
+    case Relative(raw: String)
+
+  def read(scalar: String): PermalinkRead =
+    val trimmed: String = scalar.trim
+    if trimmed.isEmpty then PermalinkRead.Blank
+    else if Href.parse(trimmed).absolute then PermalinkRead.Absolute(Path.root.resolveAlias(trimmed))
+    else PermalinkRead.Relative(trimmed)
+
   // Scalar, not the record `Schema.derived` would write for `Path`.
+  // `read` is the only `Href.parse`, including if something else calls this codec.
   private def pathCodec: YamlCodec[Path] = new YamlCodec[Path]:
     def encodeValue(path: Path): Yaml = Yaml.Scalar(path.toString)
 
     def decodeValue(yaml: Yaml): Path = yaml match
       case Yaml.Scalar(value, _) =>
-        val raw: String = value.trim
-        if raw.isEmpty then error("blank permalink")
-        else if Href.parse(raw).absolute then Path.root.resolveAlias(raw)
-        else error("relative permalink")
+        read(value) match
+          case PermalinkRead.Absolute(path) => path
+          case PermalinkRead.Blank => error("blank permalink")
+          case PermalinkRead.Relative(_) => error("relative permalink")
       case _ => error("Expected scalar value")
 
   val standAloneExtensions: Seq[String] = Seq("yaml", "yml")
@@ -135,30 +147,36 @@ object FrontMatter:
     case Yaml.Mapping(entries) =>
       Yaml.Mapping(entries.map:
         case (key @ Yaml.Scalar(name, _), Yaml.Scalar(raw, _))
-          if (name == "lang" || name == "permalink") && raw.trim.isEmpty =>
+          if name == "lang" && raw.trim.isEmpty =>
           (key, Yaml.NullValue)
         case entry => entry
       )
     case other => other
 
+  private def takePermalink(yaml: Yaml): (Yaml, Option[String], Option[Path]) = yaml match
+    case Yaml.Mapping(entries) =>
+      val (kept, error, absolute) =
+        entries.foldLeft((Chunk.empty[(Yaml, Yaml)], Option.empty[String], Option.empty[Path])):
+          case ((acc, foundError, foundPath), (Yaml.Scalar("permalink", _), Yaml.Scalar(raw, _))) =>
+            read(raw) match
+              case PermalinkRead.Blank =>
+                (acc, foundError, foundPath)
+              case PermalinkRead.Relative(token) =>
+                (acc, foundError.orElse(Some(token)), foundPath)
+              case PermalinkRead.Absolute(path) =>
+                (acc, foundError, foundPath.orElse(Some(path)))
+          case ((acc, foundError, foundPath), entry) =>
+            (acc :+ entry, foundError, foundPath)
+      (Yaml.Mapping(kept), error, absolute)
+    case other =>
+      (other, None, None)
+
   private def decode(input: String): Either[String, FrontMatter] =
     try
       // A relative scalar must not reach `YamlCodec[Path]`: that error is malformed front matter.
-      val read: Yaml = absentBlankScalars(YamlReader.read(input))
-      val (yaml, permalinkError) = read match
-        case Yaml.Mapping(entries) =>
-          def relative(entry: (Yaml, Yaml)): Option[String] = entry match
-            case (Yaml.Scalar(name, _), Yaml.Scalar(raw, _)) if name == "permalink" =>
-              val trimmed: String = raw.trim
-              Option.when(trimmed.nonEmpty && !Href.parse(trimmed).absolute)(trimmed)
-            case _ => None
-
-          val error: Option[String] =
-            entries.foldLeft(Option.empty[String])((found, entry) => found.orElse(relative(entry)))
-          if error.isEmpty then (read, None)
-          else (Yaml.Mapping(entries.filter(entry => relative(entry).isEmpty)), error)
-        case other => (other, None)
-      val fields: Fields = codec.decodeValue(yaml)
+      val (yaml, permalinkError, absolute) = takePermalink(absentBlankScalars(YamlReader.read(input)))
+      val decoded: Fields = codec.decodeValue(yaml)
+      val fields: Fields = absolute.fold(decoded)(path => decoded.copy(permalink = Some(path)))
       val extraKeys: Chunk[(Yaml, Yaml)] = yaml match
         case Yaml.Mapping(entries) => entries.filter(_._1 match
           case Yaml.Scalar(key, _) => !fieldNamesMangled.contains(key)

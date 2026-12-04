@@ -1,5 +1,6 @@
 package org.podval.tools.publish.util
 
+import org.podval.tools.publish.layout.SiteLayout
 import org.podval.tools.publish.site.{Site, SiteOptions}
 import org.scalatest.funsuite.AnyFunSuite
 import org.slf4j.event.Level
@@ -21,11 +22,13 @@ final class SiteOptionsSpec extends AnyFunSuite:
     val options: SiteOptions = parsed("/path/to/source")
     assert(options.sourceDirectoryPath == "/path/to/source")
     assert(options.targetDirectoryName == "_site")
+    assert(options.targetDirectoryName == SiteLayout.DEFAULT_TARGET_DIRECTORY_NAME)
     assert(options.draftsDirectoryName.isEmpty)
     assert(!options.treatErrorsAsWarnings)
     assert(!options.production)
     assert(!options.serve)
     assert(options.logLevel == Level.INFO)
+    assert(options.logLevel == Level.valueOf(SiteLayout.DEFAULT_LOG_LEVEL))
   }
 
   test("--name=value and boolean flags without a value") {
@@ -87,7 +90,9 @@ final class SiteOptionsSpec extends AnyFunSuite:
     assert(options.serve)
     val defaults: SiteOptions = parsed("/src")
     assert(defaults.width == 120)
+    assert(defaults.width == SiteLayout.DEFAULT_PRETTY_PRINT_WIDTH)
     assert(defaults.sentencePerLine)
+    assert(defaults.sentencePerLine == SiteLayout.DEFAULT_SENTENCE_PER_LINE)
   }
 
   test("a bad width is rejected") {

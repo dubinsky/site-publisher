@@ -26,16 +26,19 @@ abstract class FullMarkupPage(site: Site, path: Path) extends MarkupPage(site, p
       Option.when(PageHeader.showsCitation(this))(js.CitationCopy).toList
 
   final def aliases: Seq[Alias] =
-    (postPath.toSeq ++ frontMatter.aliases).map(alias => Alias(site, this, alias)) ++
+    postAlias.toSeq ++
+      frontMatter.aliases.map(alias => Alias(site, this, alias)) ++
       frontMatter.permalink.toSeq.map(alias => new Alias(site, this, alias.withExtension(HtmlMarkup.extension)))
 
-  private def postPath: Option[String] = if !frontMatter.post then None else date match
+  private def postAlias: Option[Alias] = if !frontMatter.post then None else date match
     case None =>
       site.error(path, PageErrorKind.NoDate, s"No date for an automatic blog post")
       None
-    case Some(date) =>
+    case Some(found) =>
       val title: String = frontMatter.postTitle.getOrElse(path.fileName)
-      Some(Posts.path(date.localDate, title).html.withoutHtml.toString)
+      val alias: Alias = Alias(site, this, Posts.path(found.localDate, title).html.withoutHtml.toString)
+      alias.rememberPostDate(found.localDate)
+      Some(alias)
 
   final def tocDepth: Int = frontMatter.tocDepth.getOrElse(2)
   final def hasToc: Boolean = chunk || frontMatter.tocDepth.isDefined

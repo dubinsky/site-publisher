@@ -103,7 +103,7 @@ final class Posts(site: Site) extends SyntheticMarkupPage(site, Path("posts").ht
     dailyNotesDirectoryName.contains(name)
   }
 
-  def path(sourcePath: Path): Option[Path] =
+  def path(sourcePath: Path): Option[(Path, LocalDate)] =
     def inDirectory(name: String): Boolean = sourcePath.path.head == name
 
     val isPost: Boolean = inDirectory(postsDirectoryName) || draftsDirectoryName.exists(inDirectory)
@@ -123,19 +123,21 @@ final class Posts(site: Site) extends SyntheticMarkupPage(site, Path("posts").ht
           val titleString: String = parsed.title.getOrElse("")
           val title: String = if titleString.nonEmpty then titleString else DirectoryPage.fileName
           val dailiesMixedWithPosts: Boolean = dailyNotesDirectoryName.contains(postsDirectoryName)
-          if dailiesMixedWithPosts then Some(Posts.path(parsed.date, title))
-          else if isPost && titleString.isEmpty then
-            site.error(
-              sourcePath,
-              PageErrorKind.FileName,
-              s"Post must have title: $fileName"
-            )
-            None
-          else if isDaily && titleString.nonEmpty then
-            site.error(
-              sourcePath,
-              PageErrorKind.FileName,
-              s"Daily note can not have title: $fileName"
-            )
-            None
-          else Some(Posts.path(parsed.date, title))
+          val published: Option[Path] =
+            if dailiesMixedWithPosts then Some(Posts.path(parsed.date, title))
+            else if isPost && titleString.isEmpty then
+              site.error(
+                sourcePath,
+                PageErrorKind.FileName,
+                s"Post must have title: $fileName"
+              )
+              None
+            else if isDaily && titleString.nonEmpty then
+              site.error(
+                sourcePath,
+                PageErrorKind.FileName,
+                s"Daily note can not have title: $fileName"
+              )
+              None
+            else Some(Posts.path(parsed.date, title))
+          published.map(path => (path, parsed.date))

@@ -191,7 +191,7 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
         langAttr := member.code,
         attr("hreflang") := member.code,
         NamedWindows.targetAttr(member.page).map(name => target := name),
-        Alternates.autonym(member.code)
+        Alternates.autonym(member)
       )
 
   /** On the original only, after the language links. Not an autonym and not `hreflang`. */

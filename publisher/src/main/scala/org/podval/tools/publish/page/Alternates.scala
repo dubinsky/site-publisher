@@ -10,7 +10,8 @@ import org.podval.tools.publish.site.{FileName, Path, Site}
 object Alternates:
   final class Member(
     val page: MarkupPage,
-    val code: String
+    val code: String,
+    val language: Option[Language] = None
   )
 
   final class Cluster(
@@ -35,6 +36,10 @@ object Alternates:
     Language.forDefaultName(code).flatMap(language => language.names.find(language.toSpec)).map(_.name)
       .getOrElse(code)
 
+  def autonym(member: Member): String =
+    member.language.fold(autonym(member.code)): language =>
+      language.names.find(language.toSpec).map(_.name).getOrElse(language.name)
+
   /** Catalog language from `FileName`. An unknown pair is not a suffix. */
   def suffixLanguage(source: Path): Option[LanguageCode] =
     FileName(source.fileName).lang.map(LanguageCode.Known(_))
@@ -44,14 +49,14 @@ object Alternates:
 
   /** First segment, and only when it is a catalog code (`en`, not `English`, not `zz`).
     * A later door guard belongs here: if the first segment is a door, return `None` before
-    * `forDefaultName`. A door must not call `alternateDirectoryCode`, `isDirectorySibling`, or
+    * `forDefaultName`. A door must not call `alternateDirectoryLanguage`, `isDirectorySibling`, or
     * `suffixCode` on the prefix; add another `orElse` in the `PageContent` cascade or a signal
     * in `reportLanguageAgreement`; enter `Alternates.build`; feed the prefix to
     * `FileName`; or reuse the name `directoryCode`.
     */
-  def alternateDirectoryCode(source: Path): Option[String] =
+  def alternateDirectoryLanguage(source: Path): Option[Language] =
     source.path match
-      case first +: rest if rest.nonEmpty && Language.forDefaultName(first).isDefined => Some(first)
+      case first +: rest if rest.nonEmpty => Language.forDefaultName(first)
       case _ => None
 
   /** After the scan, once every source page and its published path exist. */
@@ -63,15 +68,16 @@ object Alternates:
 
     val clusters: Seq[Cluster] = authored.flatMap: original =>
       val source: Path = original.sourcePath.get
-      if suffixCode(source).isDefined || alternateDirectoryCode(source).isDefined then None
+      if suffixCode(source).isDefined || alternateDirectoryLanguage(source).isDefined then None
       else
         val suffixes: Seq[MarkupPage] = authored.filter: page =>
           page.sourcePath.exists(other => isSuffixSibling(source, other))
         val directories: Seq[MarkupPage] = authored.filter: page =>
           page.sourcePath.exists(other => isDirectorySibling(source, other))
-        val tagged: Seq[(MarkupPage, String)] =
-          suffixes.flatMap(page => suffixCode(page.sourcePath.get).map(page -> _)) ++
-            directories.flatMap(page => alternateDirectoryCode(page.sourcePath.get).map(page -> _))
+        val tagged: Seq[(MarkupPage, String, Option[Language])] =
+          suffixes.flatMap(page => suffixCode(page.sourcePath.get).map(code => (page, code, None))) ++
+            directories.flatMap: page =>
+              alternateDirectoryLanguage(page.sourcePath.get).map(language => (page, language.name, Some(language)))
         val collapsed: Seq[Member] = dedupe(site, tagged.distinctBy(_._1))
         val (clashes: Seq[Member], kept: Seq[Member]) = collapsed.partition(_.code == original.lang)
         reportCodeClash(site, original, clashes)
@@ -90,11 +96,11 @@ object Alternates:
   /** `en/notes/about.md` matches `notes/about.md`. `col/en/001.xml` does not: the code is not the first segment. */
   private def isDirectorySibling(original: Path, other: Path): Boolean =
     other.extension == original.extension &&
-      alternateDirectoryCode(other).isDefined &&
+      alternateDirectoryLanguage(other).isDefined &&
       other.path.drop(1) == original.path
 
   /** Same code twice: error on each file. Keep the suffix sibling, else the first published path. */
-  private def dedupe(site: Site, tagged: Seq[(MarkupPage, String)]): Seq[Member] =
+  private def dedupe(site: Site, tagged: Seq[(MarkupPage, String, Option[Language])]): Seq[Member] =
     tagged.groupBy(_._2).toSeq.sortBy(_._1).map: (code, group) =>
       val pages: Seq[MarkupPage] = group.map(_._1)
       if pages.length > 1 then
@@ -106,7 +112,8 @@ object Alternates:
         if pages.length == 1 then pages.head
         else pages.find(page => page.sourcePath.exists(source => suffixCode(source).isDefined))
           .getOrElse(pages.minBy(_.publishedPath))
-      new Member(kept, code)
+      val language: Option[Language] = group.find(_._1 == kept).flatMap(_._3)
+      new Member(kept, code, language)
 
   private def reportCodeClash(site: Site, original: MarkupPage, clashes: Seq[Member]): Unit =
     clashes.foreach: member =>

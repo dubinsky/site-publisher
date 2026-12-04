@@ -63,7 +63,7 @@ object PageContent:
   ): Unit =
     val suffix: Option[LanguageCode] = Alternates.suffixLanguage(source.sourcePath)
     val directory: Option[LanguageCode] =
-      Alternates.alternateDirectoryCode(source.sourcePath).flatMap(Language.forDefaultName).map(LanguageCode.Known(_))
+      Alternates.alternateDirectoryLanguage(source.sourcePath).map(LanguageCode.Known(_))
     val front: Option[LanguageCode] = frontMatter.lang
     val fileLang: Option[LanguageCode] = xmlLang.orElse(suffix).orElse(directory).orElse(front)
     source.setFileLanguage(fileLang)

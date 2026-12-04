@@ -1,5 +1,6 @@
 package org.podval.tools.publish.site
 
+import org.podval.tools.publish.layout.SiteLayout
 import org.podval.tools.publish.prose.ProseOptions
 import org.podval.tools.publish.util.{Logging, Options}
 import org.slf4j.event.Level
@@ -11,12 +12,12 @@ final class SiteOptions(
   val treatErrorsAsWarnings: Boolean = false,
   val production: Boolean = false,
   val serve: Boolean = false,
-  val logLevel: Level = Level.INFO,
+  val logLevel: Level = Level.valueOf(SiteLayout.DEFAULT_LOG_LEVEL),
   val prettyPrint: Boolean = false,
   val width: Int = ProseOptions.DefaultWidth,
-  val sentencePerLine: Boolean = true
+  val sentencePerLine: Boolean = SiteLayout.DEFAULT_SENTENCE_PER_LINE
 ):
-  def targetDirectoryName: String = targetDirectoryNameOpt.getOrElse("_site")
+  def targetDirectoryName: String = targetDirectoryNameOpt.getOrElse(SiteLayout.DEFAULT_TARGET_DIRECTORY_NAME)
   def draftsDirectoryName: Option[String] = Option.when(includeDrafts)("_drafts")
 
 object SiteOptions:
@@ -33,7 +34,7 @@ object SiteOptions:
       serve <- options.booleanOption("serve")
       prettyPrint <- options.booleanOption("pretty-print")
       logLevel <- (options.option("log-level") match
-        case None => Right(Level.INFO)
+        case None => Right(Level.valueOf(SiteLayout.DEFAULT_LOG_LEVEL))
         case Some(token) => Logging.parseLevel(token)
       )
     yield SiteOptions(

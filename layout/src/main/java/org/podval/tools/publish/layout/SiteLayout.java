@@ -5,6 +5,11 @@ import java.io.File;
 public final class SiteLayout {
   private SiteLayout() {}
 
+  public static final String DEFAULT_TARGET_DIRECTORY_NAME = "_site";
+  public static final int DEFAULT_PRETTY_PRINT_WIDTH = 120;
+  public static final boolean DEFAULT_SENTENCE_PER_LINE = true;
+  public static final String DEFAULT_LOG_LEVEL = "INFO";
+
   public static String stagingDirectoryName(String targetName) {
     return "." + targetName + ".site-publisher-staging";
   }

@@ -17,6 +17,16 @@ final class JsSpec extends AnyFunSuite:
     assert(JSLibrary.join("https://cdn.example/lib/", "/app.js") == "https://cdn.example/lib/app.js")
   }
 
+  test("analytics query encodes the id and the inline script quotes it") {
+    val plain: GoogleAnalytics = new GoogleAnalytics("G-XXXX")
+    assert(plain.imports == List("js?id=G-XXXX"))
+    assert(plain.inlineJs.get.contains(Js.quote("G-XXXX")))
+    val spaced: GoogleAnalytics = new GoogleAnalytics("G X&y")
+    assert(spaced.imports == List("js?id=G+X%26y"))
+    assert(spaced.inlineJs.get.contains(Js.quote("G X&y")))
+    assert(!spaced.imports.head.contains(" "))
+  }
+
   test("quote wraps the value in double quotes") {
     assert(Js.quote("G-XXXX") == "\"G-XXXX\"")
     assert(Js.quote("https://cdn.example/x.mjs") == "\"https://cdn.example/x.mjs\"")

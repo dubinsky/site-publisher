@@ -24,17 +24,13 @@ final class SearchPage(site: Site) extends SyntheticMarkupPage(site, Path("searc
 
   override protected def syntheticContent: Xml.Element =
     given Language.Spec = site.languageSpec
-    div(
+    val body: Xml.Element = div(
       id := "site-search",
       attr("data-type-query") := Messages.text("search.typeQuery"),
       attr("data-none") := Messages.text("search.none"),
       attr("data-load-failed") := Messages.text("search.loadFailed"),
       // search.js replaces {n}. The value is that token, not a count.
       attr("data-overflow") := Messages.text("search.overflow", "n" -> "{n}"),
-      attr("data-kind-document") := site.terms.word("document"),
-      attr("data-kind-name") := site.terms.word("name"),
-      attr("data-kind-note") := site.terms.word("note"),
-      attr("data-kind-collection") := Messages.text("search.kind.collection"),
       p(id := "site-search-status", className := "site-search-status"),
       element(
         "form",
@@ -48,6 +44,11 @@ final class SearchPage(site: Site) extends SyntheticMarkupPage(site, Path("searc
       ),
       element("ol", id := "site-search-hits", className := "site-search-hits")
     )
+    SearchKind.values.foldLeft(body): (element, kind) =>
+      val label: String = kind match
+        case SearchKind.Collection => Messages.text("search.kind.collection")
+        case other => site.terms.word(other.token)
+      element.set(s"data-kind-${kind.token}", label)
 
   private def filter(caption: String, name: String)(using Language.Spec): Xml.Element =
     label(

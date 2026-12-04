@@ -12,7 +12,7 @@ final case class SiteCredit(
 object SiteCredit:
   def from(config: Config): SiteCredit =
     SiteCredit(
-      title = trimmed(config.title),
+      title = Option(config.title).filter(_.nonEmpty),
       attributionName = config.attribution.flatMap(attribution => trimmed(attribution.name)),
       attributionDomain = config.attribution.flatMap(_.domain),
       licenseName = config.license.flatMap(license => trimmed(license.name)),

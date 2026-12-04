@@ -42,13 +42,13 @@ public final class SitePublisherPlugin implements Plugin<Project> {
 
     SiteExtension extension = project.getExtensions().create(EXTENSION_NAME, SiteExtension.class);
     extension.getSourceDirectory().convention(project.getLayout().getProjectDirectory());
-    extension.getTargetDirectoryName().convention("_site");
+    extension.getTargetDirectoryName().convention(SiteLayout.DEFAULT_TARGET_DIRECTORY_NAME);
     extension.getTreatErrorsAsWarnings().convention(false);
-    extension.getLogLevel().convention("INFO");
+    extension.getLogLevel().convention(SiteLayout.DEFAULT_LOG_LEVEL);
     extension.getIncludeDrafts().convention(false);
     extension.getProduction().convention(false);
-    extension.getPrettyPrintWidth().convention(120);
-    extension.getPrettyPrintSentencePerLine().convention(true);
+    extension.getPrettyPrintWidth().convention(SiteLayout.DEFAULT_PRETTY_PRINT_WIDTH);
+    extension.getPrettyPrintSentencePerLine().convention(SiteLayout.DEFAULT_SENTENCE_PER_LINE);
 
     Configuration classpath = project.getConfigurations().create(CONFIGURATION_NAME, configuration -> {
       configuration.setDescription(

@@ -149,7 +149,7 @@ object CollectionIndex:
     val original: Seq[Xml.Node] =
       code.fold(Seq.empty[Xml.Node])(value => Seq(Xml.text(Alternates.autonym(value))))
     val links: Seq[Xml.Node] = document.site.pages.alternates.others(document).map: member =>
-      langLink(member.page, Alternates.autonym(member.code)): Xml.Node
+      langLink(member.page, Alternates.autonym(member)): Xml.Node
     broken(original ++ links)
 
   /** One name is that node. More than one is separated by `<br/>`, with no space text node. */

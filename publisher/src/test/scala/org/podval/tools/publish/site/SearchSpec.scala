@@ -1,5 +1,6 @@
 package org.podval.tools.publish.site
 
+import org.podval.tools.publish.page.SearchKind
 import org.podval.tools.publish.util.{Files, Json}
 import org.scalatest.funsuite.AnyFunSuite
 import org.slf4j.event.Level
@@ -265,6 +266,8 @@ final class SearchSpec extends AnyFunSuite:
 
       val page: String = read(target, "search.html")
       assert(page.contains("/assets/js/search.js"), page)
+      SearchKind.values.foreach: kind =>
+        assert(page.contains(s"data-kind-${kind.token}"), page)
       assert(page.contains("""id="site-search-status""""), page)
       assert(!page.contains("site-search-notice"), page)
       assert(!page.contains("site-search-needs-js"), page)

@@ -1,9 +1,10 @@
 package org.podval.tools.publish.page
 
 import org.podval.tools.publish.markup.{AsciiDocMarkup, MarkdownMarkup, Markup, PageErrorKind, TeiMarkup, XmlMarkup}
-import org.podval.tools.publish.site.{FileName, Pages, Path, Site}
+import org.podval.tools.publish.site.{Pages, Path, Site}
 import org.podval.tools.publish.util.Files
 import java.io.File
+import java.time.LocalDate
 
 private[publish] final class PageScanner(
   site: Site,
@@ -19,7 +20,10 @@ private[publish] final class PageScanner(
   ): Unit =
     val pathString: String = if path.isEmpty then "/" else path.mkString("/", "/", "/")
 
-    def toPath(sourcePath: Path): Path = site.posts.path(sourcePath).getOrElse(sourcePath)
+    def toPath(sourcePath: Path): (Path, Option[LocalDate]) =
+      site.posts.path(sourcePath) match
+        case Some((published, day)) => (published, Some(day))
+        case None => (sourcePath, None)
 
     val (files: List[File], directories: List[File]) = Files
       .list(directory)
@@ -70,12 +74,15 @@ private[publish] final class PageScanner(
     val directoryPage: Option[Page] =
       if !addDirectory then None
       else
-        val published: Path = toPath(sourcePath)
+        val (published, postDay) = toPath(sourcePath)
         index match
-          case None => pages.getOrAddDirectory(published, sourcePath)
-          case Some(found) if found.passThrough => addPassThroughIndex(found.markup, published)
+          case None =>
+            val directory: Option[DirectoryPage] = pages.getOrAddDirectory(published, sourcePath)
+            postDay.foreach(day => directory.foreach(_.rememberPostDate(day)))
+            directory
+          case Some(found) if found.passThrough => addPassThroughIndex(found.markup, published, postDay)
           case Some(found) =>
-            addMarkup(found.markup, found.standAloneFrontMatter, published, found.storeProse)
+            addMarkup(found.markup, found.standAloneFrontMatter, published, found.storeProse, postDay)
 
     // A store with listed files lists only those paths. Empty hrefs keep the
     // filesystem listing and must not inherit the parent's include set: a parent
@@ -93,8 +100,7 @@ private[publish] final class PageScanner(
           listedIn
 
     def isListed(sourcePath: Path): Boolean =
-      // A `+reg` reading is not an include. The collection does not have to name it.
-      FileName(sourcePath.fileName).reading ||
+      StoreBind.mayBeUnlisted(sourcePath) ||
         listedHere.forall((_, listed) => listed.contains(sourcePath))
 
     def coversDirectory(dirPath: Seq[String]): Boolean =
@@ -113,17 +119,21 @@ private[publish] final class PageScanner(
 
     forNames.values.foreach: forName =>
       forName.markup.foreach: forMarkup =>
+        val (published, postDay) = toPath(forMarkup.markup)
         if isListed(forMarkup.markup) then
-          if forMarkup.passThrough then addPassThroughIndex(forMarkup.markup, toPath(forMarkup.markup))
+          if forMarkup.passThrough then addPassThroughIndex(forMarkup.markup, published, postDay)
           else addMarkup(
             forMarkup.markup,
             forMarkup.standAloneFrontMatter,
-            toPath(forMarkup.markup),
-            forMarkup.storeProse
+            published,
+            forMarkup.storeProse,
+            postDay
           )
         else notInStore(forMarkup.markup)
       forName.assets.foreach: sourcePath =>
-        if isListed(sourcePath) then registry.add(AssetWithSourcePath(site, sourcePath, toPath(sourcePath)))
+        if isListed(sourcePath) then
+          val (published, _) = toPath(sourcePath)
+          registry.add(AssetWithSourcePath(site, sourcePath, published))
         else notInStore(sourcePath)
 
     directory2index.foreach: (child, childIndex) =>
@@ -219,10 +229,11 @@ private[publish] final class PageScanner(
           assets = nonFrontMatter
         )
 
-  private def addPassThroughIndex(sourcePath: Path, path: Path): Option[Page] =
+  private def addPassThroughIndex(sourcePath: Path, path: Path, postDay: Option[LocalDate]): Option[Page] =
     pages.claim(path, sourcePath).flatMap: (page, addIt) =>
       page match
         case directory: DirectoryPage =>
+          postDay.foreach(directory.rememberPostDate)
           directory.setPassThrough(sourcePath)
           if addIt then registry.add(directory) else registry.trackSource(directory)
           Some(directory)
@@ -233,10 +244,12 @@ private[publish] final class PageScanner(
     sourcePath: Path,
     frontMatterStandAlone: Option[Path],
     path: Path,
-    storeProse: Option[Path] = None
+    storeProse: Option[Path] = None,
+    postDay: Option[LocalDate] = None
   ): Option[Page] =
     resolveMarkup(sourcePath, frontMatterStandAlone).flatMap: (markup, parsed) =>
       claimPage(path, sourcePath).map: (markupPage, addIt) =>
+        postDay.foreach(markupPage.rememberPostDate)
         val pageSource: PageSource = PageSource(
           page = markupPage,
           markup = markup,
