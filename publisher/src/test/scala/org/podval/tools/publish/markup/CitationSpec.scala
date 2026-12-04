@@ -209,6 +209,19 @@ final class CitationSpec extends AnyFunSuite:
     assert(dumped.contains("""class="bibliography""""), dumped)
   }
 
+  test("narrative @foo.bar stops at the dot") {
+    val xml: Xml.Element = parse(MarkdownMarkup.xmlContent(
+      "See @foo.bar later.",
+      File("t.md")
+    ))
+    val converted: Xml.Element = MarkdownCite.convertElement(xml)
+    val items: Seq[(Citation.Mode, Citation.Item)] = citeItems(converted)
+    val dumped: String = render(converted)
+    assert(items.exists((mode, item) => mode == Citation.Mode.Narrative && item.key == "foo"), dumped)
+    assert(!items.exists((_, item) => item.key.contains('.')), dumped)
+    assert(converted.getText.contains(".bar"), dumped)
+  }
+
   test("Markdown @key inside code and a fenced block stays literal") {
     val xml: Xml.Element = parse(MarkdownMarkup.xmlContent(
       """See `@hand` and @lamport94.

@@ -166,10 +166,9 @@ object AsciiDocMarkup extends Markup(
     else
       val children: Xml.Nodes = element.getChildren.filterNot(_.isWhitespace)
       val (title: Option[Xml.Element], rest: Xml.Nodes) =
-        children.headOption.flatMap(_.asElement)
-          .filter(child => child.isElement(XmlElement.Div) && child.hasClass("title")) match
-            case Some(heading) => (Some(heading), children.drop(1))
-            case None => (None, children)
+        children.headOption.flatMap(_.asElement).filter(isBlockTitle) match
+          case Some(heading) => (Some(heading), children.drop(1))
+          case None => (None, children)
       val list: Option[Xml.Element] =
         rest.flatMap(_.asElement).find(el => el.isElement(XmlElement.Ul) || el.isElement(XmlElement.Ol))
       list.map: ul =>

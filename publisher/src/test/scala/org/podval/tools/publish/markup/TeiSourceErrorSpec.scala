@@ -1,5 +1,6 @@
 package org.podval.tools.publish.markup
 
+import org.podval.tools.publish.page.Content
 import org.podval.tools.publish.site.{CollectionAliases, Path, Site, SiteOptions}
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
@@ -94,7 +95,7 @@ final class TeiSourceErrorSpec extends AnyFunSuite:
       assert(errors.contains("misnamed entity"), errors)
       assert(errors.contains("should be named 'A_B'"), errors)
       assert(errors.contains("/people/ab.xml"), errors)
-      assert(TeiMarkup.expectedEntityFileName("A B") == "A_B")
+      assert(Content.expectedEntityFileName("A B") == "A_B")
       assert(errors.contains("""id="misnamed-entity""""), errors)
       assert(PageErrorKind.MisnamedEntity.id == "misnamed-entity")
   }

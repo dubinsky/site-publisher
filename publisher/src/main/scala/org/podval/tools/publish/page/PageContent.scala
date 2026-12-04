@@ -436,7 +436,7 @@ final class PageContent private(
               case None => linkTo.url
               case Some(page) =>
                 val id: String = linkTo.fragment.get.id
-                val sectionId: Option[String] = ids.sectionById(id)
+                val sectionId: Option[String] = ids.sectionOf(id)
                 s"${ChunkedMarkupPage.chunkName(toc, sectionId, page.chunkDepth)}#$id"
 
           var result: Xml.Element = element.setHref(href)

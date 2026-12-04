@@ -38,9 +38,6 @@ object TeiMarkup extends Markup(
     DialectWalk.gather(xml)(el => Option.when(el.isNamed("unclear"))(unclearMessage(el)))
       .foreach(text => errorReporter.error(PageErrorKind.Unclear, text))
 
-  private[publish] def expectedEntityFileName(displayName: String): String =
-    displayName.replace(' ', '_')
-
   override def xmlContent(content: String, sourceFile: File): String = content
 
   // Sections in TEI:
@@ -161,8 +158,7 @@ object TeiMarkup extends Markup(
         None
 
   private def pickTitle(candidates: Seq[Xml.Element]): Option[Xml.Element] =
-    val nonempty: Seq[Xml.Element] = candidates.filter(_.getText.trim.nonEmpty)
-    nonempty.find(_.get(XmlAttribute.Type).contains("main")).orElse(nonempty.headOption)
+    StoreIndex.selectTitle(candidates)
 
   private def stripTitle(root: Xml.Element, title: Xml.Element): Xml.Element =
     root.setChildren(root.getChildren.flatMapNodes: node =>

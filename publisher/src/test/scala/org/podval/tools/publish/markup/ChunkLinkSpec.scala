@@ -104,7 +104,7 @@ final class ChunkLinkSpec extends AnyFunSuite:
       assert(catalog.asFullMarkupPage.isDefined, catalog.getClass.getName)
       val prose: PageSource = catalog.inlineListProse.get
       assert(prose.page eq catalog, prose.page.path.toString)
-      // The written catalog renders this prose as terminal, which skips sectionById.
+      // The written catalog renders this prose as terminal, which skips sectionOf.
       val body: Option[Xml.Element] = prose.content.markupContent(sectionId = None, isTerminal = false)
       assert(body.isDefined, "non-terminal prose render")
       val html: String = HtmlXmlWriterConfig.render(body.get).replaceAll("\\s+", " ")

@@ -12,6 +12,12 @@ object Link:
   def sameDocumentId(href: String): Option[String] =
     Option.when(href.startsWith("#"))(href.drop(1)).filter(_.nonEmpty)
 
+  def resolveFragment(blocks: WikiBlocks, toc: Toc, ids: Ids, fragment: String): Option[ToFragment] =
+    val trimmed: String = fragment.trim
+    if trimmed.startsWith("^") then blocks.resolve(id = trimmed.drop(1).trim)
+    else if trimmed.contains("#") then toc.resolveSection(names = trimmed.split('#').map(_.trim).toSeq)
+    else ids.resolve(trimmed).orElse(toc.resolveSection(names = Seq(trimmed)))
+
   sealed abstract class ToFragment:
     def title: String
     def id: String

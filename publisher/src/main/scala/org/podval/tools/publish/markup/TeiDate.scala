@@ -1,5 +1,6 @@
 package org.podval.tools.publish.markup
 
+import org.opentorah.calendar.Calendar
 import org.opentorah.calendar.jewish.Jewish
 import org.opentorah.calendar.roman.{Gregorian, Julian}
 import org.podval.metadata.Language
@@ -157,30 +158,28 @@ object TeiDate:
       case _ => Left(s"Too few dashes in '$name': ${numbers.mkString("-")}")
 
   private def julianBound(name: String, numbers: Seq[Int], last: Boolean): Either[String, Julian.Day] =
-    parts(name, numbers).flatMap: parsed =>
-      catchBound:
-        parsed match
-          case Parts.Year(year) =>
-            val y: Julian.Year = Julian.Year(year)
-            if last then y.lastDay else y.firstDay
-          case Parts.YearMonth(year, month) =>
-            val m: Julian.Month = Julian.Year(year).month(month)
-            if last then m.lastDay else m.firstDay
-          case Parts.Day(year, month, day) =>
-            Julian.Year(year).month(month).day(day)
+    expand(Julian, name, numbers, last)
 
   private def gregorianBound(name: String, numbers: Seq[Int], last: Boolean): Either[String, Gregorian.Day] =
+    expand(Gregorian, name, numbers, last)
+
+  private def expand(
+    calendar: Calendar,
+    name: String,
+    numbers: Seq[Int],
+    last: Boolean
+  ): Either[String, calendar.Day] =
     parts(name, numbers).flatMap: parsed =>
       catchBound:
         parsed match
           case Parts.Year(year) =>
-            val y: Gregorian.Year = Gregorian.Year(year)
+            val y: calendar.Year = calendar.Year(year)
             if last then y.lastDay else y.firstDay
           case Parts.YearMonth(year, month) =>
-            val m: Gregorian.Month = Gregorian.Year(year).month(month)
+            val m: calendar.Month = calendar.Year(year).month(month)
             if last then m.lastDay else m.firstDay
           case Parts.Day(year, month, day) =>
-            Gregorian.Year(year).month(month).day(day)
+            calendar.Year(year).month(month).day(day)
 
   private def catchBound[A](load: => A): Either[String, A] =
     try Right(load)
@@ -279,10 +278,11 @@ object TeiDate:
     values.get(name).map(raw => parseValue(name, raw).map(numbers => raw -> numbers))
 
   private def oneYear(numbers: Seq[Int], raw: String, prose: String, groupsDay: Boolean): Filing =
+    val slot: Slot = parts("date", numbers).fold(_ => Slot(0, 0, false), slotOf(_, groupsDay))
     Filing(
       Seq(numbers.head),
       if prose.nonEmpty then prose else raw,
-      _ => Seq(slotOf(numbers, groupsDay))
+      _ => Seq(slot)
     )
 
   private def bothEnds(
@@ -300,10 +300,12 @@ object TeiDate:
         if prose.nonEmpty then prose else rangeLabel(aRaw, bRaw)
       else if prose.nonEmpty then s"$prose \u2014 ${rangeLabel(aRaw, bRaw)}"
       else rangeLabel(aRaw, bRaw)
+    val startSlot: Slot = parts("date", aNumbers).fold(_ => Slot(0, 0, false), slotOf(_, groupsDay = false))
+    val endSlot: Slot = parts("date", bNumbers).fold(_ => Slot(0, 0, false), slotOf(_, groupsDay = false))
     val slots: Int => Seq[Slot] =
       if b == a then _ => sameYearSlots(aNumbers, bNumbers)
-      else if b == a + 1 then year => Seq(slotOf(if year == b then bNumbers else aNumbers, groupsDay = false))
-      else _ => Seq(slotOf(aNumbers, groupsDay = false))
+      else if b == a + 1 then year => Seq(if year == b then endSlot else startSlot)
+      else _ => Seq(startSlot)
     if b < a then undated(label)
     else if b == a && endBeforeStart(aNumbers, bNumbers) then undated(label)
     else if b == a + 1 then Filing(Seq(a, b), label, slots)
@@ -322,11 +324,11 @@ object TeiDate:
   private def rangeLabel(aRaw: String, bRaw: String): String =
     s"$aRaw \u2013 $bRaw"
 
-  private def slotOf(numbers: Seq[Int], groupsDay: Boolean): Slot =
-    numbers.drop(1) match
-      case Seq(month, day) => Slot(month, day, groupsDay)
-      case Seq(month) => Slot(month, 0, false)
-      case _ => Slot(0, 0, false)
+  private def slotOf(parsed: Parts, groupsDay: Boolean): Slot =
+    parsed match
+      case Parts.Day(_, month, day) => Slot(month, day, groupsDay)
+      case Parts.YearMonth(_, month) => Slot(month, 0, false)
+      case Parts.Year(_) => Slot(0, 0, false)
 
   /** Both ends name a month: one slot per month from the first through the last.
     * The first slot keeps the old sort position. A range joins a day line only when both ends are that day. */
@@ -344,4 +346,4 @@ object TeiDate:
             else 0
           Slot(month, day, sameDay && month == fromMonth)
       case _ =>
-        Seq(slotOf(start, groupsDay = false))
+        Seq(parts("date", start).fold(_ => Slot(0, 0, false), slotOf(_, groupsDay = false)))

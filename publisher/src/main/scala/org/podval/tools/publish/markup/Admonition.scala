@@ -11,33 +11,26 @@ object Admonition:
   
   object TypeAttr extends XmlAttribute("data-type")
 
-  enum Kind derives CanEqual:
-    case Note, Tip, Important, Caution, Warning
-    case Other(token: String)
-    case Unspecified
+  enum Kind(val token: String) derives CanEqual:
+    case Note extends Kind("note")
+    case Tip extends Kind("tip")
+    case Important extends Kind("important")
+    case Caution extends Kind("caution")
+    case Warning extends Kind("warning")
+    case Other(override val token: String) extends Kind(token)
+    case Unspecified extends Kind("")
 
   object Kind:
-    val names: Set[String] = Set("note", "tip", "important", "caution", "warning")
+    private val known: Seq[Kind] = Seq(Note, Tip, Important, Caution, Warning)
+
+    val names: Set[String] = known.iterator.map(_.token).toSet
 
     def parse(raw: String): Kind =
       val kind: String = raw.trim.toLowerCase
       if kind.isEmpty then Unspecified
-      else kind match
-        case "note" => Note
-        case "tip" => Tip
-        case "important" => Important
-        case "caution" => Caution
-        case "warning" => Warning
-        case other => Other(other)
+      else known.find(_.token == kind).getOrElse(Other(kind))
 
-    def dataType(kind: Kind): String = kind match
-      case Note => "note"
-      case Tip => "tip"
-      case Important => "important"
-      case Caution => "caution"
-      case Warning => "warning"
-      case Other(token) => token
-      case Unspecified => ""
+    def dataType(kind: Kind): String = kind.token
 
   def is(element: Xml.Element): Boolean = element.has(Class)
 

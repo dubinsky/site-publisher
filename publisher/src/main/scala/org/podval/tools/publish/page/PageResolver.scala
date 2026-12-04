@@ -162,7 +162,9 @@ private[publish] final class PageResolver(
         fragmentStr.map(_.trim).filter(_.nonEmpty).flatMap: raw =>
           val content: Option[PageContent] = to.real.content
           val resolved: Option[markup.Link.ToFragment] =
-            content.flatMap(pageContent => Region.resolveFragment(pageContent, raw))
+            content.flatMap(pageContent =>
+              markup.Link.resolveFragment(pageContent.blocks, pageContent.toc, pageContent.ids, raw)
+            )
           // A generated page has no authored ids, except where the file supplies them.
           // The year index, a name-list page, and a catalog that inlines one list keep
           // the generated ids even when a file is rendered above that list.

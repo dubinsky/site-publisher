@@ -1,5 +1,6 @@
 package org.podval.tools.publish.page
 
+import org.podval.tools.publish.markup
 import org.podval.tools.publish.util.Strings
 
 object AuthoredTransclusion:
@@ -31,7 +32,7 @@ object AuthoredTransclusion:
             requested match
               case None => Source.Ok(page, default, content)
               case Some(fragment) =>
-                Region.resolveFragment(content, fragment).flatMap: toFragment =>
+                markup.Link.resolveFragment(content.blocks, content.toc, content.ids, fragment).flatMap: toFragment =>
                   Region.ofLinkFragment(content, Some(toFragment), requested = true)
                 match
                   case None => Source.UnresolvedFragment

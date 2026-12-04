@@ -71,11 +71,3 @@ object Region:
       isContext = el => org.podval.tools.publish.markup.Section.is(el) || WikiBlock.is(el)
     )
     found.headOption.getOrElse(Preamble)
-
-  def resolveFragment(content: PageContent, fragment: String): Option[markup.Link.ToFragment] =
-    val trimmed: String = fragment.trim
-    if trimmed.startsWith("^")
-    then content.blocks.resolve(id = trimmed.drop(1).trim)
-    else if trimmed.contains("#")
-    then content.toc.resolveSection(names = trimmed.split('#').map(_.trim).toSeq)
-    else content.ids.resolve(trimmed).orElse(content.toc.resolveSection(names = Seq(trimmed)))

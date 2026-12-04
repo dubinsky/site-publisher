@@ -78,9 +78,14 @@ object MarkdownCite:
     -1
 
   private def keyEndIndex(text: String, from: Int): Int =
-    var i: Int = from
-    while i < text.length && (text.charAt(i).isLetterOrDigit || "_-:".contains(text.charAt(i))) do i += 1
-    i
+    @tailrec
+    def grow(acc: String, rest: String): Int =
+      if rest.isEmpty then from + acc.length
+      else
+        val next: String = acc + rest.substring(0, 1)
+        if Citation.isBibKey(next) then grow(next, rest.substring(1))
+        else from + acc.length
+    grow("", text.substring(from))
 
   private def looksLikeEmail(text: String, at: Int, keyEnd: Int): Boolean =
     at > 0 && text.charAt(at - 1).isLetterOrDigit && keyEnd < text.length && text.charAt(keyEnd) == '.'

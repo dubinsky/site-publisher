@@ -158,7 +158,7 @@ object Content:
             if firstReading then
               TeiMarkup.reportSourceErrors(xml, source, namesWithoutRef = false)
               displayName.foreach: display =>
-                val expected: String = TeiMarkup.expectedEntityFileName(display)
+                val expected: String = expectedEntityFileName(display)
                 val id: String = source.sourcePath.fileName
                 // `@stable` keeps a published id when the heading differs. `1` matches `@missing`.
                 if expected != id && !Pb.truth(xml.get("stable")) then
@@ -190,6 +190,9 @@ object Content:
         source.page.site.terms.terms.find(_.id == id) match
           case Some(term) => IndexLabel.PluralTerm(term)
           case None => reject(s"Unknown term: $id")
+
+  private[publish] def expectedEntityFileName(displayName: String): String =
+    displayName.replace(' ', '_')
 
   private def entityName(xml: Xml.Element, kind: EntityKind): Option[String] =
     xml.childElements
