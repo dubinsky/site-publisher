@@ -1,5 +1,6 @@
 package org.podval.tools.publish.page
 
+import org.podval.tools.publish.markup.StoreListing
 import org.podval.tools.publish.site.{PageError, Pages, Path}
 
 private[publish] object StoreBind:
@@ -20,7 +21,7 @@ private[publish] object StoreBind:
               case _ =>
             hops = hops ++ StoreContent.selectorHops(
               page.sourcePath.get.indexedDirectory,
-              store.hrefSelectors.flatten,
+              StoreListing.members(store.listings).flatMap(_.selector),
               listed.flatMap(_.sourcePath.map(_.path)),
               isAuthoredDirectory
             )

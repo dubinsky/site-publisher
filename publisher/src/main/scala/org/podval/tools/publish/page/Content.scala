@@ -2,8 +2,8 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.{Language, Name, Term}
 import org.podval.tools.publish.markup.{CollectionPart, DocumentHeader, EntityKind, EntityListSpec, Footnote, Geo, Ids,
-  IndexLabel, Link, Markup, PageType, Pb, StoreIndex, TeiMarkup, Toc, WikiBlocks, WikiLink}
-import org.podval.tools.publish.site.{PageError, Path, StoreFile}
+  IndexLabel, Link, Markup, PageType, Pb, StoreIndex, StoreListing, TeiMarkup, Toc, WikiBlocks, WikiLink}
+import org.podval.tools.publish.site.{PageError, Path}
 import org.podval.xml.{Xml, XmlAttribute, XmlElement}
 
 private[publish] enum Apparatus derives CanEqual:
@@ -12,6 +12,10 @@ private[publish] enum Apparatus derives CanEqual:
     case Add => "add"
     case Del => "del"
     case See => "see"
+
+private[publish] object Apparatus:
+  def fromToken(token: String): Option[Apparatus] =
+    values.find(_.token == token)
 
 /** Choice, apparatus, and unresolved citation hrefs on one tree. Not glossary. */
 private[publish] final class NodeFeatures(
@@ -40,11 +44,10 @@ private[publish] object NodeFeatures:
     def visit(element: Xml.Element, dropChildHeader: Boolean): Unit =
       if !element.isNamed(XmlElement.Code.localName) then
         if element.isNamed("choice") then choice = true
-        if element.isElement(XmlElement.Span) then element.get("data-apparatus") match
-          case Some("add") => apparatus = apparatus + Apparatus.Add
-          case Some("del") => apparatus = apparatus + Apparatus.Del
-          case Some("see") => apparatus = apparatus + Apparatus.See
-          case _ =>
+        if element.isElement(XmlElement.Span) then
+          element.get("data-apparatus").flatMap(Apparatus.fromToken) match
+            case Some(kind) => apparatus = apparatus + kind
+            case None => ()
         if recordCitations && Link.isInternal(element) && !WikiLink.isTranscluded(element) then
           element.getHref.foreach: href =>
             citations = Citation(
@@ -160,13 +163,11 @@ object Content:
       if firstReading then
         (store.title.toSeq ++ store.description.toSeq ++ store.body.toSeq).foreach: fragment =>
           TeiMarkup.reportSourceErrors(fragment, source, namesWithoutRef = true)
-      // Not gated on `firstReading`: a re-home parses again with `firstReading` true.
-      // `has` keeps one row on that path and on a soft-reference re-read.
-      val prefix: String = "store file '"
-      if store.rejectedFiles.nonEmpty &&
-         !source.page.site.errors.has(source.sourcePath, PageError.FileName, prefix) then
-        store.rejectedFiles.foreach: text =>
-          source.error(PageError.FileName, s"store file '$text' is not a file name")
+        // A re-home parses again with `firstReading` true. Keep the detail the scan stored.
+        StoreListing.rejected(store.listings).foreach: text =>
+          val detail: String = s"store file '$text' is not a file name"
+          if !source.page.site.errors.recorded(source.sourcePath, PageError.FileName, detail) then
+            source.error(PageError.FileName, detail)
       (store.title, store)
     else xml.getName.localName match
       case "entityLists" =>
@@ -203,12 +204,12 @@ object Content:
               else
                 val texts: Seq[String] =
                   xml.gather(el => Option.when(el.isNamed("geo"))(el.getText.trim)).filter(_.nonEmpty).toSeq
-                val (good, bad) = texts.partition(text => Geo.parse(text).isDefined)
-                if firstReading then
-                  bad.foreach: text =>
-                    if !source.page.site.errors.has(source.sourcePath, PageError.BadGeo, "") then
-                      source.error(PageError.BadGeo, s"bad geo: $text")
-                good.flatMap(Geo.parse).headOption
+                val parsed: Seq[(String, Option[Geo])] = texts.map(text => text -> Geo.parse(text))
+                val parsedGeo: Option[Geo] = parsed.collectFirst { case (_, Some(point)) => point }
+                if firstReading && !source.page.site.errors.recorded(source.sourcePath, PageError.BadGeo) then
+                  parsed.collectFirst { case (text, None) => text }.foreach: text =>
+                    source.error(PageError.BadGeo, s"bad geo: $text")
+                parsedGeo
             if firstReading then
               TeiMarkup.reportSourceErrors(xml, source, namesWithoutRef = false)
               displayName.foreach: display =>
@@ -232,7 +233,7 @@ object Content:
   ): IndexLabel =
     def reject(text: String): IndexLabel =
       // A year/tree/flat re-home parses this file again. Keep the scan's row.
-      if !source.page.site.errors.has(source.sourcePath, PageError.BadLabel, "") then
+      if !source.page.site.errors.recorded(source.sourcePath, PageError.BadLabel) then
         source.error(PageError.BadLabel, text)
       IndexLabel.NoLabel
     if plural && ref.isEmpty then reject("plural without ref")
@@ -313,9 +314,7 @@ final class StoreContent(
     case IndexLabel.PluralTerm(term) => Some(term)
     case IndexLabel.NoLabel => None
   def selector: Option[String] = index.selector
-  def hrefs: Seq[StoreFile] = index.hrefs
-  def hrefSelectors: Seq[Option[String]] = index.hrefSelectors
-  def rejectedFiles: Seq[String] = index.rejectedFiles
+  def listings: Seq[StoreListing] = index.listings
   def names: Seq[Name] = index.names
   def title: Option[Xml.Element] = index.title
   def description: Option[Xml.Element] = index.description
@@ -330,12 +329,11 @@ final class StoreContent(
     * Whitespace-only text is neither a name nor a rejection.
     */
   def hasMembershipList: Boolean =
-    hrefs.nonEmpty || rejectedFiles.nonEmpty
+    StoreListing.members(listings).nonEmpty || StoreListing.rejected(listings).nonEmpty
 
   def resolvedPaths(sourcePath: Path): Seq[Path] =
-    require(hrefSelectors.length == hrefs.length, "store file selectors")
-    hrefs.zip(hrefSelectors).map: (file, selector) =>
-      sourcePath.resolveStoreFile(file, selector)
+    StoreListing.members(listings).map: member =>
+      sourcePath.resolveStoreFile(member.file, member.selector)
 
   /** Title, description, and body as stored. No `convertFragment`, no citation hrefs. */
   override val localFeatures: LocalFeatures =
@@ -374,10 +372,10 @@ final class StoreContent(
     findBySource: Path => Option[Page]
   ): List[Page] =
     val sourcePath: Path = page.sourcePath.get
-    resolvedPaths(sourcePath).zip(hrefs).toList.flatMap: (resolved, href) =>
+    resolvedPaths(sourcePath).zip(StoreListing.members(listings)).toList.flatMap: (resolved, member) =>
       findBySource(resolved) match
         case None =>
-          page.site.error(sourcePath, PageError.Unresolved, s"unresolved store include '${href.name}'")
+          page.site.error(sourcePath, PageError.Unresolved, s"unresolved store include '${member.file.name}'")
           None
         case Some(child) =>
           Some(child)

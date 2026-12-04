@@ -6,7 +6,26 @@ import org.podval.xml.{Xml, XmlAttribute, XmlCodec, XmlTag}
 import XmlCodec.given
 import zio.blocks.schema.{Modifier, Schema}
 
-/** TEI `store` / `collection`. `hrefs` are `<file>` names.
+enum StoreListing derives CanEqual:
+  /** `<file>` text that passed `StoreFile.parse`, plus the enclosing `<by selector>` if any. */
+  case Member(file: StoreFile, selector: Option[String])
+  /** Text that failed `StoreFile.parse`. Not a path. Not resolved. */
+  case Rejected(text: String)
+
+object StoreListing:
+  def members(listings: Seq[StoreListing]): Seq[StoreListing.Member] =
+    listings.collect { case member: StoreListing.Member => member }
+
+  def rejected(listings: Seq[StoreListing]): Seq[String] =
+    listings.collect { case StoreListing.Rejected(text) => text }
+
+  // `@Modifier.transient` does not hide the field from `Schema.derived`. Not an XML codec.
+  given schema: Schema[StoreListing] = Schema[Unit].transform(
+    to = _ => throw IllegalArgumentException("StoreListing is transient"),
+    from = _ => throw IllegalArgumentException("StoreListing is transient")
+  )
+
+/** TEI `store` / `collection`. `listings` are `<file>` names.
   * Bind (before wrap) and wrap (`StoreTree`) read `Decoded`; header chrome and collection
   * listings use the wrapped tree. Collection `part`s and `pageType` feed `CollectionIndex`. */
 @Modifier.config(XmlCodec.IgnoreUnknown, "")
@@ -23,9 +42,7 @@ final case class StoreIndex(
   body: Option[Xml.Element] = None,
   parts: Seq[CollectionPart] = Seq.empty,
   axis: Option[StoreIndex.Axis] = None,
-  @Modifier.transient() hrefs: Seq[StoreFile] = Seq.empty,
-  @Modifier.transient() hrefSelectors: Seq[Option[String]] = Seq.empty,
-  @Modifier.transient() rejectedFiles: Seq[String] = Seq.empty,
+  @Modifier.transient() listings: Seq[StoreListing] = Seq.empty,
   // Tag field: the wrapper is `<collection>` or `<store>`.
   isCollection: Boolean = false
 ) derives CanEqual:
@@ -62,9 +79,7 @@ object StoreIndex:
     parts: Seq[CollectionPart],
     axis: Option[Axis],
     isCollection: Boolean,
-    hrefs: Seq[StoreFile],
-    hrefSelectors: Seq[Option[String]],
-    rejectedFiles: Seq[String]
+    listings: Seq[StoreListing]
   ) derives CanEqual:
     def selector: Option[String] = axis.flatMap(_.selector)
 
@@ -83,9 +98,7 @@ object StoreIndex:
       parts = raw.parts,
       axis = raw.axis,
       isCollection = raw.isCollection,
-      hrefs = raw.hrefs,
-      hrefSelectors = raw.hrefSelectors,
-      rejectedFiles = raw.rejectedFiles
+      listings = raw.listings
     )
 
   given schema: Schema[StoreIndex] = Schema.derived
@@ -109,21 +122,14 @@ object StoreIndex:
     override def elementNameOf(value: StoreIndex): String = derivedCodec.elementNameOf(value)
 
     override def unsafeDecode(element: Xml.Element): StoreIndex =
-      val (accepted, rejectedFiles) = listedFiles(element)
-      val (hrefs, hrefSelectors) = accepted.unzip
-      derivedCodec.unsafeDecode(element).copy(
-        hrefs = hrefs,
-        hrefSelectors = hrefSelectors,
-        rejectedFiles = rejectedFiles
-      )
+      derivedCodec.unsafeDecode(element).copy(listings = listedFiles(element))
 
     override def encodeNamed(name: String, value: StoreIndex): Xml.Element =
       val derived: Xml.Element = derivedCodec.encodeNamed(name, value)
       val encoded: Xml.Element =
         if value.pageType != PageType.Manuscript then derived
         else derived.setAttributes(derived.getAttributes.filterNot((attr, _) => attr.localName == "pageType"))
-      val accepted: Seq[(StoreFile, Option[String])] =
-        value.hrefs.zip(value.hrefSelectors)
+      val accepted: Seq[StoreListing.Member] = StoreListing.members(value.listings)
       if accepted.isEmpty then encoded
       else
         // The derived catalog <by> has no <file>. Filling it would put a later
@@ -132,10 +138,10 @@ object StoreIndex:
           node.asElement.exists(el => el.isNamed("by") && el.childrenNamed("file").isEmpty)
         val runs: List[(Option[String], List[StoreFile])] =
           accepted.foldLeft(List.empty[(Option[String], List[StoreFile])]):
-            case ((selector, hrefs) :: earlier, (file, next)) if next == selector =>
-              (selector, file :: hrefs) :: earlier
-            case (earlier, (file, selector)) =>
-              (selector, List(file)) :: earlier
+            case ((selector, hrefs) :: earlier, member) if member.selector == selector =>
+              (selector, member.file :: hrefs) :: earlier
+            case (earlier, member) =>
+              (member.selector, List(member.file)) :: earlier
         val appended: Seq[Xml.Node] = runs.reverse.flatMap: (selector, hrefsRev) =>
           val files: Seq[Xml.Node] = hrefsRev.reverse.map(file => Xml.element("file").setText(file.name))
           selector match
@@ -157,22 +163,20 @@ object StoreIndex:
 
   // Include elements contribute nothing. Empty text is not a member.
   // A slash, `.`, or `..` is rejected, not resolved.
-  private def listedFiles(element: Xml.Element): (Seq[(StoreFile, Option[String])], Seq[String]) =
-    val found: Seq[(String, Option[String])] =
-      element.gatherWithContext(
-        gatherElement = (el, by) =>
-          if el.isNamed("file") then
-            val text: String = el.getChildren.flatMap(_.asAtom).mkString.trim
-            Option.when(text.nonEmpty):
-              val selector: Option[String] = by.flatMap(_.get("selector")).map(_.trim).filter(_.nonEmpty)
-              (text, selector)
-          else None,
-        isContext = _.isNamed("by"),
-        stopAtCode = false
-      )
-    val (rejected, accepted) =
-      found.partitionMap((text, selector) => StoreFile.parse(text).map(file => (file, selector)))
-    (accepted, rejected)
+  private def listedFiles(element: Xml.Element): Seq[StoreListing] =
+    element.gatherWithContext(
+      gatherElement = (el, by) =>
+        if el.isNamed("file") then
+          val text: String = el.getChildren.flatMap(_.asAtom).mkString.trim
+          Option.when(text.nonEmpty):
+            val selector: Option[String] = by.flatMap(_.get("selector")).map(_.trim).filter(_.nonEmpty)
+            StoreFile.parse(text) match
+              case Right(file) => StoreListing.Member(file, selector)
+              case Left(rejected) => StoreListing.Rejected(rejected)
+        else None,
+      isContext = _.isNamed("by"),
+      stopAtCode = false
+    )
 
   def fromRoot(xml: Xml.Element): StoreIndex =
     val decoded: StoreIndex = codec.unsafeDecode(xml)

@@ -23,9 +23,12 @@ final class Errors(
     then site.log.warn(pageError.getMessage)
     else site.log.error(pageError.getMessage)
 
-  def has(sourcePath: Path, kind: PageError.Kind, messagePrefix: String): Boolean =
+  def recorded(sourcePath: Path, kind: PageError.Kind): Boolean =
+    errorsVar.exists(error => (error.kind eq kind) && error.sourcePath == sourcePath)
+
+  def recorded(sourcePath: Path, kind: PageError.Kind, detail: String): Boolean =
     errorsVar.exists(error =>
-      (error.kind eq kind) && error.sourcePath == sourcePath && error.getMessage.contains(messagePrefix)
+      (error.kind eq kind) && error.sourcePath == sourcePath && error.detail == detail
     )
 
   def throwIfErrors(): Unit =

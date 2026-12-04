@@ -3,10 +3,10 @@ package org.podval.tools.publish.site
 final class PageError(
   val sourcePath: Path,
   val kind: PageError.Kind,
-  message: String,
+  val detail: String,
   cause: Option[Throwable]
 ) extends Throwable(
-  s"$kind: $message ($sourcePath) ${cause.map(_.getMessage).getOrElse("")}",
+  s"$kind: $detail ($sourcePath) ${cause.map(_.getMessage).getOrElse("")}",
   cause.orNull
 )
 
