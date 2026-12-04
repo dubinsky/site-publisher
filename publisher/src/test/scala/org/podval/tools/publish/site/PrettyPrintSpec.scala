@@ -10,7 +10,7 @@ final class PrettyPrintSpec extends AnyFunSuite:
   private val siteConfig: String =
     """title: Pretty
       |description: Pretty-print tests
-      |url: http://example.test
+      |domain: example.test
       |author: A
       |email: a@example.test
       |""".stripMargin

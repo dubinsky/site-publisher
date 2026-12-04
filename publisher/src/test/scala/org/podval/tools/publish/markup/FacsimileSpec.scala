@@ -11,7 +11,7 @@ final class FacsimileSpec extends AnyFunSuite:
   private val siteConfig: String =
     """title: Facsimile Fixture
       |description: facsimile viewer tests
-      |url: http://facsimile.test
+      |domain: facsimile.test
       |author: Test
       |email: test@facsimile.test
       |lang: ru
@@ -163,8 +163,8 @@ final class FacsimileSpec extends AnyFunSuite:
     withSite(): (_, target) =>
       val viewer: String = html(target, "col/000/facsimile.html")
       assert(viewer.contains("""class="facsimile""""), viewer)
-      assert(viewer.contains("""rel="canonical" href="http://facsimile.test/col/000/facsimile.html""""), viewer)
-      assert(viewer.contains("""name="citation_public_url" content="http://facsimile.test/col/000.html""""), viewer)
+      assert(viewer.contains("""rel="canonical" href="https://facsimile.test/col/000/facsimile.html""""), viewer)
+      assert(viewer.contains("""name="citation_public_url" content="https://facsimile.test/col/000.html""""), viewer)
       assert(viewer.contains("""name="z:itemType" content="document""""), viewer)
       assert(viewer.contains("""name="z:archiveLocation""""), viewer)
       assert(!viewer.contains("""name="citation_title" content="000, факсимиле""""), viewer)
@@ -348,7 +348,7 @@ final class FacsimileSpec extends AnyFunSuite:
       "_site_config.yml" ->
         """title: Facsimile Fixture
           |description: facsimile viewer tests
-          |url: http://facsimile.test
+          |domain: facsimile.test
           |author: Test
           |email: test@facsimile.test
           |lang: ru

@@ -319,7 +319,7 @@ final class PlaceMapSpec extends AnyFunSuite:
     "_site_config.yml" ->
       """title: Place Map Fixture
         |description: place map
-        |url: http://places.test
+        |domain: places.test
         |author: Test
         |email: test@places.test
         |lang: ru

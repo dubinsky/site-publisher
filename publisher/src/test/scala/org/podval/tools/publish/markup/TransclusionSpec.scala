@@ -33,7 +33,7 @@ final class TransclusionSpec extends AnyFunSuite:
   private val config: String =
     """title: Transclusion Fixture
       |description: transclusion tests
-      |url: http://transclusion.test
+      |domain: transclusion.test
       |author: Test
       |email: test@transclusion.test
       |""".stripMargin
@@ -332,7 +332,7 @@ final class TransclusionSpec extends AnyFunSuite:
       "_site_config.yml" ->
         """title: Transclusion Fixture
           |description: transclusion tests
-          |url: http://transclusion.test
+          |domain: transclusion.test
           |author: Test
           |email: test@transclusion.test
           |graph:

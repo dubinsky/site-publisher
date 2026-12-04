@@ -10,7 +10,7 @@ final class AlternatesSpec extends AnyFunSuite:
   private val siteConfig: String =
     """title: Alternates Fixture
       |description: Suffix and directory readings
-      |url: http://language.test
+      |domain: language.test
       |author: Test
       |email: test@language.test
       |lang: ru
@@ -79,10 +79,10 @@ final class AlternatesSpec extends AnyFunSuite:
       assert(original.contains(">English<"), original)
       assert(!original.contains("[en]"), original)
       assert(openTag(original, "<html").contains("""lang="ru""""), original)
-      assert(original.contains("""rel="canonical" href="http://language.test/about.html""""), original)
-      assert(original.contains("""hreflang="en" href="http://language.test/about-en.html""""), original)
-      assert(original.contains("""hreflang="ru" href="http://language.test/about.html""""), original)
-      assert(original.contains("""hreflang="x-default" href="http://language.test/about.html""""), original)
+      assert(original.contains("""rel="canonical" href="https://language.test/about.html""""), original)
+      assert(original.contains("""hreflang="en" href="https://language.test/about-en.html""""), original)
+      assert(original.contains("""hreflang="ru" href="https://language.test/about.html""""), original)
+      assert(original.contains("""hreflang="x-default" href="https://language.test/about.html""""), original)
       assert(!original.contains("Accept-Language"), original)
 
       val translation: String = html(target, "about-en.html")
@@ -92,9 +92,9 @@ final class AlternatesSpec extends AnyFunSuite:
       assert(back.contains("""hreflang="ru""""), back)
       assert(translation.contains(">русский<"), translation)
       assert(openTag(translation, "<html").contains("""lang="en""""), translation)
-      assert(translation.contains("""rel="canonical" href="http://language.test/about-en.html""""), translation)
-      assert(translation.contains("""hreflang="x-default" href="http://language.test/about.html""""), translation)
-      assert(translation.contains("""hreflang="en" href="http://language.test/about-en.html""""), translation)
+      assert(translation.contains("""rel="canonical" href="https://language.test/about-en.html""""), translation)
+      assert(translation.contains("""hreflang="x-default" href="https://language.test/about.html""""), translation)
+      assert(translation.contains("""hreflang="en" href="https://language.test/about-en.html""""), translation)
 
       val alone: String = html(target, "plain.html")
       assert(!alone.contains("hreflang"), alone)
@@ -160,8 +160,8 @@ final class AlternatesSpec extends AnyFunSuite:
       assert(!original.contains("""href="/en/about.html""""), original)
       val alternateEn: Seq[String] = openTags(original, """hreflang="en"""").filter(_.contains("""rel="alternate""""))
       assert(alternateEn.length == 1, alternateEn.mkString("\n"))
-      assert(alternateEn.head.contains("""href="http://language.test/about-en.html""""), alternateEn.head)
-      assert(original.contains("""hreflang="x-default" href="http://language.test/about.html""""), original)
+      assert(alternateEn.head.contains("""href="https://language.test/about-en.html""""), alternateEn.head)
+      assert(original.contains("""hreflang="x-default" href="https://language.test/about.html""""), original)
 
       val dropped: String = html(target, "en/about.html")
       assert(!dropped.contains("hreflang"), dropped)

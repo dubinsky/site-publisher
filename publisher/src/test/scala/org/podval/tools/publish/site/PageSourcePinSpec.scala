@@ -10,7 +10,7 @@ final class PageSourcePinSpec extends AnyFunSuite:
   private val siteConfig: String =
     """title: Pin Fixture
       |description: pinned page content
-      |url: http://pin.test
+      |domain: pin.test
       |author: Test
       |email: test@pin.test
       |lang: en

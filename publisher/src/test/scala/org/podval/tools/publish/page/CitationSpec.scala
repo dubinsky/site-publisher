@@ -11,20 +11,20 @@ final class CitationSpec extends AnyFunSuite:
   private val caseTitle: String = "[не расшифровано] Ревизская сказка 1834 года"
   private val publisher: String = "Архив раннего Хабада, Открытая Тора"
   private val credit: String =
-    "Архив раннего Хабада (http://archive.test), Открытая Тора (www.opentorah.org)"
+    "Архив раннего Хабада (archive.test), Открытая Тора (www.opentorah.org)"
   private val caseUrl: String =
-    "http://archive.test/archive/niab/fund/2640/inventory/1/case/57/index.html"
+    "https://archive.test/archive/niab/fund/2640/inventory/1/case/57/index.html"
 
   private val siteConfig: String =
     """title: Архив раннего Хабада
       |description: Case citation
-      |url: http://archive.test
+      |domain: archive.test
       |author: Config Author
       |email: test@archive.test
       |lang: ru
       |attribution:
       |  name: Открытая Тора
-      |  url: www.opentorah.org
+      |  domain: www.opentorah.org
       |search:
       |  enabled: true
       |""".stripMargin
@@ -216,7 +216,7 @@ final class CitationSpec extends AnyFunSuite:
       val bookCitation: String = dataCitation(bookHtml)
       assert(bookCitation.contains("Вмешательство"), bookCitation)
       assert(bookCitation.contains(book.publishedPath.toString), bookCitation)
-      assert(!bookCitation.contains("http://archive.test/dubnov"), bookCitation)
+      assert(!bookCitation.contains("https://archive.test/dubnov"), bookCitation)
 
       val search: SearchPage = site.pages.pages.collect { case page: SearchPage => page }.head
       val searchHtml: String = html(target, search.publishedPath.toString.stripPrefix("/"))

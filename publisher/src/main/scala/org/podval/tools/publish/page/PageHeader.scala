@@ -465,14 +465,14 @@ object PageHeader:
     val parts: Seq[String] = credit.title.toSeq ++ credit.attributionName.toSeq
     Option.when(parts.nonEmpty)(parts.mkString(", "))
 
-  /** License name, then the edition with the site URL as configured, then the party with its site address.
+  /** License name, then the edition with the bare domain, then the party with its bare domain.
     * Any may be absent. */
   private[page] def creditClause(page: Page): Option[String] =
     val credit: SiteCredit = page.site.credit
     val title: Option[String] =
-      credit.title.map(name => withUrl(name, Some(page.site.uri.toString)))
+      credit.title.map(name => withUrl(name, Some(page.site.domain)))
     val party: Option[String] =
-      credit.attributionName.map(name => withUrl(name, credit.attributionUrl))
+      credit.attributionName.map(name => withUrl(name, credit.attributionDomain))
     val parts: Seq[String] = credit.licenseName.toSeq ++ title.toSeq ++ party.toSeq
     Option.when(parts.nonEmpty)(parts.mkString(", "))
 

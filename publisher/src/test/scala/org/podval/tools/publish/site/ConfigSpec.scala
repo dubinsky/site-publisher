@@ -25,7 +25,7 @@ final class ConfigSpec extends AnyFunSuite:
   private val required: String =
     """title: T
       |description: D
-      |url: http://t.test
+      |domain: t.test
       |author: A
       |email: a@t.test
       |""".stripMargin
@@ -221,11 +221,11 @@ final class ConfigSpec extends AnyFunSuite:
       required +
         """attribution:
           |  name: the Open Torah Project
-          |  url: www.opentorah.org
+          |  domain: www.opentorah.org
           |""".stripMargin
     ).attribution.get
     assert(attribution.name == "the Open Torah Project")
-    assert(attribution.url.contains("www.opentorah.org"))
+    assert(attribution.domain.contains("www.opentorah.org"))
   }
 
   test("license maps from kebab-case") {
@@ -272,12 +272,106 @@ final class ConfigSpec extends AnyFunSuite:
   }
 
   test("blank attribution and license fields are rejected") {
-    assert(Config.decode(required + "attribution:\n  name: \"  \"\n").isLeft)
-    assert(Config.decode(required + "attribution:\n  name: Party\n  url: \" \"\n").isLeft)
-    assert(Config.decode(required + "license:\n  name: \"  \"\n").isLeft)
-    assert(Config.decode(required + "license:\n  name: CC\n  link: \" \"\n").isLeft)
+    assert(decodeError(required + "attribution:\n  name: \"  \"\n") == "attribution.name is blank")
+    assert(decodeError(required + "attribution:\n  name: Party\n  domain: \" \"\n") == "attribution.domain is blank")
+    assert(decodeError(required + "license:\n  name: \"  \"\n") == "license.name is blank")
+    assert(decodeError(required + "license:\n  name: CC\n  link: \" \"\n") == "license.link is blank")
   }
 
   test("empty license mapping is rejected") {
     assert(Config.decode(required + "license: {}\n").isLeft)
+  }
+
+  test("domain keeps the written capitalization") {
+    val mixed: Config = decode(required.replace("domain: t.test\n", "domain: Fixture.Test\n"))
+    val upper: Config = decode(required.replace("domain: t.test\n", "domain: WWW.Alter-Rebbe.ORG\n"))
+    assert(mixed.domain == "Fixture.Test")
+    assert(upper.domain == "WWW.Alter-Rebbe.ORG")
+  }
+
+  test("attribution.domain keeps the written capitalization") {
+    val attribution: Config.Attribution = decode(
+      required +
+        """attribution:
+          |  name: Party
+          |  domain: WWW.Alter-Rebbe.ORG
+          |""".stripMargin
+    ).attribution.get
+    assert(attribution.domain.contains("WWW.Alter-Rebbe.ORG"))
+  }
+
+  test("url is an unknown key") {
+    val message: String = reject(required + "url: https://t.test\n")
+    assert(message.contains("Unknown config keys: url"), message)
+    assert(!message.contains("domain"), message)
+  }
+
+  test("attribution.url is an unknown key") {
+    val message: String = reject(
+      required +
+        """attribution:
+          |  name: Party
+          |  url: www.opentorah.org
+          |""".stripMargin
+    )
+    assert(message.contains("Unknown config keys: attribution.url"), message)
+  }
+
+  test("attribution.link is an unknown key") {
+    val message: String = reject(
+      required +
+        """attribution:
+          |  name: Party
+          |  link: http://www.opentorah.org/
+          |""".stripMargin
+    )
+    assert(message.contains("Unknown config keys: attribution.link"), message)
+  }
+
+  test("domain rejects blank, space, and a non-hostname") {
+    val cases: Seq[(String, String)] = Seq(
+      ("\"\"", "domain is blank"),
+      ("\"   \"", "domain is blank"),
+      ("\" fixture.test\"", "domain has surrounding space"),
+      ("\"fixture.test \"", "domain has surrounding space"),
+      ("\"https://fixture.test\"", "domain is not a hostname"),
+      ("\"http://fixture.test\"", "domain is not a hostname"),
+      ("\"fixture.test:443\"", "domain is not a hostname"),
+      ("\"user@fixture.test\"", "domain is not a hostname"),
+      ("\"fixture.test/path\"", "domain is not a hostname"),
+      ("\"fixture.test?q=1\"", "domain is not a hostname"),
+      ("\"fixture.test#frag\"", "domain is not a hostname"),
+      ("localhost", "domain is not a hostname"),
+      ("\"münchen.de\"", "domain is not a hostname")
+    )
+    cases.foreach: (raw, expected) =>
+      val message: String = decodeError(required.replace("domain: t.test\n", s"domain: $raw\n"))
+      assert(message == expected, s"$raw -> $message")
+  }
+
+  test("attribution.domain rejects blank, space, and a non-hostname") {
+    val cases: Seq[(String, String)] = Seq(
+      ("\"\"", "attribution.domain is blank"),
+      ("\"   \"", "attribution.domain is blank"),
+      ("\" fixture.test\"", "attribution.domain has surrounding space"),
+      ("\"fixture.test \"", "attribution.domain has surrounding space"),
+      ("\"https://fixture.test\"", "attribution.domain is not a hostname"),
+      ("\"http://fixture.test\"", "attribution.domain is not a hostname"),
+      ("\"fixture.test:443\"", "attribution.domain is not a hostname"),
+      ("\"user@fixture.test\"", "attribution.domain is not a hostname"),
+      ("\"fixture.test/path\"", "attribution.domain is not a hostname"),
+      ("\"fixture.test?q=1\"", "attribution.domain is not a hostname"),
+      ("\"fixture.test#frag\"", "attribution.domain is not a hostname"),
+      ("localhost", "attribution.domain is not a hostname"),
+      ("\"münchen.de\"", "attribution.domain is not a hostname")
+    )
+    cases.foreach: (raw, expected) =>
+      val message: String = decodeError(
+        required +
+          s"""attribution:
+             |  name: Party
+             |  domain: $raw
+             |""".stripMargin
+      )
+      assert(message == expected, s"$raw -> $message")
   }

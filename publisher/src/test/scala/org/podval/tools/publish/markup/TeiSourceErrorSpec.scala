@@ -11,7 +11,7 @@ final class TeiSourceErrorSpec extends AnyFunSuite:
     "_site_config.yml" ->
       """title: TEI Source Errors
         |description: first-parse TEI page errors
-        |url: http://tei-errors.test
+        |domain: tei-errors.test
         |author: Test
         |email: test@tei-errors.test
         |lang: en

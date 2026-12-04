@@ -234,9 +234,10 @@ named-windows: true
 
 `attribution` names the party to credit.
 `name` is required.
-`link` is optional.
+`domain` is optional.
+`domain` is a hostname in the same form as the site `domain`: no scheme, no path, and surrounding space is rejected.
 A blank field is an error.
-The copied citation and the stamped TEI `authority` use it whether or not the site has a `license`.
+The copied citation and the stamped TEI `authority` use that attribution whether or not the site has a `license`.
 
 `license` is one record.
 `name` is required.
@@ -256,7 +257,7 @@ A scalar `license` or a top-level `license-link` is rejected.
 ----
 attribution:
   name: the Open Torah Project
-  link: http://www.opentorah.org/
+  domain: www.opentorah.org
 license:
   name: CC BY 4.0
   link: http://creativecommons.org/licenses/by/4.0/
@@ -864,9 +865,10 @@ Each TEI document is also written as XML beside the HTML (`/rgia529/071.xml`, an
 translation).
 The file is generated.
 It is not the git file and it is not in the sitemap.
-`publicationStmt` puts the site `title` in `publisher` as `name` when that title is non-empty, then a `ptr` to the site
-`url`.
-`authority` stays `attribution` (`name`, `link`).
+`publicationStmt` puts the site `title` in `publisher` as `name` when that title is non-empty.
+The publisher `ptr` is the site link: `https://` plus `domain` plus `/`.
+`authority` is attribution `name` and `domain`.
+Its `ptr` is `https://` plus `attribution.domain` plus `/` when the domain is set.
 `availability` stays `license` (`name`, `link`).
 `sourceDesc` is the archive path, plus `facsimiles-url` when that is set.
 `langUsage` is that document's `xml:lang`.
@@ -889,7 +891,7 @@ The Cite button's tooltip is "Copy citation".
 The citation is not shown.
 On a TEI document the button copies the archive path, the credit, the page's canonical URL, the transcriber (`Расшифровка`),
 and the translator (`Перевод`) when one is named.
-The credit is the license name, then the site title with the site URL, then the attribution party with its link.
+The credit is the license name, then the site title with the bare domain, then the party with its bare domain.
 Any of those may be absent.
 The page URL stays the address of the cited page.
 A name page copies the display name, the credit, and the canonical URL.
@@ -906,8 +908,8 @@ Those pages also carry Highwire citation tags in the page head.
 A TEI document is item type `document` and includes the archive path.
 A name page and a note are item type `webpage` and do not.
 A note with a YAML `date` stays a web page and records that date.
-The publisher tag is the site title, then the attribution party, without the license and without those URLs, and it is
-not the site author.
+The Highwire publisher tag is the site title, then the attribution party.
+That tag leaves out the license and those domains, and it is not the site author.
 On a TEI document each `titleStmt/author` is an author tag, including an author whose text is `?`.
 The transcriber and the translator are not author tags.
 A name page has no author tag.
@@ -919,8 +921,7 @@ The copied line ends with the blob URL of the source file at the build HEAD, ful
 page has a source path.
 There is no separate hash sentence and no bare SHA.
 Omit that tail when there is no HEAD, no GitHub origin, or no source path.
-The canonical URL is the same string as `<link rel="canonical">`: `url` from `_site_config.yml` plus the public path.
-A `url` with no scheme is not given one.
+The canonical URL is `https://` plus `domain` plus the public path, the same string as `<link rel="canonical">`.
 Every authored page with a source file links to that file on GitHub (`https://github.com/owner/name/blob/<branch>/…`)
 when `origin` is a GitHub remote.
 The link shows the GitHub icon.
@@ -1168,8 +1169,8 @@ Each HTML page `<head>` gets a document title (`Page | Site title`; home is just
 `twitter:card`, `twitter:title`, and `twitter:description` stay.
 `twitter:site` is not emitted.
 
-Taken from existing fields: site `title`, `description`, `url`, `author`, `lang`; page `title`, `description`, `author`,
-`lang`, `date` (and git/`modified_time` for modified).
+Taken from existing fields: site `title`, `description`, `domain`, `author`, `lang`; page `title`, `description`,
+`author`, `lang`, `date` (and git/`modified_time` for modified).
 No image, Facebook, or webmaster keys.
 
 [#graph]
@@ -1362,7 +1363,7 @@ check-links: true
 
 Checked: links (`a@href`) and media (`img` / `video` / `audio` / `source` `@src`, PDF `object@data`), including links
 inside footnotes and bibliography entries.
-An absolute URL whose host is the site `url` is a spurious self-link and is not requested.
+An absolute URL whose host equals `domain` is a self-link and is not requested, for `http` and for `https`.
 `mailto:`, `tel:`, `javascript:`, and `data:` are not requested.
 URLs inside code, and URLs only reached by transcluding another page, are checked on the page that authors them.
 The same URL is requested once per generate.
@@ -1374,7 +1375,7 @@ Redirects are followed.
 A status of 400 or higher, or a timeout or connection failure, is a broken link.
 The error text includes the status or the failure message.
 
-The license link, the attribution link, and facsimile JPEGs are not checked.
+The license link and the facsimile JPEGs are not checked.
 Generation still finishes.
 The Errors page is the report, as for unresolved links.
 Timeouts are 5 seconds to connect and 10 seconds per request.

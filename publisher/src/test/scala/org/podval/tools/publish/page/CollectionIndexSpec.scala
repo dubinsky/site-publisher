@@ -10,7 +10,7 @@ final class CollectionIndexSpec extends AnyFunSuite:
   private val siteConfig: String =
     """title: Collection Fixture
       |description: Collection index tests
-      |url: http://collection.test
+      |domain: collection.test
       |author: Test
       |email: test@collection.test
       |lang: ru

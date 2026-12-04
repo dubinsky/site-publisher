@@ -100,7 +100,7 @@ final class SearchSpec extends AnyFunSuite:
     "_site_config.yml" ->
       s"""title: Search Fixture
          |description: search tests
-         |url: http://search.test
+         |domain: search.test
          |author: Test
          |email: test@search.test
          |lang: ru

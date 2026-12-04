@@ -9,7 +9,7 @@ object CitationSentence:
     * TEI: archive path, credit, canonical URL, transcriber, translator.
     * A name page is the display name. A note is the title, then the YAML author last.
     * Neither copies an archive path.
-    * Credit is the license name, then the edition title with the site URL, then the party with its site address.
+    * Credit is the license name, then the edition title with the bare domain, then the party with its bare domain.
     * The page URL stays the address of the cited page. */
   def of(page: Page): String =
     given Language.Spec = page.site.languageSpec

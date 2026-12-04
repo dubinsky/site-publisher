@@ -10,7 +10,7 @@ final class StoreCycleSpec extends AnyFunSuite:
   private val config: String =
     """title: Store Cycle
       |description: cycle
-      |url: http://cycle.test
+      |domain: cycle.test
       |author: Test
       |email: test@cycle.test
       |""".stripMargin

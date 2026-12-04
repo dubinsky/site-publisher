@@ -78,7 +78,7 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
   private val readerConfig: String =
     """title: T
       |description: D
-      |url: http://t.test
+      |domain: t.test
       |author: A
       |email: a@t.test
       |""".stripMargin
@@ -948,10 +948,10 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     val sitemapRaw: String = htmlRaw("sitemap.xml")
     assert(sitemapRaw.startsWith(s"$declaration\n<urlset"), sitemapRaw)
     val sitemap: String = html("sitemap.xml")
-    assert(sitemap.contains("http://fixture.test/index.html"), sitemap)
-    assert(sitemap.contains("http://fixture.test/notes.html"), sitemap)
+    assert(sitemap.contains("https://fixture.test/index.html"), sitemap)
+    assert(sitemap.contains("https://fixture.test/notes.html"), sitemap)
     val robots: String = html("robots.txt")
-    assert(robots.contains("http://fixture.test/sitemap.xml"), robots)
+    assert(robots.contains("https://fixture.test/sitemap.xml"), robots)
     val feedRaw: String = htmlRaw("feed.xml")
     assert(feedRaw.startsWith(s"$declaration\n<feed"), feedRaw)
     val feed: String = html("feed.xml")
@@ -964,7 +964,7 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     val page: String = html("index.html")
     assert(page.contains("""rel="alternate""""), page)
     assert(page.contains("""type="application/atom+xml""""), page)
-    assert(page.contains("""href="http://fixture.test/feed.xml""""), page)
+    assert(page.contains("""href="https://fixture.test/feed.xml""""), page)
     assert(page.contains("""title="Site Publisher Fixture""""), page)
     val feed: String = html("feed.xml")
     assert(feed.contains("Site Publisher"), feed)
@@ -979,7 +979,7 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     assert(page.contains("""name="description""""), page)
     assert(page.contains("End-to-end fixture for site-publisher tests"), page)
     assert(page.contains("""rel="canonical""""), page)
-    assert(page.contains("""href="http://fixture.test/index.html""""), page)
+    assert(page.contains("""href="https://fixture.test/index.html""""), page)
     assert(page.contains("""property="og:type""""), page)
     assert(page.contains("""content="website""""), page)
     assert(page.contains("""property="og:locale""""), page)
@@ -1000,7 +1000,7 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     assert(page.contains("2026-08-01"), page)
     assert(page.contains(""""@type":"BlogPosting""""), page)
     assert(!page.contains("itemtype="), page)
-    assert(page.contains("""href="http://fixture.test/2026/08/01/hello.html""""), page)
+    assert(page.contains("""href="https://fixture.test/2026/08/01/hello.html""""), page)
   }
 
   test("ordinary page SEO is WebPage") {
@@ -1071,10 +1071,10 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     assert(apple.contains("""href="/stores/note/zebra.html""""), apple)
     assert(apple.contains("""class="source-link""""), apple)
     assert(dataCitation(apple).startsWith(
-      "Apple. Site Publisher Fixture (http://fixture.test). http://fixture.test/stores/note/apple.html."
+      "Apple. Site Publisher Fixture (fixture.test). https://fixture.test/stores/note/apple.html."
     ), apple)
     assert(apple.contains("""name="z:itemType" content="webpage""""), apple)
-    assert(apple.contains("""name="citation_public_url" content="http://fixture.test/stores/note/apple.html""""), apple)
+    assert(apple.contains("""name="citation_public_url" content="https://fixture.test/stores/note/apple.html""""), apple)
     assert(!apple.contains("z:archiveLocation"), apple)
     assert(!apple.contains("citation_journal_title"), apple)
     val errors: String = html("errors.html")
@@ -1337,7 +1337,7 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     assert(!pageMeta.contains("citation-copy"), pageMeta)
     val citation: String = dataCitation(notes)
     val sha: String = Git(sourceDirectory).head.get.sha
-    assert(citation.startsWith("notes. Site Publisher Fixture (http://fixture.test). http://fixture.test/notes.html. "), citation)
+    assert(citation.startsWith("notes. Site Publisher Fixture (fixture.test). https://fixture.test/notes.html. "), citation)
     assert(citation.endsWith(s"/blob/$sha/publisher/src/test/site/notes.md"), citation)
     assert(!citation.contains("Git hash"), citation)
     assert(link.contains("/blob/"), link)
@@ -1346,7 +1346,7 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     assert(!html("index.html").contains("""class="source-link""""), html("index.html"))
     assert(!html("aliased/index.html").contains("""class="source-link""""), html("aliased/index.html"))
     assert(notes.contains("""name="citation_title" content="notes""""), notes)
-    assert(notes.contains("""name="citation_public_url" content="http://fixture.test/notes.html""""), notes)
+    assert(notes.contains("""name="citation_public_url" content="https://fixture.test/notes.html""""), notes)
     assert(notes.contains("""name="z:itemType" content="webpage""""), notes)
     assert(!notes.contains("z:archiveLocation"), notes)
     assert(!notes.contains("citation_author"), notes)
@@ -1381,7 +1381,7 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
           |""".stripMargin
     )): target =>
       val about: String = readerHtml(target, "about.html")
-      assert(dataCitation(about) == "About. T (http://t.test). http://t.test/about.html. Author: Ada.", about)
+      assert(dataCitation(about) == "About. T (t.test). https://t.test/about.html. Author: Ada.", about)
       assert(about.contains("""name="citation_author" content="Ada""""), about)
       assert(about.contains("""name="author" content="Ada""""), about)
       assert(about.contains("""name="z:itemType" content="webpage""""), about)
@@ -1414,7 +1414,7 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     assert(index.contains("""name="z:archiveLocation" content="29""""), index)
     assert(index.contains("""name="citation_publisher" content="Site Publisher Fixture""""), index)
     assert(dataCitation(index).startsWith(
-      "29. Case 29. Site Publisher Fixture (http://fixture.test). http://fixture.test/case29/index.html. "
+      "29. Case 29. Site Publisher Fixture (fixture.test). https://fixture.test/case29/index.html. "
     ), dataCitation(index))
     assert(index.contains("store-header"), index)
     assert(index.contains("Case 29"), index)

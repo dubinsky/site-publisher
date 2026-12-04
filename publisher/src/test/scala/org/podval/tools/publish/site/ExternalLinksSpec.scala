@@ -55,7 +55,7 @@ final class ExternalLinksSpec extends AnyFunSuite with BeforeAndAfterAll:
     val flag: String = if check then "check-links: true\n" else ""
     s"""title: External Links
        |description: checker
-       |url: http://links.test
+       |domain: links.test
        |author: Test
        |email: test@links.test
        |$flag""".stripMargin
@@ -137,6 +137,27 @@ final class ExternalLinksSpec extends AnyFunSuite with BeforeAndAfterAll:
     assert(errors.contains("http://links.test/nope"), errors)
     assert(!errors.contains("broken external"), errors)
     assert(!errors.contains("mailto:a@b.test"), errors)
+  }
+
+  test("https on the same host is a self-link and is not requested") {
+    val errors: String = generate(Map(
+      "_site_config.yml" -> config(check = true),
+      "index.md" -> "[self](https://links.test/nope)\n"
+    ))
+    assert(requests.isEmpty, requests.toString)
+    assert(errors.contains("spurious external"), errors)
+    assert(errors.contains("https://links.test/nope"), errors)
+    assert(!errors.contains("broken external"), errors)
+  }
+
+  test("www is not a self-link and is not fetched when check-links is off") {
+    val errors: String = generate(Map(
+      "_site_config.yml" -> config(check = false),
+      "index.md" -> "[other](https://www.links.test/nope)\n"
+    ))
+    assert(requests.isEmpty, requests.toString)
+    assert(!errors.contains("spurious external"), errors)
+    assert(!errors.contains("broken external"), errors)
   }
 
   test("HEAD 405 is retried with GET") {

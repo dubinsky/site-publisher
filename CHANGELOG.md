@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- `domain` replaces `url`.
+  It is a hostname.
+  Public links are `https`.
+  Existing site configs break.
 - `pretty-print` keeps walking a directory after it skips a file.
   A bad sidecar no longer leaves the later notes unchanged.
 - The alias Worker deploy copies `language-codes.js` with `rewrite.js`.

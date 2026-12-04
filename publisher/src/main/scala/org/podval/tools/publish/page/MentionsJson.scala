@@ -46,7 +46,7 @@ object MentionsJson:
         rel := "alternate",
         `type` := "application/json",
         titleAttr := spec.title,
-        href := s"${page.site.uri}$jsonPath"
+        href := page.site.https(jsonPath.toString)
       )
     val note: Seq[Xml.Element] = noteOf(page).toSeq.map: target =>
       link(rel := "describedby", href := Seo.canonical(target))

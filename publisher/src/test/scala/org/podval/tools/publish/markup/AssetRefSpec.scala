@@ -16,7 +16,7 @@ final class AssetRefSpec extends AnyFunSuite:
         File(dir, "_site_config.yml"),
         """title: Asset Fixture
           |description: AssetRef tests
-          |url: http://asset.test
+          |domain: asset.test
           |author: Test
           |email: test@asset.test
           |""".stripMargin

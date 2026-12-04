@@ -19,7 +19,7 @@ final class LinkSpec extends AnyFunSuite:
         File(dir, "_site_config.yml"),
         """title: Link Fixture
           |description: Link.resolve tests
-          |url: http://link.test
+          |domain: link.test
           |author: Test
           |email: test@link.test
           |""".stripMargin
@@ -219,7 +219,7 @@ final class LinkSpec extends AnyFunSuite:
       assert(resolve("/notes-alias/nope", None, home).isEmpty)
   }
 
-  test("mailto is not a self-link when site url has no host") {
+  test("mailto is not a self-link") {
     val path: NioPath = NioFiles.createTempDirectory("site-publisher-mailto")
     try
       val dir: File = path.toFile
@@ -227,14 +227,16 @@ final class LinkSpec extends AnyFunSuite:
         File(dir, "_site_config.yml"),
         """title: Mailto Fixture
           |description: mailto must not be a self-link
-          |url: www.alter-rebbe.org
+          |domain: www.alter-rebbe.org
           |author: Test
           |email: test@example.test
           |""".stripMargin
       )
       Files.write(
         File(dir, "index.md"),
-        "Write [olga](mailto:olga-minkina@yandex.ru) or olga-minkina@yandex.ru.\n"
+        """Write [olga](mailto:olga-minkina@yandex.ru) or olga-minkina@yandex.ru.
+          |See [site](https://www.alter-rebbe.org/archive) and [apex](https://alter-rebbe.org/archive).
+          |""".stripMargin
       )
       val target: File = File(dir, "_site")
       Site(SiteOptions(
@@ -244,7 +246,9 @@ final class LinkSpec extends AnyFunSuite:
         logLevelOpt = Some("WARN")
       )).generate()
       val errors: String = Files.read(File(target, "errors.html"))
-      assert(!errors.contains("spurious external"), errors)
+      assert(errors.contains("spurious external"), errors)
+      assert(errors.contains("https://www.alter-rebbe.org/archive"), errors)
+      assert(!errors.contains("https://alter-rebbe.org/archive"), errors)
       assert(!errors.contains("olga-minkina"), errors)
     finally
       NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))

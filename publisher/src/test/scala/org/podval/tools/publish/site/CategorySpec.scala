@@ -28,7 +28,7 @@ final class CategorySpec extends AnyFunSuite:
   private val config: String =
     """title: Category Fixture
       |description: category tests
-      |url: http://categories.test
+      |domain: categories.test
       |author: Test
       |email: test@categories.test
       |graph:
@@ -222,7 +222,7 @@ final class CategorySpec extends AnyFunSuite:
       "_site_config.yml" ->
         """title: Category Fixture
           |description: category tests
-          |url: http://categories.test
+          |domain: categories.test
           |author: Test
           |email: test@categories.test
           |lang: en

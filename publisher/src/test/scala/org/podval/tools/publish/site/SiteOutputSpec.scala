@@ -11,7 +11,7 @@ final class SiteOutputSpec extends AnyFunSuite:
   private val config: String =
     """title: T
       |description: D
-      |url: http://t.test
+      |domain: t.test
       |author: A
       |email: a@t.test
       |""".stripMargin

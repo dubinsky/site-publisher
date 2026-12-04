@@ -29,7 +29,7 @@ object Feed:
     rel := "alternate",
     `type` := "application/atom+xml",
     titleAttr := site.config.title,
-    href := s"${site.uri}$path"
+    href := site.https(path.toString)
   )
 
 final class Feed(site: Site) extends SyntheticXmlAsset(site, Feed.path):
@@ -49,7 +49,7 @@ final class Feed(site: Site) extends SyntheticXmlAsset(site, Feed.path):
         typeAttr := "application/atom+xml"
       ),
       link(
-        href := s"${site.uri}/",
+        href := site.https("/"),
         rel := "alternate",
         typeAttr := "text/html"
       ),
@@ -126,4 +126,4 @@ final class Feed(site: Site) extends SyntheticXmlAsset(site, Feed.path):
     )
     latest.getOrElse(site.toOffsetDateTime(Instant.now)).toString
 
-  private def absoluteUrl(path: Path): String = s"${site.uri}$path"
+  private def absoluteUrl(path: Path): String = site.https(path.toString)

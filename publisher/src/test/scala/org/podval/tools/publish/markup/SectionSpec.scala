@@ -348,7 +348,7 @@ final class SectionSpec extends AnyFunSuite:
         File(dir, "_site_config.yml"),
         """title: Blank Heading
           |description: empty section heading
-          |url: http://blank.test
+          |domain: blank.test
           |author: Test
           |email: test@blank.test
           |""".stripMargin

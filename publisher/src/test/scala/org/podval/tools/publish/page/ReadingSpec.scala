@@ -100,7 +100,7 @@ final class ReadingSpec extends AnyFunSuite:
     "_site_config.yml" ->
       """title: Reading Fixture
         |description: regularized reading
-        |url: http://reading.test
+        |domain: reading.test
         |author: Test
         |email: test@reading.test
         |lang: ru
@@ -369,7 +369,7 @@ final class ReadingSpec extends AnyFunSuite:
       "_site_config.yml" ->
         """title: Suffix Fixture
           |description: known language codes
-          |url: http://suffix.test
+          |domain: suffix.test
           |author: Test
           |email: test@suffix.test
           |facsimiles-url: https://facsimiles.test/
@@ -404,7 +404,7 @@ final class ReadingSpec extends AnyFunSuite:
       "_site_config.yml" ->
         """title: Suffix Fixture
           |description: omitted site lang
-          |url: http://suffix.test
+          |domain: suffix.test
           |author: Test
           |email: test@suffix.test
           |""".stripMargin,
@@ -429,7 +429,7 @@ final class ReadingSpec extends AnyFunSuite:
       "_site_config.yml" ->
         """title: Neighbors Fixture
           |description: prev and next
-          |url: http://neighbors.test
+          |domain: neighbors.test
           |author: Test
           |email: test@neighbors.test
           |lang: ru

@@ -10,7 +10,7 @@ final class FooterSpec extends AnyFunSuite:
   private val siteConfig: String =
     """title: Footer Fixture
       |description: aligned description
-      |url: http://footer.test
+      |domain: footer.test
       |author: Ada Lovelace
       |email: ada@footer.test
       |""".stripMargin

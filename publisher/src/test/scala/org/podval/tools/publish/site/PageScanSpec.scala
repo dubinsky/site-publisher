@@ -11,7 +11,7 @@ final class PageScanSpec extends AnyFunSuite:
     "_site_config.yml" ->
       """title: Scan Errors
         |description: scan-time page errors
-        |url: http://scan.test
+        |domain: scan.test
         |author: Test
         |email: test@scan.test
         |lang: en
@@ -149,7 +149,7 @@ final class PageScanSpec extends AnyFunSuite:
         File(dir, "_site_config.yml"),
         """title: Bad UTF-8
           |description: D
-          |url: http://utf8.test
+          |domain: utf8.test
           |author: A
           |email: a@utf8.test
           |""".stripMargin
@@ -183,7 +183,7 @@ final class PageScanSpec extends AnyFunSuite:
         File(dir, "_site_config.yml"),
         """title: Directory Claim
           |description: non-directory occupies a directory path
-          |url: http://claim.test
+          |domain: claim.test
           |author: Test
           |email: test@claim.test
           |lang: en

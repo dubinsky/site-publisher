@@ -4,12 +4,13 @@ import org.podval.tools.publish.markup.TeiCalendar
 import org.podval.tools.publish.util.SchemaUtil
 import zio.blocks.schema.Schema
 import zio.blocks.schema.yaml.{Yaml, YamlCodec, YamlCodecError, YamlFormat, YamlReader}
+import java.net.{URI, URISyntaxException}
 import java.time.{DateTimeException, ZoneId}
 
 final class Config(
   val title: String,
   val description: String,
-  val url: String,
+  val domain: String,
   val author: String,
   val email: String,
   val math: Boolean = false,
@@ -42,11 +43,11 @@ object Config:
     val excludePathPrefixes: List[String] = List.empty
   )
 
-  /** Party to name when crediting the site. `url` is a site address in the same form as `Config.url`.
+  /** Party to name when crediting the site. `domain` is a hostname in the same form as `Config.domain`.
     * Independent of `license`. */
   final class Attribution(
     val name: String,
-    val url: Option[String] = None
+    val domain: Option[String] = None
   )
 
   final class License(
@@ -58,7 +59,7 @@ object Config:
   private final class Fields(
     val title: String,
     val description: String,
-    val url: String,
+    val domain: String,
     val author: String,
     val email: String,
     val math: Boolean = false,
@@ -88,7 +89,7 @@ object Config:
   def encodeToString(config: Config): String = codec.encodeToString(Fields(
     title = config.title,
     description = config.description,
-    url = config.url,
+    domain = config.domain,
     author = config.author,
     email = config.email,
     math = config.math,
@@ -126,12 +127,13 @@ object Config:
         teiDefaultCalendar <- fields.teiDefaultCalendar.fold[Either[String, Option[TeiCalendar]]](Right(None))(raw =>
           calendar(raw).map(Some(_))
         )
+        _ <- domainError("domain", fields.domain).toLeft(())
         _ <- attributionError(fields.attribution).toLeft(())
         _ <- licenseError(fields.license).toLeft(())
       yield Config(
         title = fields.title,
         description = fields.description,
-        url = fields.url,
+        domain = fields.domain,
         author = fields.author,
         email = fields.email,
         math = fields.math,
@@ -178,11 +180,28 @@ object Config:
       })
     case other => other
 
-  // Trim is checked here and applied at render. The YAML text is left as written.
+  // A blank name is rejected here and trimmed at render. `domain` is a hostname, stored as written.
   private def attributionError(attribution: Option[Attribution]): Option[String] = attribution.flatMap: attribution =>
     if attribution.name.trim.isEmpty then Some("attribution.name is blank")
-    else if attribution.url.exists(_.trim.isEmpty) then Some("attribution.url is blank")
-    else None
+    else attribution.domain.flatMap(raw => domainError("attribution.domain", raw))
+
+  private def domainError(field: String, raw: String): Option[String] =
+    if raw.trim.isEmpty then Some(s"$field is blank")
+    else if raw != raw.trim then Some(s"$field has surrounding space")
+    else
+      val parsed: Option[URI] =
+        try Some(URI("https://" + raw))
+        catch case _: URISyntaxException => None
+      val host: String = parsed.flatMap(uri => Option(uri.getHost)).getOrElse("")
+      val nothingElse: Boolean = parsed.exists: uri =>
+        uri.getRawUserInfo == null &&
+          uri.getPort == -1 &&
+          (uri.getRawPath == null || uri.getRawPath.isEmpty) &&
+          uri.getRawQuery == null &&
+          uri.getRawFragment == null
+      val ok: Boolean =
+        nothingElse && host.equalsIgnoreCase(raw) && raw.contains('.')
+      if ok then None else Some(s"$field is not a hostname")
 
   private def licenseError(license: Option[License]): Option[String] = license.flatMap: license =>
     if license.name.trim.isEmpty then Some("license.name is blank")

@@ -10,7 +10,7 @@ final class YearIndexSpec extends AnyFunSuite:
   private val siteConfig: String =
     """title: Year Fixture
       |description: year index
-      |url: http://year.test
+      |domain: year.test
       |author: Test
       |email: test@year.test
       |lang: ru
@@ -424,7 +424,7 @@ final class YearIndexSpec extends AnyFunSuite:
       "_site_config.yml" ->
         """title: Listing Fixture
           |description: directory listing flags
-          |url: http://listing.test
+          |domain: listing.test
           |author: Test
           |email: test@listing.test
           |lang: en
@@ -598,7 +598,7 @@ final class YearIndexSpec extends AnyFunSuite:
       "_site_config.yml" ->
         """title: Root Collection
           |description: originals under the site root
-          |url: http://root-collection.test
+          |domain: root-collection.test
           |author: Test
           |email: test@root-collection.test
           |lang: ru

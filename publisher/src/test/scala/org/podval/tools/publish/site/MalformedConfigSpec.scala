@@ -14,7 +14,7 @@ final class MalformedConfigSpec extends AnyFunSuite:
         File(dir, "_site_config.yml"),
         """title: T
           |description: D
-          |url: http://t.test
+          |domain: t.test
           |author: A
           |email: a@t.test
           |not-a-real-key: true

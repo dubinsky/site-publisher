@@ -17,7 +17,7 @@ final class BackLinksSpec extends AnyFunSuite:
     "_site_config.yml" ->
       """title: Backlinks Fixture
         |description: grouped backlinks
-        |url: http://backlinks.test
+        |domain: backlinks.test
         |author: Test
         |email: test@backlinks.test
         |lang: en

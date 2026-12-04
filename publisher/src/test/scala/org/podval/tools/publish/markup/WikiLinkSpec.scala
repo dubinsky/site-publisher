@@ -76,7 +76,7 @@ final class WikiLinkSpec extends AnyFunSuite:
         File(dir, "_site_config.yml"),
         """title: Wiki Link Fixture
           |description: WikiLink resolve tests
-          |url: http://wiki-link.test
+          |domain: wiki-link.test
           |author: Test
           |email: test@wiki-link.test
           |""".stripMargin

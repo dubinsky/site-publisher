@@ -13,7 +13,7 @@ final class PageParticipationSpec extends AnyFunSuite:
     "_site_config.yml" ->
       """title: Participation
         |description: page participation
-        |url: http://participation.test
+        |domain: participation.test
         |author: Test
         |email: test@participation.test
         |lang: en

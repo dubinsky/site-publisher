@@ -12,7 +12,7 @@ final class PageLanguageSpec extends AnyFunSuite:
   private val siteConfig: String =
     """title: Language Fixture
       |description: Page language
-      |url: http://language.test
+      |domain: language.test
       |author: Test
       |email: test@language.test
       |lang: ru

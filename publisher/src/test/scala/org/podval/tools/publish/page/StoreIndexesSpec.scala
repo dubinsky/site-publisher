@@ -12,7 +12,7 @@ final class StoreIndexesSpec extends AnyFunSuite:
   private val siteConfig: String =
     """title: Archive Fixture
       |description: root store indexes
-      |url: http://archive.test
+      |domain: archive.test
       |author: Test
       |email: test@archive.test
       |lang: ru
@@ -44,7 +44,7 @@ final class StoreIndexesSpec extends AnyFunSuite:
   private val refConfig: String =
     """title: Ref Fixture
       |description: ref
-      |url: http://ref.test
+      |domain: ref.test
       |author: Test
       |email: test@ref.test
       |lang: ru

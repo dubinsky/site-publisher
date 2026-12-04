@@ -12,7 +12,7 @@ final class HomeSpec extends AnyFunSuite:
     val langLine: String = lang.fold("")(code => s"lang: $code\n")
     s"""title: Home Fixture
        |description: home config tests
-       |url: http://home.test
+       |domain: home.test
        |author: Test
        |email: test@home.test
        |$homeLine$langLine""".stripMargin
@@ -106,14 +106,14 @@ final class HomeSpec extends AnyFunSuite:
       assert(toc.contains(""""author":{"@type":"Person","name":"Test"}"""), toc)
       val doc: String = html(target, "doc.html")
       val alpha: String = html(target, "doc/Alpha.html")
-      val sentence: String = "Doc. Home Fixture (http://home.test). http://home.test/doc.html."
+      val sentence: String = "Doc. Home Fixture (home.test). https://home.test/doc.html."
       assert(dataCitation(doc) == sentence, doc)
       assert(dataCitation(alpha) == sentence, alpha)
-      assert(alpha.contains("""rel="canonical" href="http://home.test/doc/Alpha.html""""), alpha)
-      assert(alpha.contains("""name="citation_public_url" content="http://home.test/doc.html""""), alpha)
+      assert(alpha.contains("""rel="canonical" href="https://home.test/doc/Alpha.html""""), alpha)
+      assert(alpha.contains("""name="citation_public_url" content="https://home.test/doc.html""""), alpha)
       assert(alpha.contains("""name="citation_title" content="Doc""""), alpha)
       assert(alpha.contains("""name="z:itemType" content="webpage""""), alpha)
-      assert(!alpha.contains("""name="citation_public_url" content="http://home.test/doc/Alpha.html""""), alpha)
+      assert(!alpha.contains("""name="citation_public_url" content="https://home.test/doc/Alpha.html""""), alpha)
       assert(!alpha.contains("z:archiveLocation"), alpha)
       assert(!alpha.contains("citation_journal_title"), alpha)
   }
@@ -150,7 +150,7 @@ final class HomeSpec extends AnyFunSuite:
       assert(!aboutHtml.contains("citation_"), aboutHtml)
       assert(!aboutHtml.contains("z:"), aboutHtml)
       val noteHtml: String = html(target, "note.html")
-      assert(dataCitation(noteHtml) == "Sibling. Home Fixture (http://home.test). http://home.test/note.html.", noteHtml)
+      assert(dataCitation(noteHtml) == "Sibling. Home Fixture (home.test). https://home.test/note.html.", noteHtml)
   }
 
   test("an ordinary note is cited when no home is configured") {
@@ -166,7 +166,7 @@ final class HomeSpec extends AnyFunSuite:
       )
     ): (_, target) =>
       val noteHtml: String = html(target, "note.html")
-      assert(dataCitation(noteHtml) == "Sibling. Home Fixture (http://home.test). http://home.test/note.html.", noteHtml)
+      assert(dataCitation(noteHtml) == "Sibling. Home Fixture (home.test). https://home.test/note.html.", noteHtml)
   }
 
   test("home cannot coexist with an authored index") {

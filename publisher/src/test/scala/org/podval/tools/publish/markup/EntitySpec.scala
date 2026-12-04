@@ -16,7 +16,7 @@ final class EntitySpec extends AnyFunSuite:
   private val siteConfig: String =
     """title: Entity Fixture
       |description: Entity ref tests
-      |url: http://entity.test
+      |domain: entity.test
       |author: Test
       |email: test@entity.test
       |lang: ru
@@ -194,14 +194,14 @@ final class EntitySpec extends AnyFunSuite:
     val config: String =
       """title: Entity Fixture
         |description: Entity ref tests
-        |url: http://entity.test
+        |domain: entity.test
         |author: Test
         |email: test@entity.test
         |lang: ru
         |facsimiles-url: https://facsimiles.example/bucket/
         |attribution:
         |  name: the Open Torah Project
-        |  url: www.opentorah.org
+        |  domain: www.opentorah.org
         |license:
         |  name: CC BY 4.0
         |  link: https://creativecommons.org/licenses/by/4.0/
@@ -254,10 +254,10 @@ final class EntitySpec extends AnyFunSuite:
       assert(doc.contains("""class="store-path-bar""""), doc)
       assert(!doc.contains("""class="citation-line""""), doc)
       assert(!doc.contains("""class="citation-revision""""), doc)
-      assert(doc.contains("http://entity.test/col/003.html"), doc)
+      assert(doc.contains("https://entity.test/col/003.html"), doc)
       assert(doc.contains("Расшифровка: A"), doc)
       assert(doc.contains(
-        "CC BY 4.0, Entity Fixture (http://entity.test), the Open Torah Project (www.opentorah.org)"
+        "CC BY 4.0, Entity Fixture (entity.test), the Open Torah Project (www.opentorah.org)"
       ), doc)
       assert(doc.contains("""class="citation-copy""""), doc)
       assert(doc.contains(">Ссылка<"), doc)
@@ -278,10 +278,10 @@ final class EntitySpec extends AnyFunSuite:
       assert(!documentLinks.contains("Опубликованный TEI"), documentLinks)
       assert(!doc.contains(">Copy<"), doc)
       assert(doc.contains(
-        """data-citation="1 / документ 003. CC BY 4.0, Entity Fixture (http://entity.test), the Open Torah Project (www.opentorah.org). http://entity.test/col/003.html. Расшифровка: A. Перевод: Переводчик.""""
+        """data-citation="1 / документ 003. CC BY 4.0, Entity Fixture (entity.test), the Open Torah Project (www.opentorah.org). https://entity.test/col/003.html. Расшифровка: A. Перевод: Переводчик.""""
       ), doc)
       assert(doc.contains("""name="citation_title" content="1 / документ 003""""), doc)
-      assert(doc.contains("""name="citation_public_url" content="http://entity.test/col/003.html""""), doc)
+      assert(doc.contains("""name="citation_public_url" content="https://entity.test/col/003.html""""), doc)
       assert(doc.contains("""name="citation_language" content="ru""""), doc)
       assert(doc.contains("""name="citation_publisher" content="Entity Fixture, the Open Torah Project""""), doc)
       assert(!doc.contains("""name="citation_publisher" content="CC BY"""), doc)
@@ -301,16 +301,16 @@ final class EntitySpec extends AnyFunSuite:
       val tei: String = html(target, "col/003.xml")
       assert(tei.contains("<?xml"), tei)
       assert(tei.contains("publicationStmt"), tei)
-      assert(tei.contains("http://entity.test"), tei)
+      assert(tei.contains("https://entity.test"), tei)
       assert(tei.contains("CC BY 4.0"), tei)
       val publisherAt: Int = tei.indexOf("<publisher>")
       val publisher: String = tei.substring(publisherAt, tei.indexOf("</publisher>", publisherAt))
       assert(publisher.contains("<name>Entity Fixture</name>"), publisher)
-      assert(publisher.contains("""target="http://entity.test""""), publisher)
+      assert(publisher.contains("""target="https://entity.test/""""), publisher)
       val authorityAt: Int = tei.indexOf("<authority>")
       val authority: String = tei.substring(authorityAt, tei.indexOf("</authority>", authorityAt))
       assert(authority.contains("the Open Torah Project"), authority)
-      assert(authority.contains("""target="www.opentorah.org""""), authority)
+      assert(authority.contains("""target="https://www.opentorah.org/""""), authority)
       assert(!authority.contains("Entity Fixture"), authority)
       assert(tei.contains("sourceDesc"), tei)
       assert(tei.contains("https://facsimiles.example/bucket/"), tei)
@@ -388,7 +388,7 @@ final class EntitySpec extends AnyFunSuite:
         Files.write(File(dir, "_site_config.yml"),
           """title: Ptr Fixture
             |description: TEI ptr
-            |url: http://ptr.test
+            |domain: ptr.test
             |author: Test
             |email: test@ptr.test
             |""".stripMargin
@@ -526,7 +526,7 @@ final class EntitySpec extends AnyFunSuite:
       assert(htmlPage.contains("""class="page-title""""), htmlPage)
       assert(!htmlPage.contains(">alter-rebbe<"), htmlPage)
       assert(htmlPage.contains("""name="citation_title" content="Залман Борухович""""), htmlPage)
-      assert(htmlPage.contains("""name="citation_public_url" content="http://entity.test/people/alter-rebbe.html""""), htmlPage)
+      assert(htmlPage.contains("""name="citation_public_url" content="https://entity.test/people/alter-rebbe.html""""), htmlPage)
       assert(htmlPage.contains("""name="z:itemType" content="webpage""""), htmlPage)
       assert(!htmlPage.contains("z:archiveLocation"), htmlPage)
       assert(!htmlPage.contains("citation_author"), htmlPage)

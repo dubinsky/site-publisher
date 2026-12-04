@@ -10,7 +10,7 @@ final class AssetSpec extends AnyFunSuite:
   private val siteConfig: String =
     """title: Asset Fixture
       |description: markup-as-asset tests
-      |url: http://asset-page.test
+      |domain: asset-page.test
       |author: Test
       |email: test@asset-page.test
       |""".stripMargin

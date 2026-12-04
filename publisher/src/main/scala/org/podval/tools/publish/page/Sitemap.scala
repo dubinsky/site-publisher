@@ -38,7 +38,7 @@ final class Sitemap(site: Site) extends SyntheticXmlAsset(site, Sitemap.path):
     .pages
     .filter(_.path.extension.contains(HtmlMarkup.extension))
     .map: page =>
-      val loc: Xml.Element = element("loc", s"${site.uri}${page.publishedPath}")
+      val loc: Xml.Element = element("loc", site.https(page.publishedPath.toString))
       // Date format: 2009-08-07T14:30:00-04:00
       val lastmod: Option[Xml.Element] = page.dateModifiedGit.map: date =>
         element("lastmod", date.toString)

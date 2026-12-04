@@ -93,7 +93,7 @@ object Seo:
   private def author(page: MarkupPage): String =
     page.author.getOrElse(page.site.config.author)
 
-  def canonical(page: Page): String = s"${page.site.uri}${page.publishedPath}"
+  def canonical(page: Page): String = page.site.https(page.publishedPath.toString)
 
   private def ogLocale(code: LanguageCode): String = code match
     case LanguageCode.Known(language) if language == Language.English => "en_US"

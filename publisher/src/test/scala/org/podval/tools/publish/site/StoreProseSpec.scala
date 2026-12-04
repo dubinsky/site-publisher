@@ -15,7 +15,7 @@ final class StoreProseSpec extends AnyFunSuite:
     "_site_config.yml" ->
       """title: Sidecar Isolated
         |description: sidecar checks
-        |url: http://sidecar.test
+        |domain: sidecar.test
         |author: Test
         |email: test@sidecar.test
         |lang: en
@@ -166,7 +166,7 @@ final class StoreProseSpec extends AnyFunSuite:
           "_site_config.yml",
           """title: Sidecar Isolated
             |description: sidecar checks
-            |url: http://sidecar.test
+            |domain: sidecar.test
             |author: Test
             |email: test@sidecar.test
             |lang: en
@@ -325,7 +325,7 @@ final class StoreProseSpec extends AnyFunSuite:
         "_site_config.yml" ->
           """title: Broken Sidecar
             |description: sidecar failure
-            |url: http://broken.test
+            |domain: broken.test
             |author: Test
             |email: test@broken.test
             |lang: en

@@ -28,7 +28,7 @@ final class CollectionAliasesSpec extends AnyFunSuite:
         File(dir, "_site_config.yml"),
         """title: Alias Fixture
           |description: collection alias Worker table
-          |url: http://alias.test
+          |domain: alias.test
           |author: Test
           |email: test@alias.test
           |lang: ru
@@ -217,7 +217,7 @@ final class CollectionAliasesSpec extends AnyFunSuite:
 
   test("sitemap and canonical use the written path") {
     withSite(): (_, target) =>
-      val written: String = "http://alias.test/archive/lvia/1799/2-2.html"
+      val written: String = "https://alias.test/archive/lvia/1799/2-2.html"
       val sitemap: String = Files.read(File(target, "sitemap.xml"))
       assert(sitemap.contains(written), sitemap)
       assert(!sitemap.contains("lvia1799-2-2"), sitemap)
@@ -226,7 +226,7 @@ final class CollectionAliasesSpec extends AnyFunSuite:
         .replace("= ", "=")
       assert(page.contains(s"""rel="canonical" href="$written""""), page)
       val shortHref: String = """href="/lvia1799-2-2.html""""
-      val absoluteShort: String = """href="http://alias.test/lvia1799-2-2.html""""
+      val absoluteShort: String = """href="https://alias.test/lvia1799-2-2.html""""
       val offenders: Seq[String] = htmlFiles(target).filter { file =>
         val text: String = Files.read(file)
         text.contains(shortHref) || text.contains(absoluteShort)

@@ -36,7 +36,7 @@ final class GraphSpec extends AnyFunSuite:
   ): String =
     s"""title: Graph Fixture
        |description: graph tests
-       |url: http://graph.test
+       |domain: graph.test
        |author: Test
        |email: test@graph.test
        |$extra""".stripMargin

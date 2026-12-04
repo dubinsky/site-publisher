@@ -12,7 +12,7 @@ final class EntityListsSpec extends AnyFunSuite:
   private val siteConfig: String =
     """title: Names Fixture
       |description: Entity list tests
-      |url: http://names.test
+      |domain: names.test
       |author: Test
       |email: test@names.test
       |lang: ru
@@ -192,7 +192,7 @@ final class EntityListsSpec extends AnyFunSuite:
       val links: String = page.substring(linksAt, page.indexOf("</p>", linksAt))
       assert(links.contains("""class="citation-copy""""), links)
       val citation: String = dataCitation(page)
-      assert(citation == "Залман Борухович. Names Fixture (http://names.test). http://names.test/name/alter-rebbe.html.", citation)
+      assert(citation == "Залман Борухович. Names Fixture (names.test). https://names.test/name/alter-rebbe.html.", citation)
       assert(!citation.contains("имя"), citation)
   }
 
@@ -499,7 +499,7 @@ final class EntityListsSpec extends AnyFunSuite:
     val graphConfig: String =
       """title: Names Fixture
         |description: Entity list tests
-        |url: http://names.test
+        |domain: names.test
         |author: Test
         |email: test@names.test
         |lang: ru

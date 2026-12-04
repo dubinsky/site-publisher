@@ -16,7 +16,7 @@ final class PermalinkSpec extends AnyFunSuite:
         File(dir, "_site_config.yml"),
         """title: Permalink Fixture
           |description: permalink and post tests
-          |url: http://permalink.test
+          |domain: permalink.test
           |author: Test
           |email: test@permalink.test
           |""".stripMargin

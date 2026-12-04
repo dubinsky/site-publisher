@@ -17,7 +17,7 @@ final class ChunkLinkSpec extends AnyFunSuite:
         "_site_config.yml" ->
           """title: Chunk Link Fixture
             |description: section chunk hrefs
-            |url: http://chunk.test
+            |domain: chunk.test
             |author: Test
             |email: test@chunk.test
             |""".stripMargin,

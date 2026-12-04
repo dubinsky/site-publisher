@@ -14,7 +14,7 @@ final class MentionsJsonSpec extends AnyFunSuite:
   private val siteConfig: String =
     """title: Archive Fixture
       |description: Mentions JSON
-      |url: http://archive.test
+      |domain: archive.test
       |author: Test
       |email: test@archive.test
       |lang: ru
@@ -254,7 +254,7 @@ final class MentionsJsonSpec extends AnyFunSuite:
     "_site_config.yml" ->
       """title: Only
         |description: One list
-        |url: http://lists.test
+        |domain: lists.test
         |author: Test
         |email: test@lists.test
         |lang: ru
@@ -403,9 +403,9 @@ final class MentionsJsonSpec extends AnyFunSuite:
       assert(!File(target, "name/organizations.json").exists)
 
       val jews: String = raw(target, "name/jews.json")
-      val noteUrl: String = "http://archive.test/note/name-lists.html"
+      val noteUrl: String = "https://archive.test/note/name-lists.html"
       assert(jews.startsWith(
-        s"""{"format":1,"url":"http://archive.test/name/jews.json","describedBy":"$noteUrl","persons":"""
+        s"""{"format":1,"url":"https://archive.test/name/jews.json","describedBy":"$noteUrl","persons":"""
       ), jews)
       assertNoPublicationMark(jews)
       val listHtml: String = raw(target, "name/jews.html")
@@ -417,7 +417,7 @@ final class MentionsJsonSpec extends AnyFunSuite:
           ids.sortBy(id => jews.indexOf(s""""$id":""""))
       )
       assert(jews.contains(
-        """"aaron":{"name":"Аарон","url":"http://archive.test/name/aaron.html","cases":[]}"""
+        """"aaron":{"name":"Аарон","url":"https://archive.test/name/aaron.html","cases":[]}"""
       ), jews)
 
       val rebbe: String = objectAt(jews, "alter-rebbe")
@@ -475,15 +475,15 @@ final class MentionsJsonSpec extends AnyFunSuite:
       assert(rebbe.indexOf(lviaUrl) < rebbe.indexOf(Seo.canonical(loose)), rebbe)
 
       val clash: String = objectAt(jews, "clash")
-      assert(clash.contains("http://archive.test/name/clash.html"), clash)
-      assert(!clash.contains("http://archive.test/clash.html"), clash)
+      assert(clash.contains("https://archive.test/name/clash.html"), clash)
+      assert(!clash.contains("https://archive.test/clash.html"), clash)
       assert(clash.contains("Клэш в деле"), clash)
       assert(!clash.contains(""""cases":[]"""), clash)
 
       val officials: String = raw(target, "name/officials.json")
       assertNoPublicationMark(officials)
       assert(officials.contains(
-        """"official":{"name":"Чиновник","url":"http://archive.test/name/official.html","cases":[]}"""
+        """"official":{"name":"Чиновник","url":"https://archive.test/name/official.html","cases":[]}"""
       ), officials)
       assert(officials.contains(s""""describedBy":"$noteUrl""""), officials)
       val unknown: String = raw(target, "name/unknown.json")
@@ -512,7 +512,7 @@ final class MentionsJsonSpec extends AnyFunSuite:
         val (id, title) = pair
         assert(tag.contains("alternate"), tag)
         assert(tag.contains(title), tag)
-        assert(tag.contains(s"http://archive.test/name/$id.json"), tag)
+        assert(tag.contains(s"https://archive.test/name/$id.json"), tag)
       val described: Seq[String] = linkTags(catalogHtml).filter(_.contains("describedby"))
       assert(described.length == 1, catalogHtml)
       assert(described.head.contains(noteUrl), described.head)
@@ -526,7 +526,7 @@ final class MentionsJsonSpec extends AnyFunSuite:
       val listPage: String = html(target, "name/jews.html")
       val listLinks: Seq[String] = jsonLinks(listPage)
       assert(listLinks.length == 1, listPage)
-      assert(listLinks.head.contains("http://archive.test/name/jews.json"), listLinks.head)
+      assert(listLinks.head.contains("https://archive.test/name/jews.json"), listLinks.head)
       assert(listLinks.head.contains("Жиды"), listLinks.head)
       assert(linkTags(listPage).count(_.contains("describedby")) == 1, listPage)
       assert(!listPage.contains("""class="mentions-files""""), listPage)
@@ -556,14 +556,14 @@ final class MentionsJsonSpec extends AnyFunSuite:
       assert(links.length == 1, page)
       assert(links.head.contains("alternate"), links.head)
       assert(links.head.contains("Один"), links.head)
-      assert(links.head.contains("http://lists.test/only/solo.json"), links.head)
+      assert(links.head.contains("https://lists.test/only/solo.json"), links.head)
       assert(!page.contains("describedby"), page)
       assert(!page.contains("О файле упоминаний"), page)
       assert(!page.contains("""href="/only/solo.json""""), page)
       val json: String = raw(target, "only/solo.json")
       assertNoPublicationMark(json)
       assert(!json.contains("describedBy"), json)
-      assert(json.startsWith("""{"format":1,"url":"http://lists.test/only/solo.json","persons":"""), json)
+      assert(json.startsWith("""{"format":1,"url":"https://lists.test/only/solo.json","persons":"""), json)
   }
 
   test("a repository stamps the one-person list with format, commit, and date") {
@@ -573,14 +573,14 @@ final class MentionsJsonSpec extends AnyFunSuite:
       val date: String = site.publishedWhen(head.time)
       assert(head.sha.matches("[0-9a-f]{40}"), head.sha)
       assert(json.startsWith(
-        s"""{"format":1,"commit":${Json.string(head.sha)},"date":${Json.string(date)},"url":"http://lists.test/only/solo.json","persons":"""
+        s"""{"format":1,"commit":${Json.string(head.sha)},"date":${Json.string(date)},"url":"https://lists.test/only/solo.json","persons":"""
       ), json)
       assert(json.contains(""""format":1"""), json)
       assert(!json.contains(""""format":"1""""), json)
       assert(json.contains(s""""commit":${Json.string(head.sha)}"""), json)
       assert(json.contains(s""""date":${Json.string(date)}"""), json)
       assert(json.contains(
-        """"person":{"name":"Один человек","url":"http://lists.test/only/person.html","cases":[]}"""
+        """"person":{"name":"Один человек","url":"https://lists.test/only/person.html","cases":[]}"""
       ), json)
       assert(!File(target, "name/places.json").exists)
       assert(!File(target, "only/cities.json").exists)
@@ -591,7 +591,7 @@ final class MentionsJsonSpec extends AnyFunSuite:
       "_site_config.yml" ->
         """title: Missing
           |description: Unresolved ptr
-          |url: http://missing.test
+          |domain: missing.test
           |author: Test
           |email: test@missing.test
           |lang: ru
