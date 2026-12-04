@@ -1,6 +1,7 @@
 package org.podval.tools.publish.site
 
 import org.scalatest.funsuite.AnyFunSuite
+import org.slf4j.event.Level
 import java.io.File
 
 final class IgnoreSpec extends AnyFunSuite:
@@ -16,7 +17,7 @@ final class IgnoreSpec extends AnyFunSuite:
   private lazy val ignore: Ignore = Site(SiteOptions(
     sourceDirectoryPath = File(repositoryRoot, "src/test/site").getAbsolutePath,
     treatErrorsAsWarnings = true,
-    logLevelOpt = Some("WARN")
+    logLevel = Level.WARN
   )).ignore
 
   test("*.bib is ignored at any depth; markup is not") {

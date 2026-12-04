@@ -3,6 +3,7 @@ package org.podval.tools.publish.site
 import org.podval.tools.publish.util.Files
 import org.podval.xml.HtmlXmlWriterConfig
 import org.scalatest.funsuite.AnyFunSuite
+import org.slf4j.event.Level
 import java.io.File
 import java.nio.file.{Files as NioFiles, Path as NioPath}
 
@@ -22,7 +23,7 @@ final class FooterSpec extends AnyFunSuite:
       Files.write(File(dir, "_site_config.yml"), siteConfig + extra)
       val site: Site = Site(SiteOptions(
         sourceDirectoryPath = dir.getAbsolutePath,
-        logLevelOpt = Some("WARN")
+        logLevel = Level.WARN
       ))
       check(site)
     finally
@@ -39,7 +40,7 @@ final class FooterSpec extends AnyFunSuite:
         sourceDirectoryPath = dir.getAbsolutePath,
         targetDirectoryNameOpt = Some(target.getAbsolutePath),
         treatErrorsAsWarnings = true,
-        logLevelOpt = Some("WARN")
+        logLevel = Level.WARN
       ))
       site.generate()
       val html: String = Files.read(File(target, "index.html"))

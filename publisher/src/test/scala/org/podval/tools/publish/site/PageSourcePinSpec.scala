@@ -3,6 +3,7 @@ package org.podval.tools.publish.site
 import org.podval.tools.publish.page.{MarkupPage, PageContent, PageSource}
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
+import org.slf4j.event.Level
 import java.io.File
 import java.nio.file.{Files as NioFiles, Path as NioPath}
 
@@ -55,7 +56,7 @@ final class PageSourcePinSpec extends AnyFunSuite:
         sourceDirectoryPath = dir.getAbsolutePath,
         targetDirectoryNameOpt = Some(target.getAbsolutePath),
         treatErrorsAsWarnings = true,
-        logLevelOpt = Some("WARN")
+        logLevel = Level.WARN
       ))
       if generate then site.generate() else site.pages.load()
       body(site, target)

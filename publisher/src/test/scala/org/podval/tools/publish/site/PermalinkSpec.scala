@@ -3,6 +3,7 @@ package org.podval.tools.publish.site
 import org.podval.tools.publish.page.FrontMatter
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
+import org.slf4j.event.Level
 import java.io.File
 import java.nio.file.{Files as NioFiles, Path as NioPath}
 import java.time.LocalDate
@@ -28,7 +29,7 @@ final class PermalinkSpec extends AnyFunSuite:
         sourceDirectoryPath = dir.getAbsolutePath,
         targetDirectoryNameOpt = Some(target.getAbsolutePath),
         treatErrorsAsWarnings = true,
-        logLevelOpt = Some("WARN")
+        logLevel = Level.WARN
       ))
       site.generate()
       body(site, target)

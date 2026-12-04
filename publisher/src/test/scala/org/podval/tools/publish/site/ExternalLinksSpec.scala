@@ -4,6 +4,7 @@ import org.podval.tools.publish.util.Files
 import org.scalatest.BeforeAndAfterAll
 import org.scalatest.funsuite.AnyFunSuite
 import com.sun.net.httpserver.{HttpExchange, HttpServer}
+import org.slf4j.event.Level
 import java.io.File
 import java.net.InetSocketAddress
 import java.nio.charset.StandardCharsets
@@ -72,7 +73,7 @@ final class ExternalLinksSpec extends AnyFunSuite with BeforeAndAfterAll:
         sourceDirectoryPath = dir.getAbsolutePath,
         targetDirectoryNameOpt = Some(target.getAbsolutePath),
         treatErrorsAsWarnings = true,
-        logLevelOpt = Some("WARN")
+        logLevel = Level.WARN
       )).generate()
       Files.read(File(target, "errors.html"))
     finally

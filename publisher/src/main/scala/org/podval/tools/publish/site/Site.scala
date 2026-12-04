@@ -136,9 +136,7 @@ final class Site(options: SiteOptions) extends HeadContribution:
   ): Unit = errors.error(PageError(sourcePath, kind, message, cause))
 
   // Logging
-  Logging.parseLevel(options.logLevel) match
-    case Right(level) => Logging.configureLogBack(level)
-    case Left(flag) => throw IllegalArgumentException(s"bad --$flag")
+  Logging.configureLogBack(options.logLevel)
   val log: Logger = LoggerFactory.getLogger(this.getClass)
 
   log.info(s"source directory: $sourceDirectory")

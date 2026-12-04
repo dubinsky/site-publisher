@@ -6,6 +6,7 @@ import org.podval.tools.publish.util.{Files, IdGenerator}
 import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlAttribute, XmlParser, XmlElement}
 import org.scalatest.funsuite.AnyFunSuite
 import zio.blocks.chunk.Chunk
+import org.slf4j.event.Level
 import java.io.File
 import java.nio.file.{Files as NioFiles, Path as NioPath}
 
@@ -368,7 +369,7 @@ final class SectionSpec extends AnyFunSuite:
         sourceDirectoryPath = dir.getAbsolutePath,
         targetDirectoryNameOpt = Some(target.getAbsolutePath),
         treatErrorsAsWarnings = true,
-        logLevelOpt = Some("WARN")
+        logLevel = Level.WARN
       ))
       site.generate()
       val file: File = File(target, "blank.html")

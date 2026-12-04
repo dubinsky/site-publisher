@@ -6,6 +6,7 @@ import org.podval.tools.publish.page.PdfNamedDestinations
 import org.podval.tools.publish.util.{Files, Git}
 import org.scalatest.BeforeAndAfterAll
 import org.scalatest.funsuite.AnyFunSuite
+import org.slf4j.event.Level
 import java.io.File
 import java.nio.file.{Files as NioFiles, Path as NioPath}
 
@@ -28,7 +29,7 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
       sourceDirectoryPath = sourceDirectory.getAbsolutePath,
       targetDirectoryNameOpt = Some(targetDirectory.getAbsolutePath),
       treatErrorsAsWarnings = true,
-      logLevelOpt = Some("WARN")
+      logLevel = Level.WARN
     )).generate()
 
   private def html(relative: String): String =
@@ -146,7 +147,7 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
         sourceDirectoryPath = dir.getAbsolutePath,
         targetDirectoryNameOpt = Some(target.getAbsolutePath),
         treatErrorsAsWarnings = true,
-        logLevelOpt = Some("WARN")
+        logLevel = Level.WARN
       ))
       site.generate()
       body(site)

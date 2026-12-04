@@ -5,6 +5,7 @@ import ch.qos.logback.classic.{Logger as LogBackLogger}
 import ch.qos.logback.core.read.ListAppender
 import org.podval.tools.publish.util.{Files, Json}
 import org.scalatest.funsuite.AnyFunSuite
+import org.slf4j.event.Level
 import org.slf4j.LoggerFactory
 import java.io.File
 import java.nio.file.{Files as NioFiles, Path as NioPath}
@@ -179,7 +180,7 @@ final class StoreProseSpec extends AnyFunSuite:
         sourceDirectoryPath = dir.getAbsolutePath,
         targetDirectoryNameOpt = Some(target.getAbsolutePath),
         treatErrorsAsWarnings = true,
-        logLevelOpt = Some("WARN")
+        logLevel = Level.WARN
       ))
       site.generate()
       body(site, target)

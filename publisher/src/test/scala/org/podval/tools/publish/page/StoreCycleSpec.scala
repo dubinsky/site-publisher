@@ -4,6 +4,7 @@ import org.podval.tools.publish.markup.PageErrorKind
 import org.podval.tools.publish.site.{Site, SiteOptions}
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
+import org.slf4j.event.Level
 import java.io.File
 import java.nio.file.{Files as NioFiles, Path as NioPath}
 
@@ -33,7 +34,7 @@ final class StoreCycleSpec extends AnyFunSuite:
         sourceDirectoryPath = dir.getAbsolutePath,
         targetDirectoryNameOpt = Some(target.getAbsolutePath),
         treatErrorsAsWarnings = warnings,
-        logLevelOpt = Some("WARN")
+        logLevel = Level.WARN
       ))
       body(site, target)
     finally

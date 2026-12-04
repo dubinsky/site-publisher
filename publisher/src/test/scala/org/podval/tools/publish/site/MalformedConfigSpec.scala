@@ -2,6 +2,7 @@ package org.podval.tools.publish.site
 
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
+import org.slf4j.event.Level
 import java.io.File
 import java.nio.file.{Files as NioFiles, Path as NioPath}
 
@@ -23,7 +24,7 @@ final class MalformedConfigSpec extends AnyFunSuite:
       val error: IllegalArgumentException = intercept[IllegalArgumentException] {
         Site(SiteOptions(
           sourceDirectoryPath = dir.getAbsolutePath,
-          logLevelOpt = Some("WARN")
+          logLevel = Level.WARN
         ))
       }
       val message: String = error.getMessage

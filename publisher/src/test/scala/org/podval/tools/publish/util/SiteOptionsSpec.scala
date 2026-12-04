@@ -2,8 +2,11 @@ package org.podval.tools.publish.util
 
 import org.podval.tools.publish.site.{Site, SiteOptions}
 import org.scalatest.funsuite.AnyFunSuite
+import org.slf4j.event.Level
 
 final class SiteOptionsSpec extends AnyFunSuite:
+  given CanEqual[Level, Level] = CanEqual.derived
+
   private def parsed(args: String*): SiteOptions =
     SiteOptions.forArgs(args.toArray) match
       case Right(options) => options
@@ -22,7 +25,7 @@ final class SiteOptionsSpec extends AnyFunSuite:
     assert(!options.treatErrorsAsWarnings)
     assert(!options.production)
     assert(!options.serve)
-    assert(options.logLevel == "INFO")
+    assert(options.logLevel == Level.INFO)
   }
 
   test("--name=value and boolean flags without a value") {
@@ -37,7 +40,7 @@ final class SiteOptionsSpec extends AnyFunSuite:
     )
     assert(options.sourceDirectoryPath == "/src")
     assert(options.targetDirectoryName == "/abs/out")
-    assert(options.logLevel == "DEBUG")
+    assert(options.logLevel == Level.DEBUG)
     assert(options.draftsDirectoryName.contains("_drafts"))
     assert(options.treatErrorsAsWarnings)
     assert(options.production)

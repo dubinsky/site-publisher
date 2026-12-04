@@ -27,9 +27,7 @@ object PrettyPrint:
     log.info(counts.summary)
 
   private def configureLog(options: SiteOptions): Logger =
-    Logging.parseLevel(options.logLevel) match
-      case Right(level) => Logging.configureLogBack(level)
-      case Left(flag) => throw IllegalArgumentException(s"bad --$flag")
+    Logging.configureLogBack(options.logLevel)
     LoggerFactory.getLogger(getClass)
 
   private final case class Source(
