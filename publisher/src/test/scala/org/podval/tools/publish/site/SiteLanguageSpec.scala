@@ -23,7 +23,7 @@ final class SiteLanguageSpec extends AnyFunSuite:
       assert(parsed.interface == interface)
       assert(parsed.htmlToken == htmlToken)
       assert(parsed.direction == direction)
-      assert(parsed.locale == locale)
+      assert(parsed.locale.equals(locale))
 
     check(Some("ru"), Some(LanguageCode.Known(Language.Russian)), Language.Russian, "ru", "ltr",
       Locale.forLanguageTag("ru"))
@@ -55,6 +55,6 @@ final class SiteLanguageSpec extends AnyFunSuite:
     check(Some("ota"), Some(LanguageCode.Raw("ota")), Language.English, "ota", "rtl", Locale.forLanguageTag("ota"))
     assert(site(Some("ru")).interface.toSpec == Language.Russian.toSpec)
     assert(site(Some("ar")).interface.toSpec == Language.English.toSpec)
-    assert(site(Some("en-US")).locale != Locale.forLanguageTag("en-US"))
-    assert(site(None).locale != Locale.forLanguageTag("en"))
+    assert(!site(Some("en-US")).locale.equals(Locale.forLanguageTag("en-US")))
+    assert(!site(None).locale.equals(Locale.forLanguageTag("en")))
   }
