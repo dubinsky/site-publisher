@@ -12,14 +12,14 @@ private[publish] object StoreBind:
       case page: MarkupPage =>
         page.store.foreach: store =>
           if store.hasMembershipList then
-            val children: List[Page] = store.bind(page, pages.findBySource(_))
+            val children: List[Page] = bind(store, page, pages.findBySource(_))
             val listed: List[Page] = CollectionIndex.listingChildren(store, children)
             store.setBoundChildren(listed)
             page match
               case directory: DirectoryPage =>
                 directory.setStoreChildren(listed)
               case _ =>
-            hops = hops ++ StoreContent.selectorHops(
+            hops = hops ++ selectorHops(
               page.sourcePath.get.indexedDirectory,
               StoreListing.members(store.listings).flatMap(_.selector),
               listed.flatMap(_.sourcePath.map(_.path)),
@@ -63,5 +63,60 @@ private[publish] object StoreBind:
     pages.pages.foreach:
       case page: MarkupPage =>
         page.store.filter(_.hasMembershipList).foreach: store =>
-          store.reportUnlisted(page, pages.pages)
+          reportUnlisted(store, page, pages.pages)
       case _ =>
+
+  def bind(
+    store: StoreContent,
+    page: MarkupPage,
+    findBySource: Path => Option[Page]
+  ): List[Page] =
+    val sourcePath: Path = page.sourcePath.get
+    store.resolvedPaths(sourcePath).zip(StoreListing.members(store.listings)).toList.flatMap: (resolved, member) =>
+      findBySource(resolved) match
+        case None =>
+          page.site.error(sourcePath, PageErrorKind.Unresolved, s"unresolved store include '${member.file.name}'")
+          None
+        case Some(child) =>
+          Some(child)
+
+  def reportUnlisted(store: StoreContent, page: MarkupPage, allPages: Seq[Page]): Unit =
+    val sourcePath: Path = page.sourcePath.get
+    // Not the indexed directory: `manual/index` does not prefix `manual/about.md`.
+    val indexed: Seq[String] = sourcePath.path
+    val listed: Set[Path] = store.resolvedPaths(sourcePath).toSet
+    allPages.foreach: extra =>
+      extra.sourcePath.foreach: extraSource =>
+        if isUnlisted(extraSource, sourcePath, indexed, listed) &&
+           !CollectionIndex.isTranslation(extra) &&
+           !CollectionIndex.isReading(extra) then
+          page.site.error(
+            extraSource,
+            PageErrorKind.NotInStore,
+            s"not listed in store $sourcePath"
+          )
+
+  def selectorHops(
+    indexed: Seq[String],
+    selectors: Seq[String],
+    childSources: Seq[Seq[String]],
+    isAuthoredDirectory: Seq[String] => Boolean
+  ): Set[Seq[String]] =
+    selectors.distinct.flatMap: sel =>
+      Path.selectorSegment(Some(sel), indexed).flatMap: segment =>
+        val hop: Seq[String] = indexed :+ segment
+        Option.when(childSources.exists(_.startsWith(hop)) && !isAuthoredDirectory(hop))(hop)
+    .toSet
+
+  private def isUnlisted(
+    extraSource: Path,
+    storeSource: Path,
+    indexed: Seq[String],
+    listed: Set[Path]
+  ): Boolean =
+    extraSource != storeSource &&
+    extraSource.path.startsWith(indexed) &&
+    !listed.contains(extraSource) &&
+    !listed.exists(listedSource =>
+      extraSource.path.startsWith(listedSource.path) && extraSource.path.length > listedSource.path.length
+    )
