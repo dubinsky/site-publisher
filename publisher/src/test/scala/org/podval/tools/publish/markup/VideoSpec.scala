@@ -106,9 +106,13 @@ final class VideoSpec extends AnyFunSuite:
     val target: WikiLink.Target = WikiLink.parseTarget("![[clip.mp4|640]]").get
     assert(target.title.isEmpty)
     assert(target.pixels.exists(_.raw == "640"))
-    val embedded: Xml.Element = WikiLink.embed(WikiLink.make(target), target.ref).get
+    val made: Xml.Element = WikiLink.make(target)
+    // Filename text would make embedLabel return the file name, so the label has to come from the pixel token.
+    val filenameText: Xml.Element = made.setText("![[clip.mp4]]")
+    val embedded: Xml.Element = WikiLink.embed(filenameText, target.ref).get
     val dumped: String = render(embedded).replaceAll("\\s+", " ")
     assert(dumped.contains("Open video: 640"), dumped)
+    assert(!dumped.contains("Open video: clip.mp4"), dumped)
   }
 
   test("HTML video gets class video and controls") {
