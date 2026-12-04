@@ -93,11 +93,7 @@ object PlaceMap:
 
   private def isCase(page: Page): Boolean =
     page.store.exists(_.isCollection) &&
-      page.parent.flatMap(_.store).flatMap(_.selector).exists: raw =>
-        val name: String = raw.trim
-        val terms: TermCatalog = page.site.terms
-        terms.forName(name).exists(_.id == "case") ||
-          (name == "case" && terms.terms.exists(_.id == "case"))
+      page.parent.flatMap(_.store).flatMap(_.selector).exists(raw => StoreAxis.isCase(page.site.terms, raw))
 
   private def keep(places: Seq[Place]): Seq[Place] =
     if places.length <= 1 || fits(places) then places
@@ -401,9 +397,9 @@ object PlaceMap:
         if row.startsWith("#") then None
         else row.split("\\s+").toList match
           case lonText :: latText :: Nil =>
-            (lonText.toDoubleOption, latText.toDoubleOption) match
-              case (Some(lon), Some(lat)) => Some(Geo(lat, lon))
-              case _ =>
+            Geo.parse(s"$latText $lonText") match
+              case GeoResult.Point(geo) => Some(geo)
+              case GeoResult.Bad(_) | GeoResult.Absent =>
                 site.error(sourcePath, PageErrorKind.PlaceMap, s"not a coordinate: $row")
                 None
           case _ =>

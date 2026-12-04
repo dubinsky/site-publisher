@@ -61,8 +61,7 @@ object StoreTree:
             content.selector match
               case Some(axis) =>
                 // `by/@selector` is a term id or a catalog name (`дело` → `case`).
-                val id: String = page.site.terms.forName(axis.trim).map(_.id).getOrElse(axis.trim)
-                val found: Selector = page.site.terms.selector(id)
+                val found: Selector = page.site.terms.selector(StoreAxis.resolvedId(page.site.terms, axis))
                 val by: By[Store] = By(found, kids.map(node))
                 Seq(by) ++ aliases(Some(by))
               case None if content.isCollection =>

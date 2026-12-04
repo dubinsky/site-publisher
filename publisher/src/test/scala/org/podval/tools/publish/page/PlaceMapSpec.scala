@@ -1,5 +1,6 @@
 package org.podval.tools.publish.page
 
+import org.podval.store.selector
 import org.podval.tools.publish.markup.{Geo, GeoResult, PageErrorKind}
 import org.podval.tools.publish.site.{CollectionAliases, Path, Site, SiteOptions}
 import org.podval.tools.publish.util.Files
@@ -10,10 +11,10 @@ import java.nio.file.{Files as NioFiles, Path as NioPath}
 
 final class PlaceMapSpec extends AnyFunSuite:
   test("Geo.parse reads latitude then longitude") {
-    assert(Geo.parse("54.68722 25.28000") == GeoResult.Point(Geo(54.68722, 25.28)))
-    assert(Geo.parse("  -10.5   20 ") == GeoResult.Point(Geo(-10.5, 20.0)))
-    assert(Geo.parse("90 180") == GeoResult.Point(Geo(90.0, 180.0)))
-    assert(Geo.parse("-90 -180") == GeoResult.Point(Geo(-90.0, -180.0)))
+    assertPoint("54.68722 25.28000", 54.68722, 25.28)
+    assertPoint("  -10.5   20 ", -10.5, 20.0)
+    assertPoint("90 180", 90.0, 180.0)
+    assertPoint("-90 -180", -90.0, -180.0)
     assert(Geo.parse("91 10") == GeoResult.Bad("91 10"))
     assert(Geo.parse("10 181") == GeoResult.Bad("10 181"))
     assert(Geo.parse("1 2 3") == GeoResult.Bad("1 2 3"))
@@ -51,6 +52,15 @@ final class PlaceMapSpec extends AnyFunSuite:
 
   private def place(name: String, lat: Double, lon: Double): PlaceMap.Place =
     PlaceMap.Place(name, s"/$name", None, lat, lon, 1)
+
+  private def assertPoint(text: String, lat: Double, lon: Double): Unit =
+    Geo.parse(text) match
+      case GeoResult.Point(geo) =>
+        assert(geo.lat == lat)
+        assert(geo.lon == lon)
+        assert(Geo.parse(s"$lat $lon") == GeoResult.Point(geo))
+      case other =>
+        fail(s"$text parsed as $other")
 
   test("the map counts a case once, draws a ring, and tables an outlier") {
     withSite(): (site, target) =>
@@ -141,6 +151,29 @@ final class PlaceMapSpec extends AnyFunSuite:
       assert(page.contains("place-map-coast"), page)
   }
 
+  test("an out-of-range base coordinate is a place-map error") {
+    val badBase: String =
+      """# creek
+        |91.0 25.0
+        |25.0 91.0
+        |91.1 25.1
+        |""".stripMargin
+    withSite(includeBase = false, source = files ++ Map("_place-map-base.txt" -> badBase)): (_, target) =>
+      val errors: String = html(target, "errors.html")
+      val mapStart: Int = errors.indexOf("""id="place-map"""")
+      assert(mapStart >= 0, errors)
+      val mapUl: Int = errors.indexOf("<ul", mapStart)
+      val mapEnd: Int = errors.indexOf("</ul>", mapUl)
+      val mapItems: String = errors.substring(mapUl, mapEnd)
+      assert(mapItems.contains("not a coordinate: 25.0 91.0"), mapItems)
+      assert(!mapItems.contains("not a coordinate: 91.0 25.0"), mapItems)
+      assert(!mapItems.contains("not a coordinate: 91.1 25.1"), mapItems)
+      assert(!errors.contains("bad geo:"), errors)
+      assert(!errors.contains("""id="bad-geo""""), errors)
+      val page: String = html(target, "map.html")
+      assert(page.contains("place-map-river"), page)
+  }
+
   test("a parent selector that is the catalog name дело still counts the case") {
     val renamed: Map[String, String] = files.map: (name, content) =>
       val path: String = name.replace("inv/case/", "inv/дело/")
@@ -151,6 +184,46 @@ final class PlaceMapSpec extends AnyFunSuite:
     withSite(source = renamed): (_, target) =>
       val page: String = html(target, "map.html")
       assert(page.contains("Вильна, 2"), page)
+  }
+
+  test("an authored axis case resolves to shelf and is not a case") {
+    val source: Map[String, String] = files.updated("_terms.xml", collisionTerms)
+    withSite(source = source): (site, target) =>
+      val inv: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == "/inv.xml")).get
+      assert(inv.store.flatMap(_.selector).contains("case"))
+      assert(StoreAxis.resolvedId(site.terms, "case") == "shelf")
+      assert(!StoreAxis.isCase(site.terms, "case"))
+      val bound = StoreTree.by(inv).get.selector
+      assert(bound.id == "shelf")
+      assert(bound == site.terms.selector("shelf"))
+      assert(bound.names.hasName("shelf"))
+      assert(bound.names.hasName("case"))
+      assert(StoreTree.childPages(inv).exists(_.sourcePath.exists(_.toString == "/inv/case/one.xml")))
+      assert(site.pages.pages.exists(_.sourcePath.exists(_.toString == "/inv/case/one.xml")))
+      assert(!site.pages.pages.exists(_.sourcePath.exists(_.toString.contains("shelf"))))
+      assert(site.backLinks.all.exists(link =>
+        link.from.sourcePath.exists(_.toString == "/inv/case/one/000.xml") &&
+          link.to.page.sourcePath.exists(_.toString == "/name/Вильна.xml")
+      ))
+      val page: String = html(target, "map.html")
+      assert(page.contains("Вильна, 0"), page)
+      assert(!page.contains("Вильна, 2"), page)
+  }
+
+  test("an unknown store axis still throws") {
+    val source: Map[String, String] = files.updated(
+      "inv.xml",
+      """<store>
+        |  <by selector="missing-axis">
+        |    <file>one.xml</file>
+        |  </by>
+        |</store>
+        |""".stripMargin
+    )
+    val thrown: IllegalArgumentException = intercept[IllegalArgumentException] {
+      withSite(source = source)((_, _) => ())
+    }
+    assert(thrown.getMessage.contains("Unknown term: missing-axis"), thrown.getMessage)
   }
 
   test("an unparseable place geo is bad-geo and is omitted from the map") {
@@ -179,7 +252,7 @@ final class PlaceMapSpec extends AnyFunSuite:
       val vilna: Content =
         site.pages.pages.find(_.sourcePath.exists(_.toString == "/name/Вильна.xml")).get.doc.get
       assert(nowhere.geo == GeoResult.Bad("nope"))
-      assert(vilna.geo == GeoResult.Point(Geo(54.68722, 25.28)))
+      assert(vilna.geo == Geo.parse("54.68722 25.28"))
       val errors: String = html(target, "errors.html")
       val badStart: Int = errors.indexOf("""id="bad-geo"""")
       assert(badStart >= 0, errors)
@@ -241,7 +314,7 @@ final class PlaceMapSpec extends AnyFunSuite:
         site.pages.pages.find(_.sourcePath.exists(_.toString == "/name/Who.xml")).get
       val blank: Page =
         site.pages.pages.find(_.sourcePath.exists(_.toString == "/name/Blank.xml")).get
-      assert(near.doc.get.geo == GeoResult.Point(Geo(54.69, 25.29)))
+      assert(near.doc.get.geo == Geo.parse("54.69 25.29"))
       assert(who.doc.get.geo == GeoResult.Absent)
       assert(blank.doc.get.geo == GeoResult.Absent)
       val map: String = html(target, "map.html")
@@ -278,7 +351,7 @@ final class PlaceMapSpec extends AnyFunSuite:
     withSite(source = source): (site, target) =>
       val later: Page =
         site.pages.pages.find(_.sourcePath.exists(_.toString == "/name/Later.xml")).get
-      assert(later.doc.get.geo == GeoResult.Point(Geo(54.69, 25.29)))
+      assert(later.doc.get.geo == Geo.parse("54.69 25.29"))
       val map: String = html(target, "map.html")
       val svgEnd: Int = map.indexOf("</svg>")
       assert(svgEnd > 0, map)
@@ -405,6 +478,24 @@ final class PlaceMapSpec extends AnyFunSuite:
        |  <text><body><p>$body</p></body></text>
        |</TEI>
        |""".stripMargin
+
+  private val collisionTerms: String =
+    """<?xml version="1.0" encoding="UTF-8"?>
+      |<Terms>
+      |  <term id="shelf" selector="yes">
+      |    <name lang="en" n="shelf"/>
+      |    <name lang="ru" n="case"/>
+      |  </term>
+      |  <term id="case">
+      |    <name lang="en" n="case" plural="cases"/>
+      |    <name lang="ru" n="дело" plural="дела"/>
+      |  </term>
+      |  <term id="book" selector="yes">
+      |    <name lang="en" n="book" plural="books"/>
+      |    <name lang="ru" n="книга" plural="книги"/>
+      |  </term>
+      |</Terms>
+      |""".stripMargin
 
   private val baseText: String =
     """# creek
