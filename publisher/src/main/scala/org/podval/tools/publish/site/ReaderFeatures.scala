@@ -23,9 +23,9 @@ private[publish] final class ReaderFeatures(
   def terms: Boolean = glossary || citation
   def inText: Boolean = terms || choice
   def layout: Boolean = transclusion || facsimile
-  /** Menu order. Also the data-apparatus-kinds token list. Not data-apparatus. */
-  def apparatus: List[String] =
-    List(Apparatus.Add, Apparatus.Del, Apparatus.See).filter(apparatusSet.contains).map(_.token)
+  /** Menu order. `data-apparatus-kinds` is the tokens of this list. Not `data-apparatus`. */
+  def apparatus: List[Apparatus] =
+    List(Apparatus.Add, Apparatus.Del, Apparatus.See).filter(apparatusSet.contains)
 
 private[publish] object ReaderFeatures:
   val empty: ReaderFeatures =

@@ -3,7 +3,7 @@
   var keys = ["glossary-expand", "transclusion-clean"];
   /* Checked unless the browser stored "0". The off state is a class, so no script still expands. */
   var defaultOn = ["abbr-expand", "facsimile-aside"];
-  var apparatusNames = ["apparatus-add", "apparatus-see", "apparatus-del"];
+  var apparatusNames = ["apparatus-add", "apparatus-del", "apparatus-see"];
   var apparatusPresent = (html.getAttribute("data-apparatus-kinds") || "").split(/\s+/).filter(Boolean);
   function apparatusOn(name) {
     return apparatusPresent.indexOf(name.replace("apparatus-", "")) !== -1;

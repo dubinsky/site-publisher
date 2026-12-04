@@ -112,7 +112,8 @@ object SiteChrome:
               Option.when(features.apparatus.nonEmpty)(
                 div(
                   className := "site-settings-section",
-                  features.apparatus.map(kind => apparatusSetting(site, kind, Messages.text(s"settings.$kind")))
+                  features.apparatus.map: kind =>
+                    apparatusSetting(site, kind, Messages.text(s"settings.${kind.token}"))
                 )
               )
             )
@@ -167,13 +168,13 @@ object SiteChrome:
       text
     )
 
-  private def apparatusSetting(site: Site, kind: String, groupLabel: String): Xml.Element =
-    val setting: String = s"apparatus-$kind"
+  private def apparatusSetting(site: Site, kind: Apparatus, groupLabel: String): Xml.Element =
+    val setting: String = s"apparatus-${kind.token}"
     div(
       className := "site-settings-choice",
       role := "radiogroup",
       // Not `data-apparatus`: that attribute is the prose mark, and those rules would wrap this group.
-      attr("data-apparatus-kind") := kind,
+      attr("data-apparatus-kind") := kind.token,
       aria("labelledby") := s"setting-$setting-label",
       span(id := s"setting-$setting-label", className := "site-settings-choice-label", groupLabel),
       div(
@@ -191,17 +192,15 @@ object SiteChrome:
     )
 
   /** Distinct shows the marks the text uses. Additions `[ ]`, deletions struck through, sources `< >`. */
-  private def apparatusLabel(site: Site, kind: String, value: String): String =
+  private def apparatusLabel(site: Site, kind: Apparatus, value: String): String =
     given Language.Spec = site.languageSpec
     value match
       case "plain" => Messages.text("settings.plain")
       case "hidden" => Messages.text("settings.hidden")
       case "distinct" => kind match
-        case "add" => Messages.text("settings.distinct.add")
-        case "del" => Messages.text("settings.distinct.del")
-        case "see" => Messages.text("settings.distinct.see")
-        case _ => "Distinct"
-      case other => other.capitalize
+        case Apparatus.Add => Messages.text("settings.distinct.add")
+        case Apparatus.Del => Messages.text("settings.distinct.del")
+        case Apparatus.See => Messages.text("settings.distinct.see")
 
   private def navGroup(cls: String, items: Seq[Xml.Element]): Option[Xml.Element] =
     Option.when(items.nonEmpty)(div(className := s"nav-group $cls", items))

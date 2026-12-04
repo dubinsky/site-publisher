@@ -255,7 +255,7 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
 
     val headContributions: List[js.HeadContribution] = libraries :+ site
 
-    val apparatusKinds: List[String] = site.readerFeatures.apparatus
+    val apparatusKinds: List[Apparatus] = site.readerFeatures.apparatus
     html(
       langAttr := lang,
       attr("dir") := interfaceDir,
@@ -293,7 +293,7 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
       )
     ).when(htmlClass.nonEmpty)(className := htmlClass)
      .when(site.config.namedWindows)(attr("data-window-name") := NamedWindows.of(this))
-     .when(apparatusKinds.nonEmpty)(attr("data-apparatus-kinds") := apparatusKinds.mkString(" "))
+     .when(apparatusKinds.nonEmpty)(attr("data-apparatus-kinds") := apparatusKinds.map(_.token).mkString(" "))
 
   /** Not site-wide. `Feed.feedMeta` stays on every page; these are the catalog and the person-list page. */
   protected def mentionsHeadLinks: Seq[Xml.Element] =

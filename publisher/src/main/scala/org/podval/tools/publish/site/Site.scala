@@ -5,8 +5,8 @@ import org.podval.tools.publish.js.HeadContribution
 import org.podval.tools.publish.markup.{AsciiDocMarkup, Link, PageErrorKind, PageErrorReporter, TeiCalendar, Terms}
 import org.podval.tools.publish.prose.ProseOptions
 import org.podval.tools.publish.layout.SiteLayout
-import org.podval.tools.publish.page.{AuthoredHarvest, EmbeddedAsset, Errors, MarkupPage, PdfPage, Posts, SiteChrome,
-  Tags}
+import org.podval.tools.publish.page.{Apparatus, AuthoredHarvest, EmbeddedAsset, Errors, MarkupPage, PdfPage, Posts,
+  SiteChrome, Tags}
 import org.podval.tools.publish.util.{Files, Git, Http, Logging, Media, ObsidianConfig}
 import org.podval.xml.{Xml, XmlParser}
 import org.podval.xml.dsl.{*, given}
@@ -298,8 +298,10 @@ final class Site(options: SiteOptions) extends HeadContribution:
     log.debug(
       s"reader features: glossary=${detected.glossary} citation=${detected.citation} " +
       s"choice=${detected.choice} transclusion=${detected.transclusion} facsimile=${detected.facsimile} " +
-      s"add=${detected.apparatus.contains("add")} del=${detected.apparatus.contains("del")} " +
-      s"see=${detected.apparatus.contains("see")} kinds=${detected.apparatus.mkString(" ")}"
+      s"add=${detected.apparatus.contains(Apparatus.Add)} " +
+      s"del=${detected.apparatus.contains(Apparatus.Del)} " +
+      s"see=${detected.apparatus.contains(Apparatus.See)} " +
+      s"kinds=${detected.apparatus.map(_.token).mkString(" ")}"
     )
 
   private var playwrightVar: Option[Playwright] = None
