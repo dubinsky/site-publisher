@@ -86,6 +86,8 @@ final class PermalinkSpec extends AnyFunSuite:
       assert(!about.isPost)
       val relative = site.pages.pages.find(_.path == Path("notes", "relative").html).get
       assert(!relative.isPost)
+      val relativeHtml: String = html(target, "notes/relative.html")
+      assert(relativeHtml.contains("Relative."), relativeHtml)
       assert(!site.pages.pages.exists(_.path == Path("notes", "not-absolute").html))
       assert(!File(target, "notes/not-absolute.html").isFile)
 
@@ -115,19 +117,32 @@ final class PermalinkSpec extends AnyFunSuite:
       val errors: String = html(target, "errors.html")
       assert(errors.contains("id=\"permalink\""), errors)
       assert(errors.split("permalink must be absolute: not-absolute").length - 1 == 1, errors)
+      assert(!errors.contains("id=\"malformed-front-matter\""), errors)
+      assert(!errors.contains("malformed frontmatter:"), errors)
   }
 
   test("permalink decodes absolute, relative, and blank") {
     val relative: FrontMatter = FrontMatter.parse(Some("permalink: not-absolute\n")).toOption.get
-    assert(relative.permalink.contains(FrontMatter.Permalink.Relative("not-absolute")))
+    assert(relative.permalink.isEmpty)
+    assert(relative.permalinkError.contains("not-absolute"))
+    assert(!relative.write.contains("not-absolute"), relative.write)
+    val spaced: FrontMatter = FrontMatter.parse(Some("permalink: \"  not-absolute  \"\n")).toOption.get
+    assert(spaced.permalink.isEmpty)
+    assert(spaced.permalinkError.contains("not-absolute"))
     val absolute: FrontMatter = FrontMatter.parse(Some("permalink: /about.html\n")).toOption.get
     val path: Path = Path.root.resolveAlias("/about.html")
-    assert(absolute.permalink.contains(FrontMatter.Permalink.Absolute(path)))
+    assert(absolute.permalink.contains(path))
+    assert(absolute.permalinkError.isEmpty)
+    val written: String = absolute.write
+    assert(written.contains("permalink:"), written)
+    assert(written.contains("/about.html"), written)
     val blank: FrontMatter = FrontMatter.parse(Some("title: Hello\npermalink: \"\"\n")).toOption.get
     assert(blank.title.contains("Hello"))
     assert(blank.permalink.isEmpty)
+    assert(blank.permalinkError.isEmpty)
     val spaces: FrontMatter = FrontMatter.parse(Some("permalink: \"   \"\n")).toOption.get
     assert(spaces.permalink.isEmpty)
+    assert(spaces.permalinkError.isEmpty)
   }
 
   test("permalink /about.html publishes /about.html, not /about.html.html") {

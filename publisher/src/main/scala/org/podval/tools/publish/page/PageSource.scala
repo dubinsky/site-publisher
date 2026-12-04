@@ -71,8 +71,8 @@ final class PageSource(
     cacheContent(frontMatter, PageContent(this, frontMatter, xml, firstReading))
 
   private def cacheContent(frontMatter: FrontMatter, result: PageContent): PageContent =
-    frontMatter.permalink match
-      case Some(FrontMatter.Permalink.Relative(raw)) if !permalinkReported =>
+    frontMatter.permalinkError match
+      case Some(raw) if !permalinkReported =>
         permalinkReported = true
         error(PageErrorKind.Permalink, s"permalink must be absolute: $raw")
       case _ =>

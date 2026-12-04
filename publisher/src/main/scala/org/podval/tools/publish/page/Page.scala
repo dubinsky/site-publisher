@@ -135,12 +135,8 @@ abstract class Page(
       .orElse(content(_.frontMatter.date))
       .orElse(permalinkPostDate.map(Date.Local(_)))
 
-  private[page] lazy val absolutePermalink: Option[Path] =
-    frontMatter.permalink.collect:
-      case FrontMatter.Permalink.Absolute(path) => path
-
   private def permalinkPostDate: Option[LocalDate] =
-    absolutePermalink.flatMap(Posts.date)
+    frontMatter.permalink.flatMap(Posts.date)
 
   final def dateModified: Option[Date] = content(_.frontMatter.modifiedTime)
   final def dateModifiedGit: Option[Instant] = sourcePath.map(_.toString).flatMap(site.git.modificationDate)

@@ -10,13 +10,14 @@ import zio.blocks.schema.{NameMapper, Schema}
 import zio.blocks.typeid.TypeId
 import scala.util.control.NonFatal
 
-// `extraKeys`, `modifiedTime`, and `absent` are case-class fields so `equals` and `copy` keep them.
-// They are not YAML fields: the codec spells record fields in kebab-case, and Obsidian writes `modified_time`.
+// `extraKeys`, `modifiedTime`, `absent`, and `permalinkError` are case-class fields so `equals` and `copy` keep them.
+// They are not YAML fields. The codec spells record fields in kebab-case, and Obsidian writes `modified_time`.
 final case class FrontMatter(
   fields: FrontMatter.Fields = FrontMatter.Fields(),
   extraKeys: Chunk[(Yaml, Yaml)] = Chunk.empty,
   modifiedTime: Option[Date] = None,
-  absent: Boolean = false
+  absent: Boolean = false,
+  permalinkError: Option[String] = None
 ):
   export fields.{
     title, description, author, lang, math, tags, categories, aliases, permalink,
@@ -42,7 +43,7 @@ object FrontMatter:
     tags: List[String] = List.empty,
     categories: List[String] = List.empty,
     aliases: List[String] = List.empty,
-    permalink: Option[FrontMatter.Permalink] = None,
+    permalink: Option[Path] = None,
     post: Boolean = false,
     postTitle: Option[String] = None,
     date: Option[Date] = None,
@@ -61,23 +62,17 @@ object FrontMatter:
     citation: Boolean = true,
   )
 
-  enum Permalink derives CanEqual:
-    case Absolute(path: Path)
-    case Relative(raw: String)
+  // Scalar, not the record `Schema.derived` would write for `Path`.
+  private def pathCodec: YamlCodec[Path] = new YamlCodec[Path]:
+    def encodeValue(path: Path): Yaml = Yaml.Scalar(path.toString)
 
-  object Permalink:
-    def codec: YamlCodec[Permalink] = new YamlCodec[Permalink]:
-      def encodeValue(value: Permalink): Yaml = value match
-        case Absolute(path) => Yaml.Scalar(path.toString)
-        case Relative(raw) => Yaml.Scalar(raw)
-
-      def decodeValue(yaml: Yaml): Permalink = yaml match
-        case Yaml.Scalar(value, _) =>
-          val raw: String = value.trim
-          if raw.isEmpty then error("blank permalink")
-          else if Href.parse(raw).absolute then Absolute(Path.root.resolveAlias(raw))
-          else Relative(raw)
-        case _ => error("Expected scalar value")
+    def decodeValue(yaml: Yaml): Path = yaml match
+      case Yaml.Scalar(value, _) =>
+        val raw: String = value.trim
+        if raw.isEmpty then error("blank permalink")
+        else if Href.parse(raw).absolute then Path.root.resolveAlias(raw)
+        else error("relative permalink")
+      case _ => error("Expected scalar value")
 
   val standAloneExtensions: Seq[String] = Seq("yaml", "yml")
   def isStandAloneExtension(extension: Option[String]): Boolean = extension.exists(standAloneExtensions.contains)
@@ -94,7 +89,7 @@ object FrontMatter:
     .deriving(YamlFormat.deriver)
     .instance(TypeId.of[Date], Date.codec)
     .instance(TypeId.of[Icon.Style], Icon.Style.codec)
-    .instance(TypeId.of[Permalink], Permalink.codec)
+    .instance(TypeId.of[Path], pathCodec)
     .instance(TypeId.of[LanguageCode], LanguageCode.codec)
     .derive
 
@@ -148,7 +143,22 @@ object FrontMatter:
 
   private def decode(input: String): Either[String, FrontMatter] =
     try
-      val yaml: Yaml = absentBlankScalars(YamlReader.read(input))
+      // A relative scalar must not reach `YamlCodec[Path]`: that error is malformed front matter.
+      // The name is already excluded from `extraKeys`; that is not why the key is removed.
+      val read: Yaml = absentBlankScalars(YamlReader.read(input))
+      val (yaml, permalinkError) = read match
+        case Yaml.Mapping(entries) =>
+          def relative(entry: (Yaml, Yaml)): Option[String] = entry match
+            case (Yaml.Scalar(name, _), Yaml.Scalar(raw, _)) if name == "permalink" =>
+              val trimmed: String = raw.trim
+              Option.when(trimmed.nonEmpty && !Href.parse(trimmed).absolute)(trimmed)
+            case _ => None
+
+          val error: Option[String] =
+            entries.foldLeft(Option.empty[String])((found, entry) => found.orElse(relative(entry)))
+          if error.isEmpty then (read, None)
+          else (Yaml.Mapping(entries.filter(entry => relative(entry).isEmpty)), error)
+        case other => (other, None)
       val fields: Fields = codec.decodeValue(yaml)
       val extraKeys: Chunk[(Yaml, Yaml)] = yaml match
         case Yaml.Mapping(entries) => entries.filter(_._1 match
@@ -156,7 +166,8 @@ object FrontMatter:
           case _ => true
         )
         case _ => Chunk.empty
-      modifiedTimeOf(extraKeys).map(modifiedTime => FrontMatter(fields, extraKeys, modifiedTime))
+      modifiedTimeOf(extraKeys).map: modifiedTime =>
+        FrontMatter(fields, extraKeys, modifiedTime, permalinkError = permalinkError)
     catch
       case error: Throwable if NonFatal(error) =>
         Left(Option(error.getMessage).getOrElse(error.getClass.getName))
