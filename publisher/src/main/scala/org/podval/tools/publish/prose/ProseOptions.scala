@@ -23,8 +23,4 @@ object ProseOptions:
       case Some(value) => value.toIntOption.filter(_ >= 0).toRight("width")
 
   private def sentencePerLine(options: Options): Either[String, Boolean] =
-    options.option("sentence-per-line") match
-      case None => Right(SiteLayout.DEFAULT_SENTENCE_PER_LINE)
-      case Some("true") => Right(true)
-      case Some("false") => Right(false)
-      case Some(_) => Left("sentence-per-line")
+    options.booleanOption("sentence-per-line", absent = SiteLayout.DEFAULT_SENTENCE_PER_LINE)

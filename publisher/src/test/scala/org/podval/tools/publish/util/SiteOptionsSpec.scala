@@ -80,6 +80,10 @@ final class SiteOptionsSpec extends AnyFunSuite:
     assert(rejected("/src", "--log-level=loud") == "log-level")
   }
 
+  test("--sentence-per-line=TRUE is on") {
+    assert(parsed("/src", "--sentence-per-line=TRUE").sentencePerLine)
+  }
+
   test("--width=0 and --sentence-per-line=false") {
     val options: SiteOptions = parsed(
       "/src", "--width=0", "--sentence-per-line=false", "--pretty-print", "--serve"

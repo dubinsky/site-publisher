@@ -21,8 +21,7 @@ object AsciiDocProse extends ProseFormatter:
     Options.builder().safe(SafeMode.SECURE).sourcemap(true).toFile(false).build()
 
   override def format(source: String, options: ProseOptions): Either[ProseFailure, String] =
-    if source.contains('\r') then Left(ProseFailure.Crlf)
-    else FrontMatterFence.withoutFence(source).flatMap: (prefix, body) =>
+    FrontMatterFence.withoutFence(source).flatMap: (prefix, body) =>
       asciidoctor.synchronized:
         logRecords.clear()
         val document: Document = asciidoctor.load(escapeDirectives(body), loadOptions)
@@ -42,8 +41,7 @@ object AsciiDocProse extends ProseFormatter:
 
   /** `context` plus parsed lines, in preorder, for the stability test. */
   def structure(source: String): Either[ProseFailure, List[String]] =
-    if source.contains('\r') then Left(ProseFailure.Crlf)
-    else FrontMatterFence.withoutFence(source).map: (_, body) =>
+    FrontMatterFence.withoutFence(source).map: (_, body) =>
       asciidoctor.synchronized:
         logRecords.clear()
         val document: Document = asciidoctor.load(escapeDirectives(body), loadOptions)
@@ -54,7 +52,7 @@ object AsciiDocProse extends ProseFormatter:
     val here: String = context(node) + ":" + lines
     here :: childNodes(node).flatMap(snapshot)
 
-  private val directiveLine = """^(?:include|ifdef|ifndef|ifeval|endif)::.*""".r
+  private val directiveLine = s"^(?:${AsciiDocLeadIn.directiveNames.mkString("|")})::.*".r
   private val hardBreakLine = """.* \+$""".r
 
   private def escapeDirectives(body: String): String =

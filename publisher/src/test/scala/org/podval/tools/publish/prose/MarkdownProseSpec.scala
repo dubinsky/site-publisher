@@ -36,16 +36,19 @@ final class MarkdownProseSpec extends AnyFunSuite:
     assert(format(source, ProseOptions(width = 80, sentencePerLine = false)) == "Hello world. Next sentence.\n")
   }
 
-  test("front matter stays and an unclosed toml fence is refused") {
+  test("front matter stays and a closed toml fence is refused") {
     val source: String = "---\ntitle: T\n---\nHello world. Next.\n"
     val once: String = format(source)
     assert(once.startsWith("---\ntitle: T\n---\n"))
     assert(once.contains("Hello world.\nNext.\n"))
     val toml: String = "+++\ntitle = \"T\"\n+++\nHello world. Next.\n"
-    assert(format(toml).startsWith("+++\ntitle = \"T\"\n+++\n"))
+    assert(MarkdownProse.format(toml, options) == Left(ProseFailure.Malformed("toml-front-matter")))
+    assert(MarkdownProse.blockPreorder(toml) == Left(ProseFailure.Malformed("toml-front-matter")))
     assert(MarkdownProse.format("+++\ntitle = \"T\"\nHello\n", options) == Left(ProseFailure.Malformed("unclosed-front-matter")))
     val open: String = "---\ntitle: T\n---\n"
     assert(format(open) == open)
+    val eof: String = "---\ntitle: Kept\n---"
+    assert(format(eof) == eof)
   }
 
   test("fences, tables, comments, and references stay") {

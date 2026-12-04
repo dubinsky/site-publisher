@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
 import org.podval.tools.publish.markup.LanguageCode
-import org.podval.tools.publish.prose.FrontMatterFence
+import org.podval.tools.publish.prose.{FrontMatterFence, ProseFailure}
 import org.podval.tools.publish.site.{Href, Path}
 import org.podval.tools.publish.util.{Date, Icon, SchemaUtil}
 import zio.blocks.chunk.Chunk
@@ -126,15 +126,19 @@ object FrontMatter:
     extraKeys.collectFirst:
       case (Yaml.Scalar(key, _), value) if key == name => value
 
-  def split(input: String): (Option[String], String) = FrontMatterFence.fence(input) match
-    case FrontMatterFence.FenceScan.Closed(closed) =>
-      val pad: Int = closed.interior.count(_ == '\n') + 2
-      (Some(closed.interior), "\n" * pad + closed.body)
-    case FrontMatterFence.FenceScan.UnclosedToml | FrontMatterFence.FenceScan.Absent =>
-      (None, input)
+  def split(input: String): Either[ProseFailure, (Option[String], String)] =
+    FrontMatterFence.scan(input) match
+      case FrontMatterFence.Scan.Failed(failure) => Left(failure)
+      case FrontMatterFence.Scan.NoFence => Right((None, input))
+      case FrontMatterFence.Scan.Yaml(closed) =>
+        val pad: Int = closed.interior.count(_ == '\n') + 2
+        Right((Some(closed.interior), "\n" * pad + closed.body))
 
   def isAssetPassThrough(markup: String, sidecar: Option[String]): Boolean =
-    sidecar.exists(text => parse(Some(text)).toOption.exists(_.asset)) && split(markup)._1.isEmpty
+    sidecar.exists(text => parse(Some(text)).toOption.exists(_.asset)) &&
+      (split(markup) match
+        case Right((None, _)) => true
+        case _ => false)
 
   def parse(input: Option[String]): Either[String, FrontMatter] =
     input.fold(Right(absent)): input =>

@@ -1,5 +1,6 @@
 package org.podval.tools.publish.page
 
+import org.podval.tools.publish.js.{CitationCopy, Cytoscape, FacsimileAside, FacsimileCss, GraphCss, Search}
 import org.podval.tools.publish.site.{Path, Site}
 import org.podval.tools.publish.util.Files
 
@@ -13,11 +14,10 @@ object EmbeddedAsset:
   
   // Note: it is not worth it writing JAR walker to "discover" a handful of resources ;)
   private val resourcesBase: String = "/org/podval/tools/publish/site"
-  private val resourcesList: List[Path] =
-    List(
-      "tokens", "base", "chrome", "prose", "tei", "print", "style", "graph", "facsimile", "facsimile-aside"
-    )
-      .map(Path("assets", "css", _).withExtension("css")) ++
-    List("graph", "search", "facsimile-aside", "citation").map(name =>
-      Path("assets", "js", name).withExtension("js")
-    )
+  private[publish] val resourcesList: List[Path] =
+    List("tokens", "base", "chrome", "prose", "tei", "print", "style")
+      .map(name => Path("assets", "css", name).withExtension("css")) ++
+    List(GraphCss.stylesheet.get, FacsimileCss.stylesheet.get).map(Path.fromHref) ++
+    List(Path("assets", "css", "facsimile-aside").withExtension("css")) ++
+    List(Cytoscape.scriptPath, Search.scriptPath, FacsimileAside.scriptPath, CitationCopy.scriptPath)
+      .map(Path.fromHref)

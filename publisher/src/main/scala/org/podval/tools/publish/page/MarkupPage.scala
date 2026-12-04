@@ -2,7 +2,7 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.js
-import org.podval.tools.publish.markup.{LanguageCode, Messages, TeiHtmlXmlWriterConfig}
+import org.podval.tools.publish.markup.{LanguageClass, LanguageCode, Messages, TeiHtmlXmlWriterConfig}
 import org.podval.tools.publish.site.{Path, Seo, Site}
 import org.podval.tools.publish.util.Icon
 import org.podval.xml.{Xml, XmlAttribute, XmlElement}
@@ -228,12 +228,12 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
   ): Xml.Element =
     def getLanguages(element: Xml.Element): Seq[String] =
       if element.isElement(XmlElement.Code)
-      then element.getPrefixedClasses("language")
+      then element.getPrefixedClasses(LanguageClass.prefix)
       else element.flatMapElements(getLanguages)
 
     given Language.Spec = site.languageSpec
     val languages: Set[String] = markupContent.fold(Set.empty)(getLanguages(_).toSet)
-    val languagesToHighlight: Set[String] = languages - "mermaid"
+    val languagesToHighlight: Set[String] = languages - LanguageClass.mermaid
 
     val articleBody: Seq[Xml.Element] = Seq(markupContent, syntheticContent).flatten.map(stampProse)
     val companion: Option[Xml.Element] = facsimileAside
@@ -249,7 +249,7 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
         Option.when(languagesToHighlight.nonEmpty)(js.Highlights(languagesToHighlight)),
         Some(js.MathJax),
         Some(js.FontAwesome),
-        Option.when(languages.contains("mermaid"))(js.Pele),
+        Option.when(languages.contains(LanguageClass.mermaid))(js.Pele),
         site.googleAnalytics.map(js.GoogleAnalytics(_))
       ).flatten ++ extraLibraries
 

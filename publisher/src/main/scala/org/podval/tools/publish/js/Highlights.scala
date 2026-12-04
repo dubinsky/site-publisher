@@ -1,5 +1,6 @@
 package org.podval.tools.publish.js
 
+import org.podval.tools.publish.markup.LanguageClass
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
 
@@ -12,13 +13,13 @@ final class Highlights(languages: Set[String]) extends JSLibrary:
       link(
         rel := "stylesheet",
         href := s"$cdn/styles/default.min.css",
-        attr("data-hljs-theme") := "light"
+        attr(Highlights.themeAttribute) := "light"
       ),
       link(
         rel := "stylesheet",
         href := s"$cdn/styles/dark.min.css",
-        attr("data-hljs-theme") := "dark",
-        attr("media") := "not all"
+        attr(Highlights.themeAttribute) := Highlights.dark,
+        attr("media") := Highlights.mediaNotAll
       )
     )
 
@@ -36,6 +37,10 @@ final class Highlights(languages: Set[String]) extends JSLibrary:
   )
 
 object Highlights:
+  val themeAttribute: String = "data-hljs-theme"
+  val dark: String = "dark"
+  val mediaNotAll: String = "not all"
+
   /**
    * Map a fenced-code language tag to the highlight.js language file name.
    * Returns None when there is no grammar to load (unknown or handled elsewhere).
@@ -47,7 +52,7 @@ object Highlights:
   // No CDN grammar (or handled by another library).
   private val unsupported: Set[String] = Set(
     "liquid",   // not in highlight.js
-    "mermaid"   // rendered by Pele, not highlight.js
+    LanguageClass.mermaid   // rendered by Pele, not highlight.js
   )
 
   private val aliases: Map[String, String] = Map(

@@ -21,8 +21,11 @@ final class Options(
     .map(_._2)
     .orElse(sys.env.get(s"${environmentVariablesPrefix}_${name.toUpperCase.replaceAll("-", "_")}"))
   
-  def booleanOption(name: String): Either[String, Boolean] = option(name) match
-    case None => Right(false)
+  def booleanOption(name: String): Either[String, Boolean] =
+    booleanOption(name, absent = false)
+
+  def booleanOption(name: String, absent: Boolean): Either[String, Boolean] = option(name) match
+    case None => Right(absent)
     case Some(value) if value.equalsIgnoreCase("true") => Right(true)
     case Some(value) if value.equalsIgnoreCase("false") => Right(false)
     case Some(_) => Left(name)

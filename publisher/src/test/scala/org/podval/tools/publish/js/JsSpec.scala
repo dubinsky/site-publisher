@@ -1,6 +1,10 @@
 package org.podval.tools.publish.js
 
+import org.podval.tools.publish.markup.LanguageClass
+import org.podval.tools.publish.page.EmbeddedAsset
 import org.scalatest.funsuite.AnyFunSuite
+import scala.util.Using
+import java.nio.charset.StandardCharsets
 
 final class JsSpec extends AnyFunSuite:
   test("MathJax adds single-dollar inline delimiters") {
@@ -30,6 +34,35 @@ final class JsSpec extends AnyFunSuite:
   test("quote wraps the value in double quotes") {
     assert(Js.quote("G-XXXX") == "\"G-XXXX\"")
     assert(Js.quote("https://cdn.example/x.mjs") == "\"https://cdn.example/x.mjs\"")
+  }
+
+  test("local script and css paths are in the embedded resource list") {
+    val published: List[String] = EmbeddedAsset.resourcesList.map(_.toString)
+    List(
+      CitationCopy.scriptPath,
+      FacsimileAside.scriptPath,
+      Search.scriptPath,
+      Cytoscape.scriptPath,
+      GraphCss.stylesheet.get,
+      FacsimileCss.stylesheet.get
+    ).foreach(path => assert(published.contains(path), path))
+    List("base", "chrome", "prose", "tei", "print", "style", "facsimile-aside").foreach: name =>
+      assert(published.contains(s"/assets/css/$name.css"), name)
+  }
+
+  test("mermaid class and highlight theme tokens have one spelling") {
+    assert(LanguageClass.prefix == "language")
+    assert(LanguageClass.mermaid == "mermaid")
+    assert(LanguageClass.mermaidClass == "language-mermaid")
+    assert(Pele.inlineJs.get.contains(s"code.${LanguageClass.mermaidClass}"))
+    val path: String = "/org/podval/tools/publish/site/siteSettings.js"
+    val stream = getClass.getResourceAsStream(path)
+    assert(stream != null, s"missing classpath resource $path")
+    val script: String =
+      Using.resource(stream)(in => new String(in.readAllBytes(), StandardCharsets.UTF_8))
+    assert(script.contains(Highlights.themeAttribute))
+    assert(script.contains("\"" + Highlights.dark + "\""))
+    assert(script.contains(Highlights.mediaNotAll))
   }
 
   test("quote escapes quotes, ampersand, angle brackets, and controls") {

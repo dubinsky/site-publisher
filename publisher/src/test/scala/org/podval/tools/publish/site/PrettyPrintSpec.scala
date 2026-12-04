@@ -42,6 +42,32 @@ final class PrettyPrintSpec extends AnyFunSuite:
       if at < 0 then None else Some((at, at + "xmlns=".length))
     }.size
 
+  test("include-drafts rewrites _drafts and a closed toml fence stays") {
+    val dir: NioPath = NioFiles.createTempDirectory("site-publisher-pretty-drafts")
+    try
+      val note: NioPath = dir.resolve("_drafts").resolve("note.md")
+      NioFiles.createDirectories(note.getParent)
+      val source: String = "Hello world. Next sentence.\n"
+      NioFiles.writeString(note, source)
+      val toml: String = "+++\ntitle = \"T\"\n+++\nHello world. Next sentence.\n"
+      NioFiles.writeString(dir.resolve("toml.md"), toml)
+      val crlf: String = "<TEI>\r\n</TEI>\r\n"
+      NioFiles.writeString(dir.resolve("cr.xml"), crlf)
+      PrettyPrint.run(SiteOptions(sourceDirectoryPath = dir.toString, prettyPrint = true))
+      assert(text(dir, "_drafts/note.md") == source)
+      assert(text(dir, "toml.md") == toml)
+      assert(text(dir, "cr.xml") == crlf)
+      PrettyPrint.run(SiteOptions(
+        sourceDirectoryPath = dir.toString,
+        includeDrafts = true,
+        prettyPrint = true
+      ))
+      assert(text(dir, "_drafts/note.md").contains("Hello world.\nNext sentence."))
+      assert(text(dir, "toml.md") == toml)
+    finally
+      deleteTree(dir)
+  }
+
   test("a directory walk with no _site_config.yml reflows") {
     val dir: NioPath = NioFiles.createTempDirectory("site-publisher-pretty-noconfig")
     try

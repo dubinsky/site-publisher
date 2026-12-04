@@ -2,12 +2,15 @@ package org.podval.tools.publish.prose
 
 /** AsciiDoc block openers that must not land at the beginning of a line. */
 object AsciiDocLeadIn:
+  private[prose] val directiveNames: List[String] =
+    List("include", "ifdef", "ifndef", "ifeval", "endif")
+
   private val prefix: List[scala.util.matching.Regex] = List(
     """^(?://|====|----|\.\.\.\.|____|\*\*\*\*|\+\+\+\+|////|--|\|===|```)""".r,
     """^(?:'''|<<<|---|\*\*\*|___)""".r,
     """^\[.*\]$""".r,
     """^:[^:\s]+:""".r,
-    """^(?:include|ifdef|ifndef|ifeval|endif)::""".r,
+    s"^(?:${directiveNames.mkString("|")})::".r,
     """^//""".r,
     """^(?:NOTE|TIP|IMPORTANT|CAUTION|WARNING):[ \t]""".r,
     """^\.(?![ \t])""".r,

@@ -1,10 +1,11 @@
 package org.podval.tools.publish.prose
 
 import org.podval.tools.publish.page.FrontMatter
-import org.podval.tools.publish.util.{Files, Ignore, Options}
+import org.podval.tools.publish.site.PrettyPrint
+import org.podval.tools.publish.util.{Files, Options}
+import org.slf4j.LoggerFactory
 import java.io.File
-import java.nio.file.{Files as NioFiles, Path as NioPath}
-import scala.jdk.CollectionConverters.*
+import java.nio.file.Path as NioPath
 import scala.util.Try
 
 /** Pretty-print Markdown and AsciiDoc files. Does not build a `Site`. */
@@ -29,49 +30,30 @@ object ProsePrettyPrint:
         if skipped then 1 else 0
 
   /** @return true when a considered file was skipped. */
-  private def visit(
-    file: File,
-    options: ProseOptions,
-    home: NioPath,
-    ignore: Option[Ignore] = None,
-    root: Option[NioPath] = None
-  ): Boolean =
+  private def visit(file: File, options: ProseOptions, home: NioPath): Boolean =
     if !file.exists then
       skip(file.getPath, "unreadable")
       true
     else if isMemory(file, home) then
-      skip(relative(file), "memory")
+      skip(file.getPath, "memory")
       true
     else if file.isDirectory then
-      val here: NioPath = Try(file.toPath.toRealPath()).getOrElse(file.toPath.toAbsolutePath)
-      val rules: Ignore = ignore.getOrElse(Ignore.load(file, includeDrafts = false))
-      val base: NioPath = root.getOrElse(here)
-      val stream = NioFiles.list(file.toPath)
-      try
-        // `||` would skip the rest of the directory after the first failure.
-        val children = stream.iterator.asScala.toSeq.sortBy(_.getFileName.toString)
-        children.foldLeft(false): (failed, child) =>
-          val childFile: File = child.toFile
-          val childFailed: Boolean =
-            if !inside(here, childFile) then
-              skip(childFile.getPath, "outside")
-              true
-            else if rules.isIgnored(ignorePath(base, childFile), childFile.isDirectory) then
-              false
-            else
-              visit(childFile, options, home, Some(rules), Some(base))
-          failed || childFailed
-      finally stream.close()
+      val counts: PrettyPrint.Counts = PrettyPrint.walkDirectory(
+        file,
+        options,
+        includeDrafts = false,
+        LoggerFactory.getLogger(PrettyPrint.getClass)
+      )
+      counts.malformed > 0 || counts.badUtf8 > 0 || counts.outside > 0 ||
+        counts.xmlSpace > 0 || counts.internalSubset > 0 || counts.unknownRoot > 0
     else
       val extension: Option[String] = Files.nameAndExtension(file.getName)._2
       SourceKind.classify[Nothing](extension) match
         case SourceKind.Prose(prose) =>
           formatFile(file, options, prose)
         case _ =>
-          if ignore.isEmpty then
-            skip(file.getPath, "not-prose")
-            true
-          else false
+          skip(file.getPath, "not-prose")
+          true
 
   private def formatFile(file: File, options: ProseOptions, prose: ProseFormatter): Boolean =
     Files.readUtf8(file) match
@@ -101,19 +83,10 @@ object ProsePrettyPrint:
                 println(s"$verb ${file.getPath}")
                 false
 
-  private def ignorePath(root: NioPath, file: File): String =
-    val relative: String = root.relativize(file.toPath.toAbsolutePath).toString.replace('\\', '/')
-    s"/$relative"
-
   def isMemory(file: File, home: NioPath): Boolean =
     val root: NioPath = home.resolve(".grok").resolve("memory-v2")
     Try(file.toPath.toRealPath()).toOption.exists: real =>
       Try(root.toRealPath()).toOption.exists(real.startsWith)
-
-  private def inside(root: NioPath, file: File): Boolean =
-    Try(file.toPath.toRealPath()).toOption.exists(_.startsWith(root))
-
-  private def relative(file: File): String = file.getPath
 
   private def skip(path: String, reason: String): Unit =
     Console.err.println(s"skipped $path: $reason")

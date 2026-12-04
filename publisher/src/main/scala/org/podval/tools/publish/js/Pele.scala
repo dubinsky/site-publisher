@@ -1,5 +1,7 @@
 package org.podval.tools.publish.js
 
+import org.podval.tools.publish.markup.LanguageClass
+
 object Pele extends JSLibrary:
   val version: String = "1.8.0"
 
@@ -8,7 +10,7 @@ object Pele extends JSLibrary:
   override def inlineJs: Some[String] = Some:
     val pele: String = Js.quote(JSLibrary.join(cdn, "pele.js"))
     s"""import { mount } from $pele;
-       |document.querySelectorAll("code.language-mermaid").forEach(function (el) {
+       |document.querySelectorAll("code.${LanguageClass.mermaidClass}").forEach(function (el) {
        |  mount(el, el.textContent);
        |});
        |""".stripMargin

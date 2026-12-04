@@ -40,59 +40,68 @@ object MarkupRead:
           )
         Malformed(FrontMatter.empty, s"malformed ${markup.name}: $error\n")
       case Right(sourceContent) =>
-        val (frontMatterInternalContent: Option[String], content: String) = FrontMatter.split(sourceContent)
-        val frontMatterStandAloneContent: Option[String] =
-          frontMatterStandAlone.map(site.sourceFile).flatMap: file =>
-            Files.readUtf8(file) match
-              case Right(text) => Some(text)
+        FrontMatter.split(sourceContent) match
+          case Left(failure) =>
+            if firstReading then
+              record(
+                PageErrorKind.MalformedFrontMatter,
+                s"Malformed FrontMatter: ${failure.reason}",
+                Some(IllegalArgumentException(failure.reason))
+              )
+            Malformed(FrontMatter.empty, s"malformed front matter: ${failure.reason}\n")
+          case Right((frontMatterInternalContent, content)) =>
+            val frontMatterStandAloneContent: Option[String] =
+              frontMatterStandAlone.map(site.sourceFile).flatMap: file =>
+                Files.readUtf8(file) match
+                  case Right(text) => Some(text)
+                  case Left(error) =>
+                    if firstReading then
+                      record(
+                        PageErrorKind.MalformedFrontMatter,
+                        s"Malformed FrontMatter: not UTF-8",
+                        Some(error)
+                      )
+                    None
+            val standAloneBad: Boolean = frontMatterStandAlone.isDefined && frontMatterStandAloneContent.isEmpty
+
+            if frontMatterInternalContent.isDefined && frontMatterStandAloneContent.isDefined && firstReading then
+              record(
+                PageErrorKind.AmbiguousFrontMatter,
+                s"Ambiguous FrontMatter: both internal [$frontMatterInternalContent] and standalone [$frontMatterStandAloneContent] found"
+              )
+
+            val frontMatterContent: Option[String] = frontMatterInternalContent.orElse(frontMatterStandAloneContent)
+
+            val frontMatter: FrontMatter =
+              if standAloneBad && frontMatterInternalContent.isEmpty then FrontMatter.empty
+              else
+                FrontMatter.parse(frontMatterContent) match
+                  case Right(frontMatter) =>
+                    if firstReading && frontMatter.asset && frontMatterInternalContent.isDefined then
+                      record(
+                        PageErrorKind.InvalidAsset,
+                        "asset: true is only valid in standalone front matter"
+                      )
+                    frontMatter
+                  case Left(message) =>
+                    if firstReading then
+                      record(
+                        PageErrorKind.MalformedFrontMatter,
+                        s"Malformed FrontMatter: [$frontMatterContent]",
+                        Some(IllegalArgumentException(message))
+                      )
+                    FrontMatter.empty
+
+            val xmlString: String = markup.xmlContent(content, sourceFile)
+
+            XmlParser.parse(xmlString, isXml = markup.rendersToXml) match
+              case Right(xml) =>
+                Parsed(frontMatter, xml)
               case Left(error) =>
                 if firstReading then
                   record(
-                    PageErrorKind.MalformedFrontMatter,
-                    s"Malformed FrontMatter: not UTF-8",
+                    PageErrorKind.MalformedXml,
+                    s"malformed XML (${markup.name})",
                     Some(error)
                   )
-                None
-        val standAloneBad: Boolean = frontMatterStandAlone.isDefined && frontMatterStandAloneContent.isEmpty
-
-        if frontMatterInternalContent.isDefined && frontMatterStandAloneContent.isDefined && firstReading then
-          record(
-            PageErrorKind.AmbiguousFrontMatter,
-            s"Ambiguous FrontMatter: both internal [$frontMatterInternalContent] and standalone [$frontMatterStandAloneContent] found"
-          )
-
-        val frontMatterContent: Option[String] = frontMatterInternalContent.orElse(frontMatterStandAloneContent)
-
-        val frontMatter: FrontMatter =
-          if standAloneBad && frontMatterInternalContent.isEmpty then FrontMatter.empty
-          else
-            FrontMatter.parse(frontMatterContent) match
-              case Right(frontMatter) =>
-                if firstReading && frontMatter.asset && frontMatterInternalContent.isDefined then
-                  record(
-                    PageErrorKind.InvalidAsset,
-                    "asset: true is only valid in standalone front matter"
-                  )
-                frontMatter
-              case Left(message) =>
-                if firstReading then
-                  record(
-                    PageErrorKind.MalformedFrontMatter,
-                    s"Malformed FrontMatter: [$frontMatterContent]",
-                    Some(IllegalArgumentException(message))
-                  )
-                FrontMatter.empty
-
-        val xmlString: String = markup.xmlContent(content, sourceFile)
-
-        XmlParser.parse(xmlString, isXml = markup.rendersToXml) match
-          case Right(xml) =>
-            Parsed(frontMatter, xml)
-          case Left(error) =>
-            if firstReading then
-              record(
-                PageErrorKind.MalformedXml,
-                s"malformed XML (${markup.name})",
-                Some(error)
-              )
-            Malformed(frontMatter, s"malformed ${markup.name}: $error\n$xmlString")
+                Malformed(frontMatter, s"malformed ${markup.name}: $error\n$xmlString")

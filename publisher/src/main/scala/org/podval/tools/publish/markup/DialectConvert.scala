@@ -18,13 +18,17 @@ private[markup] object DialectConvert:
     val prepared: Xml.Element = prepare(stripped)
     Markup.Processed(markHead(walk(prepared)), title)
 
-private[markup] object LanguageClass:
+private[publish] object LanguageClass:
+  val prefix: String = "language"
+  val mermaid: String = "mermaid"
+  val mermaidClass: String = s"$prefix-$mermaid"
+
   enum Block derives CanEqual:
     case Inline, WhenNewline, Always
 
   def of(element: Xml.Element, raw: Option[String]): Xml.Element =
     raw.fold(element): name =>
-      val cls: String = s"language-${name.toLowerCase}"
+      val cls: String = s"$prefix-${name.toLowerCase}"
       if element.hasClass(cls) then element else element.addClass(cls)
 
   def coded(element: Xml.Element, language: Option[String], block: Block): Xml.Element =

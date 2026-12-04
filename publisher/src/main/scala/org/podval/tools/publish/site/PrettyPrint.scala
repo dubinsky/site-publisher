@@ -2,7 +2,8 @@ package org.podval.tools.publish.site
 
 import org.podval.tools.publish.markup.{DocBookMarkup, EntityKind, Markup, TeiMarkup, XmlMarkup}
 import org.podval.tools.publish.page.FrontMatter
-import org.podval.tools.publish.prose.{FrontMatterFence, ProseFormatter, ProseKind, ProseOptions, SourceKind}
+import org.podval.tools.publish.prose.{FrontMatterFence, ProseFailure, ProseFormatter, ProseKind, ProseOptions,
+  SourceKind}
 import org.podval.tools.publish.util.{Files, Ignore, Logging}
 import org.podval.xml.{Xml, XmlParser, XmlWriterConfig}
 import org.slf4j.{Logger, LoggerFactory}
@@ -16,15 +17,29 @@ object PrettyPrint:
     Files.requireExists(sourceDirectory)
     Files.requireDirectory(sourceDirectory)
     val log: Logger = configureLog(options)
-    val source: Source = Source(
-      directory = sourceDirectory,
-      ignore = Ignore.load(sourceDirectory, options.draftsDirectoryName.isDefined),
-      log = log,
-      proseOptions = ProseOptions(options.width, options.sentencePerLine)
+    val counts: Counts = walkDirectory(
+      sourceDirectory,
+      ProseOptions(options.width, options.sentencePerLine),
+      includeDrafts = options.draftsDirectoryName.isDefined,
+      log
     )
-    val root: NioPath = sourceDirectory.toPath.toRealPath()
-    val counts: Counts = walk(source, root, Seq.empty, sourceDirectory, Counts())
     log.info(counts.summary)
+
+  /** Does not construct `Site`. `includeDrafts` is the site pretty-print option. */
+  def walkDirectory(
+    directory: File,
+    proseOptions: ProseOptions,
+    includeDrafts: Boolean,
+    log: Logger
+  ): Counts =
+    val root: File = directory.getAbsoluteFile
+    val source: Source = Source(
+      directory = root,
+      ignore = Ignore.load(root, includeDrafts),
+      log = log,
+      proseOptions = proseOptions
+    )
+    walk(source, root.toPath.toRealPath(), Seq.empty, root, Counts())
 
   private def configureLog(options: SiteOptions): Logger =
     Logging.configureLogBack(options.logLevel)
@@ -116,27 +131,31 @@ object PrettyPrint:
         finish(source, file, relativePath, text, output, kind)
 
   private def formatXml(source: Source, file: File, relativePath: String, text: String): Counts =
-    val (rawPrefix, body) = peelFrontMatter(text)
-    if body.contains("xml:space") then
-      warn(source, file, "xml:space")
-      Counts().incConsidered.incXmlSpace
-    else if internalSubset(body) then
-      warn(source, file, "doctype internal subset")
-      Counts().incConsidered.incInternalSubset
-    else XmlParser.parseXmlDocument(body) match
-      case Left(error) =>
-        warn(source, file, error.toString)
+    peelFrontMatter(text) match
+      case Left(failure) =>
+        warn(source, file, failure.reason)
         Counts().incConsidered.incMalformed
-      case Right(document) =>
-        val localName: String = document.root.getName.localName
-        SourceKind.classify(Some(XmlMarkup.extension), Some(localName), Markup.forElement) match
-          case SourceKind.Xml(markup) =>
-            val rendered: String = writerConfig(markup, localName).render(document)
-            val output: String = rawPrefix + rendered
-            finish(source, file, relativePath, text, output, kindOf(markup, document.root))
-          case _ =>
-            warn(source, file, s"unknown root ${document.root.getName.qName}")
-            Counts().incConsidered.incUnknownRoot
+      case Right((rawPrefix, body)) =>
+        if body.contains("xml:space") then
+          warn(source, file, "xml:space")
+          Counts().incConsidered.incXmlSpace
+        else if internalSubset(body) then
+          warn(source, file, "doctype internal subset")
+          Counts().incConsidered.incInternalSubset
+        else XmlParser.parseXmlDocument(body) match
+          case Left(error) =>
+            warn(source, file, error.toString)
+            Counts().incConsidered.incMalformed
+          case Right(document) =>
+            val localName: String = document.root.getName.localName
+            SourceKind.classify(Some(XmlMarkup.extension), Some(localName), Markup.forElement) match
+              case SourceKind.Xml(markup) =>
+                val rendered: String = writerConfig(markup, localName).render(document)
+                val output: String = rawPrefix + rendered
+                finish(source, file, relativePath, text, output, kindOf(markup, document.root))
+              case _ =>
+                warn(source, file, s"unknown root ${document.root.getName.qName}")
+                Counts().incConsidered.incUnknownRoot
 
   private def finish(
     source: Source,
@@ -154,9 +173,8 @@ object PrettyPrint:
       source.log.info(s"pretty-print $relativePath")
       Counts().incConsidered.incWrote.plus(kind)
 
-  def peelFrontMatter(raw: String): (String, String) = FrontMatterFence.fence(raw) match
-    case FrontMatterFence.FenceScan.Closed(fence) => (fence.rawPrefix, fence.body)
-    case FrontMatterFence.FenceScan.UnclosedToml | FrontMatterFence.FenceScan.Absent => ("", raw)
+  def peelFrontMatter(raw: String): Either[ProseFailure, (String, String)] =
+    FrontMatterFence.withoutFence(raw)
 
   private def internalSubset(body: String): Boolean =
     val start: Int = body.indexOf("<!DOCTYPE")

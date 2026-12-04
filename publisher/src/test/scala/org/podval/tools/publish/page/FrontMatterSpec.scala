@@ -1,20 +1,31 @@
 package org.podval.tools.publish.page
 
+import org.podval.tools.publish.markup.PageErrorKind
+import org.podval.tools.publish.prose.{AsciiDocProse, FrontMatterFence, MarkdownProse, ProseFailure, ProseOptions}
+import org.podval.tools.publish.site.{PrettyPrint, Site, SiteOptions}
 import org.scalatest.funsuite.AnyFunSuite
+import org.slf4j.event.Level
+import java.io.File
+import java.nio.file.{Files as NioFiles, Path as NioPath}
 import java.time.LocalDate
 
 final class FrontMatterSpec extends AnyFunSuite:
   private given CanEqual[LocalDate, LocalDate] = CanEqual.derived
 
+  private def parts(input: String): (Option[String], String) =
+    FrontMatter.split(input) match
+      case Right(split) => split
+      case Left(failure) => fail(failure.reason)
+
   private def roundTrip(input: String): Unit =
-    val parsed: FrontMatter = FrontMatter.parse(FrontMatter.split(input)._1).toOption.get
+    val parsed: FrontMatter = FrontMatter.parse(parts(input)._1).toOption.get
     val rendered: String = parsed.write
-    val reparsed: FrontMatter = FrontMatter.parse(FrontMatter.split(rendered)._1).toOption.get
+    val reparsed: FrontMatter = FrontMatter.parse(parts(rendered)._1).toOption.get
     val rerendered: String = reparsed.write
     assert(rendered == rerendered)
 
   private def parse(input: String): (FrontMatter, String) =
-    val (frontMatterInput, content) = FrontMatter.split(input)
+    val (frontMatterInput, content) = parts(input)
     (FrontMatter.parse(frontMatterInput).toOption.get, content)
 
   test("empty FrontMatter") {
@@ -54,7 +65,7 @@ final class FrontMatterSpec extends AnyFunSuite:
   }
 
   test("FrontMatter must be a mapping") {
-    val message: String = FrontMatter.parse(FrontMatter.split(
+    val message: String = FrontMatter.parse(parts(
       """---
         |[yaml, markdown, test]
         |---
@@ -190,4 +201,93 @@ final class FrontMatterSpec extends AnyFunSuite:
     val b: FrontMatter = FrontMatter.parse(Some(text)).toOption.get
     assert(a.equals(b))
     assert(a.copy().equals(a))
+  }
+
+  test("withoutFence, split, and peel agree on toml, crlf, eof, and an unclosed yaml fence") {
+    val options = ProseOptions()
+    val closed: String = "+++\ntitle = \"T\"\n+++\nHi\n"
+    val unclosed: String = "+++\ntitle\nHi\n"
+    val crlf: String = "---\ntitle: T\n---\nHello.\r\n"
+    val eof: String = "---\ntitle: T\n---"
+    val openYaml: String = "---\ntitle: T\nHello\n"
+    val rule: String = "---\nHello\n----\n"
+    val toml: ProseFailure = ProseFailure.Malformed("toml-front-matter")
+    val openToml: ProseFailure = ProseFailure.Malformed("unclosed-front-matter")
+
+    def agree(raw: String, failure: ProseFailure): Unit =
+      assert(FrontMatterFence.withoutFence(raw) == Left(failure))
+      assert(FrontMatter.split(raw) == Left(failure))
+      assert(PrettyPrint.peelFrontMatter(raw) == Left(failure))
+      assert(MarkdownProse.format(raw, options) == Left(failure))
+      assert(MarkdownProse.blockPreorder(raw) == Left(failure))
+      assert(AsciiDocProse.format(raw, options) == Left(failure))
+      assert(AsciiDocProse.structure(raw) == Left(failure))
+
+    agree(closed, toml)
+    agree(unclosed, openToml)
+    agree(crlf, ProseFailure.Crlf)
+    assert(FrontMatterFence.withoutFence(eof) == Right((eof, "")))
+    assert(PrettyPrint.peelFrontMatter(eof) == Right((eof, "")))
+    val interior: Option[String] = parts(eof)._1
+    assert(FrontMatter.parse(interior).toOption.get.title.contains("T"))
+    assert(FrontMatter.split(openYaml) == Right((None, openYaml)))
+    assert(FrontMatterFence.withoutFence(openYaml) == Right(("", openYaml)))
+    assert(PrettyPrint.peelFrontMatter(openYaml) == Right(("", openYaml)))
+    assert(FrontMatter.split(rule) == Right((None, rule)))
+    assert(FrontMatterFence.withoutFence("---\n---") == Right(("---\n---", "")))
+  }
+
+  test("page load records crlf and toml and keeps an unclosed yaml fence as body") {
+    val config: String =
+      """title: Fence
+        |description: fence load
+        |domain: fence.test
+        |author: A
+        |email: a@fence.test
+        |""".stripMargin
+    val dir: NioPath = NioFiles.createTempDirectory("front-matter-load")
+    try
+      def write(name: String, text: String): Unit =
+        val path: NioPath = dir.resolve(name)
+        Option(path.getParent).foreach(parent => NioFiles.createDirectories(parent))
+        NioFiles.writeString(path, text)
+      write("_site_config.yml", config)
+      write("index.md", "Home.\n")
+      write("toml.md", "+++\ntitle = \"T\"\n+++\nHello from toml.\n")
+      write("open-toml.md", "+++\ntitle\nHello from open toml.\n")
+      write("cr.md", "Hello from crlf.\r\n")
+      write("open.md", "---\ntitle: Hidden\nVisible sentence stays.\n")
+      val site: Site = Site(SiteOptions(
+        sourceDirectoryPath = dir.toFile.getAbsolutePath,
+        targetDirectoryNameOpt = Some(File(dir.toFile, "_site").getAbsolutePath),
+        treatErrorsAsWarnings = true,
+        logLevel = Level.WARN
+      ))
+      site.pages.load()
+
+      def markup(stem: String): MarkupPage =
+        site.pages.pages.collectFirst:
+          case page: MarkupPage if page.sourcePath.exists(_.fileName == stem) => page
+        .getOrElse(fail(s"missing $stem"))
+
+      def refused(stem: String, reason: String): Unit =
+        val page: MarkupPage = markup(stem)
+        assert(page.markupContent(sectionId = None, isTerminal = true).isEmpty)
+        assert(page.content.get.frontMatter.title.isEmpty)
+        assert(site.errors.recorded(
+          page.sourcePath.get,
+          PageErrorKind.MalformedFrontMatter,
+          s"Malformed FrontMatter: $reason"
+        ))
+
+      refused("toml", "toml-front-matter")
+      refused("open-toml", "unclosed-front-matter")
+      refused("cr", "crlf")
+      val open: MarkupPage = markup("open")
+      assert(open.content.get.frontMatter.title.isEmpty)
+      assert(open.markupContent(sectionId = None, isTerminal = true).exists(_.getText.contains("Visible sentence stays.")))
+      assert(!site.errors.recorded(open.sourcePath.get, PageErrorKind.MalformedFrontMatter))
+    finally
+      if NioFiles.exists(dir) then
+        NioFiles.walk(dir).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete)
   }

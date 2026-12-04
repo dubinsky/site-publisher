@@ -21,8 +21,7 @@ object MarkdownProse extends ProseFormatter:
   override def kind: ProseKind = ProseKind.Markdown
 
   override def format(source: String, options: ProseOptions): Either[ProseFailure, String] =
-    if source.contains('\r') then Left(ProseFailure.Crlf)
-    else FrontMatterFence.withoutFence(source).flatMap: (prefix, body) =>
+    FrontMatterFence.withoutFence(source).flatMap: (prefix, body) =>
       val document: Node = parser.parse(body)
       val edits: List[ProseLayout.Edit] = walk(document, body, options)
       ProseLayout.splice(body, edits) match
@@ -31,8 +30,7 @@ object MarkdownProse extends ProseFormatter:
 
   /** Block class names in preorder, for the parse-stability test. */
   def blockPreorder(source: String): Either[ProseFailure, List[String]] =
-    if source.contains('\r') then Left(ProseFailure.Crlf)
-    else FrontMatterFence.withoutFence(source).map: (_, body) =>
+    FrontMatterFence.withoutFence(source).map: (_, body) =>
       blocks(parser.parse(body))
 
   private def blocks(node: Node): List[String] =
