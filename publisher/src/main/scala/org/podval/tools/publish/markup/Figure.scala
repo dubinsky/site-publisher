@@ -34,6 +34,17 @@ object Figure:
       .add(Class)
       .setChildren(body.filterNot(_.isWhitespace) ++ captionElement.toSeq)
 
+  def fromCaptions(
+    element: Xml.Element,
+    select: Xml.Nodes => Xml.Nodes
+  ): Xml.Element =
+    val children: Xml.Nodes = element.getChildren.filterNot(_.isWhitespace)
+    val captions: Xml.Nodes = select(children)
+    val body: Xml.Nodes = children.filterNot(node => captions.exists(_ eq node))
+    val caption: Xml.Nodes = captions.flatMap: node =>
+      node.asElement.fold(Seq(node))(_.getChildren.filterNot(_.isWhitespace).toSeq)
+    make(caption, body).setId(element.xmlId)
+
   def normalize(element: Xml.Element): Xml.Element =
     if element.isElement(XmlElement.Figure) then
       val withClass: Xml.Element = if is(element) then element else element.add(Class)

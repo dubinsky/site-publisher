@@ -41,6 +41,9 @@ object Citation:
   def entryId(key: String): String = s"bibl-$key"
   def entryHref(key: String): String = s"#${entryId(key)}"
 
+  def entryIds(list: Xml.Element, isEntry: Xml.Element => Boolean): Seq[String] =
+    list.childElements.filter(isEntry).flatMap(_.xmlId).toSeq
+
   def cite(mode: Mode, items: Seq[Item]): Xml.Element =
     Xml
       .element(XmlElement.Span)

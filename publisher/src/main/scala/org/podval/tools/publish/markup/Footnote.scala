@@ -118,6 +118,18 @@ object Footnote:
       marker
     )
 
+  def pair(
+    correlationId: String,
+    children: Xml.Nodes,
+    marker: Option[String] = None,
+    series: FootnoteSeries = FootnoteSeries.End,
+    contentLang: Option[String] = None
+  ): Seq[Xml.Element] =
+    Seq(
+      link(correlationId, marker, series),
+      body(correlationId, children, marker, series, contentLang)
+    )
+
   /** Same function as `MarkupPage.interfaceDir`. Latin exceptions, so not rtl iff `he` or `yi`. */
   private[publish] def contentDir(lang: String): String =
     LanguageCode.direction(lang)

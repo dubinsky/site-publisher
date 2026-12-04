@@ -228,7 +228,7 @@ object DocBookMarkup extends Markup(
     else
       val label: Option[String] =
         element.get("xreflabel").map(_.trim).filter(_.nonEmpty)
-          .orElse(element.getHref.filter(_.startsWith("#")).map(_.substring(1)).filter(_.nonEmpty))
+          .orElse(element.getHref.flatMap(Link.sameDocumentId))
       label.fold(element)(element.setText)
 
   private def copyMorerows(element: Xml.Element): Xml.Element =
@@ -250,10 +250,7 @@ object DocBookMarkup extends Markup(
     else
       val correlationId: String = element.xmlId.getOrElse(correlationIds.generate())
       val marker: Option[String] = element.get("label")
-      Some(Seq(
-        Footnote.link(correlationId, marker),
-        Footnote.body(correlationId, element.getChildren, marker)
-      ))
+      Some(Footnote.pair(correlationId, element.getChildren, marker))
 
   private def footnoteDefinitionIds(xml: Xml.Element): Set[String] =
     DialectWalk.gather(xml)(el => Option.when(el.isNamed("footnote"))(el.xmlId).flatten).toSet
@@ -261,8 +258,7 @@ object DocBookMarkup extends Markup(
   private def convertFootnoteRef(element: Xml.Element, footnoteIds: Set[String]): Option[Xml.Nodes] =
     if !element.isA || !element.hasClass("footnoteref") then None
     else
-      val fragment: Option[String] =
-        element.getHref.filter(_.startsWith("#")).map(_.substring(1)).filter(_.nonEmpty)
+      val fragment: Option[String] = element.getHref.flatMap(Link.sameDocumentId)
       fragment.filter(footnoteIds.contains).map(id => Seq(Footnote.link(id)))
 
   private def convertGlossary(element: Xml.Element): Xml.Element =
@@ -330,13 +326,9 @@ object DocBookMarkup extends Markup(
 
   private def convertFigure(element: Xml.Element): Xml.Element =
     Figure.convert(element, el => el.isNamed("figure") || el.isNamed("informalfigure")): element =>
-      val children: Xml.Nodes = element.getChildren.filterNot(_.isWhitespace)
-      val captions: Xml.Nodes = children.filter: node =>
+      Figure.fromCaptions(element, _.filter: node =>
         node.asElement.exists(el => isDbTitle(el) || el.isNamed("caption"))
-      val body: Xml.Nodes = children.filterNot(node => captions.exists(_ eq node))
-      val caption: Xml.Nodes = captions.flatMap: node =>
-        node.asElement.fold(Seq(node))(_.getChildren.filterNot(_.isWhitespace).toSeq)
-      Figure.make(caption, body).setId(element.xmlId)
+      )
 
   private def convertVideo(element: Xml.Element): Xml.Element =
     if !element.isNamed("videodata") then element
@@ -370,17 +362,14 @@ object DocBookMarkup extends Markup(
       Some(Seq(Callout.marker(number)))
 
   private def bibliographyEntryIds(xml: Xml.Element): Set[String] =
-    DialectWalk.elements(xml)(_.isNamed("bibliography")).flatMap(entryIds).toSet
-
-  private def entryIds(list: Xml.Element): Seq[String] =
-    list.childElements
-      .filter(isBibliographyEntry)
-      .flatMap(_.xmlId)
+    DialectWalk.elements(xml)(_.isNamed("bibliography"))
+      .flatMap(Citation.entryIds(_, isBibliographyEntry))
+      .toSet
 
   private def convertBibliography(element: Xml.Element): Xml.Element =
     if !element.isNamed("bibliography") || BibliographyItem.isList(element) || Citation.isList(element) then
       element
-    else if entryIds(element).isEmpty then
+    else if Citation.entryIds(element, isBibliographyEntry).isEmpty then
       Citation.listPlaceholder.setId(element.xmlId)
     else Citation.markList(
       element,
@@ -404,8 +393,7 @@ object DocBookMarkup extends Markup(
   private def convertCiteLink(element: Xml.Element, biblIds: Set[String]): Xml.Element =
     if !element.isA || Citation.isCite(element) || !element.hasClass("biblioref") then element
     else
-      val fragment: Option[String] =
-        element.getHref.filter(_.startsWith("#")).map(_.substring(1)).filter(_.nonEmpty)
+      val fragment: Option[String] = element.getHref.flatMap(Link.sameDocumentId)
       if fragment.exists(biblIds.contains) then element
       else
         val key: Option[String] = fragment.filter(Citation.isBibKey)
@@ -417,14 +405,15 @@ object DocBookMarkup extends Markup(
       element.get("language").map(_.trim).filter(_.nonEmpty)
     element.getName.qName match
       case "literal" =>
-        Some(Seq(LanguageClass.of(element.renameKeepingClass("code"), language)))
+        Some(Seq(LanguageClass.coded(
+          element.renameKeepingClass("code"),
+          language,
+          LanguageClass.Block.Inline
+        )))
       case "code" =>
-        Some(Seq(wrapIfMultiline(LanguageClass.of(element, language))))
+        Some(Seq(LanguageClass.coded(element, language, LanguageClass.Block.WhenNewline)))
       case "programlisting" | "screen" | "literallayout" =>
-        val code: Xml.Element = LanguageClass.of(Xml.element(XmlElement.Code).setChildren(element.getChildren), language)
-        Some(Seq(Xml.element(XmlElement.Pre).setChildren(Seq(code))))
+        val code: Xml.Element = Xml.element(XmlElement.Code).setChildren(element.getChildren)
+        Some(Seq(LanguageClass.coded(code, language, LanguageClass.Block.Always)))
       case _ =>
         None
-
-  private def wrapIfMultiline(code: Xml.Element): Xml.Element =
-    if code.getText.contains('\n') then Xml.element(XmlElement.Pre).setChildren(Seq(code)) else code

@@ -1,6 +1,6 @@
 package org.podval.tools.publish.markup
 
-import org.podval.xml.Xml
+import org.podval.xml.{Xml, XmlElement}
 
 private[markup] object DialectConvert:
   def process(
@@ -19,7 +19,19 @@ private[markup] object DialectConvert:
     Markup.Processed(markHead(walk(prepared)), title)
 
 private[markup] object LanguageClass:
+  enum Block derives CanEqual:
+    case Inline, WhenNewline, Always
+
   def of(element: Xml.Element, raw: Option[String]): Xml.Element =
     raw.fold(element): name =>
       val cls: String = s"language-${name.toLowerCase}"
       if element.hasClass(cls) then element else element.addClass(cls)
+
+  def coded(element: Xml.Element, language: Option[String], block: Block): Xml.Element =
+    val code: Xml.Element = of(element, language)
+    block match
+      case Block.Inline => code
+      case Block.Always => Xml.element(XmlElement.Pre).setChildren(Seq(code))
+      case Block.WhenNewline =>
+        if code.getText.contains('\n') then Xml.element(XmlElement.Pre).setChildren(Seq(code))
+        else code

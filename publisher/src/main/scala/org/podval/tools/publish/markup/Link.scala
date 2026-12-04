@@ -9,6 +9,9 @@ object Link:
 
   def isInternal(element: Xml.Element): Boolean = element.isA && element.has(InternalLinkClass)
 
+  def sameDocumentId(href: String): Option[String] =
+    Option.when(href.startsWith("#"))(href.drop(1)).filter(_.nonEmpty)
+
   sealed abstract class ToFragment:
     def title: String
     def id: String

@@ -50,5 +50,4 @@ object TeiHand:
 
   // One same-document pointer (`#` + id). Anything else is unresolved.
   private def pointerId(pointer: String): Option[String] =
-    val id: String = pointer.drop(1)
-    Option.when(pointer.startsWith("#") && id.nonEmpty && !id.exists(ch => ch.isWhitespace || ch == '#'))(id)
+    Link.sameDocumentId(pointer).filter(id => !id.exists(ch => ch.isWhitespace || ch == '#'))

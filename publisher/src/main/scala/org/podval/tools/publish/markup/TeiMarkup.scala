@@ -292,16 +292,11 @@ object TeiMarkup extends Markup(
   // Convert after Xml2Html so Figure IR classes are not prefixed to tei-class.
   private def convertFigure(element: Xml.Element): Xml.Element =
     Figure.convert(element, _.isElement(XmlElement.Figure)): element =>
-      val children: Xml.Nodes = element.getChildren.filterNot(_.isWhitespace)
-      val heads: Xml.Nodes = children.filter(isTeiCaption)
-      val descs: Xml.Nodes = children.filter(isFigDesc)
-      val captionSource: Xml.Nodes = if heads.nonEmpty then heads else descs
-      val body: Xml.Nodes =
-        children.filterNot: node =>
-          heads.exists(_ eq node) || (heads.isEmpty && descs.exists(_ eq node))
-      val caption: Xml.Nodes = captionSource.flatMap: node =>
-        node.asElement.fold(Seq(node))(_.getChildren.filterNot(_.isWhitespace).toSeq)
-      Figure.make(caption, body).setId(element.xmlId)
+      Figure.fromCaptions(element, children =>
+        val heads: Xml.Nodes = children.filter(isTeiCaption)
+        val descs: Xml.Nodes = children.filter(isFigDesc)
+        if heads.nonEmpty then heads else descs
+      )
 
   private def isTeiCaption(node: Xml.Node): Boolean =
     node.asElement.exists(tei2Html.is(_, XmlElement.Head))
@@ -334,23 +329,18 @@ object TeiMarkup extends Markup(
   private def headerListBiblEntryIds(xml: Xml.Element): Set[String] =
     DialectWalk.elements(xml)(_.isNamed("teiHeader"))
       .flatMap(header => DialectWalk.elements(header)(_.isNamed("listBibl")))
-      .flatMap(entryIds)
+      .flatMap(Citation.entryIds(_, isBibliographyEntry))
       .toSet
-
-  private def entryIds(list: Xml.Element): Seq[String] = list
-    .childElements
-    .filter(isBibliographyEntry)
-    .flatMap(_.xmlId)
 
   private def listBiblIds(xml: Xml.Element, headerBiblIds: Set[String]): Set[String] =
     DialectWalk.elements(xml)(_.isNamed("listBibl"))
-    .flatMap(entryIds)
-    .filterNot(headerBiblIds.contains)
-    .toSet
+      .flatMap(Citation.entryIds(_, isBibliographyEntry))
+      .filterNot(headerBiblIds.contains)
+      .toSet
 
   private def convertListBibl(element: Xml.Element, headerBiblIds: Set[String]): Xml.Element =
     if !element.isNamed("listBibl") || BibliographyItem.isList(element) then element
-    else if entryIds(element).exists(headerBiblIds.contains) then element
+    else if Citation.entryIds(element, isBibliographyEntry).exists(headerBiblIds.contains) then element
     else Citation.markList(element, isBibliographyEntry, entry =>
       entry.xmlId.fold(entry)(entry.setId).add(BibliographyItem.ItemClass)
     )
@@ -361,7 +351,7 @@ object TeiMarkup extends Markup(
 
   private def fillEmptyPointer(element: Xml.Element, biblIds: Set[String]): Xml.Element =
     if !element.isA || biblIds.isEmpty then element else
-      val fragment: Option[String] = element.getHref.filter(_.startsWith("#")).map(_.substring(1))
+      val fragment: Option[String] = element.getHref.flatMap(Link.sameDocumentId)
       val empty: Boolean = element.getChildren.filterNot(_.isWhitespace).isEmpty
       fragment.filter(biblIds.contains).filter(_ => empty) match
         case Some(id) =>
@@ -395,8 +385,7 @@ object TeiMarkup extends Markup(
   private def convertCite(element: Xml.Element, biblIds: Set[String]): Xml.Element =
     if !element.isA || Citation.isCite(element) || isEntityNameLink(element) then element else
       val href: Option[String] = element.getHref.map(_.trim).filter(_.nonEmpty)
-      val fragment: Option[String] =
-        href.filter(_.startsWith("#")).map(_.substring(1)).filter(_.nonEmpty)
+      val fragment: Option[String] = href.flatMap(Link.sameDocumentId)
       if fragment.exists(biblIds.contains) then element
       else if href.exists(biblIds.contains) then
         element.setHref(s"#${href.get}")
@@ -516,11 +505,7 @@ object TeiMarkup extends Markup(
     else
       val lang: Option[String] =
         tei2Html.get(element, XmlAttribute.Lang).map(_.trim).filter(_.nonEmpty)
-      val code: Xml.Element = LanguageClass.of(element, lang)
-      val wrapped: Xml.Element =
-        if code.getText.contains('\n') then Xml.element(XmlElement.Pre).setChildren(Seq(code))
-        else code
-      Some(Seq(wrapped))
+      Some(Seq(LanguageClass.coded(element, lang, LanguageClass.Block.WhenNewline)))
 
   // Footnotes in TEI:
   // <note place="end" n="3">Encoder endnote</note>
@@ -539,7 +524,4 @@ object TeiMarkup extends Markup(
       val marker: Option[String] = element.get("n")
       // `copyContentLang` has already turned `xml:lang` into HTML `lang`. The `note` element is dropped.
       val contentLang: Option[String] = element.get(XmlAttribute.Lang).map(_.trim).filter(_.nonEmpty)
-      Seq(
-        Footnote.link(correlationId, marker, which),
-        Footnote.body(correlationId, element.getChildren, marker, which, contentLang)
-      )
+      Footnote.pair(correlationId, element.getChildren, marker, which, contentLang)
