@@ -20,7 +20,7 @@ object BackLink:
     ids: Ids,
     inTeiHeader: Boolean
   ): Option[BackLink] =
-    val kind: Option[EntityKind] = EntityKind.values.find(entityKind => element.hasClass(entityKind.nameElement))
+    val kind: Option[EntityKind] = EntityKind.forClass(element)
     if WikiLink.isTranscluded(element) then None
     else
       for

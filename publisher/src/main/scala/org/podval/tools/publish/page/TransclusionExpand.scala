@@ -16,8 +16,7 @@ object TransclusionExpand:
         if !found && !element.isNamed(XmlElement.Code.localName) then
           if WikiLink.isTranscluded(element) then
             element.getHref.filterNot(Transclusion.isObsidianBase).foreach: href =>
-              val kind: Option[EntityKind] =
-                EntityKind.values.find(entityKind => element.hasClass(entityKind.nameElement))
+              val kind: Option[EntityKind] = EntityKind.forClass(element)
               from.site.pages.resolve(href, kind, from).foreach: link =>
                 AuthoredTransclusion(link, href) match
                   case Source.Ok(_, _, _) => found = true
@@ -184,7 +183,7 @@ object TransclusionExpand:
   ): Xml.Element =
     val hostRegion: Region = Region.hostOf(anchor, fromContent)
     val href: String = anchor.getHref.getOrElse("")
-    val kind: Option[EntityKind] = EntityKind.values.find(entityKind => anchor.hasClass(entityKind.nameElement))
+    val kind: Option[EntityKind] = EntityKind.forClass(anchor)
     val withHost: List[(Page, Region)] = stack :+ (fromPage, hostRegion)
     fromPage.site.pages.resolve(href, kind, fromPage) match
       case None =>
@@ -492,7 +491,7 @@ object TransclusionExpand:
         if ids.contains(id) then element.setHref(s"#$prefix$id")
         else element.setHref(s"${sourcePage.publishedPath}#$id")
       case Some(href) if Link.isInternal(element) =>
-        val kind: Option[EntityKind] = EntityKind.values.find(entityKind => element.hasClass(entityKind.nameElement))
+        val kind: Option[EntityKind] = EntityKind.forClass(element)
         sourcePage.site.pages.resolve(href, kind, sourcePage) match
           case None => element
           case Some(linkTo) =>

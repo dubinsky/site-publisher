@@ -370,10 +370,10 @@ object TeiMarkup extends Markup(
           element
 
   private def isEntityName(name: String): Boolean =
-    EntityKind.values.exists(_.nameElement == name)
+    EntityKind.forNameElement(name).isDefined
 
   private def isEntityList(name: String): Boolean =
-    EntityKind.values.exists(_.listElement == name)
+    EntityKind.forListElement(name).isDefined
 
   private def convertEntityList(element: Xml.Element): Xml.Element =
     val withId: Xml.Element =
@@ -385,7 +385,7 @@ object TeiMarkup extends Markup(
     )
 
   private def isEntityNameLink(element: Xml.Element): Boolean =
-    EntityKind.values.exists(kind => element.hasClass(kind.nameElement))
+    EntityKind.forClass(element).isDefined
 
   // Front-matter `.bib` keys: `@cRef`, or a bare `@target` that is not a native listBibl id.
   // `#id` to a listBibl entry stays an internal link (tips). Same key can be used both ways

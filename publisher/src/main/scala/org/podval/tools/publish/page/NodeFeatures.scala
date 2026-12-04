@@ -49,7 +49,7 @@ private[publish] object NodeFeatures:
           element.getHref.foreach: href =>
             citations = Citation(
               href,
-              EntityKind.values.find(entityKind => element.hasClass(entityKind.nameElement))
+              EntityKind.forClass(element)
             ) :: citations
         element.childElements.foreach: child =>
           if !(dropChildHeader && child.isNamed("teiHeader")) then visit(child, dropChildHeader = false)

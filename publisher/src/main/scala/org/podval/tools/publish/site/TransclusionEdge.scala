@@ -40,7 +40,7 @@ final class TransclusionEdges:
       if !WikiLink.isTranscluded(element) then None
       else element.getHref.filterNot(Transclusion.isObsidianBase).map: href =>
         val fromRegion: Region = Region.hostOf(element, content)
-        val kind: Option[EntityKind] = EntityKind.values.find(entityKind => element.hasClass(entityKind.nameElement))
+        val kind: Option[EntityKind] = EntityKind.forClass(element)
         val target: TransclusionEdge.Target = from.site.pages.resolve(href, kind, from) match
           case None =>
             TransclusionEdge.Target.UnresolvedHref

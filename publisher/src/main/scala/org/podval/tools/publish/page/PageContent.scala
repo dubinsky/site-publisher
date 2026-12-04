@@ -421,7 +421,7 @@ final class PageContent private(
   ): Xml.Element =
     // The text node is the label and may be gone. `data-wiki-ref` is the key, not the label.
     val linkRef: String = element.get("data-wiki-ref").filter(_.nonEmpty).getOrElse(ref)
-    val kind: Option[EntityKind] = EntityKind.values.find(entityKind => element.hasClass(entityKind.nameElement))
+    val kind: Option[EntityKind] = EntityKind.forClass(element)
     source.page.site.pages.resolve(linkRef, kind, source.page) match
       case None =>
         // Report error for the full page only, not for chunks.

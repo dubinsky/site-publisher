@@ -1,6 +1,6 @@
 package org.podval.tools.publish.markup
 
-import org.podval.xml.XmlTag
+import org.podval.xml.{Xml, XmlTag}
 import zio.blocks.schema.Schema
 
 enum EntityKind(
@@ -23,5 +23,8 @@ object EntityKind:
 
   def forListElement(name: String): Option[EntityKind] =
     values.find(_.listElement == name)
+
+  def forClass(element: Xml.Element): Option[EntityKind] =
+    values.find(kind => element.hasClass(kind.nameElement))
 
   val asList: XmlTag[EntityKind] = XmlTag(_.listElement, forListElement, values.map(_.listElement).toSeq)
