@@ -311,7 +311,7 @@ final class Pages(private[publish] val site: Site):
             false
 
   private def isMarkupProse(page: MarkupPage): Boolean =
-    page.doc.exists(_.asMarkup.isDefined)
+    page.doc.exists(_.isMarkupProse)
 
   private def proseSource(page: MarkupPage, source: PageSource): PageSource =
     PageSource(

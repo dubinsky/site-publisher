@@ -63,7 +63,7 @@ object EntityLists:
       keptLists.toList.flatMap: (spec, mem) =>
         val path: Path = listPath(catalog, spec)
         existing(path) match
-          case Some(markup: MarkupPage) if markup.doc.exists(_.asMarkup.isDefined) =>
+          case Some(markup: MarkupPage) if markup.doc.exists(_.isMarkupProse) =>
             Some(EntityListPage(catalog.site, path, spec, mem, catalog))
           case Some(existingPage) =>
             catalog.site.error(

@@ -127,6 +127,11 @@ sealed abstract class Content:
     case markup: MarkupContent => Some(markup)
     case _ => None
 
+  /** Map and list absorption, and the note header. A failed read stays out of `asMarkup`. */
+  final def isMarkupProse: Boolean = this match
+    case _: MarkupContent | _: MalformedContent => true
+    case _ => false
+
   /** The only per-kind render.
     * A non-collection store is sidecar prose, or `None` (the directory list is synthetic).
     * A collection is that prose, then `CollectionIndex.generate`.

@@ -55,7 +55,7 @@ object PageHeader:
   private def isCollector(page: Page): Boolean =
     page.store.isDefined ||
       page.isInstanceOf[EntityListPage] ||
-      (page.storeAncestors.nonEmpty && !page.doc.exists(_.asMarkup.isDefined))
+      (page.storeAncestors.nonEmpty && !page.doc.exists(_.isMarkupProse))
 
   def pageHeader(page: MarkupPage): Xml.Element = pageHeader(page, page)
 
