@@ -258,9 +258,6 @@ object AsciiDocMarkup extends Markup(
   private def isGuardBold(element: Xml.Element): Boolean =
     element.isElement(XmlElement.B) && calloutNumber(element.getText).isDefined
 
-  private val asciidocAdmonitionTypes: Set[String] =
-    Set("note", "tip", "important", "caution", "warning")
-
   private def isBlockTitle(element: Xml.Element): Boolean =
     element.isElement(XmlElement.Div) && element.hasClass("title")
 
@@ -322,7 +319,7 @@ object AsciiDocMarkup extends Markup(
   private def convertAdmonition(element: Xml.Element)(using Language.Spec): Xml.Element =
     Admonition.convert(element, el => el.isElement(XmlElement.Div) && el.hasClass("admonitionblock")): element =>
       val typeName: String =
-        element.getClasses.find(asciidocAdmonitionTypes.contains).getOrElse("note")
+        element.getClasses.find(Admonition.Kind.names.contains).getOrElse("note")
       val cells: Seq[Xml.Element] = element.gather(el =>
         Option.when(el.isElement(XmlElement.Td))(el)
       )

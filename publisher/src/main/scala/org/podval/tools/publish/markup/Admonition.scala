@@ -11,6 +11,34 @@ object Admonition:
   
   object TypeAttr extends XmlAttribute("data-type")
 
+  enum Kind derives CanEqual:
+    case Note, Tip, Important, Caution, Warning
+    case Other(token: String)
+    case Unspecified
+
+  object Kind:
+    val names: Set[String] = Set("note", "tip", "important", "caution", "warning")
+
+    def parse(raw: String): Kind =
+      val kind: String = raw.trim.toLowerCase
+      if kind.isEmpty then Unspecified
+      else kind match
+        case "note" => Note
+        case "tip" => Tip
+        case "important" => Important
+        case "caution" => Caution
+        case "warning" => Warning
+        case other => Other(other)
+
+    def dataType(kind: Kind): String = kind match
+      case Note => "note"
+      case Tip => "tip"
+      case Important => "important"
+      case Caution => "caution"
+      case Warning => "warning"
+      case Other(token) => token
+      case Unspecified => ""
+
   def is(element: Xml.Element): Boolean = element.has(Class)
 
   def isTitle(element: Xml.Element): Boolean = element.has(TitleClass)
@@ -28,17 +56,14 @@ object Admonition:
     body: Xml.Nodes,
     fold: Option[Boolean] = None
   )(using Language.Spec): Xml.Element =
-    val kind: String = typeName.trim.toLowerCase
+    val kind: Kind = Kind.parse(typeName)
+    val dataType: String = Kind.dataType(kind)
     // An authored title stays. Empty type is the literal Note, not admonition.note.
-    val displayTitle: String =
-      if kind.isEmpty then "Note"
-      else kind match
-        case "note" => Messages.text("admonition.note")
-        case "tip" => Messages.text("admonition.tip")
-        case "important" => Messages.text("admonition.important")
-        case "caution" => Messages.text("admonition.caution")
-        case "warning" => Messages.text("admonition.warning")
-        case _ => kind.head.toUpper.toString + kind.tail
+    val displayTitle: String = kind match
+      case Kind.Unspecified => "Note"
+      case Kind.Other(token) => token.head.toUpper.toString + token.tail
+      case Kind.Note | Kind.Tip | Kind.Important | Kind.Caution | Kind.Warning =>
+        Messages.text("admonition." + dataType)
     val label: String = title.map(_.trim).filter(_.nonEmpty).getOrElse(displayTitle)
     val titleElement: Xml.Element = fold match
       case Some(_) => Xml.element("summary").add(TitleClass).setText(label)
@@ -48,4 +73,4 @@ object Admonition:
       case Some(true) => Xml.element("details").set("open", "open")
       case Some(false) => Xml.element("details")
       case None => Xml.element(XmlElement.Div)
-    element.add(Class).set(TypeAttr, kind).setChildren(children)
+    element.add(Class).set(TypeAttr, dataType).setChildren(children)

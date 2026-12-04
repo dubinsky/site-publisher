@@ -36,8 +36,6 @@ object DocBookMarkup extends Markup(
     "tgroup", "mediaobject", "inlinemediaobject", "imageobject", "videoobject", "audioobject"
   )
 
-  private val admonitionTypes: Set[String] = Set("note", "tip", "warning", "caution", "important")
-
   override def xmlContent(content: String, sourceFile: File): String = content
 
   override def process(
@@ -306,7 +304,7 @@ object DocBookMarkup extends Markup(
     dts ++ dds
 
   private def convertAdmonition(element: Xml.Element)(using Language.Spec): Xml.Element =
-    Admonition.convert(element, _.getName.localNameIn(admonitionTypes)): element =>
+    Admonition.convert(element, _.getName.localNameIn(Admonition.Kind.names)): element =>
       val children: Xml.Nodes = element.getChildren.filterNot(_.isWhitespace)
       val (titleEl, body) = MarkupSplit.titleAndBody(children, isDbTitle)
       val title: Option[String] = titleEl.map(_.getText.trim).filter(_.nonEmpty)
