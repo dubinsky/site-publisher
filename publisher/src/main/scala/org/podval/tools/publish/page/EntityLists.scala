@@ -4,7 +4,6 @@ import org.podval.tools.publish.markup.{EntityKind, EntityList, EntityListSpec}
 import org.podval.tools.publish.site.{PageError, Path}
 import org.podval.xml.{Xml, XmlElement}
 import java.text.Collator
-import java.util.Locale
 
 /** Member lists for a TEI `entityLists` catalog, generated at render so the harvested
   * XML `Site.load` walks has no member hrefs (no backlinks). */
@@ -26,15 +25,12 @@ object EntityLists:
 
   /** Heading order in the site language. The same heading keeps file-id order. */
   private def memberOrdering(sample: Page): Ordering[Page] =
-    val collator: Collator = Collator.getInstance(localeOf(sample))
+    val collator: Collator = Collator.getInstance(sample.site.language.locale)
     collator.setStrength(Collator.TERTIARY)
     new Ordering[Page]:
       def compare(a: Page, b: Page): Int =
         val byName: Int = collator.compare(displayName(a), displayName(b))
         if byName != 0 then byName else fileId(a).compareTo(fileId(b))
-
-  private def localeOf(page: Page): Locale =
-    page.site.language.locale
 
   private[page] def fileId(page: Page): String =
     page.sourcePath.map(_.fileName).getOrElse(page.path.fileName)
