@@ -58,29 +58,25 @@ object SearchJson:
         if excluded then None
         else textOf(page, kind).map(text => build(page, kind, text))
 
-  private def kindOf(page: FullMarkupPage): Option[String] =
+  private def kindOf(page: FullMarkupPage): Option[SearchKind] =
     ContentKind.of(page) match
-      case ContentKind.TeiDocument => Some("document")
-      case ContentKind.Entity => Some("name")
-      case ContentKind.EntityLists => None
-      case ContentKind.Collection => Some("collection")
-      case ContentKind.Store => None
-      case ContentKind.Post => Some("note")
-      case ContentKind.Directory => Some("note")
-      case ContentKind.Note => Some("note")
+      case ContentKind.TeiDocument => Some(SearchKind.Document)
+      case ContentKind.Entity => Some(SearchKind.Name)
+      case ContentKind.Collection => Some(SearchKind.Collection)
+      case ContentKind.Post | ContentKind.Directory | ContentKind.Note => Some(SearchKind.Note)
+      case ContentKind.EntityLists | ContentKind.Store => None
 
-  private def textOf(page: FullMarkupPage, kind: String): Option[String] =
+  private def textOf(page: FullMarkupPage, kind: SearchKind): Option[String] =
     def authoredRaw: Option[Xml.Element] =
       page.source.flatMap: source =>
         source.readRaw() match
           case MarkupRead.Parsed(_, xml) => Some(xml)
           case MarkupRead.Malformed(_, _) => None
     kind match
-      case "document" => authoredRaw.map(PlainText.diplomaticBody)
-      case "name" => authoredRaw.map(xml => PlainText.visible(xml, skipNotes = false, skipTips = false))
-      case "note" => page.doc.map(doc => PlainText.visible(doc.xml, skipNotes = false, skipTips = true))
-      case "collection" => page.store.map(collectionText)
-      case _ => None
+      case SearchKind.Document => authoredRaw.map(PlainText.diplomaticBody)
+      case SearchKind.Name => authoredRaw.map(xml => PlainText.visible(xml, skipNotes = false, skipTips = false))
+      case SearchKind.Note => page.doc.map(doc => PlainText.visible(doc.xml, skipNotes = false, skipTips = true))
+      case SearchKind.Collection => page.store.map(collectionText)
 
   private def collectionText(store: StoreContent): String =
     val title: String = store.title.fold("")(PlainText.visible(_, skipNotes = true, skipTips = false))
@@ -89,13 +85,13 @@ object SearchJson:
     else if abstractText.isEmpty then title
     else s"$title\n$abstractText"
 
-  private def build(page: FullMarkupPage, kind: String, text: String): Record =
+  private def build(page: FullMarkupPage, kind: SearchKind, text: String): Record =
     val (date, years) = whenOf(page, kind)
     val (archive, archiveLabel) = archiveOf(page)
     Record(
       href = page.publishedPath.toString,
       title = page.title,
-      kind = kind,
+      kind = kind.token,
       date = date,
       years = years,
       archive = archive,
@@ -106,15 +102,15 @@ object SearchJson:
       target = NamedWindows.targetAttr(page)
     )
 
-  private def whenOf(page: FullMarkupPage, kind: String): (String, Seq[Int]) = kind match
-    case "document" =>
+  private def whenOf(page: FullMarkupPage, kind: SearchKind): (String, Seq[Int]) = kind match
+    case SearchKind.Document =>
       val filing: TeiDate.Filing =
         page.doc.flatMap(_.documentHeader).fold(TeiDate.emptyFiling)(_.filedDate)
       (filing.label, filing.years)
-    case "note" =>
+    case SearchKind.Note =>
       page.date.map(_.localDate).fold(("", Seq.empty[Int])): local =>
         (local.toString, Seq(local.getYear))
-    case _ =>
+    case SearchKind.Name | SearchKind.Collection =>
       ("", Seq.empty)
 
   private def langOf(page: FullMarkupPage): String =
