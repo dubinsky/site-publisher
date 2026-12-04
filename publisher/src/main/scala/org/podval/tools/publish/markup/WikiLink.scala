@@ -105,7 +105,11 @@ object WikiLink:
           .set("controls", true.toString)
         )
       case Some(extension) if Media.isVideo(extension) =>
-        Some(Video.make(target.path, embedLabel(element, target.path)))
+        val label: String =
+          target.title
+            .orElse(target.pixels.map(_.raw))
+            .getOrElse(embedLabel(element, target.path))
+        Some(Video.make(target.path, label))
       case Some("pdf") =>
         Some(PdfEmbed.fromRef(target, element))
       case _ =>
@@ -114,7 +118,7 @@ object WikiLink:
 
   private[markup] def embedLabel(element: Xml.Element, path: String): String =
     val name: String = wikiEmbedInner(element)
-    val fileName: String = path.split('/').lastOption.getOrElse(path)
+    val fileName: String = Files.lastSegment(path)
     val ext: Option[String] = Files.nameAndExtension(name)._2.map(_.toLowerCase)
     if name.isEmpty || name == path || ext.exists(Media.isAsset) then fileName
     else name

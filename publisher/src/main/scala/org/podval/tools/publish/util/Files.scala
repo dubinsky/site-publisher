@@ -24,6 +24,9 @@ object Files:
       if ext.isEmpty || ext.forall(_.isDigit) then (fullName, None)
       else (fullName.substring(0, dot), Some(ext))
 
+  def lastSegment(path: String): String =
+    path.split('/').lastOption.getOrElse(path)
+
   def readUtf8(file: File): Either[CharacterCodingException, String] =
     try Right(NFiles.readString(file.toPath, StandardCharsets.UTF_8))
     catch case error: CharacterCodingException => Left(error)

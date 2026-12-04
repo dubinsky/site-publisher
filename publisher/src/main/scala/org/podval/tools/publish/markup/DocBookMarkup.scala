@@ -1,7 +1,7 @@
 package org.podval.tools.publish.markup
 
 import org.podval.metadata.Language
-import org.podval.tools.publish.util.IdGenerator
+import org.podval.tools.publish.util.{Files, IdGenerator}
 import org.podval.xml.{Xml, XmlAttribute, XmlElement}
 import org.podval.xml.XmlNode.flatMapNodes
 import java.io.File
@@ -340,7 +340,7 @@ object DocBookMarkup extends Markup(
           case Some(embed) =>
             Xml.element("iframe").add(Video.EmbedClass).set(XmlAttribute.Src, embed)
           case None =>
-            val label: String = href.split('/').lastOption.getOrElse(href)
+            val label: String = Files.lastSegment(href)
             Video.make(href, label).setId(element.xmlId)
 
   private def convertCalloutList(element: Xml.Element): Xml.Element =

@@ -1,5 +1,6 @@
 package org.podval.tools.publish.markup
 
+import org.podval.tools.publish.util.Files
 import org.podval.xml.{CssClass, Xml, XmlAttribute, XmlElement}
 import java.net.{URI, URLDecoder}
 import java.nio.charset.StandardCharsets
@@ -100,7 +101,7 @@ object Video:
       val label: String = withControls
         .get("aria-label")
         .filter(_.nonEmpty)
-        .getOrElse(src.get.split('/').lastOption.getOrElse(src.get))
+        .getOrElse(Files.lastSegment(src.get))
       withControls.setChildren(Seq(openLink(src.get, label)))
 
   private def isHost(host: String, name: String): Boolean =

@@ -40,6 +40,8 @@ final class AsciiDocSpec extends AnyFunSuite:
         |<dt><a id="akdamus"></a>akdamus</dt>
         |<dt><a id="rasha"></a>rasha</dt>
         |<dd><p>sinner</p></dd>
+        |<dt>loose earth</dt>
+        |<dd><p>the slug</p></dd>
         |</dl>
         |</div>
         |""".stripMargin
@@ -47,14 +49,17 @@ final class AsciiDocSpec extends AnyFunSuite:
     assert(isItem(rendered, "posuk", "glossary-item"))
     assert(isItem(rendered, "akdamus", "glossary-item"))
     assert(isItem(rendered, "rasha", "glossary-item"))
+    assert(isItem(rendered, "loose-earth", "glossary-item"))
     assert(rendered.contains("""class="glossary""""))
     assert(!rendered.contains("dlist"))
     assert(!rendered.contains("dlist-item"))
     assert(rendered.contains("<dt>posuk</dt>"))
     assert(rendered.contains("<dt>akdamus</dt>"))
     assert(rendered.contains("<dt>rasha</dt>"))
+    assert(rendered.contains("<dt>loose earth</dt>"))
     assert(rendered.contains("<dd>verse</dd>"))
     assert(rendered.contains("<dd>sinner</dd>"))
+    assert(rendered.contains("<dd>the slug</dd>"))
     assert(!rendered.contains("<dd><p>"))
     assert(!rendered.contains("""<a id="posuk">"""))
     assert(!rendered.contains("""<a id="akdamus">"""))

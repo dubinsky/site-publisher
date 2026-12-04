@@ -1,6 +1,6 @@
 package org.podval.tools.publish.markup
 
-import org.podval.tools.publish.util.Strings
+import org.podval.tools.publish.util.{Files, Strings}
 import org.podval.xml.{CssClass, Xml, XmlAttribute, XmlElement}
 
 /** Markup-neutral PDF embed IR. CSS styles only these classes.
@@ -62,7 +62,7 @@ object PdfEmbed:
       .get("aria-label")
       .orElse(element.get(XmlAttribute.Title))
       .filter(_.nonEmpty)
-      .getOrElse(Strings.splitFirst(src, '#')._1.split('/').lastOption.getOrElse(src))
+      .getOrElse(Files.lastSegment(Strings.splitFirst(src, '#')._1))
     val height: Option[String] = element.get("height")
     make(src, label, height)
 

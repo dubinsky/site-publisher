@@ -94,6 +94,8 @@ final class GlossarySpec extends AnyFunSuite:
         |[[posuk]]posuk:: verse
         |[[akdamus]]akdamus::
         |[[rasha]]rasha:: sinner
+        |[[kept]]wet cold:: authored wins
+        |loose earth:: the slug
         |
         |== Computer terms
         |
@@ -118,9 +120,11 @@ final class GlossarySpec extends AnyFunSuite:
         |""".stripMargin
     )
     val defs: Map[String, Xml.Nodes] = Glossary.definitions(xml)
-    assert(defs.keySet == Set("posuk", "rasha", "mud", "rain", "term-a", "term-b"))
+    assert(defs.keySet == Set("posuk", "rasha", "kept", "loose-earth", "mud", "rain", "term-a", "term-b"))
     assert(definitionText(defs, "posuk") == "verse")
     assert(definitionText(defs, "rasha") == "sinner")
+    assert(definitionText(defs, "kept") == "authored wins")
+    assert(definitionText(defs, "loose-earth") == "the slug")
     assert(definitionText(defs, "mud") == "wet, cold dirt")
     assert(definitionText(defs, "rain") == "water falling from the sky")
     assert(definitionText(defs, "term-a") == "definition a")
@@ -132,7 +136,10 @@ final class GlossarySpec extends AnyFunSuite:
     val glossaryItems = xml.gather( element =>
       Option.when(Glossary.isItem(element))(element.getId)
     ).flatten
-    assert(glossaryItems.toSet == Set("posuk", "akdamus", "rasha", "mud", "rain", "term-a", "term-b"))
+    assert(
+      glossaryItems.toSet ==
+        Set("posuk", "akdamus", "rasha", "kept", "loose-earth", "mud", "rain", "term-a", "term-b")
+    )
   }
 
   test("Markdown {:.glossary} IAL marks the preceding dl; unmarked lists are left alone") {

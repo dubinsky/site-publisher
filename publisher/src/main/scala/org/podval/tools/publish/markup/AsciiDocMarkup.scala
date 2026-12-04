@@ -420,7 +420,7 @@ object AsciiDocMarkup extends Markup(
     val stripped: Xml.Element = if fromAnchor.isEmpty then dt else dt.setChildren(strippedNodes)
     val id: Option[String] = fromAnchor.orElse(stripped.getId.filter(_.nonEmpty))
     val term: Xml.Element = if stripped.getId.isEmpty then stripped else stripped.setId("")
-    (id, term)
+    (Glossary.termId(id, term.getText), term)
 
   // From:
   //   <sup class="footnote">[<a id="_footnoteref_N" class="footnote" href="#_footnotedef_N">N</a>]</sup>
