@@ -144,7 +144,6 @@ object FrontMatter:
   private def decode(input: String): Either[String, FrontMatter] =
     try
       // A relative scalar must not reach `YamlCodec[Path]`: that error is malformed front matter.
-      // The name is already excluded from `extraKeys`; that is not why the key is removed.
       val read: Yaml = absentBlankScalars(YamlReader.read(input))
       val (yaml, permalinkError) = read match
         case Yaml.Mapping(entries) =>

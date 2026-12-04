@@ -69,6 +69,12 @@ final class PermalinkSpec extends AnyFunSuite:
         |---
         |Relative.
         |""".stripMargin,
+    "notes/dated.md" ->
+      """---
+        |permalink: 2026/09/01/not-absolute
+        |---
+        |Dated relative.
+        |""".stripMargin,
     "_posts/2026-08-01-hello.md" -> "Hello from a directory post.\n"
   )
 
@@ -88,8 +94,19 @@ final class PermalinkSpec extends AnyFunSuite:
       assert(!relative.isPost)
       val relativeHtml: String = html(target, "notes/relative.html")
       assert(relativeHtml.contains("Relative."), relativeHtml)
+      // String alias joins the source directory. A permalink path is from the site root.
       assert(!site.pages.pages.exists(_.path == Path("notes", "not-absolute").html))
       assert(!File(target, "notes/not-absolute.html").isFile)
+      assert(!site.pages.pages.exists(_.path == Path("not-absolute").html))
+      assert(!File(target, "not-absolute.html").isFile)
+      val dated = site.pages.pages.find(_.path == Path("notes", "dated").html).get
+      assert(!dated.isPost)
+      val datedHtml: String = html(target, "notes/dated.html")
+      assert(datedHtml.contains("Dated relative."), datedHtml)
+      assert(!site.pages.pages.exists(_.path == Path("2026", "09", "01", "not-absolute").html))
+      assert(!File(target, "2026/09/01/not-absolute.html").isFile)
+      assert(!site.pages.pages.exists(_.path == Path("notes", "2026", "09", "01", "not-absolute").html))
+      assert(!File(target, "notes/2026/09/01/not-absolute.html").isFile)
 
       val refresh: String = html(target, "2026/09/01/custom-name.html")
       assert(refresh.toLowerCase.contains("refresh"), refresh)
@@ -117,6 +134,7 @@ final class PermalinkSpec extends AnyFunSuite:
       val errors: String = html(target, "errors.html")
       assert(errors.contains("id=\"permalink\""), errors)
       assert(errors.split("permalink must be absolute: not-absolute").length - 1 == 1, errors)
+      assert(errors.split("permalink must be absolute: 2026/09/01/not-absolute").length - 1 == 1, errors)
       assert(!errors.contains("id=\"malformed-front-matter\""), errors)
       assert(!errors.contains("malformed frontmatter:"), errors)
   }
