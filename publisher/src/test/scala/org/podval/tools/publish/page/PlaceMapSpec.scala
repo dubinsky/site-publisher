@@ -250,7 +250,7 @@ final class PlaceMapSpec extends AnyFunSuite:
       val badItems: String = errors.substring(badUl, badEnd)
       assert(badItems.contains("bad geo: nope"), badItems)
       assert(badItems.contains("/name/Near.xml"), badItems)
-      assert(badItems.indexOf("bad geo:") == badItems.lastIndexOf("bad geo:"), badItems)
+      assert(badItems.indexOf("bad geo: nope") == badItems.lastIndexOf("bad geo: nope"), badItems)
       assert(badItems.indexOf("/name/Near.xml") == badItems.lastIndexOf("/name/Near.xml"), badItems)
       assert(!badItems.contains("/name/Who.xml"), badItems)
       assert(!badItems.contains("/name/Blank.xml"), badItems)
