@@ -1,6 +1,7 @@
 package org.podval.tools.publish.page
 
-import org.podval.tools.publish.site.{PageError, Site, SiteOptions}
+import org.podval.tools.publish.markup.PageErrorKind
+import org.podval.tools.publish.site.{Site, SiteOptions}
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
 import java.io.File
@@ -49,7 +50,7 @@ final class StoreCycleSpec extends AnyFunSuite:
       val errors: String = Files.read(File(target, "errors.html"))
       once(errors, "store cycle: /index.xml -> /index.xml")
       val index: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == "/index.xml")).get
-      assert(site.errors.recorded(index.sourcePath.get, PageError.StoreCycle, "/index.xml -> /index.xml"))
+      assert(site.errors.recorded(index.sourcePath.get, PageErrorKind.StoreCycle, "/index.xml -> /index.xml"))
       val treeFile: File = File(target, "index-collections.html")
       assert(treeFile.isFile, treeFile.toString)
       once(Files.read(treeFile), """href="/index.html"""")
@@ -87,7 +88,7 @@ final class StoreCycleSpec extends AnyFunSuite:
       assert(top.store.get.boundChildren.contains(index))
       assert(site.errors.recorded(
         index.sourcePath.get,
-        PageError.StoreCycle,
+        PageErrorKind.StoreCycle,
         "/top/mid/index.xml -> /top/mid/index.xml"
       ))
   }

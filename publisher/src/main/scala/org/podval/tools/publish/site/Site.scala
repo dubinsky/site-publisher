@@ -2,7 +2,7 @@ package org.podval.tools.publish.site
 
 import org.podval.metadata.{Language, Term, TermCatalog}
 import org.podval.tools.publish.js.HeadContribution
-import org.podval.tools.publish.markup.{AsciiDocMarkup, Link, TeiCalendar}
+import org.podval.tools.publish.markup.{AsciiDocMarkup, Link, PageErrorKind, PageErrorReporter, TeiCalendar, Terms}
 import org.podval.tools.publish.prose.ProseOptions
 import org.podval.tools.publish.layout.SiteLayout
 import org.podval.tools.publish.page.{AuthoredHarvest, EmbeddedAsset, Errors, MarkupPage, PdfPage, Posts, SiteChrome,
@@ -103,7 +103,7 @@ final class Site(options: SiteOptions) extends HeadContribution:
   ): Boolean =
     try
       val uri: URI = URI(href)
-      if sameSiteHost(uri) then errorReporter.error(PageError.SelfLink, href)
+      if sameSiteHost(uri) then errorReporter.error(PageErrorKind.SelfLink, href)
       uri.getScheme == null
     catch case e: URISyntaxException => true
 
@@ -130,7 +130,7 @@ final class Site(options: SiteOptions) extends HeadContribution:
 
   def error(
     sourcePath: Path,
-    kind: PageError.Kind,
+    kind: PageErrorKind,
     message: String,
     cause: Option[Throwable] = None
   ): Unit = errors.error(PageError(sourcePath, kind, message, cause))

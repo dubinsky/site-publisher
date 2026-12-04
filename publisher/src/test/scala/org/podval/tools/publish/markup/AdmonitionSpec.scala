@@ -2,7 +2,6 @@ package org.podval.tools.publish.markup
 
 import org.asciidoctor.Asciidoctor
 import org.podval.metadata.Language
-import org.podval.tools.publish.site.{PageError, PageErrorReporter}
 import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlParser, XmlElement}
 import org.scalatest.funsuite.AnyFunSuite
 import java.io.File
@@ -147,7 +146,7 @@ final class AdmonitionSpec extends AnyFunSuite:
     val russian: PageErrorReporter = new PageErrorReporter:
       override def languageSpec: Language.Spec = Language.Russian.toSpec
       override def error(
-        kind: PageError.Kind,
+        kind: PageErrorKind,
         message: String,
         cause: Option[Throwable]
       ): Unit = ()

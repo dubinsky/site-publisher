@@ -2,8 +2,8 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.{Language, Name, Term}
 import org.podval.tools.publish.markup.{CollectionPart, DocumentHeader, EntityKind, EntityListSpec, Footnote, Geo, Ids,
-  IndexLabel, Link, Markup, PageType, Pb, StoreIndex, StoreListing, TeiMarkup, Toc, WikiBlocks, WikiLink}
-import org.podval.tools.publish.site.{PageError, Path}
+  IndexLabel, Link, Markup, PageErrorKind, PageType, Pb, StoreIndex, StoreListing, TeiMarkup, Toc, WikiBlocks, WikiLink}
+import org.podval.tools.publish.site.Path
 import org.podval.xml.{Xml, XmlAttribute, XmlElement}
 
 private[publish] enum Apparatus derives CanEqual:
@@ -171,8 +171,8 @@ object Content:
         // A re-home parses again with `firstReading` true. Keep the detail the scan stored.
         StoreListing.rejected(store.listings).foreach: text =>
           val detail: String = s"store file '$text' is not a file name"
-          if !source.page.site.errors.recorded(source.sourcePath, PageError.FileName, detail) then
-            source.error(PageError.FileName, detail)
+          if !source.page.site.errors.recorded(source.sourcePath, PageErrorKind.FileName, detail) then
+            source.error(PageErrorKind.FileName, detail)
       (store.title, store)
     else xml.getName.localName match
       case "entityLists" =>
@@ -211,9 +211,9 @@ object Content:
                   xml.gather(el => Option.when(el.isNamed("geo"))(el.getText.trim)).filter(_.nonEmpty).toSeq
                 val parsed: Seq[(String, Option[Geo])] = texts.map(text => text -> Geo.parse(text))
                 val parsedGeo: Option[Geo] = parsed.collectFirst { case (_, Some(point)) => point }
-                if firstReading && !source.page.site.errors.recorded(source.sourcePath, PageError.BadGeo) then
+                if firstReading && !source.page.site.errors.recorded(source.sourcePath, PageErrorKind.BadGeo) then
                   parsed.collectFirst { case (text, None) => text }.foreach: text =>
-                    source.error(PageError.BadGeo, s"bad geo: $text")
+                    source.error(PageErrorKind.BadGeo, s"bad geo: $text")
                 parsedGeo
             if firstReading then
               TeiMarkup.reportSourceErrors(xml, source, namesWithoutRef = false)
@@ -222,7 +222,7 @@ object Content:
                 val id: String = source.sourcePath.fileName
                 // `@stable` keeps a published id when the heading differs. `1` matches `@missing`.
                 if expected != id && !Pb.truth(xml.get("stable")) then
-                  source.error(PageError.MisnamedEntity, s"should be named '$expected'")
+                  source.error(PageErrorKind.MisnamedEntity, s"should be named '$expected'")
             val processed: Markup.Processed = source.markup.process(xml, source)
             (processed.title, EntityContent(kind, role, displayName, geo, PageContent.prepareAuthored(source, processed.body)))
           case None =>
@@ -238,8 +238,8 @@ object Content:
   ): IndexLabel =
     def reject(text: String): IndexLabel =
       // A year/tree/flat re-home parses this file again. Keep the scan's row.
-      if !source.page.site.errors.recorded(source.sourcePath, PageError.BadLabel) then
-        source.error(PageError.BadLabel, text)
+      if !source.page.site.errors.recorded(source.sourcePath, PageErrorKind.BadLabel) then
+        source.error(PageErrorKind.BadLabel, text)
       IndexLabel.NoLabel
     if plural && ref.isEmpty then reject("plural without ref")
     else ref match
@@ -389,7 +389,7 @@ final class StoreContent(
     resolvedPaths(sourcePath).zip(StoreListing.members(listings)).toList.flatMap: (resolved, member) =>
       findBySource(resolved) match
         case None =>
-          page.site.error(sourcePath, PageError.Unresolved, s"unresolved store include '${member.file.name}'")
+          page.site.error(sourcePath, PageErrorKind.Unresolved, s"unresolved store include '${member.file.name}'")
           None
         case Some(child) =>
           Some(child)
@@ -406,7 +406,7 @@ final class StoreContent(
            !CollectionIndex.isReading(extra) then
           page.site.error(
             extraSource,
-            PageError.NotInStore,
+            PageErrorKind.NotInStore,
             s"not listed in store $sourcePath"
           )
 

@@ -2,8 +2,8 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.js
-import org.podval.tools.publish.markup.{LanguageCode, TeiHtmlXmlWriterConfig}
-import org.podval.tools.publish.site.{Messages, Path, Seo, Site}
+import org.podval.tools.publish.markup.{LanguageCode, Messages, TeiHtmlXmlWriterConfig}
+import org.podval.tools.publish.site.{Path, Seo, Site}
 import org.podval.tools.publish.util.Icon
 import org.podval.xml.{Xml, XmlAttribute, XmlElement}
 import org.podval.xml.dsl.{*, given}

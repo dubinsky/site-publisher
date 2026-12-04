@@ -1,10 +1,10 @@
-package org.podval.tools.publish.site
+package org.podval.tools.publish.markup
 
 import org.podval.metadata.Language
 
 trait PageErrorReporter:
   def error(
-    kind: PageError.Kind,
+    kind: PageErrorKind,
     message: String,
     cause: Option[Throwable] = None
   ): Unit
@@ -22,8 +22,7 @@ trait PageErrorReporter:
 object PageErrorReporter:
   object Silent extends PageErrorReporter:
     override def error(
-      kind: PageError.Kind,
+      kind: PageErrorKind,
       message: String,
       cause: Option[Throwable] = None
     ): Unit = ()
-  

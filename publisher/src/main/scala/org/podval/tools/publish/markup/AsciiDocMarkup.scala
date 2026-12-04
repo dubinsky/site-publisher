@@ -3,7 +3,6 @@ package org.podval.tools.publish.markup
 import org.asciidoctor.{Asciidoctor, Attributes, Options, SafeMode}
 import org.podval.metadata.Language
 import org.podval.tools.publish.prose.{AsciiDocProse, ProseFormatter}
-import org.podval.tools.publish.site.PageErrorReporter
 import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlAttribute, XmlElement}
 import org.podval.xml.XmlNode.convertElements
 import java.io.File

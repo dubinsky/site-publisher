@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
-import org.podval.tools.publish.markup.Geo
-import org.podval.tools.publish.site.{CollectionAliases, PageError, Path, Site, SiteOptions}
+import org.podval.tools.publish.markup.{Geo, PageErrorKind}
+import org.podval.tools.publish.site.{CollectionAliases, Path, Site, SiteOptions}
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
 import java.io.File
@@ -128,7 +128,7 @@ final class PlaceMapSpec extends AnyFunSuite:
       assert(errors.contains("not a coordinate: not-a-point"), errors)
       assert(errors.contains("/_place-map-base.txt"), errors)
       assert(errors.contains("""id="place-map""""), errors)
-      assert(PageError.PlaceMap.id == "place-map")
+      assert(PageErrorKind.PlaceMap.id == "place-map")
       val page: String = html(target, "map.html")
       assert(page.contains("place-map-river"), page)
       assert(page.contains("place-map-coast"), page)

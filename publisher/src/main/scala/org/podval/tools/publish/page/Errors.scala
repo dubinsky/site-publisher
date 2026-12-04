@@ -1,5 +1,6 @@
 package org.podval.tools.publish.page
 
+import org.podval.tools.publish.markup.PageErrorKind
 import org.podval.tools.publish.site.{PageError, Path, Site}
 import org.podval.tools.publish.util.Icon
 import org.podval.xml.Xml
@@ -23,10 +24,10 @@ final class Errors(
     then site.log.warn(pageError.getMessage)
     else site.log.error(pageError.getMessage)
 
-  def recorded(sourcePath: Path, kind: PageError.Kind): Boolean =
+  def recorded(sourcePath: Path, kind: PageErrorKind): Boolean =
     errorsVar.exists(error => (error.kind eq kind) && error.sourcePath == sourcePath)
 
-  def recorded(sourcePath: Path, kind: PageError.Kind, detail: String): Boolean =
+  def recorded(sourcePath: Path, kind: PageErrorKind, detail: String): Boolean =
     errorsVar.exists(error =>
       (error.kind eq kind) && error.sourcePath == sourcePath && error.detail == detail
     )
@@ -36,8 +37,8 @@ final class Errors(
       throw new IllegalStateException("There were errors")
     
   override protected def syntheticContent: Xml.Element =
-    val byKind: Map[PageError.Kind, List[PageError]] = errorsVar.groupBy(_.kind)
-    val kinds: List[PageError.Kind] = PageError.all.intersect(byKind.keys.toList)
+    val byKind: Map[PageErrorKind, List[PageError]] = errorsVar.groupBy(_.kind)
+    val kinds: List[PageErrorKind] = PageErrorKind.all.intersect(byKind.keys.toList)
     val toc: Xml.Element = ul(
       className := "site-errors-toc",
       kinds.map(kind => li(a(href := s"#${kind.id}", kind.toString)))

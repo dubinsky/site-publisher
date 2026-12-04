@@ -1,10 +1,9 @@
 package org.podval.tools.publish.page
 
-import org.podval.tools.publish.markup.{BibliographyItem, Citation, EntityKind, Footnote, Glossary, Link, Pb,
-  Section, Tip, Toc, Transclusion, WikiLink}
+import org.podval.tools.publish.markup.{BibliographyItem, Citation, EntityKind, Footnote, Glossary, Link, PageErrorKind,
+  Pb, Section, Tip, Toc, Transclusion, WikiLink}
 import org.podval.tools.publish.markup.Transclusion.*
 import AuthoredTransclusion.Source
-import org.podval.tools.publish.site.PageError
 import org.podval.tools.publish.util.Strings
 import org.podval.xml.{Xml, XmlElement}
 
@@ -191,7 +190,7 @@ object TransclusionExpand:
       case None =>
         freeze(
           anchor,
-          PageError.UnresolvedTransclusion,
+          PageErrorKind.UnresolvedTransclusion,
           s"unresolved transclusion '$href'",
           reportErrors,
           host
@@ -201,7 +200,7 @@ object TransclusionExpand:
           case Source.MissingPage | Source.NonAuthored =>
             freeze(
               anchor,
-              PageError.UnresolvedTransclusion,
+              PageErrorKind.UnresolvedTransclusion,
               s"transclusion target is not authored content '$href'",
               reportErrors,
               host
@@ -209,7 +208,7 @@ object TransclusionExpand:
           case Source.UnresolvedFragment =>
             freeze(
               anchor,
-              PageError.UnresolvedTransclusion,
+              PageErrorKind.UnresolvedTransclusion,
               s"unresolved transclusion fragment '$href'",
               reportErrors,
               host
@@ -218,7 +217,7 @@ object TransclusionExpand:
             if hops >= Region.maxHops then
               freeze(
                 anchor,
-                PageError.TransclusionLoop,
+                PageErrorKind.TransclusionLoop,
                 loopMessage(hops, withHost :+ (toPage, target)),
                 reportErrors,
                 host,
@@ -227,7 +226,7 @@ object TransclusionExpand:
             else if Region.wouldReenter(withHost, toPage, target, toContent) then
               freeze(
                 anchor,
-                PageError.TransclusionLoop,
+                PageErrorKind.TransclusionLoop,
                 loopMessage(hops, withHost :+ (toPage, target)),
                 reportErrors,
                 host,
@@ -240,7 +239,7 @@ object TransclusionExpand:
                 case None =>
                   freeze(
                     anchor,
-                    PageError.UnresolvedTransclusion,
+                    PageErrorKind.UnresolvedTransclusion,
                     s"unresolved transclusion fragment '$href'",
                     reportErrors,
                     host
@@ -301,7 +300,7 @@ object TransclusionExpand:
 
   private def freeze(
     anchor: Xml.Element,
-    kind: PageError.Kind,
+    kind: PageErrorKind,
     message: String,
     reportErrors: Boolean,
     host: PageContent,

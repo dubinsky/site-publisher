@@ -1,6 +1,7 @@
 package org.podval.tools.publish.site
 
 import org.podval.metadata.{Language, Name, Names, Term}
+import org.podval.tools.publish.markup.{Messages, Terms}
 import org.scalatest.funsuite.AnyFunSuite
 
 final class MessagesSpec extends AnyFunSuite:

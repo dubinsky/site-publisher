@@ -1,8 +1,8 @@
 package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
-import org.podval.tools.publish.markup.{Figure, PageType, Pb}
-import org.podval.tools.publish.site.{Messages, Path}
+import org.podval.tools.publish.markup.{Figure, Messages, PageType, Pb}
+import org.podval.tools.publish.site.Path
 import org.podval.xml.{CssClass, Xml, XmlAttribute, XmlElement}
 
 /** Per-document facsimile viewer: JPEG URLs and scroller XML. `pb` hrefs are filled at render. */

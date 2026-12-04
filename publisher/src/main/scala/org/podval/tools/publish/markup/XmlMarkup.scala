@@ -1,6 +1,5 @@
 package org.podval.tools.publish.markup
 
-import org.podval.tools.publish.site.PageErrorReporter
 import org.podval.xml.{Xml, XmlWriterConfig}
 import java.io.File
 

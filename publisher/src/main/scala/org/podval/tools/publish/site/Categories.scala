@@ -1,7 +1,7 @@
 package org.podval.tools.publish.site
 
 import org.podval.metadata.Language
-import org.podval.tools.publish.markup.WikiLink
+import org.podval.tools.publish.markup.{Messages, PageErrorKind, WikiLink}
 import org.podval.tools.publish.page.{AuthoredHarvest, FullMarkupPage, MarkupPage, NamedWindows, Page}
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
@@ -89,7 +89,7 @@ object Categories:
   private def unresolved(site: Site, from: MarkupPage, raw: String): Unit =
     site.error(
       from.sourcePath.getOrElse(from.path),
-      PageError.Unresolved,
+      PageErrorKind.Unresolved,
       s"unresolved category '$raw'"
     )
 

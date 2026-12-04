@@ -3,7 +3,6 @@ package org.podval.tools.publish.markup
 import org.podval.metadata.Language
 import org.podval.xml.{CssClass, Xml, XmlElement}
 import org.podval.xml.dsl.{*, given}
-import org.podval.tools.publish.site.{Messages, PageError, PageErrorReporter}
 
 final class Toc(sections: Seq[Section]) extends Sections(sections):
   private val id2section: Map[String, Section] = flatten
@@ -123,14 +122,14 @@ object Toc:
     def sections(element: Xml.Element): Seq[Section] =
       if !Section.is(element) then element.flatMapElements(sections) else element.getId match
         case None =>
-          errorReporter.error(PageError.NoId, s"Defect: No id on section $element")
+          errorReporter.error(PageErrorKind.NoId, s"Defect: No id on section $element")
           element.flatMapElements(sections)
         case Some(id) =>
           val title: String = Section.heading(element).map(Section.headingText) match
             case None =>
               throw IllegalStateException(s"Defect: No heading on section $id")
             case Some(text) if text.isEmpty =>
-              errorReporter.error(PageError.NoTitle, s"No title on section $id")
+              errorReporter.error(PageErrorKind.NoTitle, s"No title on section $id")
               id
             case Some(text) =>
               text

@@ -1,8 +1,8 @@
 package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
-import org.podval.tools.publish.markup.LanguageCode
-import org.podval.tools.publish.site.{FileName, PageError, Path, Site}
+import org.podval.tools.publish.markup.{LanguageCode, PageErrorKind}
+import org.podval.tools.publish.site.{FileName, Path, Site}
 
 /** Other readings of one page. Two inputs: a `{base}-{xx}` sibling, and a site-root language directory.
   * The original is neither. A lone suffix or directory file is not a cluster.
@@ -101,7 +101,7 @@ object Alternates:
         val listed: String = pages.flatMap(_.sourcePath).map(_.toString).mkString(", ")
         pages.foreach: page =>
           page.sourcePath.foreach: source =>
-            site.error(source, PageError.FileName, s"Duplicate language $code: $listed")
+            site.error(source, PageErrorKind.FileName, s"Duplicate language $code: $listed")
       val kept: MarkupPage =
         if pages.length == 1 then pages.head
         else pages.find(page => page.sourcePath.exists(source => suffixCode(source).isDefined))
@@ -112,6 +112,6 @@ object Alternates:
     clashes.foreach: member =>
       val listed: String = Seq(original.sourcePath, member.page.sourcePath).flatten.map(_.toString).mkString(", ")
       original.sourcePath.foreach: source =>
-        site.error(source, PageError.FileName, s"Duplicate language ${member.code}: $listed")
+        site.error(source, PageErrorKind.FileName, s"Duplicate language ${member.code}: $listed")
       member.page.sourcePath.foreach: source =>
-        site.error(source, PageError.FileName, s"Duplicate language ${member.code}: $listed")
+        site.error(source, PageErrorKind.FileName, s"Duplicate language ${member.code}: $listed")

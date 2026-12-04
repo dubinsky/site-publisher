@@ -1,6 +1,5 @@
 package org.podval.tools.publish.markup
 
-import org.podval.tools.publish.site.{PageError, PageErrorReporter}
 import org.podval.xml.{CssClass, Xml, XmlAttribute, XmlElement}
 import org.podval.xml.XmlNode.{convertElements, flatMapNodes}
 
@@ -225,7 +224,7 @@ object Footnote:
       combined.values.flatMap(footnote => linkIds(footnote.nodes)).toSet
     combined.keys.foreach: id =>
       if !treeIds.contains(id) && !innerIds.contains(id) then
-        report.error(PageError.OrphanFootnote, s"orphan footnote '$id'")
+        report.error(PageErrorKind.OrphanFootnote, s"orphan footnote '$id'")
 
   /** Kind from `hostTree` (full authored tree) plus `tree`; emit-time `k` on `tree`. */
   def numbered(
@@ -311,7 +310,7 @@ object Footnote:
       val id: String = getCorrelationId(element)
       combined.get(id) match
         case None =>
-          report.error(PageError.UnknownFootnote, s"unknown footnote '$id'")
+          report.error(PageErrorKind.UnknownFootnote, s"unknown footnote '$id'")
           element.add(Link.UnresolvedLinkClass)
         case Some(_) =>
           emitted.get(id) match
@@ -407,16 +406,16 @@ object Footnote:
       val hasDocument: Boolean = locs.exists(_.isEmpty)
       val kind: Kind =
         if hasDocument && tables.nonEmpty then
-          report.error(PageError.FootnoteScopeConflict, s"footnote '$id' has conflicting scopes")
+          report.error(PageErrorKind.FootnoteScopeConflict, s"footnote '$id' has conflicting scopes")
           Kind.Document
         else if hasDocument then Kind.Document
         else if tables.size == 1 then Kind.Table
         else if tables.size > 1 then
-          report.error(PageError.FootnoteScopeConflict, s"footnote '$id' has conflicting scopes")
+          report.error(PageErrorKind.FootnoteScopeConflict, s"footnote '$id' has conflicting scopes")
           Kind.Document
         else if parents.size == 1 then Kind.Nested(parents.head)
         else if parents.size > 1 then
-          report.error(PageError.FootnoteScopeConflict, s"footnote '$id' has conflicting scopes")
+          report.error(PageErrorKind.FootnoteScopeConflict, s"footnote '$id' has conflicting scopes")
           Kind.Document
         else Kind.Document
       id -> kind
@@ -434,7 +433,7 @@ object Footnote:
     if cycleIds.isEmpty then (kinds, Set.empty)
     else
       cycleIds.foreach: id =>
-        report.error(PageError.FootnoteCycle, s"footnote '$id' is in a nested-footnote cycle")
+        report.error(PageErrorKind.FootnoteCycle, s"footnote '$id' is in a nested-footnote cycle")
       val flattened: Map[String, Kind] = kinds.map: (id, kind) =>
         if cycleIds.contains(id) then id -> Kind.Document else id -> kind
       (flattened, cycleIds)
@@ -476,7 +475,7 @@ object Footnote:
         case Kind.Nested(_) =>
           val (depth, outermost) = depthAndOutermost(id)
           if depth > 1 then
-            report.error(PageError.FootnoteNesting, s"footnote '$id' is nested deeper than one level")
+            report.error(PageErrorKind.FootnoteNesting, s"footnote '$id' is nested deeper than one level")
             id -> Kind.Nested(outermost)
           else id -> kind
         case _ => id -> kind

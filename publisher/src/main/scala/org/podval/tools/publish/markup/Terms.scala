@@ -1,4 +1,4 @@
-package org.podval.tools.publish.site
+package org.podval.tools.publish.markup
 
 import org.podval.metadata.{Term, TermCatalog}
 import org.podval.xml.XmlParser

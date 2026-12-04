@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
-import org.podval.tools.publish.site.Messages
+import org.podval.tools.publish.markup.Messages
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{nav as navEl, *, given}
 

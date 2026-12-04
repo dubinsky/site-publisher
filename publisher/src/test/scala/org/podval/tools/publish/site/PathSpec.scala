@@ -1,5 +1,6 @@
 package org.podval.tools.publish.site
 
+import org.podval.tools.publish.markup.StoreFile
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
 

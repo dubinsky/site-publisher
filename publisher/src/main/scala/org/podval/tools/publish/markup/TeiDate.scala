@@ -3,7 +3,6 @@ package org.podval.tools.publish.markup
 import org.opentorah.calendar.jewish.Jewish
 import org.opentorah.calendar.roman.{Gregorian, Julian}
 import org.podval.metadata.Language
-import org.podval.tools.publish.site.{Messages, PageError, PageErrorReporter}
 import org.podval.xml.{Xml, XmlAttribute, XmlElement}
 
 /** TEI `<date>` temporal attributes → hover table in Julian / Gregorian / Jewish.
@@ -48,7 +47,7 @@ object TeiDate:
     errorReporter: PageErrorReporter,
     messages: Seq[String]
   ): Xml.Element =
-    messages.foreach(message => errorReporter.error(PageError.InvalidDate, message))
+    messages.foreach(message => errorReporter.error(PageErrorKind.InvalidDate, message))
     element
 
   private def temporalValues(element: Xml.Element): Map[String, String] =

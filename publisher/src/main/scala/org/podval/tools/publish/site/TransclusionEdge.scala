@@ -1,7 +1,7 @@
 package org.podval.tools.publish.site
 
 import org.podval.metadata.Language
-import org.podval.tools.publish.markup.{EntityKind, Transclusion, WikiLink}
+import org.podval.tools.publish.markup.{EntityKind, Messages, Transclusion, WikiLink}
 import org.podval.tools.publish.page.{AuthoredTransclusion, FullMarkupPage, MarkupPage, Page, PageContent, Region,
   StoreIndexes}
 import org.podval.xml.Xml

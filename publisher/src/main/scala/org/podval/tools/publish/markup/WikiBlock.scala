@@ -1,6 +1,5 @@
 package org.podval.tools.publish.markup
 
-import org.podval.tools.publish.site.{PageError, PageErrorReporter}
 import org.podval.xml.{CssClass, Xml}
 
 final class WikiBlock(
@@ -16,7 +15,7 @@ object WikiBlock:
     element.getId match
       case Some(idExisting) =>
         errorReporter.error(
-          kind = PageError.NoId,
+          kind = PageErrorKind.NoId,
           message = s"Block id '$id' conflicts with existing id '$idExisting'"
         )
         element

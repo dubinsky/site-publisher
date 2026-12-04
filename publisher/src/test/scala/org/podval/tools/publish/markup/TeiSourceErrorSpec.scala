@@ -1,6 +1,6 @@
 package org.podval.tools.publish.markup
 
-import org.podval.tools.publish.site.{CollectionAliases, PageError, Path, Site, SiteOptions}
+import org.podval.tools.publish.site.{CollectionAliases, Path, Site, SiteOptions}
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
 import java.io.File
@@ -74,7 +74,7 @@ final class TeiSourceErrorSpec extends AnyFunSuite:
       assert(errors.contains("/col.xml"), errors)
       assert(!errors.contains("name without @ref: A B"), errors)
       assert(errors.contains("""id="no-ref""""), errors)
-      assert(PageError.NoRef.id == "no-ref")
+      assert(PageErrorKind.NoRef.id == "no-ref")
   }
 
   test("unclear in a TEI document is a page error") {
@@ -84,7 +84,7 @@ final class TeiSourceErrorSpec extends AnyFunSuite:
       assert(errors.contains("smudge"), errors)
       assert(errors.contains("/col/000.xml"), errors)
       assert(errors.contains("""id="unclear""""), errors)
-      assert(PageError.Unclear.id == "unclear")
+      assert(PageErrorKind.Unclear.id == "unclear")
   }
 
   test("entity file name vs underscored first name is a page error") {
@@ -95,7 +95,7 @@ final class TeiSourceErrorSpec extends AnyFunSuite:
       assert(errors.contains("/people/ab.xml"), errors)
       assert(TeiMarkup.expectedEntityFileName("A B") == "A_B")
       assert(errors.contains("""id="misnamed-entity""""), errors)
-      assert(PageError.MisnamedEntity.id == "misnamed-entity")
+      assert(PageErrorKind.MisnamedEntity.id == "misnamed-entity")
   }
 
   test("@stable=1 omits that file from misnamed entity") {

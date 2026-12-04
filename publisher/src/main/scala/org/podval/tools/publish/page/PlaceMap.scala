@@ -1,8 +1,8 @@
 package org.podval.tools.publish.page
 
 import org.podval.metadata.{Language, TermCatalog}
-import org.podval.tools.publish.markup.{EntityKind, Geo}
-import org.podval.tools.publish.site.{Messages, PageError, Path, Site}
+import org.podval.tools.publish.markup.{EntityKind, Geo, Messages, PageErrorKind}
+import org.podval.tools.publish.site.{Path, Site}
 import org.podval.tools.publish.util.Files
 import org.podval.xml.{Xml, XmlElement}
 import java.io.File
@@ -396,9 +396,9 @@ object PlaceMap:
             (lonText.toDoubleOption, latText.toDoubleOption) match
               case (Some(lon), Some(lat)) => Some(Geo(lat, lon))
               case _ =>
-                site.error(sourcePath, PageError.PlaceMap, s"not a coordinate: $row")
+                site.error(sourcePath, PageErrorKind.PlaceMap, s"not a coordinate: $row")
                 None
           case _ =>
-            site.error(sourcePath, PageError.PlaceMap, s"not a coordinate: $row")
+            site.error(sourcePath, PageErrorKind.PlaceMap, s"not a coordinate: $row")
             None
       Option.when(points.length >= 2)(Line(kind, points))

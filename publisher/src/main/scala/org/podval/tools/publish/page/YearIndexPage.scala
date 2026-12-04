@@ -2,8 +2,8 @@ package org.podval.tools.publish.page
 
 import org.opentorah.calendar.roman.Julian
 import org.podval.metadata.Language
-import org.podval.tools.publish.markup.{PlainText, TeiDate}
-import org.podval.tools.publish.site.{Messages, Path, Site}
+import org.podval.tools.publish.markup.{Messages, PlainText, TeiDate}
+import org.podval.tools.publish.site.{Path, Site}
 import org.podval.tools.publish.util.Icon
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}

@@ -1,8 +1,8 @@
 package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
-import org.podval.tools.publish.markup.{LanguageCode, Markup}
-import org.podval.tools.publish.site.{FileName, PageError, PageErrorReporter, Path}
+import org.podval.tools.publish.markup.{LanguageCode, Markup, PageErrorKind, PageErrorReporter}
+import org.podval.tools.publish.site.{FileName, Path}
 import org.podval.xml.Xml
 import scala.ref.SoftReference
 
@@ -19,7 +19,7 @@ final class PageSource(
   private var quietDepth: Int = 0
 
   override def error(
-    kind: PageError.Kind,
+    kind: PageErrorKind,
     message: String,
     cause: Option[Throwable] = None
   ): Unit =
@@ -74,7 +74,7 @@ final class PageSource(
     frontMatter.permalink match
       case Some(FrontMatter.Permalink.Relative(raw)) if !permalinkReported =>
         permalinkReported = true
-        error(PageError.Permalink, s"permalink must be absolute: $raw")
+        error(PageErrorKind.Permalink, s"permalink must be absolute: $raw")
       case _ =>
     contentVar = Some(SoftReference(result))
     result

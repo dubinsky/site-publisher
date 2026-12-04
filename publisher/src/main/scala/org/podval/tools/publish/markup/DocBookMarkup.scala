@@ -1,7 +1,6 @@
 package org.podval.tools.publish.markup
 
 import org.podval.metadata.Language
-import org.podval.tools.publish.site.PageErrorReporter
 import org.podval.tools.publish.util.IdGenerator
 import org.podval.xml.{Xml, XmlAttribute, XmlElement}
 import org.podval.xml.XmlNode.flatMapNodes

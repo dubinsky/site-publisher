@@ -1,8 +1,9 @@
 package org.podval.tools.publish.page
 
 import org.podval.metadata.{Language, TermCatalog}
-import org.podval.tools.publish.markup.{CollectionPart, DocumentHeader, LanguageCode, PageType, Pb, TeiMarkup}
-import org.podval.tools.publish.site.{FileName, Messages, PageError, PageErrorReporter, Path, Site}
+import org.podval.tools.publish.markup.{CollectionPart, DocumentHeader, LanguageCode, Messages, PageErrorKind,
+  PageErrorReporter, PageType, Pb, TeiMarkup}
+import org.podval.tools.publish.site.{FileName, Path, Site}
 import org.podval.xml.{CssClass, Xml, XmlElement}
 
 /** Collection directory index: collector `table.collection-index`, generated at render.
@@ -101,7 +102,7 @@ object CollectionIndex:
               val _ = original.lang
               reportReadingLanguage(site, reading, original, source)
             case _ =>
-              site.error(source, PageError.FileName, s"no original for ${sourceFile(source)}")
+              site.error(source, PageErrorKind.FileName, s"no original for ${sourceFile(source)}")
       case _ =>
 
   private def reportReadingLanguage(
@@ -116,7 +117,7 @@ object CollectionIndex:
       if left != right then
         site.error(
           source,
-          PageError.FileName,
+          PageErrorKind.FileName,
           s"Wrong language in ${sourceFile(source)}: ${left.fold("")(_.code)} != ${right.fold("")(_.code)}"
         )
 
@@ -297,4 +298,4 @@ object CollectionIndex:
 
   private def error(page: Page, message: String): Unit =
     page.sourcePath.foreach: sourcePath =>
-      page.site.error(sourcePath, PageError.FileName, message)
+      page.site.error(sourcePath, PageErrorKind.FileName, message)

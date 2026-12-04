@@ -1,6 +1,7 @@
 package org.podval.tools.publish.site
 
 import org.podval.metadata.Language
+import org.podval.tools.publish.markup.Messages
 import org.podval.tools.publish.page.{MarkupPage, NamedWindows, StoreIndexes}
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}

@@ -1,7 +1,6 @@
 package org.podval.tools.publish.markup
 
 import org.podval.metadata.{Language, Name}
-import org.podval.tools.publish.site.StoreFile
 import org.podval.xml.{Xml, XmlAttribute, XmlCodec, XmlTag}
 import XmlCodec.given
 import zio.blocks.schema.{Modifier, Schema}

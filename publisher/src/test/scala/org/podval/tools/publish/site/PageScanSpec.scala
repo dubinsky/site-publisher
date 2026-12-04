@@ -1,5 +1,6 @@
 package org.podval.tools.publish.site
 
+import org.podval.tools.publish.markup.PageErrorKind
 import org.podval.tools.publish.page.Page
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
@@ -122,8 +123,8 @@ final class PageScanSpec extends AnyFunSuite:
       assert(errors.contains("unknown XML root 'nope'"), errors)
       assert(errors.contains("/stray.xml"), errors)
       assert(errors.contains("""id="unknown-xml""""), errors)
-      assert(PageError.UnknownXml.id == "unknown-xml")
-      assert(PageError.all.contains(PageError.UnknownXml))
+      assert(PageErrorKind.UnknownXml.id == "unknown-xml")
+      assert(PageErrorKind.all.contains(PageErrorKind.UnknownXml))
       assert(!File(target, "stray.html").isFile)
       assert(!errors.contains("FROM-STRAY"), errors)
       assert(errors.contains("malformed XML"), errors)

@@ -1,7 +1,7 @@
 package org.podval.tools.publish.markup
 
 import org.asciidoctor.Asciidoctor
-import org.podval.tools.publish.site.{PageError, PageErrorReporter, Site, SiteOptions}
+import org.podval.tools.publish.site.{Site, SiteOptions}
 import org.podval.tools.publish.util.{Files, IdGenerator}
 import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlAttribute, XmlParser, XmlElement}
 import org.scalatest.funsuite.AnyFunSuite
@@ -289,10 +289,10 @@ final class SectionSpec extends AnyFunSuite:
   }
 
   test("empty section heading is reported") {
-    var reported: Option[(PageError.Kind, String)] = None
+    var reported: Option[(PageErrorKind, String)] = None
     val reporter: PageErrorReporter = new PageErrorReporter:
       override def error(
-        kind: PageError.Kind,
+        kind: PageErrorKind,
         message: String,
         cause: Option[Throwable] = None
       ): Unit = reported = Some((kind, message))
@@ -304,7 +304,7 @@ final class SectionSpec extends AnyFunSuite:
         Xml.element(XmlElement.P).setChildren(Chunk(Xml.text("body")))
       ))
     val toc: Toc = Toc(section, reporter)
-    assert(reported.contains((PageError.NoTitle, "No title on section foo")))
+    assert(reported.contains((PageErrorKind.NoTitle, "No title on section foo")))
     assert(toc.flatten.head.title == "foo")
   }
 
@@ -338,7 +338,7 @@ final class SectionSpec extends AnyFunSuite:
     assert(rendered.contains("B1"))
   }
 
-  // An empty heading is PageError.NoTitle. The id="inside" anchor is what used to be
+  // An empty heading is PageErrorKind.NoTitle. The id="inside" anchor is what used to be
   // gathered under a section that had no id.
   test("empty heading renders with a generated section id") {
     val path: NioPath = NioFiles.createTempDirectory("site-publisher-blank-heading")

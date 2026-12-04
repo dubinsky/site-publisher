@@ -1,7 +1,6 @@
 package org.podval.tools.publish.site
 
-import org.podval.tools.publish.markup.HtmlMarkup
-import org.podval.tools.publish.page.DirectoryPage
+import org.podval.tools.publish.markup.{HtmlMarkup, StoreFile}
 import java.io.File
 
 final case class Path(
@@ -53,7 +52,7 @@ final case class Path(
     Path(Path.normalize(base ++ parsed.segments), parsed.extension)
 
   def indexedDirectory: Seq[String] =
-    if fileName == DirectoryPage.fileName then path.init else path
+    if fileName == Path.indexSegment then path.init else path
 
   /** `file` is one file name. A slash does not reach here.
     * `selector` is an extra segment unless `indexedDirectory` already ends with it.
@@ -65,6 +64,9 @@ final case class Path(
     Path(Path.normalize(indexed ++ prefix ++ extra.path), extra.extension)
 
 object Path:
+  /** Last segment of a directory page. Not a language and not a reading. */
+  val indexSegment: String = "index"
+
   given Ordering[Path] = (left: Path, right: Path) =>
     Ordering.Implicits.seqOrdering[Seq, String].compare(left.path, right.path)
 
@@ -80,11 +82,7 @@ object Path:
 
   /** Trimmed extra segment, or absent when empty, unsafe, or already the last indexed segment. */
   def selectorSegment(selector: Option[String], indexed: Seq[String]): Option[String] =
-    selector.map(_.trim).filter(safeSegment).filterNot(indexed.lastOption.contains)
-
-  // `.` and `..` must not reach `normalize` from a store file name or a selector.
-  private[publish] def safeSegment(segment: String): Boolean =
-    segment.nonEmpty && !segment.contains('/') && segment != "." && segment != ".."
+    selector.map(_.trim).filter(StoreFile.safeSegment).filterNot(indexed.lastOption.contains)
 
   // Drop `.`; `..` pops a segment. Extra `..` at site root is ignored (does not escape).
   // PageResolver lives in `page` and resolves the same paths.

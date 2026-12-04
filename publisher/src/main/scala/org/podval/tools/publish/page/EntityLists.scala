@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
-import org.podval.tools.publish.markup.{EntityKind, EntityList, EntityListSpec}
-import org.podval.tools.publish.site.{PageError, Path}
+import org.podval.tools.publish.markup.{EntityKind, EntityList, EntityListSpec, PageErrorKind}
+import org.podval.tools.publish.site.Path
 import org.podval.xml.{Xml, XmlElement}
 import java.text.Collator
 
@@ -68,7 +68,7 @@ object EntityLists:
           case Some(existingPage) =>
             catalog.site.error(
               path,
-              PageError.Duplicate,
+              PageErrorKind.Duplicate,
               s"entity list '${spec.id}' collides with $existingPage"
             )
             None

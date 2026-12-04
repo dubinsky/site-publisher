@@ -2,8 +2,9 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.{Language, Name, Term, TermCatalog}
 import org.podval.store.Selector
-import org.podval.tools.publish.markup.{DocumentHeader, Footnote, LanguageCode, PlainText, TeiMarkup}
-import org.podval.tools.publish.site.{Messages, PageErrorReporter, Seo, SiteCredit}
+import org.podval.tools.publish.markup.{DocumentHeader, Footnote, LanguageCode, Messages, PageErrorReporter, PlainText,
+  TeiMarkup}
+import org.podval.tools.publish.site.{Seo, SiteCredit}
 import org.podval.tools.publish.util.{Date, Icon}
 import org.podval.xml.{CssClass, Xml, XmlAttribute, XmlElement}
 import org.podval.xml.dsl.{*, given}

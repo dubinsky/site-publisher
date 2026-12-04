@@ -1,7 +1,8 @@
 package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
-import org.podval.tools.publish.site.{Messages, PageError, Path, Site}
+import org.podval.tools.publish.markup.{Messages, PageErrorKind}
+import org.podval.tools.publish.site.{Path, Site}
 import org.podval.tools.publish.util.{Date, Icon}
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
@@ -114,7 +115,7 @@ final class Posts(site: Site) extends SyntheticMarkupPage(site, Path("posts").ht
         case Left(_) =>
           site.error(
             sourcePath,
-            PageError.FileName,
+            PageErrorKind.FileName,
             s"Post and daily note names must start with date: $fileName"
           )
           None
@@ -126,14 +127,14 @@ final class Posts(site: Site) extends SyntheticMarkupPage(site, Path("posts").ht
           else if isPost && titleString.isEmpty then
             site.error(
               sourcePath,
-              PageError.FileName,
+              PageErrorKind.FileName,
               s"Post must have title: $fileName"
             )
             None
           else if isDaily && titleString.nonEmpty then
             site.error(
               sourcePath,
-              PageError.FileName,
+              PageErrorKind.FileName,
               s"Daily note can not have title: $fileName"
             )
             None

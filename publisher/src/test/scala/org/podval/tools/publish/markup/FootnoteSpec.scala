@@ -1,7 +1,6 @@
 package org.podval.tools.publish.markup
 
 import org.podval.tools.publish.page.{CollectionIndex, PageHeader}
-import org.podval.tools.publish.site.{PageError, PageErrorReporter}
 import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlElement, XmlParser}
 import org.scalatest.funsuite.AnyFunSuite
 import zio.blocks.chunk.Chunk
@@ -31,9 +30,9 @@ final class FootnoteSpec extends AnyFunSuite:
     HtmlXmlWriterConfig.render(resolved, width)
 
   private final class RecordingReporter extends PageErrorReporter:
-    var errors: Seq[(PageError.Kind, String)] = Seq.empty
+    var errors: Seq[(PageErrorKind, String)] = Seq.empty
     override def error(
-      kind: PageError.Kind,
+      kind: PageErrorKind,
       message: String,
       cause: Option[Throwable] = None
     ): Unit =
@@ -171,7 +170,7 @@ final class FootnoteSpec extends AnyFunSuite:
     assert(Footnote.isLink(resolved))
     assert(resolved.hasClass("unresolved-link"))
     assert(reporter.errors.size == 1)
-    assert(reporter.errors.head._1 eq PageError.UnknownFootnote)
+    assert(reporter.errors.head._1 eq PageErrorKind.UnknownFootnote)
     assert(reporter.errors.head._2.contains("missing"))
   }
 
@@ -203,7 +202,7 @@ final class FootnoteSpec extends AnyFunSuite:
     val (nestedNotes, nestedStripped) = Footnote.harvest(nested)
     val nestedReporter: RecordingReporter = RecordingReporter()
     Footnote.reportOrphans(nestedNotes, nestedStripped, nestedReporter)
-    assert(!nestedReporter.errors.exists(_._1 eq PageError.OrphanFootnote), nestedReporter.errors)
+    assert(!nestedReporter.errors.exists(_._1 eq PageErrorKind.OrphanFootnote), nestedReporter.errors)
 
     val orphanXml: Xml.Element = Xml.element(XmlElement.Div).setChildren(Chunk(
       Footnote.body("lonely", Chunk(Xml.text("nobody cites me")))
@@ -212,7 +211,7 @@ final class FootnoteSpec extends AnyFunSuite:
     val orphanReporter: RecordingReporter = RecordingReporter()
     Footnote.reportOrphans(orphanNotes, orphanStripped, orphanReporter)
     assert(orphanReporter.errors.size == 1)
-    assert(orphanReporter.errors.head._1 eq PageError.OrphanFootnote)
+    assert(orphanReporter.errors.head._1 eq PageErrorKind.OrphanFootnote)
     assert(orphanReporter.errors.head._2.contains("lonely"))
   }
 
@@ -236,17 +235,17 @@ final class FootnoteSpec extends AnyFunSuite:
     assert(dumped.indexOf("""id="_footnote_1"""") == dumped.lastIndexOf("""id="_footnote_1""""), dumped)
   }
 
-  test("PageError.all contains UnknownFootnote, OrphanFootnote, FootnoteScopeConflict, FootnoteNesting, and FootnoteCycle") {
-    assert(PageError.all.contains(PageError.UnknownFootnote))
-    assert(PageError.all.contains(PageError.OrphanFootnote))
-    assert(PageError.all.contains(PageError.FootnoteScopeConflict))
-    assert(PageError.all.contains(PageError.FootnoteNesting))
-    assert(PageError.all.contains(PageError.FootnoteCycle))
-    assert(PageError.UnknownFootnote.id == "unknown-footnote")
-    assert(PageError.OrphanFootnote.id == "orphan-footnote")
-    assert(PageError.FootnoteScopeConflict.id == "footnote-scope-conflict")
-    assert(PageError.FootnoteNesting.id == "footnote-nesting")
-    assert(PageError.FootnoteCycle.id == "footnote-cycle")
+  test("PageErrorKind.all contains UnknownFootnote, OrphanFootnote, FootnoteScopeConflict, FootnoteNesting, and FootnoteCycle") {
+    assert(PageErrorKind.all.contains(PageErrorKind.UnknownFootnote))
+    assert(PageErrorKind.all.contains(PageErrorKind.OrphanFootnote))
+    assert(PageErrorKind.all.contains(PageErrorKind.FootnoteScopeConflict))
+    assert(PageErrorKind.all.contains(PageErrorKind.FootnoteNesting))
+    assert(PageErrorKind.all.contains(PageErrorKind.FootnoteCycle))
+    assert(PageErrorKind.UnknownFootnote.id == "unknown-footnote")
+    assert(PageErrorKind.OrphanFootnote.id == "orphan-footnote")
+    assert(PageErrorKind.FootnoteScopeConflict.id == "footnote-scope-conflict")
+    assert(PageErrorKind.FootnoteNesting.id == "footnote-nesting")
+    assert(PageErrorKind.FootnoteCycle.id == "footnote-cycle")
   }
 
   test("tei-class tip is excluded from footnote plain text and is not a table note") {
@@ -553,7 +552,7 @@ final class FootnoteSpec extends AnyFunSuite:
     val reporter: RecordingReporter = RecordingReporter()
     val finished: Xml.Element = finishTables(xml, reporter)
     val dumped: String = render(finished)
-    assert(reporter.errors.exists(_._1 eq PageError.FootnoteScopeConflict), reporter.errors)
+    assert(reporter.errors.exists(_._1 eq PageErrorKind.FootnoteScopeConflict), reporter.errors)
     assert(!dumped.contains("table-with-notes"), dumped)
     assert(dumped.contains("""id="_footnote_1""""), dumped)
     assert(!dumped.contains("_table_"), dumped)
@@ -572,7 +571,7 @@ final class FootnoteSpec extends AnyFunSuite:
     val reporter: RecordingReporter = RecordingReporter()
     val finished: Xml.Element = finishTables(xml, reporter)
     val dumped: String = render(finished)
-    assert(reporter.errors.exists(_._1 eq PageError.FootnoteScopeConflict), reporter.errors)
+    assert(reporter.errors.exists(_._1 eq PageErrorKind.FootnoteScopeConflict), reporter.errors)
     assert(!dumped.contains("table-with-notes"), dumped)
     assert(dumped.contains("""id="_footnote_1""""), dumped)
   }
@@ -588,7 +587,7 @@ final class FootnoteSpec extends AnyFunSuite:
     val reporter: RecordingReporter = RecordingReporter()
     val finished: Xml.Element = finishTables(xml, reporter)
     val dumped: String = render(finished)
-    assert(reporter.errors.exists(_._1 eq PageError.FootnoteScopeConflict), reporter.errors)
+    assert(reporter.errors.exists(_._1 eq PageErrorKind.FootnoteScopeConflict), reporter.errors)
     assert(dumped.contains("""id="_footnote_1""""), dumped)
     assert(dumped.contains("arabic"), dumped)
     assert(dumped.contains("""id="_table_1_fn_a""""), dumped)
@@ -772,7 +771,7 @@ final class FootnoteSpec extends AnyFunSuite:
     val reporter: RecordingReporter = RecordingReporter()
     val finished: Xml.Element = Footnote.finish(xml, reporter)
     val dumped: String = render(finished)
-    assert(reporter.errors.exists(_._1 eq PageError.FootnoteNesting), reporter.errors)
+    assert(reporter.errors.exists(_._1 eq PageErrorKind.FootnoteNesting), reporter.errors)
     assert(dumped.contains("""id="_footnote_1""""), dumped)
     assert(dumped.contains("""id="_footnote_1_n_a""""), dumped)
     assert(dumped.contains("""id="_footnote_1_n_b""""), dumped)
@@ -798,9 +797,9 @@ final class FootnoteSpec extends AnyFunSuite:
     val reporter: RecordingReporter = RecordingReporter()
     val finished: Xml.Element = Footnote.finish(xml, reporter)
     val dumped: String = render(finished)
-    assert(reporter.errors.exists(_._1 eq PageError.FootnoteCycle), reporter.errors)
-    assert(reporter.errors.exists((kind, msg) => (kind eq PageError.FootnoteCycle) && msg.contains("'a'")), reporter.errors)
-    assert(reporter.errors.exists((kind, msg) => (kind eq PageError.FootnoteCycle) && msg.contains("'b'")), reporter.errors)
+    assert(reporter.errors.exists(_._1 eq PageErrorKind.FootnoteCycle), reporter.errors)
+    assert(reporter.errors.exists((kind, msg) => (kind eq PageErrorKind.FootnoteCycle) && msg.contains("'a'")), reporter.errors)
+    assert(reporter.errors.exists((kind, msg) => (kind eq PageErrorKind.FootnoteCycle) && msg.contains("'b'")), reporter.errors)
     val lists: Seq[Xml.Element] = finished.gather(el =>
       Option.when(el.hasClass("footnotes") && !el.hasClass("nested-footnotes") && !el.hasClass("table-footnotes"))(el)
     )
@@ -862,7 +861,7 @@ final class FootnoteSpec extends AnyFunSuite:
     val reporter: RecordingReporter = RecordingReporter()
     val finished: Xml.Element = Footnote.finish(xml, reporter)
     val dumped: String = render(finished)
-    assert(reporter.errors.exists(_._1 eq PageError.FootnoteScopeConflict), reporter.errors)
+    assert(reporter.errors.exists(_._1 eq PageErrorKind.FootnoteScopeConflict), reporter.errors)
     assert(dumped.contains("shared inner"), dumped)
     assert(!dumped.contains("nested-footnotes"), dumped)
     assert(!dumped.contains("""data-footnote-scope="nested""""), dumped)
@@ -963,7 +962,7 @@ final class FootnoteSpec extends AnyFunSuite:
       hostTree = Some(stripped),
       hostFootnotes = notes
     )
-    assert(reporter.errors.exists(_._1 eq PageError.FootnoteScopeConflict), reporter.errors)
+    assert(reporter.errors.exists(_._1 eq PageErrorKind.FootnoteScopeConflict), reporter.errors)
     assert(emitted.contains("inner"), emitted.keys)
     assert(emitted("inner").scope == FootnoteScope.Document)
   }

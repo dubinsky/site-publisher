@@ -1,7 +1,6 @@
 package org.podval.tools.publish.markup
 
 import org.podval.metadata.Language
-import org.podval.tools.publish.site.{PageError, PageErrorReporter}
 import org.podval.tools.publish.util.IdGenerator
 import org.podval.xml.{Xml, XmlAttribute, XmlElement}
 import org.podval.xml.XmlNode.flatMapNodes
@@ -35,9 +34,9 @@ object TeiMarkup extends Markup(
           EntityKind.forNameElement(el.getName.localName).isDefined &&
           el.get("ref").map(_.trim).forall(_.isEmpty)
         )(el.getText)
-      ).foreach(text => errorReporter.error(PageError.NoRef, text))
+      ).foreach(text => errorReporter.error(PageErrorKind.NoRef, text))
     DialectWalk.gather(xml)(el => Option.when(el.isNamed("unclear"))(unclearMessage(el)))
-      .foreach(text => errorReporter.error(PageError.Unclear, text))
+      .foreach(text => errorReporter.error(PageErrorKind.Unclear, text))
 
   private[publish] def expectedEntityFileName(displayName: String): String =
     displayName.replace(' ', '_')

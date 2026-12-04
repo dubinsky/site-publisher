@@ -1,7 +1,6 @@
 package org.podval.tools.publish.markup
 
 import org.podval.metadata.Language
-import org.podval.tools.publish.site.{PageError, PageErrorReporter}
 import org.podval.tools.publish.util.IdGenerator
 import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlParser}
 import org.scalatest.funsuite.AnyFunSuite
@@ -18,11 +17,11 @@ final class TeiDateSpec extends AnyFunSuite:
     language: Language = Language.English,
     julian: Boolean = false
   ) extends PageErrorReporter:
-    var errors: Seq[(PageError.Kind, String)] = Seq.empty
+    var errors: Seq[(PageErrorKind, String)] = Seq.empty
     override def languageSpec: Language.Spec = language.toSpec
     override def teiDefaultCalendarIsJulian: Boolean = julian
     override def error(
-      kind: PageError.Kind,
+      kind: PageErrorKind,
       message: String,
       cause: Option[Throwable] = None
     ): Unit =
@@ -605,5 +604,5 @@ final class TeiDateSpec extends AnyFunSuite:
   }
 
   private def invalid(reporter: Reporter): Seq[String] =
-    assert(reporter.errors.forall(_._1 eq PageError.InvalidDate), reporter.errors)
+    assert(reporter.errors.forall(_._1 eq PageErrorKind.InvalidDate), reporter.errors)
     reporter.errors.map(_._2)

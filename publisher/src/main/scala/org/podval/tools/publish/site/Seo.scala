@@ -2,7 +2,7 @@ package org.podval.tools.publish.site
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup.LanguageCode
-import org.podval.tools.publish.page.{DirectoryPage, MarkupPage, Page, PageHeader}
+import org.podval.tools.publish.page.{MarkupPage, Page, PageHeader}
 import org.podval.tools.publish.util.Json
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
@@ -81,7 +81,7 @@ object Seo:
         link(rel := "alternate", attr("hreflang") := code, href := canonical(member.page))
       :+ link(rel := "alternate", attr("hreflang") := "x-default", href := canonical(cluster.original.page))
 
-  private def isHome(page: Page): Boolean = page.path.path == Seq(DirectoryPage.fileName)
+  private def isHome(page: Page): Boolean = page.path.path == Seq(Path.indexSegment)
 
   private def documentTitle(page: Page, display: String): String =
     val siteTitle: String = page.site.config.title

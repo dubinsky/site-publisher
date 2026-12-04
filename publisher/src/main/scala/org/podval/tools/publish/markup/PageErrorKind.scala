@@ -1,0 +1,49 @@
+package org.podval.tools.publish.markup
+
+/** Ids are the kebab-case of the case name (`MalformedXml` → `malformed-xml`). Do not rename cases. */
+enum PageErrorKind(val label: String) derives CanEqual:
+  case MalformedFrontMatter extends PageErrorKind("malformed frontmatter")
+  case AmbiguousFrontMatter extends PageErrorKind("ambiguous frontmatter")
+  case InvalidAsset extends PageErrorKind("invalid asset")
+  case AmbiguousTitle extends PageErrorKind("ambiguous title")
+  case MalformedXml extends PageErrorKind("malformed XML")
+  case UnknownXml extends PageErrorKind("unknown XML")
+  case FileName extends PageErrorKind("file name")
+  case Duplicate extends PageErrorKind("duplicate")
+  case NoId extends PageErrorKind("no id")
+  case NoTitle extends PageErrorKind("no title")
+  case NoDate extends PageErrorKind("no date")
+  case Permalink extends PageErrorKind("permalink")
+  case SelfLink extends PageErrorKind("spurious external link to this site")
+  case BrokenLink extends PageErrorKind("broken external link")
+  case Unresolved extends PageErrorKind("unresolved")
+  case NotInStore extends PageErrorKind("not in store")
+  case MissingAsset extends PageErrorKind("missing asset")
+  case UnknownCitation extends PageErrorKind("unknown citation")
+  case InvalidDate extends PageErrorKind("invalid date")
+  case NoRef extends PageErrorKind("name without @ref")
+  case BadLabel extends PageErrorKind("bad label")
+  case UnresolvedHand extends PageErrorKind("unresolved hand")
+  case Unclear extends PageErrorKind("unclear")
+  case MisnamedEntity extends PageErrorKind("misnamed entity")
+  case UnresolvedTransclusion extends PageErrorKind("unresolved transclusion")
+  case TransclusionLoop extends PageErrorKind("transclusion loop")
+  case UnknownFootnote extends PageErrorKind("unknown footnote")
+  case OrphanFootnote extends PageErrorKind("orphan footnote")
+  case FootnoteScopeConflict extends PageErrorKind("footnote scope conflict")
+  case FootnoteNesting extends PageErrorKind("footnote nesting")
+  case FootnoteCycle extends PageErrorKind("footnote cycle")
+  case StoreCycle extends PageErrorKind("store cycle")
+  case PlaceMap extends PageErrorKind("place map")
+  case BadGeo extends PageErrorKind("bad geo")
+
+  override def toString: String = label
+
+  /** Fragment id on `/errors.html` (`NoRef` → `no-ref`). */
+  final def id: String =
+    productPrefix
+      .replaceAll("([a-z])([A-Z])", "$1-$2")
+      .toLowerCase
+
+object PageErrorKind:
+  val all: List[PageErrorKind] = PageErrorKind.values.toList

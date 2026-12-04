@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
-import org.podval.tools.publish.markup.{EntityKind, EntityList, Pb}
-import org.podval.tools.publish.site.{PageError, Path, Seo, Site}
+import org.podval.tools.publish.markup.{EntityKind, EntityList, PageErrorKind, Pb}
+import org.podval.tools.publish.site.{Path, Seo, Site}
 import org.podval.tools.publish.util.{Git, Json}
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
@@ -216,7 +216,7 @@ object MentionsJson:
         case None =>
           catalog.site.error(
             catalog.sourcePath.getOrElse(catalog.path),
-            PageError.Unresolved,
+            PageErrorKind.Unresolved,
             s"unresolved mentions note '$target'"
           )
           None

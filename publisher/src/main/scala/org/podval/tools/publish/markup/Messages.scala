@@ -1,4 +1,4 @@
-package org.podval.tools.publish.site
+package org.podval.tools.publish.markup
 
 import org.podval.metadata.{Language, Names}
 
@@ -8,7 +8,7 @@ object Messages:
   def text(key: String, values: (String, Any)*)(using spec: Language.Spec): String =
     fill(messages(key).doFind(spec).name, values.iterator.map((k, v) => k -> v.toString).toMap)
 
-  private[site] lazy val messages: Map[String, Names] =
+  private[publish] lazy val messages: Map[String, Names] =
     Terms.catalog.terms.filterNot(_.selector).map(term => term.id -> term.names).toMap
 
   /** A `{name}` with no supplied value throws. Extra values are ignored. Values are not re-scanned. */

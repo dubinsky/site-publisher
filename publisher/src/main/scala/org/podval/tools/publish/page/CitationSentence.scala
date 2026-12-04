@@ -1,8 +1,8 @@
 package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
-import org.podval.tools.publish.markup.DocumentHeader
-import org.podval.tools.publish.site.{Messages, Seo}
+import org.podval.tools.publish.markup.{DocumentHeader, Messages}
+import org.podval.tools.publish.site.Seo
 
 object CitationSentence:
   /** Collection: address, visible title, credit, canonical URL.

@@ -1,6 +1,5 @@
 package org.podval.tools.publish.markup
 
-import org.podval.tools.publish.site.{PageError, PageErrorReporter}
 import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlParser, XmlElement, XmlWriterConfig}
 import org.scalatest.funsuite.AnyFunSuite
 import scala.collection.mutable
@@ -23,9 +22,9 @@ final class TeiMarkupSpec extends AnyFunSuite:
     xml.gather(el => Option.when(el.hasClass("pb-run"))(el)).toSeq
 
   private final class Reporter extends PageErrorReporter:
-    var errors: Seq[(PageError.Kind, String)] = Seq.empty
+    var errors: Seq[(PageErrorKind, String)] = Seq.empty
     override def error(
-      kind: PageError.Kind,
+      kind: PageErrorKind,
       message: String,
       cause: Option[Throwable] = None
     ): Unit =
@@ -501,7 +500,7 @@ final class TeiMarkupSpec extends AnyFunSuite:
   test("pb-run takes interface chrome, and each break keeps its own") {
     val reporter: PageErrorReporter = new PageErrorReporter:
       override def error(
-        kind: PageError.Kind,
+        kind: PageErrorKind,
         message: String,
         cause: Option[Throwable] = None
       ): Unit = ()
@@ -1372,8 +1371,8 @@ final class TeiMarkupSpec extends AnyFunSuite:
       "unresolved-hand" -> "#missing",
       "unresolved-hand" -> "#other"
     ), reporter.errors)
-    assert(PageError.UnresolvedHand.id == "unresolved-hand")
-    assert(PageError.all.contains(PageError.UnresolvedHand))
+    assert(PageErrorKind.UnresolvedHand.id == "unresolved-hand")
+    assert(PageErrorKind.all.contains(PageErrorKind.UnresolvedHand))
   }
 
   test("ill-formed @hand is not wrapped and is reported") {

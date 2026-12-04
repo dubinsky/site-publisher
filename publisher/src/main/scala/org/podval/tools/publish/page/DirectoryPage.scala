@@ -6,7 +6,7 @@ import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
 
 object DirectoryPage:
-  val fileName: String = "index"
+  val fileName: String = Path.indexSegment
 
 final class DirectoryPage(site: Site, path: Path) extends FullMarkupPage(site, path.html):
   override def isDirectory: Boolean = true

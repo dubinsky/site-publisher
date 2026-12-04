@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
-import org.podval.tools.publish.markup.StoreListing
-import org.podval.tools.publish.site.{PageError, Pages, Path}
+import org.podval.tools.publish.markup.{PageErrorKind, StoreListing}
+import org.podval.tools.publish.site.{Pages, Path}
 
 private[publish] object StoreBind:
   def run(pages: Pages): Unit =
@@ -52,7 +52,7 @@ private[publish] object StoreBind:
             reportedCycles = reportedCycles + key
             participants.foreach: participant =>
               participant.sourcePath.foreach: source =>
-                pages.site.error(source, PageError.StoreCycle, message)
+                pages.site.error(source, PageErrorKind.StoreCycle, message)
     pages.pages.foreach:
       case page: MarkupPage if page.store.exists(_.hasMembershipList) =>
         walkStoreCycles(page, Nil)

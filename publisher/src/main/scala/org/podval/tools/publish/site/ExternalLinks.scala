@@ -1,6 +1,6 @@
 package org.podval.tools.publish.site
 
-import org.podval.tools.publish.markup.{AssetRef, Transclusion}
+import org.podval.tools.publish.markup.{AssetRef, PageErrorKind, Transclusion}
 import org.podval.tools.publish.page.PageSource
 import org.podval.xml.{Xml, XmlElement}
 import scala.collection.mutable
@@ -41,7 +41,7 @@ final class ExternalLinks(site: Site):
         val key: String = cacheKey(uri)
         if seen.add((source.sourcePath.toString, key)) then
           fetch(key).foreach: (detail, cause) =>
-            source.error(PageError.BrokenLink, s"'$href' ($detail)", cause)
+            source.error(PageErrorKind.BrokenLink, s"'$href' ($detail)", cause)
 
   private def parse(href: String): Option[URI] =
     try Some(URI(href))

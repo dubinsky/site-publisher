@@ -1,6 +1,5 @@
 package org.podval.tools.publish.markup
 
-import org.podval.tools.publish.site.{PageError, PageErrorReporter}
 import org.podval.xml.{Xml, XmlAttribute}
 import scala.collection.mutable
 
@@ -46,7 +45,7 @@ object TeiHand:
         case Some(_) =>
           element
         case None =>
-          if reported.add(pointer) then errorReporter.error(PageError.UnresolvedHand, pointer)
+          if reported.add(pointer) then errorReporter.error(PageErrorKind.UnresolvedHand, pointer)
           element
 
   // One same-document pointer (`#` + id). Anything else is unresolved.

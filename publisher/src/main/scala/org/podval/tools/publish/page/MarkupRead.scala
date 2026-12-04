@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
-import org.podval.tools.publish.markup.Markup
-import org.podval.tools.publish.site.{PageError, Path, Site}
+import org.podval.tools.publish.markup.{Markup, PageErrorKind}
+import org.podval.tools.publish.site.{Path, Site}
 import org.podval.tools.publish.util.Files
 import org.podval.xml.{Xml, XmlParser}
 import java.io.File
@@ -26,7 +26,7 @@ object MarkupRead:
   ): MarkupRead =
     site.log.debug(s"$message: $sourcePath")
 
-    def record(kind: PageError.Kind, message: String, cause: Option[Throwable] = None): Unit =
+    def record(kind: PageErrorKind, message: String, cause: Option[Throwable] = None): Unit =
       if recordErrors then site.error(sourcePath, kind, message, cause)
 
     val sourceFile: File = site.sourceFile(sourcePath)
@@ -34,7 +34,7 @@ object MarkupRead:
       case Left(error) =>
         if firstReading then
           record(
-            PageError.MalformedXml,
+            PageErrorKind.MalformedXml,
             s"malformed XML (${markup.name})",
             Some(error)
           )
@@ -48,7 +48,7 @@ object MarkupRead:
               case Left(error) =>
                 if firstReading then
                   record(
-                    PageError.MalformedFrontMatter,
+                    PageErrorKind.MalformedFrontMatter,
                     s"Malformed FrontMatter: not UTF-8",
                     Some(error)
                   )
@@ -57,7 +57,7 @@ object MarkupRead:
 
         if frontMatterInternalContent.isDefined && frontMatterStandAloneContent.isDefined && firstReading then
           record(
-            PageError.AmbiguousFrontMatter,
+            PageErrorKind.AmbiguousFrontMatter,
             s"Ambiguous FrontMatter: both internal [$frontMatterInternalContent] and standalone [$frontMatterStandAloneContent] found"
           )
 
@@ -70,14 +70,14 @@ object MarkupRead:
               case Right(frontMatter) =>
                 if firstReading && frontMatter.asset && frontMatterInternalContent.isDefined then
                   record(
-                    PageError.InvalidAsset,
+                    PageErrorKind.InvalidAsset,
                     "asset: true is only valid in standalone front matter"
                   )
                 frontMatter
               case Left(message) =>
                 if firstReading then
                   record(
-                    PageError.MalformedFrontMatter,
+                    PageErrorKind.MalformedFrontMatter,
                     s"Malformed FrontMatter: [$frontMatterContent]",
                     Some(IllegalArgumentException(message))
                   )
@@ -91,7 +91,7 @@ object MarkupRead:
           case Left(error) =>
             if firstReading then
               record(
-                PageError.MalformedXml,
+                PageErrorKind.MalformedXml,
                 s"malformed XML (${markup.name})",
                 Some(error)
               )

@@ -1,8 +1,8 @@
 package org.podval.tools.publish.page
 
 import org.podval.tools.publish.js
-import org.podval.tools.publish.markup.HtmlMarkup
-import org.podval.tools.publish.site.{PageError, Path, Site}
+import org.podval.tools.publish.markup.{HtmlMarkup, PageErrorKind}
+import org.podval.tools.publish.site.{Path, Site}
 import org.podval.xml.Xml
 
 abstract class FullMarkupPage(site: Site, path: Path) extends MarkupPage(site, path):
@@ -31,7 +31,7 @@ abstract class FullMarkupPage(site: Site, path: Path) extends MarkupPage(site, p
 
   private def postPath: Option[String] = if !frontMatter.post then None else date match
     case None =>
-      site.error(path, PageError.NoDate, s"No date for an automatic blog post")
+      site.error(path, PageErrorKind.NoDate, s"No date for an automatic blog post")
       None
     case Some(date) =>
       val title: String = frontMatter.postTitle.getOrElse(path.fileName)

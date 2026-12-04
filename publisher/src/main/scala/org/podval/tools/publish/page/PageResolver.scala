@@ -2,8 +2,8 @@ package org.podval.tools.publish.page
 
 import org.podval.store.{Store, Stores}
 import org.podval.tools.publish.markup
-import org.podval.tools.publish.markup.{AssetRef, EntityKind, HtmlMarkup, TeiMarkup}
-import org.podval.tools.publish.site.{Href, PageError, PageErrorReporter, Pages, Path, PathMatch, Site}
+import org.podval.tools.publish.markup.{AssetRef, EntityKind, HtmlMarkup, PageErrorKind, PageErrorReporter, TeiMarkup}
+import org.podval.tools.publish.site.{Href, Pages, Path, PathMatch, Site}
 import org.podval.tools.publish.util.Strings
 import org.podval.xml.Xml
 
@@ -130,7 +130,7 @@ private[publish] final class PageResolver(
         duplicates.foreach: page =>
           site.error(
             page.sourcePath.getOrElse(page.path),
-            PageError.Duplicate,
+            PageErrorKind.Duplicate,
             s"duplicate ${kind.element} entity '$id'"
           )
         None
@@ -202,7 +202,7 @@ private[publish] final class PageResolver(
         else lookupAsset(href, pathString, from, isWiki) match
           case None =>
             if reportMissing then
-              errorReporter.error(PageError.MissingAsset, s"missing asset '$ref'")
+              errorReporter.error(PageErrorKind.MissingAsset, s"missing asset '$ref'")
             stripped.add(AssetRef.UnresolvedClass)
           case Some(page) =>
             val url: String = page.path.toString + fragment.fold("")(f => s"#$f")

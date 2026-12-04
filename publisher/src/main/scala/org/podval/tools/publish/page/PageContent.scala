@@ -2,9 +2,9 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup
-import org.podval.tools.publish.markup.{Bibliography, BibliographyItem, Citation, DocumentHeader,
-  EntityKind, Footnote, Glossary, Ids, LanguageCode, Pb, Section, Tip, Toc, Transclusion, WikiBlocks, WikiLink}
-import org.podval.tools.publish.site.{PageError, PageErrorReporter}
+import org.podval.tools.publish.markup.{Bibliography, BibliographyItem, Citation, DocumentHeader, EntityKind, Footnote,
+  Glossary, Ids, LanguageCode, PageErrorKind, PageErrorReporter, Pb, Section, Tip, Toc, Transclusion, WikiBlocks,
+  WikiLink}
 import org.podval.tools.publish.util.IdGenerator
 import org.podval.xml.{Xml, XmlElement}
 import java.io.File
@@ -30,7 +30,7 @@ object PageContent:
       case (Some(frontMatterTitle), Some(contentTitle))
         if frontMatterTitle.trim != contentTitle.getText.trim =>
         source.error(
-          PageError.AmbiguousTitle,
+          PageErrorKind.AmbiguousTitle,
           s"title from front matter ('$frontMatterTitle') differs from content title ('${contentTitle.getText}')"
         )
       case _ =>
@@ -79,7 +79,7 @@ object PageContent:
     if signals.length > 1 then
       source.markLanguageDisagreement()
       source.error(
-        PageError.FileName,
+        PageErrorKind.FileName,
         s"Wrong language in ${source.sourcePath.fileName}: ${signals.mkString(" != ")}"
       )
 
@@ -268,7 +268,7 @@ final class PageContent private(
     // Report unknown citations on the full page only, not for chunks
     // (the cited keys may live on another chunk).
     if !isChunked then unknownCitations.foreach: label =>
-      source.error(PageError.UnknownCitation, s"unknown citation '$label'")
+      source.error(PageErrorKind.UnknownCitation, s"unknown citation '$label'")
 
     // A chunk does not report; the full page does. Silent has no interface chrome,
     // so a note without xml:lang would keep the document direction.
@@ -276,7 +276,7 @@ final class PageContent private(
       case FootnoteRender.FullPage => source
       case FootnoteRender.Chunk => new PageErrorReporter:
         override def error(
-          kind: PageError.Kind,
+          kind: PageErrorKind,
           message: String,
           cause: Option[Throwable] = None
         ): Unit = ()
@@ -426,7 +426,7 @@ final class PageContent private(
       case None =>
         // Report error for the full page only, not for chunks.
         if !isChunked then
-          source.error(PageError.Unresolved, s"unresolved internal link '$linkRef' of kind $kind: $element")
+          source.error(PageErrorKind.Unresolved, s"unresolved internal link '$linkRef' of kind $kind: $element")
         element.add(markup.Link.UnresolvedLinkClass)
       case Some(linkTo) =>
         if WikiLink.isTranscluded(element) then element

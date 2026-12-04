@@ -2,7 +2,7 @@ package org.podval.tools.publish.site
 
 import org.podval.metadata.Names
 import org.podval.store.{Store, Stores}
-import org.podval.tools.publish.markup.{EntityKind, EntityListSpec}
+import org.podval.tools.publish.markup.{EntityKind, EntityListSpec, PageErrorKind, PageErrorReporter}
 import org.podval.tools.publish.page.{Alias, Alternates, CollectionIndex, DirectoryPage,
   EmbeddedAsset, EntityListPage, EntityLists, EntityListsContent, FacsimilePage, FacsimilePages, Feed, FrontMatter,
   GraphJson, GraphPage, Link, MapPage, MarkupPage, MentionsJson, Page, PageParticipation,
@@ -122,7 +122,7 @@ final class Pages(private[publish] val site: Site):
       .toList
       .foreach((path: Path, pages: List[Page]) => site.error(
         path,
-        PageError.Duplicate,
+        PageErrorKind.Duplicate,
         s"Duplicates for the path $path: ${pages.map(_.title).tail.mkString(", ")}"
       ))
 
@@ -143,14 +143,14 @@ final class Pages(private[publish] val site: Site):
       val target: Option[Page] = pageForSpec(home)
       target match
         case None =>
-          site.error(requested, PageError.Unresolved, s"home page not found: $home")
+          site.error(requested, PageErrorKind.Unresolved, s"home page not found: $home")
         case Some(target) =>
           val index: Path = Path(DirectoryPage.fileName).html
           get(index) match
             case Some(page) if page.sourcePath.isDefined =>
               site.error(
                 index,
-                PageError.Duplicate,
+                PageErrorKind.Duplicate,
                 s"home: '$home' cannot coexist with an authored index"
               )
             case Some(_: DirectoryPage) =>
@@ -161,7 +161,7 @@ final class Pages(private[publish] val site: Site):
             case Some(_) =>
               site.error(
                 index,
-                PageError.Duplicate,
+                PageErrorKind.Duplicate,
                 s"home: '$home' cannot occupy $index"
               )
 
@@ -172,7 +172,7 @@ final class Pages(private[publish] val site: Site):
       else
         pageForSpec(trimmed) match
           case None =>
-            site.error(Path.fromHref(trimmed), PageError.Unresolved, s"header page not found: $trimmed")
+            site.error(Path.fromHref(trimmed), PageErrorKind.Unresolved, s"header page not found: $trimmed")
             acc
           case Some(page) =>
             if acc.exists(_.path == page.path) then acc
@@ -230,7 +230,7 @@ final class Pages(private[publish] val site: Site):
       case Some(existing) =>
         site.error(
           sourcePath,
-          PageError.Duplicate,
+          PageErrorKind.Duplicate,
           s"$sourcePath collides with ${existing.path}"
         )
         None
@@ -238,7 +238,7 @@ final class Pages(private[publish] val site: Site):
         Some((DirectoryPage(site, path.html), true))
 
   def getOrAddDirectory(path: Path, sourcePath: Path): Option[DirectoryPage] =
-    require(path.fileName == DirectoryPage.fileName)
+    require(path.fileName == Path.indexSegment)
     claim(path, sourcePath).flatMap: (page, addIt) =>
       page match
         case directory: DirectoryPage =>
@@ -305,7 +305,7 @@ final class Pages(private[publish] val site: Site):
               case _ => page.path.toString
             site.error(
               existing.sourcePath.getOrElse(page.path),
-              PageError.Duplicate,
+              PageErrorKind.Duplicate,
               s"$what collides with $existing"
             )
             false
@@ -335,7 +335,7 @@ final class Pages(private[publish] val site: Site):
     val short: Path = Path.fromHref(name)
     val key: Seq[String] = short.path
     if key.isEmpty then
-      site.error(source, PageError.Unresolved, s"$what is empty")
+      site.error(source, PageErrorKind.Unresolved, s"$what is empty")
     else
       aliasByPrefix.get(key) match
         case Some(existing) if existing.real == target.real =>
@@ -343,7 +343,7 @@ final class Pages(private[publish] val site: Site):
         case Some(existing) =>
           site.error(
             source,
-            PageError.Duplicate,
+            PageErrorKind.Duplicate,
             s"$what '$name' collides with $existing"
           )
         case None =>
@@ -356,7 +356,7 @@ final class Pages(private[publish] val site: Site):
             case Some(other) =>
               site.error(
                 source,
-                PageError.Duplicate,
+                PageErrorKind.Duplicate,
                 s"$what '$name' collides with $other"
               )
             case None =>
@@ -380,7 +380,7 @@ final class Pages(private[publish] val site: Site):
           case Some(existing) =>
             site.error(
               catalog.sourcePath.getOrElse(jsonPath),
-              PageError.Duplicate,
+              PageErrorKind.Duplicate,
               s"mentions file '${spec.id}' collides with $existing"
             )
           case None =>

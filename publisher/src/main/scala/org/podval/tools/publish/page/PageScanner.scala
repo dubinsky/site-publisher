@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
-import org.podval.tools.publish.markup.{AsciiDocMarkup, MarkdownMarkup, Markup, TeiMarkup, XmlMarkup}
-import org.podval.tools.publish.site.{FileName, PageError, Pages, Path, Site}
+import org.podval.tools.publish.markup.{AsciiDocMarkup, MarkdownMarkup, Markup, PageErrorKind, TeiMarkup, XmlMarkup}
+import org.podval.tools.publish.site.{FileName, Pages, Path, Site}
 import org.podval.tools.publish.util.Files
 import java.io.File
 
@@ -55,13 +55,13 @@ private[publish] final class PageScanner(
     internalIndex.zip(externalIndex).foreach: (internal, external) =>
       site.error(
         internal.markup,
-        PageError.Duplicate,
+        PageErrorKind.Duplicate,
         s"directory index ${internal.markup} and ${external.markup} both claim this directory"
       )
     if !addDirectory then index.foreach: claimed =>
       site.error(
         claimed.markup,
-        PageError.FileName,
+        PageErrorKind.FileName,
         s"index file in a directory that has no page: ${claimed.markup}"
       )
 
@@ -102,7 +102,7 @@ private[publish] final class PageScanner(
 
     def notInStore(sourcePath: Path): Unit =
       listedHere.foreach: (storeSource, _) =>
-        site.error(sourcePath, PageError.NotInStore, s"not listed in store $storeSource")
+        site.error(sourcePath, PageErrorKind.NotInStore, s"not listed in store $storeSource")
 
     val directory2index: List[(File, Option[ForMarkup])] = directories.flatMap: child =>
       val childPath: Seq[String] = path :+ child.getName
@@ -143,7 +143,7 @@ private[publish] final class PageScanner(
     if markupSorted.nonEmpty && frontMatterSorted.length > 1 then
       site.error(
         frontMatterSorted.head,
-        PageError.AmbiguousFrontMatter,
+        PageErrorKind.AmbiguousFrontMatter,
         s"multiple standalone front-matter files for ${markupSorted.head.fileName}: ${frontMatterSorted.mkString(", ")}"
       )
     val standAlone: Option[Path] = frontMatterSorted.headOption
@@ -175,13 +175,13 @@ private[publish] final class PageScanner(
               else
                 site.error(
                   xml,
-                  PageError.Duplicate,
+                  PageErrorKind.Duplicate,
                   s"multiple prose sidecars for ${xml.fileName}: ${prose.mkString(", ")}"
                 )
                 Some((xml, None))
             case MarkupRead.Malformed(_, _) if prose.length == 1 =>
               // Not installed, and not read again.
-              site.error(xml, PageError.MalformedXml, s"malformed XML (${XmlMarkup.name})")
+              site.error(xml, PageErrorKind.MalformedXml, s"malformed XML (${XmlMarkup.name})")
               Some((prose.head, None))
             case _ =>
               None
@@ -189,7 +189,7 @@ private[publish] final class PageScanner(
     if sidecarChoice.isEmpty && markupSorted.length > 1 then
       site.error(
         markupSorted.head,
-        PageError.Duplicate,
+        PageErrorKind.Duplicate,
         s"multiple markup files for ${markupSorted.head.fileName}: ${markupSorted.mkString(", ")}"
       )
     if markupSorted.isEmpty
@@ -284,7 +284,7 @@ private[publish] final class PageScanner(
             case None =>
               site.error(
                 sourcePath,
-                PageError.UnknownXml,
+                PageErrorKind.UnknownXml,
                 s"unknown XML root '${xml.getName.qName}'"
               )
               None
@@ -302,7 +302,7 @@ private[publish] final class PageScanner(
           case existing =>
             site.error(
               sourcePath,
-              PageError.Duplicate,
+              PageErrorKind.Duplicate,
               s"$sourcePath collides with ${existing.path}"
             )
             None
@@ -311,7 +311,7 @@ private[publish] final class PageScanner(
         case Some(existing) =>
           site.error(
             sourcePath,
-            PageError.Duplicate,
+            PageErrorKind.Duplicate,
             s"$sourcePath collides with ${existing.path}"
           )
           None

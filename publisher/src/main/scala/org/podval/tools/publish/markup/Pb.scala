@@ -1,7 +1,6 @@
 package org.podval.tools.publish.markup
 
 import org.podval.metadata.Language
-import org.podval.tools.publish.site.Messages
 import org.podval.tools.publish.util.Icon
 import org.podval.xml.{CssClass, Xml, XmlAttribute, XmlElement}
 

@@ -2,7 +2,6 @@ package org.podval.tools.publish.markup
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.prose.{MarkdownProse, ProseFormatter}
-import org.podval.tools.publish.site.PageErrorReporter
 import org.podval.tools.publish.util.IdGenerator
 import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlElement}
 import org.podval.xml.XmlNode.convertElements
