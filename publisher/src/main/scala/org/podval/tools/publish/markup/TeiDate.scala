@@ -11,7 +11,7 @@ import org.podval.xml.{Xml, XmlAttribute, XmlElement}
 object TeiDate:
   val julianName: String = "julian"
   val gregorianName: String = "gregorian"
-  val julianCalendarRef: String = "#julian"
+  val julianCalendarRef: String = s"#${TeiCalendar.Julian.xmlId}"
 
   private val tip: Tip = Tip("date")
   private object Converted extends XmlAttribute("data-calendars")
