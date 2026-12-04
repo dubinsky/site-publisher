@@ -11,7 +11,6 @@ import com.vladsch.flexmark.parser.Parser
 import com.vladsch.flexmark.util.ast.{Block, Document, Node}
 import com.vladsch.flexmark.util.data.MutableDataSet
 import org.podval.tools.publish.markup.MarkdownMarkup
-import org.podval.tools.publish.page.FrontMatter
 import scala.jdk.CollectionConverters.SeqHasAsJava
 
 import ProseLayout.Token
@@ -22,7 +21,7 @@ object MarkdownProse extends ProseFormatter:
 
   override def format(source: String, options: ProseOptions): Either[ProseFailure, String] =
     if source.contains('\r') then Left(ProseFailure.Crlf)
-    else withoutFence(source).flatMap: (prefix, body) =>
+    else FrontMatterFence.withoutFence(source).flatMap: (prefix, body) =>
       val document: Node = parser.parse(body)
       val edits: List[ProseLayout.Edit] = walk(document, body, options)
       ProseLayout.splice(body, edits) match
@@ -32,17 +31,8 @@ object MarkdownProse extends ProseFormatter:
   /** Block class names in preorder, for the parse-stability test. */
   def blockPreorder(source: String): Either[ProseFailure, List[String]] =
     if source.contains('\r') then Left(ProseFailure.Crlf)
-    else withoutFence(source).map: (_, body) =>
+    else FrontMatterFence.withoutFence(source).map: (_, body) =>
       blocks(parser.parse(body))
-
-  private def withoutFence(source: String): Either[ProseFailure, (String, String)] =
-    FrontMatter.fence(source) match
-      case FrontMatter.FenceScan.UnclosedToml =>
-        Left(ProseFailure.Malformed("unclosed-front-matter"))
-      case FrontMatter.FenceScan.Closed(fence) =>
-        Right((fence.rawPrefix, fence.body))
-      case FrontMatter.FenceScan.Absent =>
-        Right(("", source))
 
   private def blocks(node: Node): List[String] =
     val here: List[String] = if node.isInstanceOf[Block] then List(node.getClass.getSimpleName) else Nil

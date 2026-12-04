@@ -31,6 +31,8 @@ object LanguageCode:
       case Some(language) => Known(language)
       case None => Raw(token)
 
+  private val rtlPrimary: Set[String] = Set("ar", "ota", "fa", "he", "yi")
+
   /** `base.css` `[lang]` direction. Not the catalog parse.
     * Primary stops at `-` only, then is lowercased. `_` is not a separator.
     * Latin exceptions are case-sensitive and win.
@@ -39,14 +41,14 @@ object LanguageCode:
     if code.contains("ar-Latn-") || code.contains("ota-Latn-") then "ltr"
     else
       val primary: String = hyphenPrimary(code)
-      if Set("ar", "ota", "fa", "he", "yi").contains(primary) || code.contains("-Arab-AR") then "rtl"
+      if rtlPrimary.contains(primary) || code.contains("-Arab-AR") then "rtl"
       else "ltr"
 
   /** `PageHeader.hasDocumentScript`. Not the direction rule: `ar-Latn-…` is still the Arabic blocks. */
   def scriptFamily(code: String): Character.UnicodeBlock => Boolean =
     val primary: String = hyphenPrimary(code)
     if primary == "he" || primary == "yi" then block => block.eq(Character.UnicodeBlock.HEBREW)
-    else if Set("ar", "ota", "fa").contains(primary) || code.contains("-Arab-AR") then arabicBlock
+    else if rtlPrimary.contains(primary) || code.contains("-Arab-AR") then arabicBlock
     else _ => true
 
   private def hyphenPrimary(code: String): String =
