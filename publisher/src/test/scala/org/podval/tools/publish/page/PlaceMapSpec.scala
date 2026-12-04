@@ -9,12 +9,18 @@ import java.nio.file.{Files as NioFiles, Path as NioPath}
 
 final class PlaceMapSpec extends AnyFunSuite:
   test("Geo.parse reads latitude then longitude") {
-    assert(Geo.parse("54.68722 25.28000") == Some(Geo(54.68722, 25.28)))
-    assert(Geo.parse("  -10.5   20 ") == Some(Geo(-10.5, 20.0)))
-    assert(Geo.parse("91 10").isEmpty)
-    assert(Geo.parse("10 181").isEmpty)
-    assert(Geo.parse("1 2 3").isEmpty)
-    assert(Geo.parse("nope").isEmpty)
+    assert(Geo.parse("54.68722 25.28000") == GeoResult.Point(Geo(54.68722, 25.28)))
+    assert(Geo.parse("  -10.5   20 ") == GeoResult.Point(Geo(-10.5, 20.0)))
+    assert(Geo.parse("90 180") == GeoResult.Point(Geo(90.0, 180.0)))
+    assert(Geo.parse("-90 -180") == GeoResult.Point(Geo(-90.0, -180.0)))
+    assert(Geo.parse("91 10") == GeoResult.Bad("91 10"))
+    assert(Geo.parse("10 181") == GeoResult.Bad("10 181"))
+    assert(Geo.parse("1 2 3") == GeoResult.Bad("1 2 3"))
+    assert(Geo.parse("nope") == GeoResult.Bad("nope"))
+    assert(Geo.parse("  nope  ") == GeoResult.Bad("nope"))
+    assert(Geo.parse("91   10") == GeoResult.Bad("91   10"))
+    assert(Geo.parse("") == GeoResult.Absent)
+    assert(Geo.parse("   ") == GeoResult.Absent)
   }
 
   test("circle area follows the case count") {
@@ -254,6 +260,39 @@ final class PlaceMapSpec extends AnyFunSuite:
       assert(badItems.indexOf("/name/Near.xml") == badItems.lastIndexOf("/name/Near.xml"), badItems)
       assert(!badItems.contains("/name/Who.xml"), badItems)
       assert(!badItems.contains("/name/Blank.xml"), badItems)
+  }
+
+  test("a bad geo before a valid one stores the point and records one bad-geo row") {
+    val source: Map[String, String] = files + (
+      "name/Later.xml" ->
+        """<place>
+          |  <placeName>Later</placeName>
+          |  <location>
+          |    <geo>nope</geo>
+          |    <geo>54.69000 25.29000</geo>
+          |  </location>
+          |</place>
+          |""".stripMargin
+    )
+    withSite(source = source): (site, target) =>
+      val later: Page =
+        site.pages.pages.find(_.sourcePath.exists(_.toString == "/name/Later.xml")).get
+      assert(later.doc.get.geo == GeoResult.Point(Geo(54.69, 25.29)))
+      val map: String = html(target, "map.html")
+      val svgEnd: Int = map.indexOf("</svg>")
+      assert(svgEnd > 0, map)
+      val svg: String = map.substring(0, svgEnd)
+      assert(svg.contains(s"""href="${later.real.publishedPath}""""), svg)
+      val errors: String = html(target, "errors.html")
+      val badStart: Int = errors.indexOf("""id="bad-geo"""")
+      assert(badStart >= 0, errors)
+      val badUl: Int = errors.indexOf("<ul", badStart)
+      val badEnd: Int = errors.indexOf("</ul>", badUl)
+      val badItems: String = errors.substring(badUl, badEnd)
+      assert(badItems.contains("bad geo: nope"), badItems)
+      assert(badItems.contains("/name/Later.xml"), badItems)
+      assert(badItems.indexOf("bad geo: nope") == badItems.lastIndexOf("bad geo: nope"), badItems)
+      assert(badItems.indexOf("/name/Later.xml") == badItems.lastIndexOf("/name/Later.xml"), badItems)
   }
 
   test("no parseable geo omits the map and the alias") {

@@ -141,14 +141,14 @@ object Content:
               else
                 val texts: Seq[String] =
                   xml.gather(el => Option.when(el.isNamed("geo"))(el.getText.trim)).filter(_.nonEmpty).toSeq
-                val parsed: Seq[(String, Option[Geo])] = texts.map(text => text -> Geo.parse(text))
+                val parsed: Seq[GeoResult] = texts.map(Geo.parse)
                 if firstReading && !source.page.site.errors.recorded(source.sourcePath, PageErrorKind.BadGeo) then
-                  parsed.collectFirst { case (text, None) => text }.foreach: text =>
+                  parsed.collectFirst { case GeoResult.Bad(text) => text }.foreach: text =>
                     source.error(PageErrorKind.BadGeo, s"bad geo: $text")
-                parsed.collectFirst { case (_, Some(point)) => point } match
+                parsed.collectFirst { case GeoResult.Point(point) => point } match
                   case Some(point) => GeoResult.Point(point)
                   case None =>
-                    parsed.collectFirst { case (text, None) => text } match
+                    parsed.collectFirst { case GeoResult.Bad(text) => text } match
                       case Some(text) => GeoResult.Bad(text)
                       case None => GeoResult.Absent
             if firstReading then
