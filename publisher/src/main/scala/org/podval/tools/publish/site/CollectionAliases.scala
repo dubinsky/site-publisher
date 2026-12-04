@@ -2,7 +2,7 @@ package org.podval.tools.publish.site
 
 import org.podval.tools.publish.markup.HtmlMarkup
 import org.podval.tools.publish.page.FacsimilePages
-import org.podval.tools.publish.util.Files
+import org.podval.tools.publish.util.{Files, Json}
 import java.io.File
 
 /** Alias prefix table for Cloudflare Worker / inspection.
@@ -56,13 +56,4 @@ object CollectionAliases:
       case other => other
 
   private def strings(values: Seq[String]): String =
-    values.map(s => s"\"${escape(s)}\"").mkString("[", ",", "]")
-
-  private def escape(value: String): String =
-    value.flatMap:
-      case '\\' => "\\\\"
-      case '"' => "\\\""
-      case '\n' => "\\n"
-      case '\r' => "\\r"
-      case '\t' => "\\t"
-      case c => c.toString
+    values.map(Json.string).mkString("[", ",", "]")
