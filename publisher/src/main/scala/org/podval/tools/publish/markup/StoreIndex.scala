@@ -7,7 +7,7 @@ import XmlCodec.given
 import zio.blocks.schema.{Modifier, Schema}
 
 /** TEI `store` / `collection`. `hrefs` are `<file>` names.
-  * Bind (before wrap) and wrap (`StoreTree`) read this; header chrome and collection
+  * Bind (before wrap) and wrap (`StoreTree`) read `Decoded`; header chrome and collection
   * listings use the wrapped tree. Collection `part`s and `pageType` feed `CollectionIndex`. */
 @Modifier.config(XmlCodec.IgnoreUnknown, "")
 final case class StoreIndex(
@@ -23,7 +23,6 @@ final case class StoreIndex(
   body: Option[Xml.Element] = None,
   parts: Seq[CollectionPart] = Seq.empty,
   axis: Option[StoreIndex.Axis] = None,
-  @Modifier.transient() label: Option[IndexLabel] = None,
   @Modifier.transient() hrefs: Seq[StoreFile] = Seq.empty,
   @Modifier.transient() hrefSelectors: Seq[Option[String]] = Seq.empty,
   @Modifier.transient() rejectedFiles: Seq[String] = Seq.empty,
@@ -31,8 +30,6 @@ final case class StoreIndex(
   isCollection: Boolean = false
 ) derives CanEqual:
   def selector: Option[String] = axis.flatMap(_.selector)
-
-  def title: Option[Xml.Element] = StoreIndex.selectTitle(titles)
 
   def displayName(lang: String): Option[String] = StoreIndex.displayName(names, lang)
 
@@ -52,6 +49,44 @@ object StoreIndex:
 
   object Axis:
     given schema: Schema[Axis] = Schema.derived
+
+  final case class Decoded(
+    label: IndexLabel,
+    n: Option[String],
+    alias: Option[String],
+    pageType: PageType,
+    names: Seq[Name],
+    titles: Seq[Xml.Element],
+    description: Option[Xml.Element],
+    body: Option[Xml.Element],
+    parts: Seq[CollectionPart],
+    axis: Option[Axis],
+    isCollection: Boolean,
+    hrefs: Seq[StoreFile],
+    hrefSelectors: Seq[Option[String]],
+    rejectedFiles: Seq[String]
+  ) derives CanEqual:
+    def selector: Option[String] = axis.flatMap(_.selector)
+
+    def title: Option[Xml.Element] = StoreIndex.selectTitle(titles)
+
+  def decoded(raw: StoreIndex, label: IndexLabel): Decoded =
+    Decoded(
+      label = label,
+      n = raw.n,
+      alias = raw.alias,
+      pageType = raw.pageType,
+      names = raw.names,
+      titles = raw.titles,
+      description = raw.description,
+      body = raw.body,
+      parts = raw.parts,
+      axis = raw.axis,
+      isCollection = raw.isCollection,
+      hrefs = raw.hrefs,
+      hrefSelectors = raw.hrefSelectors,
+      rejectedFiles = raw.rejectedFiles
+    )
 
   given schema: Schema[StoreIndex] = Schema.derived
 

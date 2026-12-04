@@ -242,7 +242,8 @@ final class TeiMarkupSpec extends AnyFunSuite:
     val index = StoreIndex(parsed).get
     assert(index.displayName("ru").contains("РГАДА"), index.displayName("ru"))
     assert(index.displayName("en").contains("rgada"), index.displayName("en"))
-    assert(index.title.exists(_.getText.contains("Российский государственный архив")), index.title.map(_.getText))
+    val title: Option[Xml.Element] = StoreIndex.selectTitle(index.titles)
+    assert(title.exists(_.getText.contains("Российский государственный архив")), title.map(_.getText))
     assert(index.description.exists(_.getText.contains("Вебсайт")), index.description.map(_.getText))
     val dumped: String = render(process(input))
     assert(!dumped.contains("store-name"), dumped)
