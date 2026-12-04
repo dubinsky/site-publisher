@@ -225,7 +225,7 @@ final class ConfigSpec extends AnyFunSuite:
           |""".stripMargin
     ).attribution.get
     assert(attribution.name == "the Open Torah Project")
-    assert(attribution.domain.contains("www.opentorah.org"))
+    assert(attribution.domain.exists(_.written == "www.opentorah.org"))
   }
 
   test("license maps from kebab-case") {
@@ -285,8 +285,8 @@ final class ConfigSpec extends AnyFunSuite:
   test("domain keeps the written capitalization") {
     val mixed: Config = decode(required.replace("domain: t.test\n", "domain: Fixture.Test\n"))
     val upper: Config = decode(required.replace("domain: t.test\n", "domain: WWW.Alter-Rebbe.ORG\n"))
-    assert(mixed.domain == "Fixture.Test")
-    assert(upper.domain == "WWW.Alter-Rebbe.ORG")
+    assert(mixed.domain.written == "Fixture.Test")
+    assert(upper.domain.written == "WWW.Alter-Rebbe.ORG")
   }
 
   test("attribution.domain keeps the written capitalization") {
@@ -297,7 +297,20 @@ final class ConfigSpec extends AnyFunSuite:
           |  domain: WWW.Alter-Rebbe.ORG
           |""".stripMargin
     ).attribution.get
-    assert(attribution.domain.contains("WWW.Alter-Rebbe.ORG"))
+    assert(attribution.domain.exists(_.written == "WWW.Alter-Rebbe.ORG"))
+  }
+
+  test("encodeToString keeps the written capitalization") {
+    val config: Config = decode(
+      required.replace("domain: t.test\n", "domain: Fixture.Test\n") +
+        """attribution:
+          |  name: Party
+          |  domain: WWW.Alter-Rebbe.ORG
+          |""".stripMargin
+    )
+    val yaml: String = Config.encodeToString(config)
+    assert(yaml.contains("Fixture.Test"), yaml)
+    assert(yaml.contains("WWW.Alter-Rebbe.ORG"), yaml)
   }
 
   test("url is an unknown key") {

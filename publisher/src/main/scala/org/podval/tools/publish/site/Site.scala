@@ -88,14 +88,14 @@ final class Site(options: SiteOptions) extends HeadContribution:
 
   val teiDefaultCalendarIsJulian: Boolean = config.teiDefaultCalendar.contains(TeiCalendar.Julian)
 
-  val domain: String = config.domain
+  val domain: Hostname = config.domain
 
   def https(path: String): String = Site.https(domain, path)
 
   // `mailto:` has a null host, so it is not a self-link; the comparison is the href host against `domain`.
   def sameSiteHost(uri: URI): Boolean =
     val hrefHost: String = uri.getHost
-    hrefHost != null && hrefHost.equalsIgnoreCase(domain)
+    hrefHost != null && hrefHost.equalsIgnoreCase(domain.written)
 
   def isInternalLink(
     href: String,
@@ -353,9 +353,9 @@ final class Site(options: SiteOptions) extends HeadContribution:
   def siteHeader(page: MarkupPage): Xml.Element = SiteChrome.header(this, page)
 
 object Site:
-  def https(domain: String, path: String): String =
+  def https(domain: Hostname, path: String): String =
     require(path.startsWith("/"), path)
-    s"https://$domain$path"
+    s"https://${domain.written}$path"
 
   def publisherVersion: String =
     Option(classOf[Site].getPackage.getImplementationVersion)

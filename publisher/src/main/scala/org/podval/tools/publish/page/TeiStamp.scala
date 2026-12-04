@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
 import org.podval.tools.publish.markup.{DocumentHeader, TeiCalendar, TeiXmlWriterConfig}
-import org.podval.tools.publish.site.{Site, SiteCredit}
+import org.podval.tools.publish.site.{Hostname, Site, SiteCredit}
 import org.podval.xml.{Xml, XmlAttribute, XmlDocument, XmlName}
 
 /** Fills `publicationStmt`, `sourceDesc`, `langUsage`, `calendarDesc`, and `revisionDesc`
@@ -74,7 +74,7 @@ object TeiStamp:
       elem(root, "date").set("when", page.site.publishedWhen(head.time))
     elem(root, "publicationStmt", Seq(publisher) ++ authority.toSeq ++ availability.toSeq ++ date.toSeq)
 
-  private def authorityOf(root: Xml.Element, name: String, domain: Option[String]): Xml.Element =
+  private def authorityOf(root: Xml.Element, name: String, domain: Option[Hostname]): Xml.Element =
     val nameEl: Xml.Element = elem(root, "name", Seq(Xml.text(name)))
     val link: Option[Xml.Element] =
       domain.map(host => elem(root, "ptr").set("target", Site.https(host, "/")))

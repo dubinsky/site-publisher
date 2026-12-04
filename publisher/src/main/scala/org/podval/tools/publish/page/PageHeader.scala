@@ -471,9 +471,9 @@ object PageHeader:
   private[page] def creditClause(page: Page): Option[String] =
     val credit: SiteCredit = page.site.credit
     val title: Option[String] =
-      credit.title.map(name => withUrl(name, Some(page.site.domain)))
+      credit.title.map(name => withUrl(name, Some(page.site.domain.written)))
     val party: Option[String] =
-      credit.attributionName.map(name => withUrl(name, credit.attributionDomain))
+      credit.attributionName.map(name => withUrl(name, credit.attributionDomain.map(_.written)))
     val parts: Seq[String] = credit.licenseName.toSeq ++ title.toSeq ++ party.toSeq
     Option.when(parts.nonEmpty)(parts.mkString(", "))
 

@@ -4,7 +4,7 @@ package org.podval.tools.publish.site
 final case class SiteCredit(
   title: Option[String],
   attributionName: Option[String],
-  attributionDomain: Option[String],
+  attributionDomain: Option[Hostname],
   licenseName: Option[String],
   licenseLink: Option[String]
 ) derives CanEqual

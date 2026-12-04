@@ -4,13 +4,12 @@ import org.podval.tools.publish.markup.TeiCalendar
 import org.podval.tools.publish.util.SchemaUtil
 import zio.blocks.schema.Schema
 import zio.blocks.schema.yaml.{Yaml, YamlCodec, YamlCodecError, YamlFormat, YamlReader}
-import java.net.{URI, URISyntaxException}
 import java.time.{DateTimeException, ZoneId}
 
-final class Config(
+final class Config private (
   val title: String,
   val description: String,
-  val domain: String,
+  val domain: Hostname,
   val author: String,
   val email: String,
   val math: Boolean = false,
@@ -47,7 +46,7 @@ object Config:
     * Independent of `license`. */
   final class Attribution(
     val name: String,
-    val domain: Option[String] = None
+    val domain: Option[Hostname] = None
   )
 
   final class License(
@@ -55,7 +54,13 @@ object Config:
     val link: Option[String] = None
   )
 
-  // Timezone and calendar stay strings so a bad value is an `Either`, not a throw inside `Schema.transform`.
+  private final class AttributionYaml(
+    val name: String,
+    val domain: Option[String] = None
+  )
+
+  // Timezone, calendar, and hostnames stay strings so a bad value is an `Either`,
+  // not a throw inside `Schema.transform`.
   private final class Fields(
     val title: String,
     val description: String,
@@ -66,7 +71,7 @@ object Config:
     val timezone: Option[String] = None,
     val lang: Option[String] = None,
     val favicon: Option[String] = None,
-    val attribution: Option[Attribution] = None,
+    val attribution: Option[AttributionYaml] = None,
     val license: Option[License] = None,
     val googleAnalytics: Option[String] = None,
     val paginatePosts: Option[Int] = None,
@@ -89,14 +94,16 @@ object Config:
   def encodeToString(config: Config): String = codec.encodeToString(Fields(
     title = config.title,
     description = config.description,
-    domain = config.domain,
+    domain = config.domain.written,
     author = config.author,
     email = config.email,
     math = config.math,
     timezone = config.timezone.map(_.getId),
     lang = config.lang,
     favicon = config.favicon,
-    attribution = config.attribution,
+    attribution = config.attribution.map(attribution =>
+      AttributionYaml(attribution.name, attribution.domain.map(_.written))
+    ),
     license = config.license,
     googleAnalytics = config.googleAnalytics,
     paginatePosts = config.paginatePosts,
@@ -127,20 +134,20 @@ object Config:
         teiDefaultCalendar <- fields.teiDefaultCalendar.fold[Either[String, Option[TeiCalendar]]](Right(None))(raw =>
           calendar(raw).map(Some(_))
         )
-        _ <- domainError("domain", fields.domain).toLeft(())
-        _ <- attributionError(fields.attribution).toLeft(())
+        domain <- Hostname.parse("domain", fields.domain)
+        attribution <- attributionError(fields.attribution)
         _ <- licenseError(fields.license).toLeft(())
       yield Config(
         title = fields.title,
         description = fields.description,
-        domain = fields.domain,
+        domain = domain,
         author = fields.author,
         email = fields.email,
         math = fields.math,
         timezone = timezone,
         lang = fields.lang,
         favicon = fields.favicon,
-        attribution = fields.attribution,
+        attribution = attribution,
         license = fields.license,
         googleAnalytics = fields.googleAnalytics,
         paginatePosts = fields.paginatePosts,
@@ -181,27 +188,13 @@ object Config:
     case other => other
 
   // A blank name is rejected here and trimmed at render. `domain` is a hostname, stored as written.
-  private def attributionError(attribution: Option[Attribution]): Option[String] = attribution.flatMap: attribution =>
-    if attribution.name.trim.isEmpty then Some("attribution.name is blank")
-    else attribution.domain.flatMap(raw => domainError("attribution.domain", raw))
-
-  private def domainError(field: String, raw: String): Option[String] =
-    if raw.trim.isEmpty then Some(s"$field is blank")
-    else if raw != raw.trim then Some(s"$field has surrounding space")
-    else
-      val parsed: Option[URI] =
-        try Some(URI("https://" + raw))
-        catch case _: URISyntaxException => None
-      val host: String = parsed.flatMap(uri => Option(uri.getHost)).getOrElse("")
-      val nothingElse: Boolean = parsed.exists: uri =>
-        uri.getRawUserInfo == null &&
-          uri.getPort == -1 &&
-          (uri.getRawPath == null || uri.getRawPath.isEmpty) &&
-          uri.getRawQuery == null &&
-          uri.getRawFragment == null
-      val ok: Boolean =
-        nothingElse && host.equalsIgnoreCase(raw) && raw.contains('.')
-      if ok then None else Some(s"$field is not a hostname")
+  private def attributionError(raw: Option[AttributionYaml]): Either[String, Option[Attribution]] =
+    raw.fold(Right(None)): attribution =>
+      if attribution.name.trim.isEmpty then Left("attribution.name is blank")
+      else attribution.domain match
+        case None => Right(Some(Attribution(attribution.name)))
+        case Some(domain) =>
+          Hostname.parse("attribution.domain", domain).map(host => Some(Attribution(attribution.name, Some(host))))
 
   private def licenseError(license: Option[License]): Option[String] = license.flatMap: license =>
     if license.name.trim.isEmpty then Some("license.name is blank")
