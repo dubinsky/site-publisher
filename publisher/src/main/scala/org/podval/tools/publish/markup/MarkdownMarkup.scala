@@ -2,7 +2,6 @@ package org.podval.tools.publish.markup
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.prose.MarkdownProse
-import org.podval.tools.publish.util.IdGenerator
 import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlElement}
 import org.podval.xml.XmlNode.convertElements
 import scala.jdk.CollectionConverters.SeqHasAsJava
@@ -167,12 +166,9 @@ object MarkdownMarkup extends Markup(
       .add(Glossary.ListClass)
 
   private def takeTermId(dt: Xml.Element): (Option[String], Xml.Element) =
-    val fromDt: Option[String] = dt.getId.filter(_.nonEmpty)
-    val term: Xml.Element = if fromDt.isEmpty then dt else dt.setId("")
-    val id: Option[String] = fromDt.orElse:
-      val text: String = term.getText.trim
-      Option.when(text.nonEmpty)(IdGenerator.toId(text))
-    (id, term)
+    val explicit: Option[String] = dt.getId.filter(_.nonEmpty)
+    val term: Xml.Element = if explicit.isEmpty then dt else dt.setId("")
+    (Glossary.termId(explicit, term.getText), term)
 
   // Note: without FootnotesExtension, FlexMark treats footnotes as links,
   // and by the time we get to `convertFootnotes()` footnotes are gone -
