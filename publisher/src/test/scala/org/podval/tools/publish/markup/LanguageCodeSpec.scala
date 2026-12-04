@@ -32,6 +32,7 @@ final class LanguageCodeSpec extends AnyFunSuite:
     val code: String = "xx-Arab-AR"
     assert(LanguageCode.direction(code) == "rtl")
     assert(LanguageCode.scriptFamily(code)(Character.UnicodeBlock.ARABIC))
+    assert(!LanguageCode.scriptFamily(code)(Character.UnicodeBlock.HEBREW))
   }
 
   test("he and yi match Hebrew and not Arabic") {
