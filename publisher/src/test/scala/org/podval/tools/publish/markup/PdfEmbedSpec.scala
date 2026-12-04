@@ -39,6 +39,32 @@ final class PdfEmbedSpec extends AnyFunSuite:
     assert(objects.head.gather(el => Option.when(el.isA)(el)).nonEmpty, dumped)
   }
 
+  test("wiki pixel pipe keeps page, height, and the raw label") {
+    val target: WikiLink.Target = WikiLink.parseTarget("![[file.pdf#page=2&height=480|320X240]]").get
+    assert(target.path == "file.pdf")
+    assert(target.fragment.contains("page=2&height=480"))
+    assert(target.pixels.map(_.raw).contains("320X240"))
+    assert(target.title.isEmpty)
+    val made: Xml.Element = WikiLink.make(target)
+    assert(made.get("data-wiki-label").contains("320X240"))
+    assert(made.getText == "![[320X240]]")
+    val embedded: Xml.Element = WikiLink.embed(made, target.ref).get
+    val dumped: String = render(embedded)
+    assert(dumped.contains("""data="file.pdf#page=2""""), dumped)
+    assert(dumped.contains("--pdf-embed-height: 480px"), dumped)
+    assert(dumped.contains("Open PDF: 320X240"), dumped)
+    assert(!dumped.contains("Open PDF: file.pdf"), dumped)
+    assert(!dumped.contains("Open PDF: 320x240"), dumped)
+    // Filename text would make embedLabel return the file name, so the label has to come from the pixel token.
+    val filenameText: Xml.Element = made.setText("![[file.pdf]]")
+    val fromAttribute: String = render(WikiLink.embed(filenameText, target.ref).get)
+    assert(fromAttribute.contains("""data="file.pdf#page=2""""), fromAttribute)
+    assert(fromAttribute.contains("--pdf-embed-height: 480px"), fromAttribute)
+    assert(fromAttribute.contains("Open PDF: 320X240"), fromAttribute)
+    assert(!fromAttribute.contains("Open PDF: file.pdf"), fromAttribute)
+    assert(!fromAttribute.contains("Open PDF: 320x240"), fromAttribute)
+  }
+
   test("WikiLink.embed of a pdf transclusion") {
     val a: Xml.Element = Xml
       .element(XmlElement.A)

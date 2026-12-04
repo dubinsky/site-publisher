@@ -44,6 +44,36 @@ final class WikiLinkSpec extends AnyFunSuite:
     assert(img.get("height").contains("240"), dumped)
   }
 
+  test("embed image keeps the raw pixel token") {
+    val target: WikiLink.Target = WikiLink.parseTarget("![[pixel.svg|320X240]]").get
+    assert(target.pixels.map(_.raw).contains("320X240"))
+    assert(target.title.isEmpty)
+    val made: Xml.Element = WikiLink.make(target)
+    assert(made.get("data-wiki-label").contains("320X240"))
+    assert(!made.get("data-wiki-label").exists(_.contains("320x240")))
+    assert(made.getText == "![[320X240]]")
+    assert(!made.getText.contains("320x240"))
+    val img: Xml.Element = WikiLink.embed(made, target.ref).get
+    assert(img.get(XmlAttribute.Src).contains("pixel.svg"))
+    assert(img.get("width").contains("320"))
+    assert(img.get("height").contains("240"))
+  }
+
+  test("embed image |0 and |320x0 stay titles") {
+    val zero: WikiLink.Target = WikiLink.parseTarget("![[pixel.svg|0]]").get
+    assert(zero.title.contains("0"))
+    assert(zero.pixels.isEmpty)
+    val zeroImg: Xml.Element = WikiLink.embed(WikiLink.make(zero), zero.ref).get
+    assert(zeroImg.get("width").isEmpty)
+    assert(zeroImg.get("height").isEmpty)
+    val flat: WikiLink.Target = WikiLink.parseTarget("![[pixel.svg|320x0]]").get
+    assert(flat.title.contains("320x0"))
+    assert(flat.pixels.isEmpty)
+    val flatImg: Xml.Element = WikiLink.embed(WikiLink.make(flat), flat.ref).get
+    assert(flatImg.get("width").isEmpty)
+    assert(flatImg.get("height").isEmpty)
+  }
+
   // href is the label on purpose. Resolution must read data-wiki-ref, not the label and not the text node.
   test("resolve uses data-wiki-ref when the label differs and the text node is gone") {
     withSite: site =>
