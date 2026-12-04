@@ -11,7 +11,7 @@ object AuthoredHarvest:
 
   def isAuthored(content: PageContent): Boolean = content.doc match
     case _: DocumentContent | _: EntityContent | _: MarkupContent => true
-    case _: StoreContent | _: EntityListsContent => false
+    case _: StoreContent | _: EntityListsContent | _: MalformedContent => false
 
   /** Own front matter for chips, graph node `tags`, `Seo.author`, and `Feed` author/tags.
     * A `FullMarkupPage` that still owns the file, or a non-full page whose source is authored.

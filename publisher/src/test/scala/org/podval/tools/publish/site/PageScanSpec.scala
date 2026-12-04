@@ -166,7 +166,10 @@ final class PageScanSpec extends AnyFunSuite:
       site.generate()
       val errors: String = html(target, "errors.html")
       val home: String = html(target, "index.html")
+      val bad: String = html(target, "bad.html")
       assert(home.contains("Home stays."), home)
+      assert(bad.contains("""class="page-header""""), bad)
+      assert(!bad.contains("malformed Markdown"), bad)
       assert(errors.contains("""id="malformed-xml""""), errors)
       assert(errors.contains("/bad.md"), errors)
       val recorded: Int = errors.split("malformed XML \\(Markdown\\)", -1).length - 1

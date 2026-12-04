@@ -307,6 +307,15 @@ final class MarkupContent(
   prepared: Content.Prepared
 ) extends AuthoredContent(prepared)
 
+final class MalformedContent extends Content:
+  /** Empty, and a new element per call so a later transform cannot alias pages. */
+  override def xml: Xml.Element = Xml.element(XmlElement.Div)
+  override def markupBody(
+    pageContent: PageContent,
+    sectionId: Option[String],
+    isTerminal: Boolean
+  ): Option[Xml.Element] = None
+
 final class StoreContent(
   val index: StoreIndex.Decoded
 ) extends Content:

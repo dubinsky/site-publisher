@@ -68,12 +68,14 @@ final class PageSource(
     xml: Xml.Element,
     firstReading: Boolean = true
   ): PageContent =
+    cacheContent(frontMatter, PageContent(this, frontMatter, xml, firstReading))
+
+  private def cacheContent(frontMatter: FrontMatter, result: PageContent): PageContent =
     frontMatter.permalink match
       case Some(FrontMatter.Permalink.Relative(raw)) if !permalinkReported =>
         permalinkReported = true
         error(PageError.Permalink, s"permalink must be absolute: $raw")
       case _ =>
-    val result: PageContent = PageContent(this, frontMatter, xml, firstReading)
     contentVar = Some(SoftReference(result))
     result
 
@@ -100,17 +102,14 @@ final class PageSource(
       ) match
         case MarkupRead.Parsed(frontMatter, xml) =>
           cache(frontMatter, xml, firstReading)
-        case MarkupRead.Malformed(frontMatter, detail) =>
-          cache(frontMatter, fallbackBody(markup, detail), firstReading)
+        case MarkupRead.Malformed(frontMatter, _) =>
+          cacheContent(frontMatter, PageContent.malformed(this, frontMatter))
 
     contentVar match
       case None => readParseAndCache("Reading", firstReading = recordParseErrors)
       case Some(reference) => reference.get match
         case None => readParseAndCache("Re-reading evicted", firstReading = false)
         case Some(cached) => cached
-
-  private def fallbackBody(markup: Markup, detail: String): Xml.Element =
-    Xml.element(markup.name).addClass(s"malformed-${markup.name}").setText(detail)
 
   /** Source before `process`. The published TEI is stamped from this, not from the HTML tree. */
   def readRaw(): MarkupRead =

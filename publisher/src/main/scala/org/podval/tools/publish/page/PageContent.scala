@@ -17,19 +17,13 @@ object PageContent:
     xml: Xml.Element,
     firstReading: Boolean
   ): PageContent =
-    val xmlLang: Option[LanguageCode] = LanguageCode.parse(DocumentHeader.textXmlLang(xml))
-    val suffix: Option[LanguageCode] = Alternates.suffixLanguage(source.sourcePath)
-    val directory: Option[LanguageCode] =
-      Alternates.alternateDirectoryCode(source.sourcePath).flatMap(Language.forDefaultName).map(LanguageCode.Known(_))
-    val front: Option[LanguageCode] = frontMatter.lang
-    // One cascade: TEI `text/@xml:lang`, else the filename suffix, else a site-root language
-    // directory, else front matter, else the site code. `lang` returns this stored code.
-    val fileLang: Option[LanguageCode] = xmlLang.orElse(suffix).orElse(directory).orElse(front)
-    source.setFileLanguage(fileLang)
-    val siteCode: LanguageCode =
-      source.page.site.language.code.getOrElse(LanguageCode.Known(Language.English))
-    source.setDocumentLanguage(fileLang.getOrElse(siteCode))
-    reportLanguageAgreement(source, xml, xmlLang, front, suffix, directory)
+    storeCascade(
+      source,
+      frontMatter,
+      xmlLang = LanguageCode.parse(DocumentHeader.textXmlLang(xml)),
+      bare = LanguageCode.parse(DocumentHeader.textBareLang(xml)),
+      teiRoot = xml.isNamed("TEI")
+    )
     val (title: Option[Xml.Element], doc: Content) = Content.parse(source, xml, firstReading)
 
     (frontMatter.title, title) match
@@ -48,21 +42,39 @@ object PageContent:
       doc = doc
     )
 
-  /** Signals on this file only. The site language is not one.
-    * A missing `text/@xml:lang` counts only for a TEI root, and only when a suffix or language directory is present.
-    * Suffix is listed before the directory.
+  def malformed(source: PageSource, frontMatter: FrontMatter): PageContent =
+    storeCascade(source, frontMatter, xmlLang = None, bare = None, teiRoot = false)
+    new PageContent(
+      source = source,
+      frontMatter = frontMatter,
+      title = None,
+      doc = new MalformedContent
+    )
+
+  /** One cascade: TEI `text/@xml:lang`, else the filename suffix, else a site-root language
+    * directory, else front matter, else the site code. `lang` returns this stored code.
     */
-  private def reportLanguageAgreement(
+  private def storeCascade(
     source: PageSource,
-    xml: Xml.Element,
+    frontMatter: FrontMatter,
     xmlLang: Option[LanguageCode],
-    front: Option[LanguageCode],
-    suffix: Option[LanguageCode],
-    directory: Option[LanguageCode]
+    bare: Option[LanguageCode],
+    teiRoot: Boolean
   ): Unit =
-    val bare: Option[LanguageCode] = LanguageCode.parse(DocumentHeader.textBareLang(xml))
+    val suffix: Option[LanguageCode] = Alternates.suffixLanguage(source.sourcePath)
+    val directory: Option[LanguageCode] =
+      Alternates.alternateDirectoryCode(source.sourcePath).flatMap(Language.forDefaultName).map(LanguageCode.Known(_))
+    val front: Option[LanguageCode] = frontMatter.lang
+    val fileLang: Option[LanguageCode] = xmlLang.orElse(suffix).orElse(directory).orElse(front)
+    source.setFileLanguage(fileLang)
+    val siteCode: LanguageCode =
+      source.page.site.language.code.getOrElse(LanguageCode.Known(Language.English))
+    source.setDocumentLanguage(fileLang.getOrElse(siteCode))
+    // Signals on this file only. The site language is not one.
+    // A missing `text/@xml:lang` counts only for a TEI root, and only when a suffix or language directory is present.
+    // Suffix is listed before the directory.
     val codes: Seq[LanguageCode] = (xmlLang.toSeq ++ Seq(bare, front, suffix, directory).flatten).distinct
-    val missing: Boolean = xml.isNamed("TEI") && xmlLang.isEmpty && suffix.orElse(directory).isDefined
+    val missing: Boolean = teiRoot && xmlLang.isEmpty && suffix.orElse(directory).isDefined
     val signals: Seq[String] = (if missing then Seq("missing") else Seq.empty) ++ codes.map(_.code)
     if signals.length > 1 then
       source.markLanguageDisagreement()
