@@ -69,8 +69,8 @@ object CollectionIndex:
   def fileName(page: Page): String =
     page.sourcePath.map(_.fileName).getOrElse(page.path.fileName)
 
-  /** Not `page.path.fileName` when a source path exists. A post publishes
-    * `_posts/2020-10-23-photo-ru` as `photo-ru`, and that stem is not a `+lang` suffix.
+  /** Do not parse `page.path.fileName` when a source path exists: the two stems
+    * parse to different bases (`2020-10-23-photo` vs `photo`).
     */
   def parsedFileName(page: Page): FileName =
     page.source.map(_.fileName).getOrElse(FileName(fileName(page)))
