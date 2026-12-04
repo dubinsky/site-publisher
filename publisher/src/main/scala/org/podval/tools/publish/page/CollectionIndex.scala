@@ -60,14 +60,20 @@ object CollectionIndex:
       .filterNot(isReading)
       .sortBy(baseName)
 
-  def isTranslation(page: Page): Boolean = FileName(fileName(page)).lang.isDefined
+  def isTranslation(page: Page): Boolean = parsedFileName(page).lang.isDefined
 
-  def isReading(page: Page): Boolean = FileName(fileName(page)).reading
+  def isReading(page: Page): Boolean = parsedFileName(page).reading
 
-  def baseName(page: Page): String = FileName(fileName(page)).base
+  def baseName(page: Page): String = parsedFileName(page).base
 
   def fileName(page: Page): String =
     page.sourcePath.map(_.fileName).getOrElse(page.path.fileName)
+
+  /** Not `page.path.fileName` when a source path exists. A post publishes
+    * `_posts/2020-10-23-photo-ru` as `photo-ru`, and that stem is not a `+lang` suffix.
+    */
+  def parsedFileName(page: Page): FileName =
+    page.source.map(_.fileName).getOrElse(FileName(fileName(page)))
 
   /** The `+reg` sibling of this page, same extension and parent. A reading has none. */
   def readingOf(page: Page): Option[MarkupPage] =

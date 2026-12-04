@@ -62,7 +62,7 @@ final class DirectoryPage(site: Site, path: Path) extends FullMarkupPage(site, p
 
   /** A reading sits in the original's slot, so its neighbors are that page's neighbors. */
   private def readingPosition(list: List[Page], page: Page): Option[Int] =
-    val transcribed: FileName = FileName(CollectionIndex.fileName(page)).transcribed
+    val transcribed: FileName = CollectionIndex.parsedFileName(page).transcribed
     val exact: Int = list.indexWhere(child => CollectionIndex.fileName(child) == transcribed.stem)
     if exact >= 0 then Some(exact)
     else siblingSlot(list, transcribed.base)

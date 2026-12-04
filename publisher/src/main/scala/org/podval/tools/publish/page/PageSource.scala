@@ -2,7 +2,7 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup.{LanguageCode, Markup}
-import org.podval.tools.publish.site.{PageError, PageErrorReporter, Path}
+import org.podval.tools.publish.site.{FileName, PageError, PageErrorReporter, Path}
 import org.podval.xml.Xml
 import scala.ref.SoftReference
 
@@ -13,6 +13,8 @@ final class PageSource(
   val frontMatterStandAlone: Option[Path],
   val recordParseErrors: Boolean = true
 ) extends PageErrorReporter:
+  val fileName: FileName = FileName(sourcePath.fileName)
+
   // A nested `content` read must not clear this before the outer parse finishes.
   private var quietDepth: Int = 0
 
