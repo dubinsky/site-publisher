@@ -32,9 +32,10 @@ object Pb:
   def missingLine(
     n: Option[String],
     empty: Boolean,
-    chrome: Option[(String, String)] = None
+    chrome: Option[(String, String)] = None,
+    pageType: PageType = PageType.Manuscript
   )(using Language.Spec): Xml.Element =
-    val label: String = displayLabel(n)
+    val label: String = displayLabel(n, pageType)
     val sentence: String = missingSentence(label, empty)
     // The sentence is the visible text, so the tooltip is not also the accessible description.
     var result: Xml.Element = Xml.element(XmlElement.Span)
@@ -48,9 +49,10 @@ object Pb:
   def anchor(
     n: Option[String],
     blank: Boolean = false,
-    chrome: Option[(String, String)] = None
+    chrome: Option[(String, String)] = None,
+    pageType: PageType = PageType.Manuscript
   )(using Language.Spec): Xml.Element =
-    val label: String = displayLabel(n)
+    val label: String = displayLabel(n, pageType)
     val sentence: String = facsimileSentence(label)
     val visible: Seq[Xml.Node] =
       if label.isEmpty then Seq(icon) else Seq(icon, textSpan(NameClass, label))
@@ -70,8 +72,8 @@ object Pb:
       val (code, dir) = pair
       element.set(XmlAttribute.Lang, code).set("dir", dir)
 
-  private def displayLabel(n: Option[String]): String =
-    n.fold("")(PageType.Manuscript.displayName)
+  private def displayLabel(n: Option[String], pageType: PageType): String =
+    n.fold("")(pageType.displayName)
 
   private def missingSentence(label: String, empty: Boolean)(using Language.Spec): String =
     if label.isEmpty then Messages.text("pb.missing")

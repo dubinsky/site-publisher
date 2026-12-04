@@ -13,6 +13,8 @@ trait PageErrorReporter:
 
   def teiDefaultCalendarIsJulian: Boolean = false
 
+  def pageType: PageType = PageType.Manuscript
+
   /** Interface `lang` and `dir` when the document language differs from the site.
     * Stamped on `a.pb`, `span.pb`, and on editorial hover tips: date, gap, unclear, hand,
     * and a footnote that has no `xml:lang`.

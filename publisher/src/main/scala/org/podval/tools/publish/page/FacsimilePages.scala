@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
-import org.podval.tools.publish.markup.{Figure, Messages, PageType, Pb}
+import org.podval.tools.publish.markup.{Figure, Messages, Pb}
 import org.podval.tools.publish.site.Path
 import org.podval.xml.{CssClass, Xml, XmlAttribute, XmlElement}
 
@@ -127,7 +127,7 @@ object FacsimilePages:
     document.doc.flatMap(_.documentHeader).toSeq.flatMap(_.pbs).filterNot(_.isMissing)
 
   private def displayName(document: FullMarkupPage, n: String): String =
-    document.parent.flatMap(_.store).map(_.pageType).getOrElse(PageType.Manuscript).displayName(n)
+    document.collectionPageType.displayName(n)
 
   private def pageFigure(document: FullMarkupPage, pb: Pb)(using Language.Spec): Xml.Element =
     val id: String = Pb.pageId(pb.n)

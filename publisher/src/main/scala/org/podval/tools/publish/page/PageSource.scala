@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
-import org.podval.tools.publish.markup.{LanguageCode, Markup, PageErrorKind, PageErrorReporter}
+import org.podval.tools.publish.markup.{LanguageCode, Markup, PageErrorKind, PageErrorReporter, PageType}
 import org.podval.tools.publish.site.{FileName, Path}
 import org.podval.xml.Xml
 import scala.ref.SoftReference
@@ -34,6 +34,8 @@ final class PageSource(
   override def languageSpec: Language.Spec = page.site.languageSpec
 
   override def teiDefaultCalendarIsJulian: Boolean = page.site.teiDefaultCalendarIsJulian
+
+  override def pageType: PageType = page.collectionPageType
 
   private var documentLanguageVar: Option[LanguageCode] = None
 

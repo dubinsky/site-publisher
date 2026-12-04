@@ -276,16 +276,17 @@ object TeiMarkup extends Markup(
     else
       given Language.Spec = errorReporter.languageSpec
       val chrome: Option[(String, String)] = errorReporter.interfaceChrome
+      val pageType: PageType = errorReporter.pageType
       Pb.from(element) match
         case Some(pb) =>
           val n: Option[String] = Some(pb.n)
-          if pb.isMissing then Pb.missingLine(n, empty = pb.isEmpty, chrome = chrome)
-          else Pb.anchor(n, blank = blankPages.contains(pb.n), chrome = chrome)
+          if pb.isMissing then Pb.missingLine(n, empty = pb.isEmpty, chrome = chrome, pageType = pageType)
+          else Pb.anchor(n, blank = blankPages.contains(pb.n), chrome = chrome, pageType = pageType)
         // `@n` is required on `Pb`. A break without it still renders; missing and empty are not on that value.
         case None =>
           if Pb.truth(element.get("missing")) then
-            Pb.missingLine(None, empty = Pb.truth(element.get("empty")), chrome = chrome)
-          else Pb.anchor(None, chrome = chrome)
+            Pb.missingLine(None, empty = Pb.truth(element.get("empty")), chrome = chrome, pageType = pageType)
+          else Pb.anchor(None, chrome = chrome, pageType = pageType)
 
   // Figure in TEI: <figure> with <graphic url> (already <img>) and optional <head>/<figDesc>.
   // Convert after Xml2Html so Figure IR classes are not prefixed to tei-class.

@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
 import org.podval.metadata.Names
-import org.podval.tools.publish.markup.EntityKind
+import org.podval.tools.publish.markup.{EntityKind, PageType}
 import org.podval.tools.publish.site.{Path, Site}
 import org.podval.tools.publish.util.{Date, Http, Icon}
 import org.podval.xml.Xml
@@ -167,6 +167,11 @@ abstract class Page(
         val rest: List[Page] = loop(parent.parent)
         if parent.store.isDefined then rest :+ parent else rest
     loop(parent)
+
+  /** Not `this.content`: `PageSource.cache` is still building it. */
+  private[publish] def collectionPageType: PageType =
+    storeAncestors.reverse.flatMap(_.store).find(_.isCollection).map(_.pageType)
+      .getOrElse(PageType.Manuscript)
 
   private[publish] def isCollectionDocument: Boolean =
     store.isEmpty && storeAncestors.exists(_.store.exists(_.isCollection))

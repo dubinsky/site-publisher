@@ -634,6 +634,22 @@ final class TeiMarkupSpec extends AnyFunSuite:
     assert(!dumped.contains("⎙"), dumped)
   }
 
+  test("book pageType prints the raw break name") {
+    val reporter: PageErrorReporter = new PageErrorReporter:
+      override def error(
+        kind: PageErrorKind,
+        message: String,
+        cause: Option[Throwable] = None
+      ): Unit = ()
+      override def pageType: PageType = PageType.Book
+    val dumped: String = render(TeiMarkup.process(parse(
+      """<TEI><text><body><pb n="084-2"/></body></text></TEI>"""
+    ), reporter).body)
+    assert(dumped.contains("""class="pb-name""""), dumped)
+    assert(dumped.contains(">084-2</span>"), dumped)
+    assert(!dumped.contains("об"), dumped)
+  }
+
   test("a missing pb is a faded icon and a line, with the same sentence as its tooltip") {
     val dumped: String = render(process(
       """<TEI>
