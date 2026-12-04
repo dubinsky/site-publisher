@@ -2,7 +2,7 @@ package org.podval.tools.publish.site
 
 import org.podval.tools.publish.markup.{DocBookMarkup, EntityKind, Markup, TeiMarkup, XmlMarkup}
 import org.podval.tools.publish.page.FrontMatter
-import org.podval.tools.publish.prose.{ProseFormatter, ProseKind, ProseOptions, SourceKind}
+import org.podval.tools.publish.prose.{FrontMatterFence, ProseFormatter, ProseKind, ProseOptions, SourceKind}
 import org.podval.tools.publish.util.{Files, Logging}
 import org.podval.xml.{Xml, XmlParser, XmlWriterConfig}
 import org.slf4j.{Logger, LoggerFactory}
@@ -68,25 +68,27 @@ object PrettyPrint:
 
   private def file(source: Source, root: NioPath, path: Seq[String], child: File): Counts =
     val (name, extension) = Files.nameAndExtension(child.getName)
-    val kind: SourceKind = SourceKind.classify(extension)
-    if kind == SourceKind.Other && !extension.contains(XmlMarkup.extension) then Counts()
-    else if !inside(root, child) then
-      warn(source, child, "path realpath is outside the source directory")
-      Counts().incConsidered.incOutside
-    else
-      val sourcePath: Path = Path(path :+ name, extension)
-      if Pages.isAssetPassThrough(source.directory, sourcePath, sidecar(source, sourcePath)) then
-        source.log.debug(s"asset pass-through: ${relative(source, child)}")
+    SourceKind.classify[Nothing](extension) match
+      case SourceKind.Other if !extension.contains(XmlMarkup.extension) =>
         Counts()
-      else
-        format(source, child, kind)
+      case other =>
+        if !inside(root, child) then
+          warn(source, child, "path realpath is outside the source directory")
+          Counts().incConsidered.incOutside
+        else
+          val sourcePath: Path = Path(path :+ name, extension)
+          if Pages.isAssetPassThrough(source.directory, sourcePath, sidecar(source, sourcePath)) then
+            source.log.debug(s"asset pass-through: ${relative(source, child)}")
+            Counts()
+          else
+            format(source, child, other)
 
   private def sidecar(source: Source, markup: Path): Option[Path] =
     FrontMatter.standAloneExtensions
       .map(markup.withExtension)
       .find(path => path.file(source.directory).isFile)
 
-  private def format(source: Source, file: File, kind: SourceKind): Counts =
+  private def format(source: Source, file: File, kind: SourceKind[Nothing]): Counts =
     val relativePath: String = relative(source, file)
     Files.readUtf8(file) match
       case Left(error) =>
@@ -128,7 +130,7 @@ object PrettyPrint:
         Counts().incConsidered.incMalformed
       case Right(document) =>
         val localName: String = document.root.getName.localName
-        SourceKind.classify(Some(XmlMarkup.extension), Some(localName)) match
+        SourceKind.classify(Some(XmlMarkup.extension), Some(localName), Markup.forElement) match
           case SourceKind.Xml(markup) =>
             val rendered: String = writerConfig(markup, localName).render(document)
             val output: String = rawPrefix + rendered
@@ -153,9 +155,9 @@ object PrettyPrint:
       source.log.info(s"pretty-print $relativePath")
       Counts().incConsidered.incWrote.plus(kind)
 
-  def peelFrontMatter(raw: String): (String, String) = FrontMatter.fence(raw) match
-    case FrontMatter.FenceScan.Closed(fence) => (fence.rawPrefix, fence.body)
-    case FrontMatter.FenceScan.UnclosedToml | FrontMatter.FenceScan.Absent => ("", raw)
+  def peelFrontMatter(raw: String): (String, String) = FrontMatterFence.fence(raw) match
+    case FrontMatterFence.FenceScan.Closed(fence) => (fence.rawPrefix, fence.body)
+    case FrontMatterFence.FenceScan.UnclosedToml | FrontMatterFence.FenceScan.Absent => ("", raw)
 
   private def internalSubset(body: String): Boolean =
     val start: Int = body.indexOf("<!DOCTYPE")

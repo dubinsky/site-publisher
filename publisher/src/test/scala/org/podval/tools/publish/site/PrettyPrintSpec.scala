@@ -1,6 +1,7 @@
 package org.podval.tools.publish.site
 
-import org.podval.tools.publish.markup.TeiXmlWriterConfig
+import org.podval.tools.publish.markup.{AsciiDocMarkup, HtmlMarkup, MarkdownMarkup, TeiXmlWriterConfig, XmlMarkup}
+import org.podval.tools.publish.prose.SourceKind
 import org.podval.xml.Xml
 import org.scalatest.funsuite.AnyFunSuite
 import java.nio.charset.StandardCharsets
@@ -262,4 +263,16 @@ final class PrettyPrintSpec extends AnyFunSuite:
       assert(printed.contains("""<xref linkend="x"/>"""), printed)
       assert(printed.contains("word<footnote>"), printed)
       assert(!printed.contains("word <footnote>"), printed)
+  }
+
+  test("prose extensions classify as prose and html and xml do not") {
+    def prose(extension: String): Boolean =
+      SourceKind.classify[Nothing](Some(extension)) match
+        case SourceKind.Prose(_) => true
+        case _ => false
+
+    MarkdownMarkup.extensions.foreach(extension => assert(prose(extension)))
+    AsciiDocMarkup.extensions.foreach(extension => assert(prose(extension)))
+    assert(!prose(HtmlMarkup.extension))
+    assert(!prose(XmlMarkup.extension))
   }

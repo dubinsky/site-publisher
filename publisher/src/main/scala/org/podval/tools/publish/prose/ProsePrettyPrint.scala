@@ -1,7 +1,6 @@
 package org.podval.tools.publish.prose
 
-import org.podval.tools.publish.page.FrontMatter
-import org.podval.tools.publish.site.Ignore
+import org.podval.tools.publish.site.{Ignore, Pages}
 import org.podval.tools.publish.util.{Files, Options}
 import java.io.File
 import java.nio.file.{Files as NioFiles, Path as NioPath}
@@ -65,7 +64,7 @@ object ProsePrettyPrint:
       finally stream.close()
     else
       val extension: Option[String] = Files.nameAndExtension(file.getName)._2
-      SourceKind.classify(extension) match
+      SourceKind.classify[Nothing](extension) match
         case SourceKind.Prose(prose) =>
           formatFile(file, options, prose)
         case _ =>
@@ -81,7 +80,7 @@ object ProsePrettyPrint:
         true
       case Right(text) =>
         val stem: String = Files.nameAndExtension(file.getName)._1
-        val side: Option[File] = FrontMatter.standAloneExtensions
+        val side: Option[File] = Pages.standAloneExtensions
           .map(ext => new File(file.getParentFile, s"$stem.$ext"))
           .find(_.isFile)
         side.map(Files.readUtf8) match
@@ -89,7 +88,7 @@ object ProsePrettyPrint:
             skip(file.getPath, "bad-utf8")
             true
           case decoded =>
-            if FrontMatter.isAssetPassThrough(text, decoded.flatMap(_.toOption)) then
+            if Pages.isAssetPassThrough(text, decoded.flatMap(_.toOption)) then
               skip(file.getPath, "asset")
               true
             else prose.format(text, options) match

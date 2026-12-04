@@ -1,17 +1,11 @@
 package org.podval.tools.publish.markup
 
 import org.podval.metadata.Language
-import org.podval.tools.publish.prose.{MarkdownProse, ProseFormatter}
+import org.podval.tools.publish.prose.MarkdownProse
 import org.podval.tools.publish.util.IdGenerator
 import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlElement}
 import org.podval.xml.XmlNode.convertElements
 import scala.jdk.CollectionConverters.SeqHasAsJava
-import com.vladsch.flexmark.ext.autolink.AutolinkExtension
-import com.vladsch.flexmark.ext.definition.DefinitionExtension
-import com.vladsch.flexmark.ext.footnotes.FootnoteExtension
-import com.vladsch.flexmark.ext.gfm.strikethrough.StrikethroughExtension
-import com.vladsch.flexmark.ext.gfm.tasklist.TaskListExtension
-import com.vladsch.flexmark.ext.tables.TablesExtension
 import com.vladsch.flexmark.html.HtmlRenderer
 import com.vladsch.flexmark.parser.Parser
 import java.io.File
@@ -24,34 +18,15 @@ object MarkdownMarkup extends Markup(
   rendersToXml = true,
   xmlWriterConfig = HtmlXmlWriterConfig,
 ):
-  private val extensionsCommon: List[Parser.ParserExtension & HtmlRenderer.HtmlRendererExtension] = List(
-    DefinitionExtension.create,
-    FootnoteExtension.create,
-    StrikethroughExtension.create,
-    TablesExtension.create,
-    TaskListExtension.create
-  )
-
-  private val extensionsParser: List[Parser.ParserExtension] = extensionsCommon ++ List(
-    AutolinkExtension.create
-  )
-
-  /** Flexmark extensions the HTML parser uses. The prose parser adds wiki links on top. */
-  private[publish] def proseParserExtensions: List[Parser.ParserExtension] = extensionsParser
-  private val extensionsRenderer: List[HtmlRenderer.HtmlRendererExtension] = extensionsCommon ++ List(
-  )
-
   private val parser: Parser = Parser
     .builder()
-    .extensions(extensionsParser.asJava)
+    .extensions(MarkdownProse.parserExtensions.asJava)
     .build
 
   private val renderer: HtmlRenderer = HtmlRenderer
     .builder()
-    .extensions(extensionsRenderer.asJava)
+    .extensions(MarkdownProse.extensionsCommon.asJava)
     .build
-
-  override def proseFormatter: Option[ProseFormatter] = Some(MarkdownProse)
 
   // Note: FlexMark Parser and Renderer do not throw exceptions on invalid syntax and such.
   private def parseAndRenderMarkdown(content: String): String = renderer.render(parser.parse(content))

@@ -1,16 +1,17 @@
 package org.podval.tools.publish.prose
 
 import com.vladsch.flexmark.ast.*
-import com.vladsch.flexmark.ext.definition.{DefinitionItem, DefinitionList, DefinitionTerm}
-import com.vladsch.flexmark.ext.footnotes.{Footnote, FootnoteBlock}
-import com.vladsch.flexmark.ext.gfm.strikethrough.Strikethrough
-import com.vladsch.flexmark.ext.gfm.tasklist.TaskListItem
-import com.vladsch.flexmark.ext.tables.TableBlock
+import com.vladsch.flexmark.ext.autolink.AutolinkExtension
+import com.vladsch.flexmark.ext.definition.{DefinitionExtension, DefinitionItem, DefinitionList, DefinitionTerm}
+import com.vladsch.flexmark.ext.footnotes.{Footnote, FootnoteBlock, FootnoteExtension}
+import com.vladsch.flexmark.ext.gfm.strikethrough.{Strikethrough, StrikethroughExtension}
+import com.vladsch.flexmark.ext.gfm.tasklist.{TaskListExtension, TaskListItem}
+import com.vladsch.flexmark.ext.tables.{TableBlock, TablesExtension}
 import com.vladsch.flexmark.ext.wikilink.{WikiImage, WikiLink, WikiLinkExtension}
+import com.vladsch.flexmark.html.HtmlRenderer
 import com.vladsch.flexmark.parser.Parser
 import com.vladsch.flexmark.util.ast.{Block, Document, Node}
 import com.vladsch.flexmark.util.data.MutableDataSet
-import org.podval.tools.publish.markup.MarkdownMarkup
 import scala.jdk.CollectionConverters.SeqHasAsJava
 
 import ProseLayout.Token
@@ -38,12 +39,25 @@ object MarkdownProse extends ProseFormatter:
     val here: List[String] = if node.isInstanceOf[Block] then List(node.getClass.getSimpleName) else Nil
     here ++ children(node).flatMap(blocks)
 
+  private[publish] val extensionsCommon
+    : List[Parser.ParserExtension & HtmlRenderer.HtmlRendererExtension] =
+    List(
+      DefinitionExtension.create,
+      FootnoteExtension.create,
+      StrikethroughExtension.create,
+      TablesExtension.create,
+      TaskListExtension.create
+    )
+
+  private[publish] val parserExtensions: List[Parser.ParserExtension] =
+    extensionsCommon :+ AutolinkExtension.create
+
   private lazy val parser: Parser =
     val data = new MutableDataSet()
     data.set(WikiLinkExtension.LINK_FIRST_SYNTAX, java.lang.Boolean.TRUE)
     data.set(WikiLinkExtension.ALLOW_ANCHORS, java.lang.Boolean.TRUE)
     data.set(WikiLinkExtension.IMAGE_LINKS, java.lang.Boolean.TRUE)
-    Parser.builder(data).extensions((MarkdownMarkup.proseParserExtensions :+ WikiLinkExtension.create).asJava).build
+    Parser.builder(data).extensions((parserExtensions :+ WikiLinkExtension.create).asJava).build
 
   private def walk(node: Node, source: String, options: ProseOptions): List[ProseLayout.Edit] =
     node match

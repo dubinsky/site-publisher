@@ -1,6 +1,7 @@
 package org.podval.tools.publish.page
 
 import org.podval.tools.publish.markup.LanguageCode
+import org.podval.tools.publish.prose.FrontMatterFence
 import org.podval.tools.publish.site.{Href, Path}
 import org.podval.tools.publish.util.{Date, Icon, SchemaUtil}
 import zio.blocks.chunk.Chunk
@@ -118,48 +119,11 @@ object FrontMatter:
     extraKeys.collectFirst:
       case (Yaml.Scalar(key, _), value) if key == name => value
 
-  enum FenceKind derives CanEqual:
-    case Yaml
-    case Toml
-
-  final case class Fence(
-    kind: FenceKind,
-    rawPrefix: String,
-    interior: String,
-    body: String
-  )
-
-  enum FenceScan derives CanEqual:
-    case Closed(fence: Fence)
-    case UnclosedToml
-    case Absent
-
-  // Index 3, not 4: `---\n---\n` must close, and the interior keeps the opener's newline
-  // so `count('\n') + 2` stays the old line padding.
-  def fence(raw: String): FenceScan =
-    val toml: Boolean = raw.startsWith("+++\n")
-    val yaml: Boolean = raw.startsWith("---\n")
-    if !toml && !yaml then FenceScan.Absent
-    else
-      val marker: String = if toml then "+++" else "---"
-      val closer: String = s"\n$marker\n"
-      raw.indexOf(closer, marker.length) match
-        case -1 =>
-          if toml then FenceScan.UnclosedToml else FenceScan.Absent
-        case end =>
-          val cut: Int = end + closer.length
-          FenceScan.Closed(Fence(
-            kind = if toml then FenceKind.Toml else FenceKind.Yaml,
-            rawPrefix = raw.take(cut),
-            interior = raw.substring(marker.length, end),
-            body = raw.drop(cut)
-          ))
-
-  def split(input: String): (Option[String], String) = fence(input) match
-    case FenceScan.Closed(closed) =>
+  def split(input: String): (Option[String], String) = FrontMatterFence.fence(input) match
+    case FrontMatterFence.FenceScan.Closed(closed) =>
       val pad: Int = closed.interior.count(_ == '\n') + 2
       (Some(closed.interior), "\n" * pad + closed.body)
-    case FenceScan.UnclosedToml | FenceScan.Absent =>
+    case FrontMatterFence.FenceScan.UnclosedToml | FrontMatterFence.FenceScan.Absent =>
       (None, input)
 
   def isAssetPassThrough(markup: String, sidecar: Option[String]): Boolean =

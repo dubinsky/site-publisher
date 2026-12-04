@@ -405,6 +405,11 @@ final class Pages(private[publish] val site: Site):
     pages.filter(page => page.path.fileName == fileName && page.path.extension == extension)
 
 object Pages:
+  def standAloneExtensions: Seq[String] = FrontMatter.standAloneExtensions
+
+  def isAssetPassThrough(markup: String, sidecar: Option[String]): Boolean =
+    FrontMatter.isAssetPassThrough(markup, sidecar)
+
   /** Sidecar `asset: true` and no internal front matter: copy the file, do not process it.
     * A directory `index` so marked stays a `DirectoryPage` (`passThrough`); write copies the file.
     * Internal `---` plus a sidecar stays markup so `AmbiguousFrontMatter` is reported when the file is read.
@@ -418,4 +423,4 @@ object Pages:
           case Right(text) =>
             FrontMatter.parse(Some(text)).toOption.exists(_.asset) &&
               Files.readUtf8(markupPath.file(sourceDirectory)).toOption.exists: markup =>
-                FrontMatter.isAssetPassThrough(markup, Some(text))
+                isAssetPassThrough(markup, Some(text))
