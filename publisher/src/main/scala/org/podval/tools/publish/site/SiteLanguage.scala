@@ -2,17 +2,24 @@ package org.podval.tools.publish.site
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup.LanguageCode
+import java.util.Locale
 
-final case class SiteLanguage(
-  interface: Language,
-  htmlToken: String,
-  direction: String
-) derives CanEqual
+final case class SiteLanguage(code: Option[LanguageCode]) derives CanEqual:
+  /** Catalog language for interface strings. A raw token, including `ar`, stays English. */
+  def interface: Language =
+    code.collect { case LanguageCode.Known(language) => language }.getOrElse(Language.English)
+
+  /** HTML `lang`. Missing or blank config is `en`. A raw token is not rewritten. */
+  def htmlToken: String = code.map(_.code).getOrElse("en")
+
+  /** `base.css` direction of `htmlToken`, not of `interface`. */
+  def direction: String = LanguageCode.direction(htmlToken)
+
+  /** Entity-list collator. Missing or blank stays `Locale.ROOT`, not English.
+    * A raw token uses that token. A known code uses `language.name`. */
+  def locale: Locale =
+    code.fold(Locale.ROOT)(parsed => Locale.forLanguageTag(parsed.code.replace('_', '-')))
 
 object SiteLanguage:
   def fromConfig(lang: Option[String]): SiteLanguage =
-    val parsed: Option[LanguageCode] = LanguageCode.parse(lang)
-    val interface: Language = parsed.collect { case LanguageCode.Known(language) => language }
-      .getOrElse(Language.English)
-    val htmlToken: String = parsed.map(_.code).getOrElse("en")
-    SiteLanguage(interface, htmlToken, LanguageCode.direction(htmlToken))
+    SiteLanguage(LanguageCode.parse(lang))

@@ -23,11 +23,11 @@ object PageContent:
       Alternates.alternateDirectoryCode(source.sourcePath).flatMap(Language.forDefaultName).map(LanguageCode.Known(_))
     val front: Option[LanguageCode] = frontMatter.lang
     // One cascade: TEI `text/@xml:lang`, else the filename suffix, else a site-root language
-    // directory, else front matter, else the site html token. `lang` returns this stored code.
+    // directory, else front matter, else the site code. `lang` returns this stored code.
     val fileLang: Option[LanguageCode] = xmlLang.orElse(suffix).orElse(directory).orElse(front)
     source.setFileLanguage(fileLang)
     val siteCode: LanguageCode =
-      LanguageCode.parse(Some(source.page.site.language.htmlToken)).getOrElse(LanguageCode.Known(Language.English))
+      source.page.site.language.code.getOrElse(LanguageCode.Known(Language.English))
     source.setDocumentLanguage(fileLang.getOrElse(siteCode))
     reportLanguageAgreement(source, xml, xmlLang, front, suffix, directory)
     val (title: Option[Xml.Element], doc: Content) = Content.parse(source, xml, firstReading)
@@ -45,8 +45,7 @@ object PageContent:
       source = source,
       frontMatter = frontMatter,
       title = title,
-      doc = doc,
-      textXmlLang = xmlLang.map(_.code)
+      doc = doc
     )
 
   /** Signals on this file only. The site language is not one.
@@ -153,9 +152,7 @@ final class PageContent private(
   val source: PageSource,
   val frontMatter: FrontMatter,
   val title: Option[Xml.Element],
-  val doc: Content,
-  /** Reduced `text/@xml:lang`. Not `text/@lang`, and not the site language. */
-  val textXmlLang: Option[String]
+  val doc: Content
 ):
   def xml: Xml.Element = doc.xml
   def toc: Toc = doc.toc

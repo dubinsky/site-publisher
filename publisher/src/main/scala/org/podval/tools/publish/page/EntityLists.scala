@@ -34,10 +34,7 @@ object EntityLists:
         if byName != 0 then byName else fileId(a).compareTo(fileId(b))
 
   private def localeOf(page: Page): Locale =
-    page.site.config.lang
-      .map(_.trim)
-      .filter(_.nonEmpty)
-      .fold(Locale.ROOT)(lang => Locale.forLanguageTag(lang.replace('_', '-')))
+    page.site.language.locale
 
   private[page] def fileId(page: Page): String =
     page.sourcePath.map(_.fileName).getOrElse(page.path.fileName)

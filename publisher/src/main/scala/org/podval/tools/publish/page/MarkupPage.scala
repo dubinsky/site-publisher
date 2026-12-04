@@ -2,7 +2,7 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.js
-import org.podval.tools.publish.markup.TeiHtmlXmlWriterConfig
+import org.podval.tools.publish.markup.{LanguageCode, TeiHtmlXmlWriterConfig}
 import org.podval.tools.publish.site.{Messages, Path, Seo, Site}
 import org.podval.tools.publish.util.Icon
 import org.podval.xml.{Xml, XmlAttribute, XmlElement}
@@ -11,15 +11,19 @@ import org.podval.xml.dsl.{*, given}
 abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with PageWithContent:
   override def titleDefault: String = path.fileName
 
-  /** The code stored before conversion. Bibliography calls this during conversion; reading content again would recurse. */
-  final def lang: String =
-    val fromSite: String = site.language.htmlToken
-    source.fold(fromSite) { pageSource =>
-      pageSource.documentLanguage.map(_.code).getOrElse {
+  /** Stored document code. Loading content is the side effect that fills it.
+    * Bibliography calls this during conversion; a second load would recurse. */
+  final def languageCode: LanguageCode =
+    val siteCode: LanguageCode =
+      site.language.code.getOrElse(LanguageCode.Known(Language.English))
+    source.fold(siteCode) { pageSource =>
+      pageSource.documentLanguage.getOrElse {
         val _ = pageSource.content
-        pageSource.documentLanguage.map(_.code).getOrElse(fromSite)
+        pageSource.documentLanguage.getOrElse(siteCode)
       }
     }
+
+  final def lang: String = languageCode.code
 
   final def interfaceCode: String = site.language.interface.name
 

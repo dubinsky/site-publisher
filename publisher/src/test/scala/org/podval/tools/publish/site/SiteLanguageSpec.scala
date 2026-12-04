@@ -1,29 +1,60 @@
 package org.podval.tools.publish.site
 
 import org.podval.metadata.Language
+import org.podval.tools.publish.markup.LanguageCode
 import org.scalatest.funsuite.AnyFunSuite
+import java.util.Locale
 
 final class SiteLanguageSpec extends AnyFunSuite:
   private def site(lang: Option[String]): SiteLanguage = SiteLanguage.fromConfig(lang)
 
-  test("fromConfig keeps Known as the interface and defaults unknown to English") {
-    assert(site(Some("ru")) == SiteLanguage(Language.Russian, "ru", "ltr"))
-    assert(site(Some("en")) == SiteLanguage(Language.English, "en", "ltr"))
-    assert(site(Some("en-US")) == SiteLanguage(Language.English, "en", "ltr"))
-    assert(site(Some("ru-RU")) == SiteLanguage(Language.Russian, "ru", "ltr"))
-    assert(site(Some("Russian")) == SiteLanguage(Language.Russian, "ru", "ltr"))
-    assert(site(Some("русский")) == SiteLanguage(Language.Russian, "ru", "ltr"))
-    assert(site(None) == SiteLanguage(Language.English, "en", "ltr"))
-    assert(site(Some("")) == SiteLanguage(Language.English, "en", "ltr"))
-    assert(site(Some("zz")) == SiteLanguage(Language.English, "zz", "ltr"))
-    assert(site(Some("ar")) == SiteLanguage(Language.English, "ar", "rtl"))
-    assert(site(Some("HE")) == SiteLanguage(Language.English, "HE", "rtl"))
-    assert(site(Some("he")) == SiteLanguage(Language.Hebrew, "he", "rtl"))
-    assert(site(Some("Hebrew")) == SiteLanguage(Language.Hebrew, "he", "rtl"))
-    assert(site(Some("yi")) == SiteLanguage(Language.Yiddish, "yi", "rtl"))
-    assert(site(Some("ar-Latn-EG")) == SiteLanguage(Language.English, "ar-Latn-EG", "ltr"))
-    assert(site(Some("fa")) == SiteLanguage(Language.English, "fa", "rtl"))
-    assert(site(Some("ota")) == SiteLanguage(Language.English, "ota", "rtl"))
+  test("fromConfig stores a LanguageCode and derives interface, html, direction, and locale") {
+    def check(
+      config: Option[String],
+      code: Option[LanguageCode],
+      interface: Language,
+      htmlToken: String,
+      direction: String,
+      locale: Locale
+    ): Unit =
+      val parsed: SiteLanguage = site(config)
+      assert(parsed == SiteLanguage(code))
+      assert(parsed.code == code)
+      assert(parsed.interface == interface)
+      assert(parsed.htmlToken == htmlToken)
+      assert(parsed.direction == direction)
+      assert(parsed.locale == locale)
+
+    check(Some("ru"), Some(LanguageCode.Known(Language.Russian)), Language.Russian, "ru", "ltr",
+      Locale.forLanguageTag("ru"))
+    check(Some("en"), Some(LanguageCode.Known(Language.English)), Language.English, "en", "ltr",
+      Locale.forLanguageTag("en"))
+    check(Some("en-US"), Some(LanguageCode.Known(Language.English)), Language.English, "en", "ltr",
+      Locale.forLanguageTag("en"))
+    check(Some("ru-RU"), Some(LanguageCode.Known(Language.Russian)), Language.Russian, "ru", "ltr",
+      Locale.forLanguageTag("ru"))
+    check(Some("Russian"), Some(LanguageCode.Known(Language.Russian)), Language.Russian, "ru", "ltr",
+      Locale.forLanguageTag("ru"))
+    check(Some("русский"), Some(LanguageCode.Known(Language.Russian)), Language.Russian, "ru", "ltr",
+      Locale.forLanguageTag("ru"))
+    check(None, None, Language.English, "en", "ltr", Locale.ROOT)
+    check(Some(""), None, Language.English, "en", "ltr", Locale.ROOT)
+    check(Some("   "), None, Language.English, "en", "ltr", Locale.ROOT)
+    check(Some("zz"), Some(LanguageCode.Raw("zz")), Language.English, "zz", "ltr", Locale.forLanguageTag("zz"))
+    check(Some("ar"), Some(LanguageCode.Raw("ar")), Language.English, "ar", "rtl", Locale.forLanguageTag("ar"))
+    check(Some("HE"), Some(LanguageCode.Raw("HE")), Language.English, "HE", "rtl", Locale.forLanguageTag("HE"))
+    check(Some("he"), Some(LanguageCode.Known(Language.Hebrew)), Language.Hebrew, "he", "rtl",
+      Locale.forLanguageTag("he"))
+    check(Some("Hebrew"), Some(LanguageCode.Known(Language.Hebrew)), Language.Hebrew, "he", "rtl",
+      Locale.forLanguageTag("he"))
+    check(Some("yi"), Some(LanguageCode.Known(Language.Yiddish)), Language.Yiddish, "yi", "rtl",
+      Locale.forLanguageTag("yi"))
+    check(Some("ar-Latn-EG"), Some(LanguageCode.Raw("ar-Latn-EG")), Language.English, "ar-Latn-EG", "ltr",
+      Locale.forLanguageTag("ar-Latn-EG"))
+    check(Some("fa"), Some(LanguageCode.Raw("fa")), Language.English, "fa", "rtl", Locale.forLanguageTag("fa"))
+    check(Some("ota"), Some(LanguageCode.Raw("ota")), Language.English, "ota", "rtl", Locale.forLanguageTag("ota"))
     assert(site(Some("ru")).interface.toSpec == Language.Russian.toSpec)
     assert(site(Some("ar")).interface.toSpec == Language.English.toSpec)
+    assert(site(Some("en-US")).locale != Locale.forLanguageTag("en-US"))
+    assert(site(None).locale != Locale.forLanguageTag("en"))
   }

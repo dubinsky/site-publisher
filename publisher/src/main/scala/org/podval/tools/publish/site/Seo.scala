@@ -26,7 +26,7 @@ object Seo:
     val modified: Option[String] = page.updatedAt.map(_.toString)
     val isArticle: Boolean = page.date.isDefined
     val documentCode: LanguageCode = page.source.flatMap(_.documentLanguage).getOrElse(
-      LanguageCode.parse(Some(page.site.language.htmlToken)).getOrElse(LanguageCode.Known(Language.English))
+      page.site.language.code.getOrElse(LanguageCode.Known(Language.English))
     )
     // A home chunk TOC has a subject and showsCitation false. It keeps the site author.
     // Zotero copies this tag when no Highwire author was set.
@@ -75,8 +75,9 @@ object Seo:
   private def hreflang(page: MarkupPage): Seq[Xml.Element] =
     page.site.pages.alternates.cluster(page).filter(_.others.nonEmpty).toSeq.flatMap: cluster =>
       cluster.members.map: member =>
-        val code: String = member.page.source.flatMap(_.documentLanguage).map(_.code)
-          .getOrElse(member.page.site.language.htmlToken)
+        val siteCode: LanguageCode =
+          member.page.site.language.code.getOrElse(LanguageCode.Known(Language.English))
+        val code: String = member.page.source.flatMap(_.documentLanguage).getOrElse(siteCode).code
         link(rel := "alternate", attr("hreflang") := code, href := canonical(member.page))
       :+ link(rel := "alternate", attr("hreflang") := "x-default", href := canonical(cluster.original.page))
 
