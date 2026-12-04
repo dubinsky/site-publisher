@@ -2,6 +2,7 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
 import org.podval.store.selector
+import org.podval.tools.publish.markup.IndexLabel
 import org.podval.tools.publish.site.{CollectionAliases, Path, Site, SiteOptions}
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
@@ -420,7 +421,7 @@ final class StoreIndexesSpec extends AnyFunSuite:
   }
 
   test("ref and plural are a pair and the message names the source") {
-    def fails(file: String, xml: String, phrase: String): Unit =
+    def fails(file: String, xml: String, phrase: String)(labelOf: Page => IndexLabel): Unit =
       openSite(Map(
         "_site_config.yml" -> refConfig,
         file -> xml
@@ -430,17 +431,32 @@ final class StoreIndexesSpec extends AnyFunSuite:
         val hits: Seq[String] = items.filter(item => item.contains(phrase) && item.contains(s"/$file"))
         assert(hits.length == 1, items.mkString("\n"))
         assert(hits.head.contains(s"bad label: $phrase"), hits.head)
+        val page: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == s"/$file")).get
+        assert(labelOf(page) == IndexLabel.Rejected(phrase))
 
-    fails("plural.xml", """<store plural="yes"/>""", "plural without ref")
-    fails("lists.xml", """<entityLists plural="yes"/>""", "plural without ref")
-    fails("ref-only.xml", """<store ref="book"/>""", "ref without plural")
+    fails("plural.xml", """<store plural="yes"/>""", "plural without ref")(_.store.get.index.label)
+    fails("lists.xml", """<entityLists plural="yes"/>""", "plural without ref")(page =>
+      page.doc.flatMap(_.asEntityLists).get.index.label
+    )
+    fails("ref-only.xml", """<store ref="book"/>""", "ref without plural")(_.store.get.index.label)
     fails(
       "named.xml",
       """<store ref="book" plural="yes"><name lang="en" n="books"/></store>""",
       "ref with names"
-    )
-    fails("missing.xml", """<store ref="nope" plural="yes"/>""", "Unknown term: nope")
-    fails("rooted.xml", """<store ref="book" plural="yes" n="books"/>""", "ref with names")
+    )(_.store.get.index.label)
+    fails("missing.xml", """<store ref="nope" plural="yes"/>""", "Unknown term: nope")(_.store.get.index.label)
+    fails("rooted.xml", """<store ref="book" plural="yes" n="books"/>""", "ref with names")(_.store.get.index.label)
+  }
+
+  test("a store with no ref is NoLabel and records no bad label") {
+    openSite(Map(
+      "_site_config.yml" -> refConfig,
+      "plain.xml" -> "<store/>"
+    )): site =>
+      site.generate()
+      val page: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == "/plain.xml")).get
+      assert(page.store.get.index.label == IndexLabel.NoLabel)
+      assert(!html(site.targetDirectory, "errors.html").contains("""id="bad-label""""))
   }
 
   test("a year, tree, and flat re-home does not add a second bad label") {

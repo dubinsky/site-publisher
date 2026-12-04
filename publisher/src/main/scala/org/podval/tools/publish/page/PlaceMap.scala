@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
 import org.podval.metadata.{Language, TermCatalog}
-import org.podval.tools.publish.markup.{EntityKind, Geo, Messages, PageErrorKind}
+import org.podval.tools.publish.markup.{EntityKind, Geo, GeoResult, Messages, PageErrorKind}
 import org.podval.tools.publish.site.{Path, Site}
 import org.podval.tools.publish.util.Files
 import org.podval.xml.{Xml, XmlElement}
@@ -44,7 +44,11 @@ object PlaceMap:
 
   /** Places with a parseable `geo`. The emit check; case counts stay in [[render]]. */
   def located(pages: Seq[Page]): Seq[Page] =
-    pages.filter(page => page.entityKind.contains(EntityKind.Place) && page.doc.flatMap(_.geo).isDefined)
+    pages.filter: page =>
+      page.entityKind.contains(EntityKind.Place) && page.doc.exists: content =>
+        content.geo match
+          case GeoResult.Point(_) => true
+          case GeoResult.Absent | GeoResult.Bad(_) => false
 
   def render(members: Seq[Page]): Option[Xml.Element] =
     val places: Seq[Place] = placesOf(members)
@@ -55,15 +59,19 @@ object PlaceMap:
   private def placesOf(members: Seq[Page]): Seq[Place] =
     val counts: Map[Page, Int] = caseCounts(members)
     members.flatMap: page =>
-      page.doc.flatMap(_.geo).map: geo =>
-        Place(
-          name = EntityLists.displayName(page),
-          href = page.real.publishedPath.toString,
-          target = NamedWindows.targetAttr(page),
-          lat = geo.lat,
-          lon = geo.lon,
-          cases = counts.getOrElse(page, 0)
-        )
+      page.doc.flatMap: content =>
+        content.geo match
+          case GeoResult.Point(geo) =>
+            Some(Place(
+              name = EntityLists.displayName(page),
+              href = page.real.publishedPath.toString,
+              target = NamedWindows.targetAttr(page),
+              lat = geo.lat,
+              lon = geo.lon,
+              cases = counts.getOrElse(page, 0)
+            ))
+          case GeoResult.Absent | GeoResult.Bad(_) =>
+            None
 
   private def caseCounts(members: Seq[Page]): Map[Page, Int] =
     if members.isEmpty then Map.empty

@@ -1,8 +1,9 @@
 package org.podval.tools.publish.page
 
 import org.podval.metadata.{Language, Name, Term}
-import org.podval.tools.publish.markup.{CollectionPart, DocumentHeader, EntityKind, EntityListSpec, Footnote, Geo, Ids,
-  IndexLabel, Markup, PageErrorKind, PageType, Pb, StoreIndex, StoreListing, TeiMarkup, Toc, WikiBlocks}
+import org.podval.tools.publish.markup.{CollectionPart, DocumentHeader, EntityKind, EntityListSpec, Footnote, Geo,
+  GeoResult, Ids, IndexLabel, Markup, PageErrorKind, PageType, Pb, StoreIndex, StoreListing, TeiMarkup, Toc,
+  WikiBlocks}
 import org.podval.tools.publish.site.Path
 import org.podval.xml.{Xml, XmlAttribute, XmlElement}
 
@@ -44,7 +45,7 @@ sealed abstract class Content:
   def entityRole: Option[String] = None
   def entityDisplayName: Option[String] = None
   def mentions: Seq[NameMention] = Seq.empty
-  def geo: Option[Geo] = None
+  def geo: GeoResult = GeoResult.Absent
 
   final def asStore: Option[StoreContent] = this match
     case store: StoreContent => Some(store)
@@ -116,7 +117,7 @@ object Content:
             given Language.Spec = source.languageSpec
             val heading: String = source.page.site.terms.pluralHeading(term.id)
             Option(heading).filter(_.nonEmpty).orElse(index.title.filter(_.nonEmpty))
-          case IndexLabel.NoLabel =>
+          case IndexLabel.NoLabel | IndexLabel.Rejected(_) =>
             index.title.filter(_.nonEmpty)
         val lists: EntityListsContent = new EntityListsContent(
           title = text.map(value => Xml.element(XmlElement.Title).setText(value)),
@@ -135,17 +136,21 @@ object Content:
           case Some(kind) =>
             val role: Option[String] = xml.get(XmlAttribute.Role).map(_.trim).filter(_.nonEmpty)
             val displayName: Option[String] = entityName(xml, kind)
-            val geo: Option[Geo] =
-              if kind != EntityKind.Place then None
+            val geo: GeoResult =
+              if kind != EntityKind.Place then GeoResult.Absent
               else
                 val texts: Seq[String] =
                   xml.gather(el => Option.when(el.isNamed("geo"))(el.getText.trim)).filter(_.nonEmpty).toSeq
                 val parsed: Seq[(String, Option[Geo])] = texts.map(text => text -> Geo.parse(text))
-                val parsedGeo: Option[Geo] = parsed.collectFirst { case (_, Some(point)) => point }
                 if firstReading && !source.page.site.errors.recorded(source.sourcePath, PageErrorKind.BadGeo) then
                   parsed.collectFirst { case (text, None) => text }.foreach: text =>
                     source.error(PageErrorKind.BadGeo, s"bad geo: $text")
-                parsedGeo
+                parsed.collectFirst { case (_, Some(point)) => point } match
+                  case Some(point) => GeoResult.Point(point)
+                  case None =>
+                    parsed.collectFirst { case (text, None) => text } match
+                      case Some(text) => GeoResult.Bad(text)
+                      case None => GeoResult.Absent
             if firstReading then
               TeiMarkup.reportSourceErrors(xml, source, namesWithoutRef = false)
               displayName.foreach: display =>
@@ -171,7 +176,7 @@ object Content:
       // A year/tree/flat re-home parses this file again. Keep the scan's row.
       if !source.page.site.errors.recorded(source.sourcePath, PageErrorKind.BadLabel) then
         source.error(PageErrorKind.BadLabel, text)
-      IndexLabel.NoLabel
+      IndexLabel.Rejected(text)
     if plural && ref.isEmpty then reject("plural without ref")
     else ref match
       case None => IndexLabel.NoLabel
@@ -232,7 +237,7 @@ final class EntityContent(
   kind: EntityKind,
   role: Option[String],
   displayName: Option[String],
-  override val geo: Option[Geo],
+  override val geo: GeoResult,
   prepared: Content.Prepared
 ) extends AuthoredContent(prepared):
   override def entityKind: Option[EntityKind] = Some(kind)
@@ -257,7 +262,7 @@ final class StoreContent(
 ) extends Content:
   def pluralTerm: Option[Term] = index.label match
     case IndexLabel.PluralTerm(term) => Some(term)
-    case IndexLabel.NoLabel => None
+    case IndexLabel.NoLabel | IndexLabel.Rejected(_) => None
   def selector: Option[String] = index.selector
   def listings: Seq[StoreListing] = index.listings
   def names: Seq[Name] = index.names

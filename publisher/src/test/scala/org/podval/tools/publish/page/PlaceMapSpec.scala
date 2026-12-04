@@ -1,6 +1,6 @@
 package org.podval.tools.publish.page
 
-import org.podval.tools.publish.markup.{Geo, PageErrorKind}
+import org.podval.tools.publish.markup.{Geo, GeoResult, PageErrorKind}
 import org.podval.tools.publish.site.{CollectionAliases, Path, Site, SiteOptions}
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
@@ -166,7 +166,13 @@ final class PlaceMapSpec extends AnyFunSuite:
           |</place>
           |""".stripMargin
     )
-    withSite(includeBase = false, source = source): (_, target) =>
+    withSite(includeBase = false, source = source): (site, target) =>
+      val nowhere: Content =
+        site.pages.pages.find(_.sourcePath.exists(_.toString == "/name/Nowhere.xml")).get.doc.get
+      val vilna: Content =
+        site.pages.pages.find(_.sourcePath.exists(_.toString == "/name/Вильна.xml")).get.doc.get
+      assert(nowhere.geo == GeoResult.Bad("nope"))
+      assert(vilna.geo == GeoResult.Point(Geo(54.68722, 25.28)))
       val errors: String = html(target, "errors.html")
       val badStart: Int = errors.indexOf("""id="bad-geo"""")
       assert(badStart >= 0, errors)
@@ -197,10 +203,65 @@ final class PlaceMapSpec extends AnyFunSuite:
       assert(!page.contains("Nowhere"), page)
   }
 
+  test("a parsed geo beside a bad one is a point on the map and one bad-geo row") {
+    val source: Map[String, String] = files ++ Map(
+      "name/Near.xml" ->
+        """<place>
+          |  <placeName>Near</placeName>
+          |  <location>
+          |    <geo>54.69000 25.29000</geo>
+          |    <geo>nope</geo>
+          |  </location>
+          |</place>
+          |""".stripMargin,
+      "name/Who.xml" ->
+        """<person>
+          |  <persName>Who</persName>
+          |  <geo>nope</geo>
+          |</person>
+          |""".stripMargin,
+      "name/Blank.xml" ->
+        """<place>
+          |  <placeName>Blank</placeName>
+          |  <location><geo>   </geo></location>
+          |</place>
+          |""".stripMargin
+    )
+    withSite(source = source): (site, target) =>
+      val near: Page =
+        site.pages.pages.find(_.sourcePath.exists(_.toString == "/name/Near.xml")).get
+      val who: Page =
+        site.pages.pages.find(_.sourcePath.exists(_.toString == "/name/Who.xml")).get
+      val blank: Page =
+        site.pages.pages.find(_.sourcePath.exists(_.toString == "/name/Blank.xml")).get
+      assert(near.doc.get.geo == GeoResult.Point(Geo(54.69, 25.29)))
+      assert(who.doc.get.geo == GeoResult.Absent)
+      assert(blank.doc.get.geo == GeoResult.Absent)
+      val map: String = html(target, "map.html")
+      val svgEnd: Int = map.indexOf("</svg>")
+      assert(svgEnd > 0, map)
+      val svg: String = map.substring(0, svgEnd)
+      assert(svg.contains(s"""href="${near.real.publishedPath}""""), svg)
+      val errors: String = html(target, "errors.html")
+      val badStart: Int = errors.indexOf("""id="bad-geo"""")
+      assert(badStart >= 0, errors)
+      val badUl: Int = errors.indexOf("<ul", badStart)
+      val badEnd: Int = errors.indexOf("</ul>", badUl)
+      val badItems: String = errors.substring(badUl, badEnd)
+      assert(badItems.contains("bad geo: nope"), badItems)
+      assert(badItems.contains("/name/Near.xml"), badItems)
+      assert(badItems.indexOf("bad geo:") == badItems.lastIndexOf("bad geo:"), badItems)
+      assert(badItems.indexOf("/name/Near.xml") == badItems.lastIndexOf("/name/Near.xml"), badItems)
+      assert(!badItems.contains("/name/Who.xml"), badItems)
+      assert(!badItems.contains("/name/Blank.xml"), badItems)
+  }
+
   test("no parseable geo omits the map and the alias") {
     val bare: Map[String, String] = files.map: (name, content) =>
       name -> content.replaceAll("(?s)\\s*<location>.*?</location>", "")
     withSite(source = bare): (site, target) =>
+      val vilna: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == "/name/Вильна.xml")).get
+      assert(vilna.doc.get.geo == GeoResult.Absent)
       assert(!File(target, "map.html").isFile)
       assert(site.pages.rewriteRequest(Path.fromHref("/map")).isEmpty)
       assert(!CollectionAliases.entries(site.pages).exists(_.from == Seq("map")))
