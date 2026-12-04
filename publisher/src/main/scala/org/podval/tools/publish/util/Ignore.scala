@@ -1,4 +1,4 @@
-package org.podval.tools.publish.site
+package org.podval.tools.publish.util
 
 import org.eclipse.jgit.ignore.IgnoreNode
 import org.eclipse.jgit.ignore.IgnoreNode.MatchResult

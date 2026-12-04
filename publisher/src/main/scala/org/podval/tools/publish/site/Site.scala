@@ -7,7 +7,7 @@ import org.podval.tools.publish.prose.ProseOptions
 import org.podval.tools.publish.layout.SiteLayout
 import org.podval.tools.publish.page.{Apparatus, AuthoredHarvest, EmbeddedAsset, Errors, MarkupPage, PdfPage, Posts,
   SiteChrome, Tags}
-import org.podval.tools.publish.util.{Files, Git, Http, Logging, Media, ObsidianConfig}
+import org.podval.tools.publish.util.{Files, Git, Http, Ignore, Logging, Media, ObsidianConfig}
 import org.podval.xml.{Xml, XmlParser}
 import org.podval.xml.dsl.{*, given}
 import com.sun.net.httpserver.HttpServer

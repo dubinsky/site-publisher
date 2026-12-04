@@ -1,6 +1,7 @@
 package org.podval.tools.publish.site
 
-import org.podval.tools.publish.markup.{AsciiDocMarkup, HtmlMarkup, MarkdownMarkup, TeiXmlWriterConfig, XmlMarkup}
+import org.podval.tools.publish.markup.{AsciiDocMarkup, HtmlMarkup, MarkdownMarkup, Markup, TeiMarkup,
+  TeiXmlWriterConfig, XmlMarkup}
 import org.podval.tools.publish.prose.SourceKind
 import org.podval.xml.Xml
 import org.scalatest.funsuite.AnyFunSuite
@@ -265,7 +266,7 @@ final class PrettyPrintSpec extends AnyFunSuite:
       assert(!printed.contains("word <footnote>"), printed)
   }
 
-  test("prose extensions classify as prose and html and xml do not") {
+  test("prose extensions classify as prose, xml without a known root is unclassified, and other files are other") {
     def prose(extension: String): Boolean =
       SourceKind.classify[Nothing](Some(extension)) match
         case SourceKind.Prose(_) => true
@@ -273,6 +274,33 @@ final class PrettyPrintSpec extends AnyFunSuite:
 
     MarkdownMarkup.extensions.foreach(extension => assert(prose(extension)))
     AsciiDocMarkup.extensions.foreach(extension => assert(prose(extension)))
-    assert(!prose(HtmlMarkup.extension))
-    assert(!prose(XmlMarkup.extension))
+    assert(SourceKind.classify[Nothing](Some(HtmlMarkup.extension)) == SourceKind.Other)
+    assert(SourceKind.classify[Nothing](Some(XmlMarkup.extension)) == SourceKind.XmlUnclassified)
+    assert(
+      SourceKind.classify(Some(XmlMarkup.extension), Some("project"), Markup.forElement) ==
+        SourceKind.XmlUnclassified
+    )
+    assert(
+      SourceKind.classify(Some(XmlMarkup.extension), Some("TEI"), Markup.forElement) ==
+        SourceKind.Xml(TeiMarkup)
+    )
+  }
+
+  // Same text as `note.txt`. Skipping unclassified xml would leave `doc.xml` unchanged.
+  test("an unknown-root xml file stays and a non-xml file is not pretty-printed") {
+    val dir: NioPath = NioFiles.createTempDirectory("site-publisher-pretty-kinds")
+    try
+      val unknown: String = "<project><p></p></project>\n"
+      val tei: String = """<TEI xmlns="http://www.tei-c.org/ns/1.0"><p></p></TEI>""" + "\n"
+      NioFiles.writeString(dir.resolve("project.xml"), unknown)
+      NioFiles.writeString(dir.resolve("note.txt"), tei)
+      NioFiles.writeString(dir.resolve("doc.xml"), tei)
+      PrettyPrint.run(SiteOptions(sourceDirectoryPath = dir.toString, prettyPrint = true))
+      assert(text(dir, "project.xml") == unknown)
+      assert(text(dir, "note.txt") == tei)
+      val printed: String = text(dir, "doc.xml")
+      assert(printed != tei, printed)
+      assert(printed.contains("<p/>"), printed)
+    finally
+      deleteTree(dir)
   }

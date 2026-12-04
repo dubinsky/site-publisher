@@ -3,7 +3,7 @@ package org.podval.tools.publish.site
 import org.podval.tools.publish.markup.{DocBookMarkup, EntityKind, Markup, TeiMarkup, XmlMarkup}
 import org.podval.tools.publish.page.FrontMatter
 import org.podval.tools.publish.prose.{FrontMatterFence, ProseFormatter, ProseKind, ProseOptions, SourceKind}
-import org.podval.tools.publish.util.{Files, Logging}
+import org.podval.tools.publish.util.{Files, Ignore, Logging}
 import org.podval.xml.{Xml, XmlParser, XmlWriterConfig}
 import org.slf4j.{Logger, LoggerFactory}
 import java.io.File
@@ -67,9 +67,9 @@ object PrettyPrint:
   private def file(source: Source, root: NioPath, path: Seq[String], child: File): Counts =
     val (name, extension) = Files.nameAndExtension(child.getName)
     SourceKind.classify[Nothing](extension) match
-      case SourceKind.Other if !extension.contains(XmlMarkup.extension) =>
+      case SourceKind.Other =>
         Counts()
-      case other =>
+      case kind =>
         if !inside(root, child) then
           warn(source, child, "path realpath is outside the source directory")
           Counts().incConsidered.incOutside
@@ -79,7 +79,7 @@ object PrettyPrint:
             source.log.debug(s"asset pass-through: ${relative(source, child)}")
             Counts()
           else
-            format(source, child, other)
+            format(source, child, kind)
 
   private def sidecar(source: Source, markup: Path): Option[Path] =
     FrontMatter.standAloneExtensions
@@ -95,7 +95,8 @@ object PrettyPrint:
       case Right(text) =>
         kind match
           case SourceKind.Prose(prose) => formatProse(source, file, relativePath, text, prose)
-          case _ => formatXml(source, file, relativePath, text)
+          case SourceKind.XmlUnclassified | SourceKind.Xml(_) | SourceKind.Other =>
+            formatXml(source, file, relativePath, text)
 
   private def formatProse(
     source: Source,

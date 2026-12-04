@@ -1,7 +1,7 @@
 package org.podval.tools.publish.prose
 
-import org.podval.tools.publish.site.{Ignore, Pages}
-import org.podval.tools.publish.util.{Files, Options}
+import org.podval.tools.publish.page.FrontMatter
+import org.podval.tools.publish.util.{Files, Ignore, Options}
 import java.io.File
 import java.nio.file.{Files as NioFiles, Path as NioPath}
 import scala.jdk.CollectionConverters.*
@@ -80,7 +80,7 @@ object ProsePrettyPrint:
         true
       case Right(text) =>
         val stem: String = Files.nameAndExtension(file.getName)._1
-        val side: Option[File] = Pages.standAloneExtensions
+        val side: Option[File] = FrontMatter.standAloneExtensions
           .map(ext => new File(file.getParentFile, s"$stem.$ext"))
           .find(_.isFile)
         side.map(Files.readUtf8) match
@@ -88,7 +88,7 @@ object ProsePrettyPrint:
             skip(file.getPath, "bad-utf8")
             true
           case decoded =>
-            if Pages.isAssetPassThrough(text, decoded.flatMap(_.toOption)) then
+            if FrontMatter.isAssetPassThrough(text, decoded.flatMap(_.toOption)) then
               skip(file.getPath, "asset")
               true
             else prose.format(text, options) match

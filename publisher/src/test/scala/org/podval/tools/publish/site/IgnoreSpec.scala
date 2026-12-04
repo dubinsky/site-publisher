@@ -1,5 +1,6 @@
 package org.podval.tools.publish.site
 
+import org.podval.tools.publish.util.Ignore
 import org.scalatest.funsuite.AnyFunSuite
 import org.slf4j.event.Level
 import java.io.File

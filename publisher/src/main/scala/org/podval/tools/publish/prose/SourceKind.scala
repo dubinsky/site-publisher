@@ -3,6 +3,7 @@ package org.podval.tools.publish.prose
 enum SourceKind[+M] derives CanEqual:
   case Prose(formatter: ProseFormatter)
   case Xml(markup: M)
+  case XmlUnclassified
   case Other
 
 object SourceKind:
@@ -24,7 +25,7 @@ object SourceKind:
       else extension.flatMap(proseForExtension.get)
     formatter match
       case Some(prose) => SourceKind.Prose(prose)
+      case None if extension.contains(xmlExtension) =>
+        rootLocalName.flatMap(markupForElement).fold(SourceKind.XmlUnclassified)(SourceKind.Xml(_))
       case None =>
-        rootLocalName.flatMap(markupForElement) match
-          case Some(markup) => SourceKind.Xml(markup)
-          case None => SourceKind.Other
+        rootLocalName.flatMap(markupForElement).fold(SourceKind.Other)(SourceKind.Xml(_))
