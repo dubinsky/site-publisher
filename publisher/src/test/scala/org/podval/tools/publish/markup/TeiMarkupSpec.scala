@@ -234,6 +234,81 @@ final class TeiMarkupSpec extends AnyFunSuite:
     assert(again.selector == Some("book"), again.selector)
   }
 
+  test("a bad selector is not a member and is not encoded") {
+    val index: StoreIndex = StoreIndex(parse(
+      """<store>
+        |  <by selector="a/b">
+        |    <file>derzhavin.xml</file>
+        |    <file>book/other.xml</file>
+        |  </by>
+        |</store>""".stripMargin
+    )).get
+    assert(StoreListing.members(index.listings).isEmpty, index.listings)
+    assert(StoreListing.rejected(index.listings) == Seq("book/other.xml"), index.listings)
+    val bad: Seq[StoreListing.BadSelector] =
+      index.listings.collect { case row: StoreListing.BadSelector => row }
+    assert(bad.map(row => (row.file.name, row.selector)) == Seq(("derzhavin.xml", "a/b")), bad)
+    assert(index.selectorFailures == Seq("a/b"), index.selectorFailures)
+    assert(index.selector.isEmpty, index.selector)
+    val encoded: String = XmlWriterConfig.Plain.render(StoreIndex.codec.encode(index))
+    assert(!encoded.contains("derzhavin.xml"), encoded)
+    assert(!encoded.contains("book/other.xml"), encoded)
+    assert(!encoded.contains("a/b"), encoded)
+  }
+
+  test("a padded selector is stored trimmed") {
+    val index: StoreIndex = StoreIndex(parse(
+      """<store>
+        |  <by selector="  book  ">
+        |    <file>derzhavin.xml</file>
+        |  </by>
+        |</store>""".stripMargin
+    )).get
+    val members: Seq[StoreListing.Member] = StoreListing.members(index.listings)
+    assert(members.map(_.selector) == Seq(Some("book")), members)
+    assert(index.selector.contains("book"), index.selector)
+    assert(index.selectorFailures.isEmpty, index.selectorFailures)
+  }
+
+  test("a whitespace selector is absent and is not an error") {
+    val index: StoreIndex = StoreIndex(parse(
+      """<store>
+        |  <by selector="   ">
+        |    <file>derzhavin.xml</file>
+        |  </by>
+        |</store>""".stripMargin
+    )).get
+    val members: Seq[StoreListing.Member] = StoreListing.members(index.listings)
+    assert(members.map(_.file.name) == Seq("derzhavin.xml"), members)
+    assert(members.map(_.selector) == Seq(None), members)
+    assert(index.selector.isEmpty, index.selector)
+    assert(index.selectorFailures.isEmpty, index.selectorFailures)
+  }
+
+  test("the same bad selector text is one failure and not a member") {
+    val index: StoreIndex = StoreIndex(parse(
+      """<store>
+        |  <by selector="a/b">
+        |    <file>a.xml</file>
+        |  </by>
+        |  <by selector="a/b">
+        |    <file>b.xml</file>
+        |  </by>
+        |</store>""".stripMargin
+    )).get
+    assert(StoreListing.members(index.listings).isEmpty, index.listings)
+    assert(index.listings.collect { case row: StoreListing.BadSelector => row.file.name } == Seq("a.xml", "b.xml"))
+    assert(index.selectorFailures == Seq("a/b"), index.selectorFailures)
+    assert(index.selector.isEmpty, index.selector)
+  }
+
+  test("a bare bad by records the selector and adds no listing row") {
+    val index: StoreIndex = StoreIndex(parse("""<store><by selector=".."/></store>""")).get
+    assert(index.listings.isEmpty, index.listings)
+    assert(index.selectorFailures == Seq(".."), index.selectorFailures)
+    assert(index.selector.isEmpty, index.selector)
+  }
+
   test("store names, title, and abstract are header chrome, not body") {
     val input: String =
       """<store>

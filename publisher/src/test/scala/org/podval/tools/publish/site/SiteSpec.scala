@@ -133,21 +133,28 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     ) ++ extra
 
   private def withReaderSite(files: Map[String, String])(body: File => Unit): Unit =
+    readerSite(files)(site => body(site.targetDirectory))
+
+  private def readerSite(files: Map[String, String])(body: Site => Unit): Unit =
     val path: NioPath = NioFiles.createTempDirectory("site-publisher-reader")
     try
       val dir: File = path.toFile
       files.foreach: (relative, content) =>
         Files.write(File(dir, relative), content)
       val target: File = File(dir, "_site")
-      Site(SiteOptions(
+      val site: Site = Site(SiteOptions(
         sourceDirectoryPath = dir.getAbsolutePath,
         targetDirectoryNameOpt = Some(target.getAbsolutePath),
         treatErrorsAsWarnings = true,
         logLevelOpt = Some("WARN")
-      )).generate()
-      body(target)
+      ))
+      site.generate()
+      body(site)
     finally
       NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
+
+  private def occurrences(haystack: String, needle: String): Int =
+    haystack.split(java.util.regex.Pattern.quote(needle), -1).length - 1
 
   private def readerHtml(target: File, relative: String): String =
     val file: File = File(target, relative)
@@ -1166,6 +1173,125 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
       val errors: String = readerHtml(target, "errors.html")
       assert(!errors.contains("is not a file name"), errors)
       assert(!errors.contains("unresolved store include"), errors)
+  }
+
+  test("a file under a slashed selector is not published") {
+    readerSite(Map(
+      "_site_config.yml" -> readerConfig,
+      "index.md" -> "Home.\n",
+      "closed.xml" ->
+        """<store>
+          |  <by selector="a/b">
+          |    <file>zebra.md</file>
+          |  </by>
+          |</store>
+          |""".stripMargin,
+      "closed/zebra.md" -> "Zebra.\n",
+      "closed/stray.md" -> "Stray.\n"
+    )): site =>
+      val target: File = site.targetDirectory
+      val closed = site.pages.pages.find(_.sourcePath.exists(_.toString == "/closed.xml")).get
+      val store = closed.store.get
+      assert(store.selector.isEmpty, store.selector)
+      assert(store.hasMembershipList)
+      assert(store.resolvedPaths(closed.sourcePath.get).isEmpty, store.resolvedPaths(closed.sourcePath.get))
+      assert(!site.pages.pages.exists(_.sourcePath.exists(_.toString == "/closed/zebra.md")))
+      assert(!site.pages.pages.exists(_.sourcePath.exists(_.toString == "/closed/stray.md")))
+      assert(!File(target, "closed/zebra.html").isFile)
+      assert(!File(target, "closed/a/b/zebra.html").isFile)
+      assert(!File(target, "closed/stray.html").isFile)
+      assert(File(target, "closed/index.html").isFile)
+      val errors: String = readerHtml(target, "errors.html")
+      assert(occurrences(errors, "selector 'a/b' is not a file name") == 1, errors)
+      assert(!errors.contains("store file 'zebra.md'"), errors)
+      assert(!errors.contains("unresolved store include 'zebra.md'"), errors)
+  }
+
+  test("a file under a dotdot selector is not published") {
+    readerSite(Map(
+      "_site_config.yml" -> readerConfig,
+      "index.md" -> "Home.\n",
+      "closed.xml" ->
+        """<store>
+          |  <by selector="..">
+          |    <file>zebra.md</file>
+          |  </by>
+          |</store>
+          |""".stripMargin,
+      "closed/zebra.md" -> "Zebra.\n"
+    )): site =>
+      val target: File = site.targetDirectory
+      val closed = site.pages.pages.find(_.sourcePath.exists(_.toString == "/closed.xml")).get
+      val store = closed.store.get
+      assert(store.selector.isEmpty, store.selector)
+      assert(store.resolvedPaths(closed.sourcePath.get).isEmpty, store.resolvedPaths(closed.sourcePath.get))
+      assert(!site.pages.pages.exists(_.sourcePath.exists(_.toString == "/closed/zebra.md")))
+      assert(!site.pages.pages.exists(_.path.toString == "/zebra.html"))
+      assert(!File(target, "closed/zebra.html").isFile)
+      assert(!File(target, "zebra.html").isFile)
+      assert(File(target, "closed/index.html").isFile)
+      val errors: String = readerHtml(target, "errors.html")
+      assert(occurrences(errors, "selector '..' is not a file name") == 1, errors)
+      assert(!errors.contains("store file 'zebra.md'"), errors)
+      assert(!errors.contains("unresolved store include 'zebra.md'"), errors)
+  }
+
+  test("a bare bad by does not close the store directory") {
+    readerSite(Map(
+      "_site_config.yml" -> readerConfig,
+      "index.md" -> "Home.\n",
+      "open.xml" ->
+        """<store>
+          |  <by selector="a/b"/>
+          |</store>
+          |""".stripMargin,
+      "open/stray.md" -> "Stray.\n"
+    )): site =>
+      val target: File = site.targetDirectory
+      val open = site.pages.pages.find(_.sourcePath.exists(_.toString == "/open.xml")).get
+      assert(!open.store.get.hasMembershipList)
+      assert(File(target, "open/index.html").isFile)
+      assert(File(target, "open/stray.html").isFile)
+      val errors: String = readerHtml(target, "errors.html")
+      assert(occurrences(errors, "selector 'a/b' is not a file name") == 1, errors)
+  }
+
+  test("a padded bad selector is reported trimmed") {
+    readerSite(Map(
+      "_site_config.yml" -> readerConfig,
+      "index.md" -> "Home.\n",
+      "closed.xml" ->
+        """<store>
+          |  <by selector="  a/b  ">
+          |    <file>zebra.md</file>
+          |  </by>
+          |</store>
+          |""".stripMargin,
+      "closed/zebra.md" -> "Zebra.\n"
+    )): site =>
+      val target: File = site.targetDirectory
+      assert(!site.pages.pages.exists(_.sourcePath.exists(_.toString == "/closed/zebra.md")))
+      assert(!File(target, "closed/zebra.html").isFile)
+      val errors: String = readerHtml(target, "errors.html")
+      assert(occurrences(errors, "selector 'a/b' is not a file name") == 1, errors)
+      assert(!errors.contains("selector '  a/b  '"), errors)
+  }
+
+  test("a bad file and a bad selector each record one sentence") {
+    withReaderSite(Map(
+      "_site_config.yml" -> readerConfig,
+      "index.md" -> "Home.\n",
+      "closed.xml" ->
+        """<store>
+          |  <by selector="a/b">
+          |    <file>note/zebra.md</file>
+          |  </by>
+          |</store>
+          |""".stripMargin
+    )): target =>
+      val errors: String = readerHtml(target, "errors.html")
+      assert(occurrences(errors, "selector 'a/b' is not a file name") == 1, errors)
+      assert(occurrences(errors, "store file 'note/zebra.md' is not a file name") == 1, errors)
   }
 
   test("a markup note under an internal store index keeps an empty page path") {

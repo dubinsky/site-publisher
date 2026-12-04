@@ -80,9 +80,9 @@ object Path:
 
   def fromHref(href: String): Path = Href.parse(href).path
 
-  /** Trimmed extra segment, or absent when empty, unsafe, or already the last indexed segment. */
+  /** Already trimmed and safe. Dropped only when it is the last indexed segment. */
   def selectorSegment(selector: Option[String], indexed: Seq[String]): Option[String] =
-    selector.map(_.trim).filter(StoreFile.safeSegment).filterNot(indexed.lastOption.contains)
+    selector.filterNot(indexed.lastOption.contains)
 
   // Drop `.`; `..` pops a segment. Extra `..` at site root is ignored (does not escape).
   // PageResolver lives in `page` and resolves the same paths.

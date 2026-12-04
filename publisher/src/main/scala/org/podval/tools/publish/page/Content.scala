@@ -105,6 +105,10 @@ object Content:
           val detail: String = s"store file '$text' is not a file name"
           if !source.page.site.errors.recorded(source.sourcePath, PageErrorKind.FileName, detail) then
             source.error(PageErrorKind.FileName, detail)
+        store.index.selectorFailures.foreach: text =>
+          val detail: String = s"selector '$text' is not a file name"
+          if !source.page.site.errors.recorded(source.sourcePath, PageErrorKind.FileName, detail) then
+            source.error(PageErrorKind.FileName, detail)
       (store.title, store)
     else xml.getName.localName match
       case "entityLists" =>
@@ -275,11 +279,10 @@ final class StoreContent(
   def parts: Seq[CollectionPart] = index.parts
   def pageType: PageType = index.pageType
 
-  /** Rejected text is a list even when every name was rejected.
-    * Whitespace-only text is neither a name nor a rejection.
+  /** Any listing row closes the directory, including a file under a bad selector.
+    * A whitespace `<file>` and a file-less `<by>` add no row.
     */
-  def hasMembershipList: Boolean =
-    StoreListing.members(listings).nonEmpty || StoreListing.rejected(listings).nonEmpty
+  def hasMembershipList: Boolean = listings.nonEmpty
 
   def resolvedPaths(sourcePath: Path): Seq[Path] =
     StoreListing.members(listings).map: member =>

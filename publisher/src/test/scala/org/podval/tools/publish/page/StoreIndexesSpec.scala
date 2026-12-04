@@ -488,6 +488,31 @@ final class StoreIndexesSpec extends AnyFunSuite:
       assert(items.count(_.contains("Unknown term: nope")) == 1, items.mkString("\n"))
   }
 
+  test("a year, tree, and flat re-home does not add a second bad selector") {
+    withSite(Map(
+      "archive/rgada/900.xml" ->
+        """<TEI>
+          |  <teiHeader>
+          |    <fileDesc><titleStmt><title>t</title></titleStmt></fileDesc>
+          |    <profileDesc>
+          |      <creation><date when="1798-08-11">11 августа 1798</date></creation>
+          |    </profileDesc>
+          |  </teiHeader>
+          |  <text xml:lang="ru"><body><p>hello</p></body></text>
+          |</TEI>
+          |""".stripMargin,
+      "archive-collections.xml" -> """<store plural="yes"/>""",
+      "archive-index.xml" -> """<store ref="book"/>""",
+      "archive-years.xml" -> """<store ref="nope" plural="yes"><by selector=".."/></store>"""
+    )): (_, target) =>
+      assert(html(target, "archive-collections.html").contains("""class="tree-index""""))
+      assert(html(target, "archive-index.html").contains("Державин"))
+      assert(html(target, "archive-years.html").contains("""class="year-index""""))
+      val errors: String = html(target, "errors.html")
+      val sentence: String = "selector '..' is not a file name"
+      assert(errors.split(java.util.regex.Pattern.quote(sentence), -1).length - 1 == 1, errors)
+  }
+
   test("a ref with no plural in the site language fails in namesOf") {
     val caught: IllegalArgumentException = intercept[IllegalArgumentException] {
       openSite(Map(

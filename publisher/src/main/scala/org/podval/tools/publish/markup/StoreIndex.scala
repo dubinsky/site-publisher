@@ -6,10 +6,14 @@ import XmlCodec.given
 import zio.blocks.schema.{Modifier, Schema}
 
 enum StoreListing derives CanEqual:
-  /** `<file>` text that passed `StoreFile.parse`, plus the enclosing `<by selector>` if any. */
+  /** `<file>` that passed `StoreFile.parse`. `selector` is a safe name, or absent. */
   case Member(file: StoreFile, selector: Option[String])
-  /** Text that failed `StoreFile.parse`. Not a path. Not resolved. */
+  /** `<file>` text that failed `StoreFile.parse`. Not a path. */
   case Rejected(text: String)
+  /** Parsed `<file>` whose selector failed `StoreFile.parse`. Not a path.
+    * Left out of `rejected()` so the store-file sentence is not used.
+    */
+  case BadSelector(file: StoreFile, selector: String)
 
 object StoreListing:
   def members(listings: Seq[StoreListing]): Seq[StoreListing.Member] =
@@ -42,6 +46,8 @@ final case class StoreIndex(
   parts: Seq[CollectionPart] = Seq.empty,
   axis: Option[StoreIndex.Axis] = None,
   @Modifier.transient() listings: Seq[StoreListing] = Seq.empty,
+  // Not a listing row: a file-less `<by>` still has to be reported.
+  @Modifier.transient() selectorFailures: Seq[String] = Seq.empty,
   // Tag field: the wrapper is `<collection>` or `<store>`.
   isCollection: Boolean = false
 ) derives CanEqual:
@@ -78,7 +84,8 @@ object StoreIndex:
     parts: Seq[CollectionPart],
     axis: Option[Axis],
     isCollection: Boolean,
-    listings: Seq[StoreListing]
+    listings: Seq[StoreListing],
+    selectorFailures: Seq[String]
   ) derives CanEqual:
     def selector: Option[String] = axis.flatMap(_.selector)
 
@@ -97,7 +104,8 @@ object StoreIndex:
       parts = raw.parts,
       axis = raw.axis,
       isCollection = raw.isCollection,
-      listings = raw.listings
+      listings = raw.listings,
+      selectorFailures = raw.selectorFailures
     )
 
   given schema: Schema[StoreIndex] = Schema.derived
@@ -121,7 +129,19 @@ object StoreIndex:
     override def elementNameOf(value: StoreIndex): String = derivedCodec.elementNameOf(value)
 
     override def unsafeDecode(element: Xml.Element): StoreIndex =
-      derivedCodec.unsafeDecode(element).copy(listings = listedFiles(element))
+      val raw: StoreIndex = derivedCodec.unsafeDecode(element)
+      val axis: Option[Axis] = parseSelector(raw.axis.flatMap(_.selector)) match
+        case ParsedSelector.Good(name) => Some(Axis(Some(name)))
+        case ParsedSelector.Absent | ParsedSelector.Bad(_) => None
+      val failures: Seq[String] = element.gather(
+        gatherElement = el =>
+          if !el.isNamed("by") then None
+          else parseSelector(el.get("selector")) match
+            case ParsedSelector.Bad(text) => Some(text)
+            case ParsedSelector.Absent | ParsedSelector.Good(_) => None,
+        stopAtCode = false
+      ).distinct
+      raw.copy(axis = axis, listings = listedFiles(element), selectorFailures = failures)
 
     override def encodeNamed(name: String, value: StoreIndex): Xml.Element =
       val derived: Xml.Element = derivedCodec.encodeNamed(name, value)
@@ -160,6 +180,20 @@ object StoreIndex:
             appended
         encoded.setChildren(kept ++ withAxis)
 
+  private enum ParsedSelector derives CanEqual:
+    case Absent
+    case Good(name: String)
+    case Bad(text: String)
+
+  // `StoreFile.parse` does not trim. Empty after trim is absent, not an error.
+  private def parseSelector(raw: Option[String]): ParsedSelector =
+    raw.map(_.trim).filter(_.nonEmpty) match
+      case None => ParsedSelector.Absent
+      case Some(text) =>
+        StoreFile.parse(text) match
+          case Right(file) => ParsedSelector.Good(file.name)
+          case Left(rejected) => ParsedSelector.Bad(rejected)
+
   // Include elements contribute nothing. Empty text is not a member.
   // A slash, `.`, or `..` is rejected, not resolved.
   private def listedFiles(element: Xml.Element): Seq[StoreListing] =
@@ -168,10 +202,12 @@ object StoreIndex:
         if el.isNamed("file") then
           val text: String = el.getChildren.flatMap(_.asAtom).mkString.trim
           Option.when(text.nonEmpty):
-            val selector: Option[String] = by.flatMap(_.get("selector")).map(_.trim).filter(_.nonEmpty)
             StoreFile.parse(text) match
-              case Right(file) => StoreListing.Member(file, selector)
               case Left(rejected) => StoreListing.Rejected(rejected)
+              case Right(file) => parseSelector(by.flatMap(_.get("selector"))) match
+                case ParsedSelector.Good(name) => StoreListing.Member(file, Some(name))
+                case ParsedSelector.Absent => StoreListing.Member(file, None)
+                case ParsedSelector.Bad(selector) => StoreListing.BadSelector(file, selector)
         else None,
       isContext = _.isNamed("by"),
       stopAtCode = false

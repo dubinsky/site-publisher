@@ -106,12 +106,16 @@ final class PathSpec extends AnyFunSuite:
     assert(Path("manual", "index").indexedDirectory == Seq("manual"))
     assert(Path("manual", "index").resolveStoreFile(storeFile("about.md"), None).toString == "/manual/about.md")
     assert(Path("stores").resolveStoreFile(storeFile("zebra.md"), Some("note")).toString == "/stores/note/zebra.md")
-    assert(Path("archive").resolveStoreFile(storeFile("books.xml"), Some("..")).toString == "/archive/books.xml")
-    assert(Path("archive").resolveStoreFile(storeFile("books.xml"), Some("a/b")).toString == "/archive/books.xml")
-    assert(Path("archive").resolveStoreFile(storeFile("books.xml"), Some("")).toString == "/archive/books.xml")
     assert(Path("archive").resolveStoreFile(storeFile("books.xml"), None).toString == "/archive/books.xml")
     assert(Path("archive", "books").resolveStoreFile(storeFile("255.2"), Some("book")).toString ==
       "/archive/books/book/255.2")
+  }
+
+  test("selectorSegment drops only a repeated last segment") {
+    assert(Path.selectorSegment(Some("book"), Seq("archive")) == Some("book"))
+    assert(Path.selectorSegment(Some("archive"), Seq("archive")).isEmpty)
+    assert(Path.selectorSegment(Some(".."), Seq("archive")) == Some(".."))
+    assert(Path.selectorSegment(Some(" book"), Seq("archive")) == Some(" book"))
   }
 
   test("StoreFile.parse rejects empty, slash, and dot names") {
