@@ -154,3 +154,83 @@ final class CloudflareRewriteSpec extends AnyFunSuite:
     assert(code == 0, output)
     val lines: Array[String] = output.split("\n", 2)
     (lines.head, if lines.length > 1 then lines(1) else "")
+
+  test("worker.js decodes the pathname once before redirectTarget") {
+    val source: String = Files.read(cloudflare("worker.js"))
+    val call: String = "decodedPathname(url.pathname)"
+    val decode: String = "decodeURIComponent"
+    assert(source.sliding(call.length).count(_ == call) == 1)
+    assert(source.sliding(decode.length).count(_ == decode) == 1)
+    assert(source.contains("decodeURIComponent(pathname)"))
+    assert(!source.contains("redirectTarget(url.pathname)"))
+  }
+
+  test("a decoded non-ASCII alias matches CollectionAliases.rewrite") {
+    val segment: String = "книги"
+    val decoded: String = s"/$segment/001"
+    val encoded: String =
+      "/" + java.net.URLEncoder.encode(segment, StandardCharsets.UTF_8) + "/001"
+    val table: Seq[CollectionAliases.Entry] = Seq(
+      new CollectionAliases.Entry(Seq(segment), Some(Seq("books")), Path("books").html)
+    )
+    val path: NioPath = NioFiles.createTempDirectory("cloudflare-decode")
+    try
+      val aliases: File = path.resolve(CollectionAliases.fileName).toFile
+      Files.write(aliases, CollectionAliases.json(table))
+      val scalaRewrite: String =
+        CollectionAliases.rewrite(Path.fromHref(decoded), table).map(_.toString).getOrElse("")
+      assert(scalaRewrite == "/books/001.html")
+      val (encodedRedirect: String, decodedRedirect: String) = redirectDecoded(aliases, encoded)
+      assert(encodedRedirect == "")
+      assert(decodedRedirect == scalaRewrite)
+    finally
+      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
+  }
+
+  test("255.٢ is one name in Scala and an extension in rewrite.js") {
+    val arabic: String = "255.\u0662"
+    val href: String = s"/col/$arabic"
+    val parsed: Path = Path.fromHref(href)
+    assert(parsed.path == Seq("col", arabic))
+    assert(parsed.fileName == arabic)
+    assert(parsed.extension.isEmpty)
+    val dotted: Path = Path.fromHref("/col/255.2")
+    assert(dotted.path == Seq("col", "255.2"))
+    assert(dotted.extension.isEmpty)
+    assert(parsePathJson("/col/255.2") == """{"path":["col","255.2"],"extension":null}""")
+    assert(parsePathJson(href) == s"""{"path":["col","255"],"extension":"${"\u0662"}"}""")
+  }
+
+  private def redirectDecoded(aliases: File, encoded: String): (String, String) =
+    val script: String =
+      """import { readFileSync } from "node:fs";
+        |import { redirectTarget } from "./rewrite.js";
+        |const aliases = JSON.parse(readFileSync(process.env.ALIASES, "utf8"));
+        |const encoded = process.env.ENCODED;
+        |const raw = redirectTarget(encoded, aliases);
+        |const decoded = redirectTarget(decodeURIComponent(encoded), aliases);
+        |process.stdout.write((raw == null ? "" : String(raw)) + "\n");
+        |process.stdout.write(decoded == null ? "" : String(decoded));
+        |""".stripMargin
+    val lines: Array[String] = nodeScript(aliases, script, "ENCODED", encoded).split("\n", 2)
+    (lines.head, if lines.length > 1 then lines(1) else "")
+
+  private def parsePathJson(pathname: String): String =
+    val script: String =
+      """import { parsePath } from "./rewrite.js";
+        |process.stdout.write(JSON.stringify(parsePath(process.env.PATHNAME)));
+        |""".stripMargin
+    nodeScript(cloudflare("rewrite.js"), script, "PATHNAME", pathname)
+
+  private def nodeScript(aliases: File, script: String, envName: String, envValue: String): String =
+    val builder: ProcessBuilder = new ProcessBuilder("node", "--input-type=module", "-e", script)
+      .directory(cloudflare("rewrite.js").getParentFile)
+      .redirectErrorStream(true)
+    val env: java.util.Map[String, String] = builder.environment()
+    env.put("ALIASES", aliases.getAbsolutePath)
+    env.put(envName, envValue)
+    val process: Process = builder.start()
+    val output: String = new String(process.getInputStream.readAllBytes(), StandardCharsets.UTF_8)
+    val code: Int = process.waitFor()
+    assert(code == 0, output)
+    output

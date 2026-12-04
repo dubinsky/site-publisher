@@ -12,6 +12,7 @@ export function parsePath(pathname) {
   if (dot <= 0) return { path: segments, extension: null };
   const ext = last.slice(dot + 1);
   // Empty (`foo.`) and digit-only (`255.2`) suffixes stay in the name.
+  // ASCII digits on purpose: `255.٢` is one name in Scala and an extension here.
   if (ext.length === 0 || [...ext].every((c) => c >= "0" && c <= "9")) {
     return { path: segments, extension: null };
   }

@@ -152,6 +152,36 @@ final class PathSpec extends AnyFunSuite:
     assert(Href.parse("/clip.mp4").findMode == PathMatch.Full)
   }
 
+  test("exclude prefixes keep dotted segments and strip only a markup extension") {
+    val topic: Path = Path(Seq("notes", "my.topic"), Some("md"))
+    assert(Path.excludedBy(Seq("notes/my.topic"), topic))
+    assert(Path.excludedBy(Seq("notes/my.topic.md"), topic))
+    assert(Path.excludedBy(Seq("notes/my.topic.MD"), topic))
+    assert(Path.excludedBy(Seq("notes/my.topic.markdown"), topic))
+    assert(Path.excludedBy(Seq("/notes/my.topic"), topic))
+    assert(Path.excludedBy(Seq(" notes//my.topic "), topic))
+    assert(!Path.excludedBy(Seq("notes/my"), topic))
+    val dotted: Path = Path(Seq("dubnov", "255.2"))
+    assert(Path.excludedBy(Seq("dubnov/255.2"), dotted))
+    assert(!Path.excludedBy(Seq("dubnov/255"), dotted))
+    val yml: Path = Path(Seq("dir", "foo"), Some("yml"))
+    assert(!Path.excludedBy(Seq("dir/foo.yml"), yml))
+    assert(Path.excludedBy(Seq("dir/foo"), yml))
+    val literal: Path = Path(Seq("notes", "foo.yml"))
+    assert(Path.excludedBy(Seq("notes/foo.yml"), literal))
+    assert(!Path.excludedBy(Seq("notes/foo"), literal))
+    assert(Path.excludedBy(Seq("notes/page.adoc"), Path(Seq("notes", "page"), Some("adoc"))))
+    assert(Path.excludedBy(Seq("notes/page.asciidoc"), Path(Seq("notes", "page"))))
+    assert(Path.excludedBy(Seq("notes/page.xml"), Path(Seq("notes", "page"), Some("xml"))))
+    assert(Path.excludedBy(Seq("notes/page.html"), Path(Seq("notes", "page"), Some("html"))))
+    val dot: Path = Path(Seq("notes", ".", "my.topic"))
+    assert(Path.excludedBy(Seq("notes/./my.topic"), dot))
+    assert(!Path.excludedBy(Seq("notes/my.topic"), dot))
+    val parent: Path = Path(Seq("notes", "..", "my.topic"))
+    assert(Path.excludedBy(Seq("notes/../my.topic"), parent))
+    assert(!Path.excludedBy(Seq("my.topic"), parent))
+  }
+
   private def storeFile(name: String): StoreFile =
     StoreFile.parse(name) match
       case Right(file) => file

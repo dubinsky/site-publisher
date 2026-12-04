@@ -86,6 +86,15 @@ final class CollectionAliasesSpec extends AnyFunSuite:
         File(dir, "col/255.2.xml"),
         tei("255.2", "ru")
       )
+      Files.write(File(dir, "col/note.md"), "Markdown note.\n")
+      Files.write(
+        File(dir, "col/guide.xml"),
+        """<article>
+          |  <title>Guide</title>
+          |  <para>DocBook body.</para>
+          |</article>
+          |""".stripMargin
+      )
       val target: File = File(dir, "_site")
       val site: Site = Site(SiteOptions(
         sourceDirectoryPath = dir.getAbsolutePath,
@@ -184,6 +193,29 @@ final class CollectionAliasesSpec extends AnyFunSuite:
       assert(tableRewrite(table, "/col/001.xml").contains("/col/001.xml"))
       assert(tableRewrite(table, "/col/not-a-page").contains("/col/not-a-page.html"))
       assert(rewritePath(aliases, "/col/not-a-page") == "/col/not-a-page.html")
+  }
+
+  test("a non-html extension under an alias does not become the HTML page") {
+    withSite(): (site, _) =>
+      def via(href: String): Option[String] =
+        site.pages.findViaAlias(Path.fromHref(href)).map(_.real.path.toString)
+
+      assert(site.pages.pages.exists(_.path.toString == "/col/001.xml"))
+      assert(site.pages.pages.exists(_.path.toString == "/col/guide.html"))
+      assert(site.pages.pages.forall(_.path.toString != "/col/guide.xml"))
+      assert(via("/col/001.xml").contains("/col/001.xml"))
+      assert(via("/col/001").contains("/col/001.html"))
+      assert(via("/col/001.html").contains("/col/001.html"))
+      assert(via("/col/note.md").isEmpty)
+      assert(via("/col/note").contains("/col/note.html"))
+      assert(via("/col/note.html").contains("/col/note.html"))
+      assert(via("/col/guide.xml").isEmpty)
+      assert(via("/col/guide").contains("/col/guide.html"))
+      assert(via("/col/guide.html").contains("/col/guide.html"))
+      assert(via("/col/facsimile/000").contains("/col/000/facsimile.html"))
+      assert(site.pages.rewriteRequest(Path.fromHref("/col/001.xml")).exists(_.toString == "/col/001.xml"))
+      assert(site.pages.rewriteRequest(Path.fromHref("/col/note.md")).isEmpty)
+      assert(site.pages.rewriteRequest(Path.fromHref("/col/guide.xml")).isEmpty)
   }
 
   test("a leaf-index alias rewrites the index and not a child") {

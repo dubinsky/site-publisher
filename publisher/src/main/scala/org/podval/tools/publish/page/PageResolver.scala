@@ -73,10 +73,13 @@ private[publish] final class PageResolver(
       aliasDirectory(real).flatMap: dir =>
         def lookup(segs: Seq[String]): Option[Page] =
           val joined: Path = Path(Path.normalize(dir ++ segs), extension)
-          findExact(joined)
-            .orElse(findBySourceUnder(real, segs))
-            .orElse(findFacsimileOf(real, dir, segs))
-            .orElse(findWalk(joined, PathMatch.Full))
+          val exact: Option[Page] = findExact(joined)
+          if extension.exists(_ != HtmlMarkup.extension) then exact
+          else
+            exact
+              .orElse(findBySourceUnder(real, segs))
+              .orElse(findFacsimileOf(real, dir, segs))
+              .orElse(findWalk(joined, PathMatch.Full))
         FacsimilePages.inboundRemainder(remainder).flatMap(lookup).orElse(lookup(remainder))
 
   // Translation `/alias/facsimile/P-xx` has no viewer page; use the original's.
