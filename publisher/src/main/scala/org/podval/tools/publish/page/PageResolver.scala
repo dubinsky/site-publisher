@@ -158,22 +158,16 @@ private[publish] final class PageResolver(
       else find(path, href.findMode, kind)
 
     to.map: to =>
-      val fragment: Option[markup.Link.ToFragment] = fragmentStr.map(_.trim).filter(_.nonEmpty).flatMap: fragment =>
-        val content: Option[PageContent] = to.real.content
-        val resolved: Option[markup.Link.ToFragment] =
-          if fragment.startsWith("^")
-          then content.flatMap(_.blocks.resolve(id = fragment.substring(1).trim))
-          else if fragment.contains("#")
-          then content.map(_.toc).flatMap(_.resolveSection(names = fragment.split('#').map(_.trim).toSeq))
-          else content.flatMap(_.ids.resolve(fragment)).orElse(
-            content.map(_.toc).flatMap(_.resolveSection(names = Seq(fragment.trim)))
-          )
-        // A generated page has no authored ids, except where the file supplies them.
-        // The year index, a name-list page, and a catalog that inlines one list keep
-        // the generated ids even when a file is rendered above that list.
-        val generated: Boolean =
-          content.isEmpty || to.real.keepUnauthoredFragment
-        resolved.orElse(Option.when(generated)(markup.Link.ToId(fragment)))
+      val fragment: Option[markup.Link.ToFragment] =
+        fragmentStr.map(_.trim).filter(_.nonEmpty).flatMap: raw =>
+          val content: Option[PageContent] = to.real.content
+          val resolved: Option[markup.Link.ToFragment] =
+            content.flatMap(pageContent => Region.resolveFragment(pageContent, raw))
+          // A generated page has no authored ids, except where the file supplies them.
+          // The year index, a name-list page, and a catalog that inlines one list keep
+          // the generated ids even when a file is rendered above that list.
+          val generated: Boolean = content.isEmpty || to.real.keepUnauthoredFragment
+          resolved.orElse(Option.when(generated)(markup.Link.ToId(raw)))
 
       Link(
         page = to,
