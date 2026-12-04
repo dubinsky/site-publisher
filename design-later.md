@@ -1,4 +1,4 @@
-# Later: the sheet and the entrance
+# Later: the entrance
 
 Deferred.
 The source is [opentorah/alter-rebbe.org#3529](https://github.com/opentorah/alter-rebbe.org/issues/3529) and the
@@ -27,13 +27,15 @@ The mock's `01`, `02`, and file numbers are not in the indexes.
 
 ## The desk
 
-The outer background becomes the desk: `#d8d0c2`, and `#12100e` in the dark scheme.
-The header and the content stay on the paper, with a hairline edge.
-That is one wrapper and one color, on every page.
+Discarded.
+The page, the header, and the footer stay the paper color.
+There is no second ground behind them.
 
-Collection indexes widen to 1800px, and a document can open a facsimile pane.
-Look at both on the desk before keeping the margin.
-A blotter around a wide table has to look intended.
+It was looked at on the entrance, a transcription, a case index, an open facsimile, and a notes page.
+The letter was the only shape that was not ugly.
+On a reading page the paper stopped at the text column, so the page was cropped.
+A wider sheet was the same idea with a smaller margin, and it still had no point.
+The case index and an open facsimile are already as wide as the window, so a desk does not show there.
 
 ## The entrance is written
 
