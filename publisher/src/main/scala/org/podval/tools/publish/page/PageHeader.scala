@@ -556,7 +556,8 @@ object PageHeader:
 
   /** An unmarked name in another script inherits the store header. Hebrew letters still take the document language. */
   private def withUnmarkedDocumentLang(page: MarkupPage, cell: Xml.Element, nodes: Xml.Nodes): Xml.Element =
-    if Footnote.contentDir(page.lang) == "ltr" || hasDocumentScript(page.lang, visibleText(nodes)) then
+    val authored: String = page.languageCode.authored
+    if Footnote.contentDir(authored) == "ltr" || hasDocumentScript(authored, visibleText(nodes)) then
       page.withDocumentLang(cell)
     else cell
 

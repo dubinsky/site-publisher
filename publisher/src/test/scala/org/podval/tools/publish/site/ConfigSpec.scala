@@ -116,11 +116,11 @@ final class ConfigSpec extends AnyFunSuite:
     assert(decode(required + "tei-default-calendar: \"   \"\n").teiDefaultCalendar.isEmpty)
   }
 
-  test("lang Russian decodes to Known and encodes ru") {
+  test("lang Russian decodes to Known and encodes Russian") {
     val config: Config = decode(required + "lang: Russian\n")
-    assert(config.lang.contains(LanguageCode.Known(Language.Russian)))
+    assert(config.lang.contains(LanguageCode.Known(Language.Russian, "Russian")))
     val yaml: String = Config.encodeToString(config)
-    assert(yaml.split('\n').contains("lang: ru"), yaml)
+    assert(yaml.split('\n').contains("lang: Russian"), yaml)
   }
 
   test("lang zz is Raw and encodes zz") {

@@ -26,7 +26,7 @@ object Seo:
     val modified: Option[String] = page.updatedAt.map(_.toString)
     val isArticle: Boolean = page.date.isDefined
     val documentCode: LanguageCode = page.source.flatMap(_.documentLanguage).getOrElse(
-      page.site.language.code.getOrElse(LanguageCode.Known(Language.English))
+      page.site.language.code.getOrElse(LanguageCode.catalog(Language.English))
     )
     // A home chunk TOC has a subject and showsCitation false. It keeps the site author.
     // Zotero copies this tag when no Highwire author was set.
@@ -76,7 +76,7 @@ object Seo:
     page.site.pages.alternates.cluster(page).filter(_.others.nonEmpty).toSeq.flatMap: cluster =>
       cluster.members.map: member =>
         val siteCode: LanguageCode =
-          member.page.site.language.code.getOrElse(LanguageCode.Known(Language.English))
+          member.page.site.language.code.getOrElse(LanguageCode.catalog(Language.English))
         val code: String = member.page.source.flatMap(_.documentLanguage).getOrElse(siteCode).code
         link(rel := "alternate", attr("hreflang") := code, href := canonical(member.page))
       :+ link(rel := "alternate", attr("hreflang") := "x-default", href := canonical(cluster.original.page))
@@ -97,8 +97,8 @@ object Seo:
   def canonical(page: Page): String = page.site.https(page.publishedPath.toString)
 
   private def ogLocale(code: LanguageCode): String = code match
-    case LanguageCode.Known(language) if language == Language.English => "en_US"
-    case LanguageCode.Known(language) => language.name
+    case LanguageCode.Known(language, _) if language == Language.English => "en_US"
+    case LanguageCode.Known(language, _) => language.name
     case LanguageCode.Raw(token) =>
       val normalized: String = token.replace('-', '_')
       if normalized.contains('_') then normalized

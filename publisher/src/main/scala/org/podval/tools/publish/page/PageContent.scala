@@ -63,17 +63,17 @@ object PageContent:
   ): Unit =
     val suffix: Option[LanguageCode] = Alternates.suffixLanguage(source.sourcePath)
     val directory: Option[LanguageCode] =
-      Alternates.alternateDirectoryLanguage(source.sourcePath).map(LanguageCode.Known(_))
+      Alternates.alternateDirectoryLanguage(source.sourcePath).map(LanguageCode.catalog)
     val front: Option[LanguageCode] = frontMatter.lang
     val fileLang: Option[LanguageCode] = xmlLang.orElse(suffix).orElse(directory).orElse(front)
     source.setFileLanguage(fileLang)
     val siteCode: LanguageCode =
-      source.page.site.language.code.getOrElse(LanguageCode.Known(Language.English))
+      source.page.site.language.code.getOrElse(LanguageCode.catalog(Language.English))
     source.setDocumentLanguage(fileLang.getOrElse(siteCode))
     // Signals on this file only. The site language is not one.
     // A missing `text/@xml:lang` counts only for a TEI root, and only when a suffix or language directory is present.
     // Suffix is listed before the directory.
-    val codes: Seq[LanguageCode] = (xmlLang.toSeq ++ Seq(bare, front, suffix, directory).flatten).distinct
+    val codes: Seq[LanguageCode] = (xmlLang.toSeq ++ Seq(bare, front, suffix, directory).flatten).distinctBy(_.code)
     val missing: Boolean = teiRoot && xmlLang.isEmpty && suffix.orElse(directory).isDefined
     val signals: Seq[String] = (if missing then Seq("missing") else Seq.empty) ++ codes.map(_.code)
     if signals.length > 1 then

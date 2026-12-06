@@ -15,7 +15,7 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
     * Bibliography calls this during conversion; a second load would recurse. */
   final def languageCode: LanguageCode =
     val siteCode: LanguageCode =
-      site.language.code.getOrElse(LanguageCode.Known(Language.English))
+      site.language.code.getOrElse(LanguageCode.catalog(Language.English))
     source.fold(siteCode) { pageSource =>
       pageSource.documentLanguage.getOrElse {
         val _ = pageSource.content

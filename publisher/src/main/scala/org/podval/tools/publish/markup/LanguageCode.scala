@@ -4,11 +4,17 @@ import org.podval.metadata.Language
 import zio.blocks.schema.yaml.{Yaml, YamlCodec}
 
 enum LanguageCode derives CanEqual:
-  case Known(language: Language)
+  case Known(language: Language, token: String)
   case Raw(token: String)
 
+  /** Catalog code. HTML `lang`, locale, og:locale, disagreement, hreflang. */
   def code: String = this match
-    case Known(language) => language.name
+    case Known(language, _) => language.name
+    case Raw(token) => token
+
+  /** What the author wrote. `direction` and `scriptFamily` only. */
+  def authored: String = this match
+    case Known(_, token) => token
     case Raw(token) => token
 
 object LanguageCode:
@@ -17,7 +23,7 @@ object LanguageCode:
     raw.map(_.trim).filter(_.nonEmpty).map(parseToken)
 
   def codec: YamlCodec[LanguageCode] = new YamlCodec[LanguageCode]:
-    def encodeValue(code: LanguageCode): Yaml = Yaml.Scalar(code.code)
+    def encodeValue(code: LanguageCode): Yaml = Yaml.Scalar(code.authored)
 
     def decodeValue(yaml: Yaml): LanguageCode = yaml match
       case Yaml.Scalar(value, _) => parse(Some(value)) match
@@ -25,10 +31,16 @@ object LanguageCode:
         case None => error("blank language")
       case _ => error("Expected scalar value")
 
+  /** No separate author string. Filename suffix and language directory are this.
+    * The token is `language.name` (`ru`), which is what `forDefaultName` matched.
+    */
+  def catalog(language: Language): LanguageCode =
+    Known(language, language.name)
+
   def parseToken(token: String): LanguageCode =
     val primary: String = token.takeWhile(c => c != '-' && c != '_')
     Language.forName(token).orElse(Language.forName(primary)) match
-      case Some(language) => Known(language)
+      case Some(language) => Known(language, token)
       case None => Raw(token)
 
   private val rtlPrimary: Set[String] = Set("ar", "ota", "fa", "he", "yi")

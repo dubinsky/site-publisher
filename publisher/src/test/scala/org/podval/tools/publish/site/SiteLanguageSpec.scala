@@ -26,17 +26,17 @@ final class SiteLanguageSpec extends AnyFunSuite:
       assert(parsed.direction == direction)
       assert(parsed.locale.equals(locale))
 
-    check(Some("ru"), Some(LanguageCode.Known(Language.Russian)), Language.Russian, "ru", "ltr",
+    check(Some("ru"), Some(LanguageCode.Known(Language.Russian, "ru")), Language.Russian, "ru", "ltr",
       Locale.forLanguageTag("ru"))
-    check(Some("en"), Some(LanguageCode.Known(Language.English)), Language.English, "en", "ltr",
+    check(Some("en"), Some(LanguageCode.Known(Language.English, "en")), Language.English, "en", "ltr",
       Locale.forLanguageTag("en"))
-    check(Some("en-US"), Some(LanguageCode.Known(Language.English)), Language.English, "en", "ltr",
+    check(Some("en-US"), Some(LanguageCode.Known(Language.English, "en-US")), Language.English, "en", "ltr",
       Locale.forLanguageTag("en"))
-    check(Some("ru-RU"), Some(LanguageCode.Known(Language.Russian)), Language.Russian, "ru", "ltr",
+    check(Some("ru-RU"), Some(LanguageCode.Known(Language.Russian, "ru-RU")), Language.Russian, "ru", "ltr",
       Locale.forLanguageTag("ru"))
-    check(Some("Russian"), Some(LanguageCode.Known(Language.Russian)), Language.Russian, "ru", "ltr",
+    check(Some("Russian"), Some(LanguageCode.Known(Language.Russian, "Russian")), Language.Russian, "ru", "ltr",
       Locale.forLanguageTag("ru"))
-    check(Some("русский"), Some(LanguageCode.Known(Language.Russian)), Language.Russian, "ru", "ltr",
+    check(Some("русский"), Some(LanguageCode.Known(Language.Russian, "русский")), Language.Russian, "ru", "ltr",
       Locale.forLanguageTag("ru"))
     check(None, None, Language.English, "en", "ltr", Locale.ROOT)
     check(Some(""), None, Language.English, "en", "ltr", Locale.ROOT)
@@ -44,11 +44,13 @@ final class SiteLanguageSpec extends AnyFunSuite:
     check(Some("zz"), Some(LanguageCode.Raw("zz")), Language.English, "zz", "ltr", Locale.forLanguageTag("zz"))
     check(Some("ar"), Some(LanguageCode.Raw("ar")), Language.English, "ar", "rtl", Locale.forLanguageTag("ar"))
     check(Some("HE"), Some(LanguageCode.Raw("HE")), Language.English, "HE", "rtl", Locale.forLanguageTag("HE"))
-    check(Some("he"), Some(LanguageCode.Known(Language.Hebrew)), Language.Hebrew, "he", "rtl",
+    check(Some("he"), Some(LanguageCode.Known(Language.Hebrew, "he")), Language.Hebrew, "he", "rtl",
       Locale.forLanguageTag("he"))
-    check(Some("Hebrew"), Some(LanguageCode.Known(Language.Hebrew)), Language.Hebrew, "he", "rtl",
+    check(Some("Hebrew"), Some(LanguageCode.Known(Language.Hebrew, "Hebrew")), Language.Hebrew, "he", "ltr",
       Locale.forLanguageTag("he"))
-    check(Some("yi"), Some(LanguageCode.Known(Language.Yiddish)), Language.Yiddish, "yi", "rtl",
+    check(Some("he_IL"), Some(LanguageCode.Known(Language.Hebrew, "he_IL")), Language.Hebrew, "he", "ltr",
+      Locale.forLanguageTag("he"))
+    check(Some("yi"), Some(LanguageCode.Known(Language.Yiddish, "yi")), Language.Yiddish, "yi", "rtl",
       Locale.forLanguageTag("yi"))
     check(Some("ar-Latn-EG"), Some(LanguageCode.Raw("ar-Latn-EG")), Language.English, "ar-Latn-EG", "ltr",
       Locale.forLanguageTag("ar-Latn-EG"))
@@ -57,5 +59,6 @@ final class SiteLanguageSpec extends AnyFunSuite:
     assert(site(Some("ru")).interface.toSpec == Language.Russian.toSpec)
     assert(site(Some("ar")).interface.toSpec == Language.English.toSpec)
     assert(!site(Some("en-US")).locale.equals(Locale.forLanguageTag("en-US")))
+    assert(!site(Some("he_IL")).locale.equals(Locale.forLanguageTag("he-IL")))
     assert(!site(None).locale.equals(Locale.forLanguageTag("en")))
   }

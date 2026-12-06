@@ -1,5 +1,6 @@
 package org.podval.tools.publish.markup
 
+import org.podval.metadata.Language
 import org.scalatest.funsuite.AnyFunSuite
 
 final class LanguageCodeSpec extends AnyFunSuite:
@@ -40,4 +41,25 @@ final class LanguageCodeSpec extends AnyFunSuite:
     assert(!LanguageCode.scriptFamily("he")(Character.UnicodeBlock.ARABIC))
     assert(LanguageCode.scriptFamily("yi")(Character.UnicodeBlock.HEBREW))
     assert(!LanguageCode.scriptFamily("yi")(Character.UnicodeBlock.ARABIC))
+  }
+
+  test("parseToken keeps the authored token and direction reads it") {
+    val heIl: LanguageCode = LanguageCode.parseToken("he_IL")
+    assert(heIl == LanguageCode.Known(Language.Hebrew, "he_IL"))
+    assert(heIl.code == "he")
+    assert(LanguageCode.direction(heIl.authored) == "ltr")
+
+    val hebrew: LanguageCode = LanguageCode.parseToken("Hebrew")
+    assert(hebrew == LanguageCode.Known(Language.Hebrew, "Hebrew"))
+    assert(hebrew.code == "he")
+    assert(LanguageCode.direction(hebrew.authored) == "ltr")
+
+    val arLatn: LanguageCode = LanguageCode.parseToken("ar-Latn-EG")
+    assert(arLatn == LanguageCode.Raw("ar-Latn-EG"))
+    assert(LanguageCode.direction(arLatn.authored) == "ltr")
+
+    val he: LanguageCode = LanguageCode.parseToken("he")
+    assert(he == LanguageCode.Known(Language.Hebrew, "he"))
+    assert(he.code == "he")
+    assert(LanguageCode.direction(he.authored) == "rtl")
   }

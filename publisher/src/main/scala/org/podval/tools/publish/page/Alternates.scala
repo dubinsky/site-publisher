@@ -36,7 +36,7 @@ object Alternates:
 
   /** Catalog autonym (`ru` → `русский`). An unknown code stays the code. */
   def autonym(code: LanguageCode): String = code match
-    case LanguageCode.Known(language) => autonym(language)
+    case LanguageCode.Known(language, _) => autonym(language)
     case LanguageCode.Raw(token) => token
 
   def autonym(member: Member): String =
@@ -44,7 +44,7 @@ object Alternates:
 
   /** Catalog language from `FileName`. An unknown pair is not a suffix. */
   def suffixLanguage(source: Path): Option[LanguageCode] =
-    FileName(source.fileName).lang.map(LanguageCode.Known(_))
+    FileName(source.fileName).lang.map(LanguageCode.catalog)
 
   def suffixCode(source: Path): Option[String] =
     suffixLanguage(source).map(_.code)
@@ -86,7 +86,7 @@ object Alternates:
         val (clashes: Seq[Member], kept: Seq[Member]) = collapsed.partition(_.code == original.lang)
         reportCodeClash(site, original, clashes)
         val originalLanguage: Option[Language] = original.languageCode match
-          case LanguageCode.Known(language) => Some(language)
+          case LanguageCode.Known(language, _) => Some(language)
           case LanguageCode.Raw(_) => None
         Option.when(kept.nonEmpty)(new Cluster(new Member(original, original.lang, originalLanguage), kept))
 

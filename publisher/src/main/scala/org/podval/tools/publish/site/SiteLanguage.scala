@@ -7,13 +7,13 @@ import java.util.Locale
 final case class SiteLanguage(code: Option[LanguageCode]) derives CanEqual:
   /** Catalog language for interface strings. A raw token, including `ar`, stays English. */
   def interface: Language =
-    code.collect { case LanguageCode.Known(language) => language }.getOrElse(Language.English)
+    code.collect { case LanguageCode.Known(language, _) => language }.getOrElse(Language.English)
 
   /** HTML `lang`. Missing or blank config is `en`. A raw token is not rewritten. */
   def htmlToken: String = code.map(_.code).getOrElse("en")
 
-  /** `base.css` direction of `htmlToken`, not of `interface`. */
-  def direction: String = LanguageCode.direction(htmlToken)
+  /** `base.css` direction of the authored token. Not `htmlToken`, and not `interface`. */
+  def direction: String = LanguageCode.direction(code.fold("en")(_.authored))
 
   /** Entity-list collator. Missing or blank stays `Locale.ROOT`, not English.
     * A raw token uses that token. A known code uses `language.name`. */

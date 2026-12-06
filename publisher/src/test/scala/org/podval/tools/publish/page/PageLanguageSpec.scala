@@ -582,7 +582,8 @@ final class PageLanguageSpec extends AnyFunSuite:
       ("HE", "HE", "rtl", "en"),
       ("he", "he", "rtl", "he"),
       ("yi", "yi", "rtl", "yi"),
-      ("Hebrew", "he", "rtl", "he"),
+      ("Hebrew", "he", "ltr", "he"),
+      ("he_IL", "he", "ltr", "he"),
       ("ar-Latn-EG", "ar-Latn-EG", "ltr", "en")
     )
     cases.foreach { case (siteLang, htmlLang, dir, interfaceCode) =>
@@ -604,7 +605,7 @@ final class PageLanguageSpec extends AnyFunSuite:
 
   test("front matter lang decodes known, raw, and blank") {
     val known: FrontMatter = FrontMatter.parse(Some("lang: ru\n")).toOption.get
-    assert(known.lang.contains(LanguageCode.Known(Language.Russian)))
+    assert(known.lang.contains(LanguageCode.Known(Language.Russian, "ru")))
     val raw: FrontMatter = FrontMatter.parse(Some("lang: not-a-language\n")).toOption.get
     assert(raw.lang.contains(LanguageCode.Raw("not-a-language")))
     val kept: FrontMatter = FrontMatter.parse(Some("lang: NOT-A-LANGUAGE\n")).toOption.get

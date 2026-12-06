@@ -114,7 +114,7 @@ object CollectionIndex:
     if !reading.source.exists(_.languageDisagrees) then
       val left: Option[LanguageCode] = reading.source.flatMap(_.fileLanguage)
       val right: Option[LanguageCode] = original.source.flatMap(_.fileLanguage)
-      if left != right then
+      if left.map(_.code) != right.map(_.code) then
         site.error(
           source,
           PageErrorKind.FileName,
