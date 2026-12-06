@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- MathJax loads on every HTML page.
+  There is no `math` flag in `_site_config.yml` or in front matter.
+  A `math` key in `_site_config.yml` is an unknown key.
+  A `math` key left in front matter is kept as an extra key.
+  `$...$` is inline math.
+
 ## [0.12.0] - 2026-12-04
 
 - `domain` replaces `url`.

@@ -127,7 +127,7 @@ final class FrontMatterSpec extends AnyFunSuite:
   test("write omits default false and empty lists and keeps an extra key") {
     val parsed: FrontMatter = FrontMatter.parse(Some(
       """title: Hello
-        |math: false
+        |pdf: false
         |tags: []
         |xxx: true
         |""".stripMargin
@@ -135,16 +135,11 @@ final class FrontMatterSpec extends AnyFunSuite:
     val written: String = parsed.write
     assert(written.contains("title: Hello"), written)
     assert(written.contains("xxx:"), written)
-    assert(!written.contains("math:"), written)
+    assert(!written.contains("pdf:"), written)
     assert(!written.contains("tags:"), written)
     assert(!written.contains("asset:"), written)
     val again: FrontMatter = FrontMatter.parse(Some(written.stripPrefix("---\n").stripSuffix("---\n"))).toOption.get
     assert(again.equals(parsed))
-  }
-
-  test("write keeps math true") {
-    val written: String = FrontMatter.parse(Some("math: true\n")).toOption.get.write
-    assert(written.contains("math: true"), written)
   }
 
   test("citation defaults to true, write omits true, and false round-trips") {

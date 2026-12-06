@@ -20,7 +20,7 @@ final case class FrontMatter(
   permalinkError: Option[String] = None
 ):
   export fields.{
-    title, description, author, lang, math, tags, categories, aliases, permalink,
+    title, description, author, lang, tags, categories, aliases, permalink,
     post, postTitle, date, icon, iconStyle, tocDepth, chunk, chunkDepth, pdf, asset,
     bibliography, csl, citation
   }
@@ -39,7 +39,6 @@ object FrontMatter:
     description: Option[String] = None,
     author: Option[String] = None,
     lang: Option[LanguageCode] = None,
-    math: Boolean = false,
     tags: List[String] = List.empty,
     categories: List[String] = List.empty,
     aliases: List[String] = List.empty,

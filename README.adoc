@@ -396,6 +396,17 @@ bookmark.
 A remainder under a non-directory alias does not resolve.
 A last-dot suffix in a href that is all digits is part of the name (`255.2`), not a file extension.
 
+[#math]
+== Math
+
+MathJax loads on every HTML page.
+`$...$` is inline math.
+`$$...$$` is display math.
+
+A dollar sign before a number is still a delimiter.
+When two of those share one run of text, MathJax typesets the words between them.
+Write the amount as `<span>$290</span>` so the dollar sign stays text.
+
 [#categories]
 == Categories
 
