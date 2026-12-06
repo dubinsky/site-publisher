@@ -94,20 +94,21 @@ final class Posts(site: Site) extends SyntheticMarkupPage(site, Path("posts").ht
 
   private def postsDirectoryName: String = site.postsDirectoryName
   private def draftsDirectoryName: Option[String] = site.draftsDirectoryName
-  private def dailyNotesDirectoryName: Option[String] = site.dailyNotesDirectoryName
-  
-  def isDirectoryEmptiedOut(directoryPath: Seq[String]): Boolean = directoryPath.length == 1 && {
-    val name: String = directoryPath.head
-    postsDirectoryName == name ||
-    draftsDirectoryName.contains(name) ||
-    dailyNotesDirectoryName.contains(name)
-  }
+  private def dailyNotesDirectory: Option[Seq[String]] = site.dailyNotesDirectory
+
+  def isDirectoryEmptiedOut(directoryPath: Seq[String]): Boolean =
+    dailyNotesDirectory.contains(directoryPath) ||
+      (directoryPath.length == 1 && (
+        postsDirectoryName == directoryPath.head ||
+        draftsDirectoryName.contains(directoryPath.head)
+      ))
 
   def path(sourcePath: Path): Option[(Path, LocalDate)] =
     def inDirectory(name: String): Boolean = sourcePath.path.head == name
 
     val isPost: Boolean = inDirectory(postsDirectoryName) || draftsDirectoryName.exists(inDirectory)
-    val isDaily: Boolean = dailyNotesDirectoryName.exists(inDirectory)
+    val isDaily: Boolean = dailyNotesDirectory.exists: segments =>
+      sourcePath.path.startsWith(segments) && sourcePath.path.length > segments.length
 
     if !isPost && !isDaily then None else
       val fileName: String = sourcePath.fileName
@@ -122,7 +123,7 @@ final class Posts(site: Site) extends SyntheticMarkupPage(site, Path("posts").ht
         case Right(parsed) =>
           val titleString: String = parsed.title.getOrElse("")
           val title: String = if titleString.nonEmpty then titleString else DirectoryPage.fileName
-          val dailiesMixedWithPosts: Boolean = dailyNotesDirectoryName.contains(postsDirectoryName)
+          val dailiesMixedWithPosts: Boolean = dailyNotesDirectory.contains(Seq(postsDirectoryName))
           val published: Option[Path] =
             if dailiesMixedWithPosts then Some(Posts.path(parsed.date, title))
             else if isPost && titleString.isEmpty then

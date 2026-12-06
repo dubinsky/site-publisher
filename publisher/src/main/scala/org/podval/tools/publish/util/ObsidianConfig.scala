@@ -1,17 +1,32 @@
 package org.podval.tools.publish.util
 
-import org.podval.tools.publish.util.Files
 import zio.blocks.schema.json.{Json, JsonType}
 import java.io.File
 
-final class ObsidianConfig(directory: File):
-  private def obsidianDirectory: File = File(directory, ".obsidian")
-  private def dailyNotesFile: File = File(obsidianDirectory, "daily-notes.json")
+object ObsidianConfig:
+  def dailyNotesFolder(directory: File): Either[String, Option[Seq[String]]] =
+    val file: File = File(File(directory, ".obsidian"), "daily-notes.json")
+    if !file.exists then Right(None)
+    else Json.parse(Files.read(file)) match
+      case Left(error) => Left(s"$file: ${error.getMessage}")
+      case Right(json) => json.get("folder").one match
+        case Right(value) => value.unwrap(JsonType.String) match
+          case Some(raw) => parseFolder(raw).map(Some(_))
+          case None => Left(s"daily-notes.json folder is not a string: $file")
+        case Left(_) => Left(s"daily-notes.json folder is not a string: $file")
 
-  lazy val daysFolder: Option[String] =
-    if !dailyNotesFile.exists then None else
-      Json.parse(Files.read(dailyNotesFile)) match
-        case Left(error) => None
-        case Right(json) => json.get("folder").one match
-          case Left(error) => None
-          case Right(value) => value.unwrap(JsonType.String)
+  def parseFolder(raw: String): Either[String, Seq[String]] =
+    val trimmed: String = raw.trim
+    if trimmed.isEmpty then Left("folder is blank")
+    else
+      // -1 keeps a trailing empty segment from a trailing slash.
+      val segments: Seq[String] = trimmed.split("/", -1).toSeq
+      val relative: Boolean =
+        !trimmed.contains('\\') &&
+          !segments.exists: segment =>
+            segment.isEmpty ||
+              segment == "." ||
+              segment == ".." ||
+              Strings.isDriveLetterSegment(segment)
+      if relative then Right(segments)
+      else Left(s"daily-notes.json folder is not a relative path: $trimmed")

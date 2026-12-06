@@ -35,7 +35,7 @@ object PrettyPrint:
     val root: File = directory.getAbsoluteFile
     val source: Source = Source(
       directory = root,
-      ignore = Ignore.load(root, includeDrafts),
+      ignore = Ignore.load(root, includeDrafts, Site.requireDailyNotes(root)),
       log = log,
       proseOptions = proseOptions
     )

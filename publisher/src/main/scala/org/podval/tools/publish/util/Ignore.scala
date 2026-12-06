@@ -2,10 +2,14 @@ package org.podval.tools.publish.util
 
 import org.eclipse.jgit.ignore.IgnoreNode
 import org.eclipse.jgit.ignore.IgnoreNode.MatchResult
-import org.podval.tools.publish.util.{Files, ObsidianConfig}
+import org.podval.tools.publish.util.Files
 import java.io.{ByteArrayInputStream, File}
 
-final class Ignore private (directory: File, includeDrafts: Boolean):
+final class Ignore private (
+  directory: File,
+  includeDrafts: Boolean,
+  dailyNotes: Option[Seq[String]]
+):
   val rules: String =
     fromGitIgnore ++
     Ignore.internal ++
@@ -25,11 +29,15 @@ final class Ignore private (directory: File, includeDrafts: Boolean):
     else "# from '_site_ignore' file\n" ++ Files.read(siteIgnoreFile)
 
   private def internalIncludes: String =
+    val dailyNotesRules: String = dailyNotes.fold(""): segments =>
+      val prefixes: Seq[Seq[String]] =
+        segments.indices.map(end => segments.take(end + 1)).toSeq
+      prefixes.map(prefix => s"!/${prefix.mkString("/")}/\n").mkString
     "# internal un-ignore rules\n" ++
-    s"!/${Ignore.postsDirectoryName}\n" ++
-    (if includeDrafts then s"!/${Ignore.draftsDirectoryName}\n" else "") ++
-    ObsidianConfig(directory).daysFolder.fold("")(name => s"!/$name\n") ++
-    "\n"
+      s"!/${Ignore.postsDirectoryName}\n" ++
+      (if includeDrafts then s"!/${Ignore.draftsDirectoryName}\n" else "") ++
+      dailyNotesRules ++
+      "\n"
 
   private val ignoreNode: IgnoreNode = new IgnoreNode()
   ignoreNode.parse(ByteArrayInputStream(rules.getBytes))
@@ -42,8 +50,12 @@ object Ignore:
   private val postsDirectoryName: String = "_posts"
   private val draftsDirectoryName: String = "_drafts"
 
-  def load(directory: File, includeDrafts: Boolean): Ignore =
-    new Ignore(directory, includeDrafts)
+  def load(
+    directory: File,
+    includeDrafts: Boolean,
+    dailyNotes: Option[Seq[String]]
+  ): Ignore =
+    new Ignore(directory, includeDrafts, dailyNotes)
 
   private def internal: String =
     """

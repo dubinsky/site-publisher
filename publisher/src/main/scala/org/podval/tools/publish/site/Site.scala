@@ -53,11 +53,8 @@ final class Site(options: SiteOptions) extends HeadContribution:
   recoverInterruptedSwap()
   if targetDirectory.exists() then Files.requireDirectory(targetDirectory)
 
-  // Posts and daily notes directories
-  private val obsidianConfig: ObsidianConfig = ObsidianConfig(sourceDirectory)
   def postsDirectoryName: String = "_posts"
   val draftsDirectoryName: Option[String] = options.draftsDirectoryName
-  def dailyNotesDirectoryName: Option[String] = obsidianConfig.daysFolder
 
   // Configuration
   private val configFile: File = File(sourceDirectory, "_site_config.yml")
@@ -113,7 +110,13 @@ final class Site(options: SiteOptions) extends HeadContribution:
 
   // Components
   val pages: Pages = Pages(this)
-  val ignore: Ignore = Ignore.load(sourceDirectory, options.draftsDirectoryName.isDefined)
+  val dailyNotesDirectory: Option[Seq[String]] =
+    Site.requireDailyNotes(sourceDirectory)
+  val ignore: Ignore = Ignore.load(
+    sourceDirectory,
+    options.draftsDirectoryName.isDefined,
+    dailyNotesDirectory
+  )
   val git: Git = Git(sourceDirectory)
   val backLinks: BackLinks = BackLinks()
   val transclusions: TransclusionEdges = TransclusionEdges()
@@ -363,6 +366,14 @@ object Site:
       .map(_.trim)
       .filter(_.nonEmpty)
       .getOrElse("unknown")
+
+  def requireDailyNotes(directory: File): Option[Seq[String]] =
+    ObsidianConfig.dailyNotesFolder(directory) match
+      case Left(message) =>
+        throw IllegalArgumentException(
+          s"Malformed daily notes (org.podval.tools.publisher ${publisherVersion}): $message"
+        )
+      case Right(segments) => segments
 
   /** Built-in catalog, plus `{source}/_terms.xml` when that file exists. A bad file throws. */
   private[site] def loadTerms(directory: File): TermCatalog =
