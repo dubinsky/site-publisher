@@ -17,7 +17,7 @@ final class YearIndexPage(
   site: Site,
   root: Page,
   documents: Seq[Page]
-) extends SyntheticMarkupPage(site, StoreIndexes.pagePath(root, StoreIndexes.yearsSuffix)):
+) extends ClosedIndexPage(site, StoreIndexes.pagePath(root, StoreIndexes.yearsSuffix)):
   override def participation: PageParticipation = PageParticipation(
     leafIndex = true,
     absorption = PageParticipation.Absorption.AnyMarkup
@@ -48,17 +48,6 @@ final class YearIndexPage(
     site.terms.pluralHeading("year")
 
   override protected def iconDefault: Icon = Icon.calendar
-
-  override def parent: Option[DirectoryPage] = None
-
-  override def pageHeader: Option[Xml.Element] = Some(
-    header(className := "page-header",
-      h1(className := "page-title", title)
-    )
-  )
-
-  override def prev: Option[Page] = None
-  override def next: Option[Page] = None
 
   override def markupContent: Option[Xml.Element] =
     markupContent(sectionId = None, isTerminal = true)
