@@ -120,8 +120,7 @@ final class ConfigSpec extends AnyFunSuite:
     val config: Config = decode(required + "lang: Russian\n")
     assert(config.lang.contains(LanguageCode.Known(Language.Russian)))
     val yaml: String = Config.encodeToString(config)
-    assert(yaml.contains("ru"), yaml)
-    assert(!yaml.contains("Russian"), yaml)
+    assert(yaml.split('\n').contains("lang: ru"), yaml)
   }
 
   test("lang zz is Raw and encodes zz") {
