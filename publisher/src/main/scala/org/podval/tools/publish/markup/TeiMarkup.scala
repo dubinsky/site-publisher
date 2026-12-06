@@ -129,10 +129,7 @@ object TeiMarkup extends Markup(
         convertQuote,
         convertFigure,
         el => convertPb(el, blankPages, errorReporter),
-        el => TeiDate.convert(el, errorReporter),
-        el => TeiGap.convert(el, errorReporter),
-        el => TeiUnclear.convert(el, hands, errorReporter, reportedHands),
-        el => TeiHand.convert(el, hands, errorReporter, reportedHands)
+        el => convertDateGapUnclearHand(el, hands, errorReporter, reportedHands)
       ),
       convertCode,
       AnchorPbSplit.lift
@@ -212,10 +209,24 @@ object TeiMarkup extends Markup(
     val converted: Xml.Element = DialectWalk.transform(xml): element =>
       copyContentLang(convertSpecial(tei2Html.convert(element), errorReporter))
     DialectWalk.transform(converted): element =>
-      val dated: Xml.Element = TeiDate.convert(element, errorReporter)
-      val gapped: Xml.Element = TeiGap.convert(dated, errorReporter)
-      val unclear: Xml.Element = TeiUnclear.convert(gapped, hands, errorReporter, reportedHands)
-      TeiHand.convert(unclear, hands, errorReporter, reportedHands)
+      convertDateGapUnclearHand(element, hands, errorReporter, reportedHands)
+
+  private def convertDateGapUnclearHand(
+    element: Xml.Element,
+    hands: Map[String, TeiHand.Hand],
+    errorReporter: PageErrorReporter,
+    reportedHands: mutable.Set[String]
+  ): Xml.Element =
+    TeiHand.convert(
+      TeiUnclear.convert(
+        TeiGap.convert(
+          TeiDate.convert(element, errorReporter),
+          errorReporter
+        ),
+        hands, errorReporter, reportedHands
+      ),
+      hands, errorReporter, reportedHands
+    )
 
   /** Convert `note place="end"` and `place="foot"` in an already-assembled fragment tree
     * (one id sequence), then harvest, number, and append the lists. */
