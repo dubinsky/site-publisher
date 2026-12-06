@@ -96,7 +96,10 @@ object Content:
       val merged: StoreIndex = StoreIndex.fromRoot(xml)
       val label: IndexLabel =
         resolveLabel(source, merged.ref, merged.plural, authored = merged.names.nonEmpty)
-      val store: StoreContent = new StoreContent(StoreIndex.decoded(merged, label))
+      val decoded: StoreIndex.Decoded = StoreIndex.decoded(merged, label)
+      val axis: Option[ResolvedAxis] =
+        decoded.selector.map(raw => ResolvedAxis.resolve(source.page.site.terms, raw))
+      val store: StoreContent = new StoreContent(decoded, axis)
       if firstReading then
         (store.title.toSeq ++ store.description.toSeq ++ store.body.toSeq).foreach: fragment =>
           TeiMarkup.reportSourceErrors(fragment, source, namesWithoutRef = true)
@@ -265,12 +268,12 @@ final class MalformedContent extends Content:
   ): Option[Xml.Element] = None
 
 final class StoreContent(
-  val index: StoreIndex.Decoded
+  val index: StoreIndex.Decoded,
+  val axis: Option[ResolvedAxis]
 ) extends Content:
   def pluralTerm: Option[Term] = index.label match
     case IndexLabel.PluralTerm(term) => Some(term)
     case IndexLabel.NoLabel | IndexLabel.Rejected(_) => None
-  def selector: Option[String] = index.selector
   def listings: Seq[StoreListing] = index.listings
   def names: Seq[Name] = index.names
   def title: Option[Xml.Element] = index.title

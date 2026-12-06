@@ -58,10 +58,12 @@ object StoreTree:
                   val target: Path =
                     hop.fold(Path(Seq(node(child))))(h => Path(Seq(h, node(child))))
                   StoreAlias(Names(aliasName), target)
-            content.selector match
-              case Some(axis) =>
-                // `by/@selector` is a term id or a catalog name (`дело` → `case`).
-                val found: Selector = page.site.terms.selector(StoreAxis.resolvedId(page.site.terms, axis))
+            content.axis match
+              case Some(ResolvedAxis.Known(selector)) =>
+                val by: By[Store] = By(selector, kids.map(node))
+                Seq(by) ++ aliases(Some(by))
+              case Some(ResolvedAxis.Raw(id)) =>
+                val found: Selector = page.site.terms.selector(id)
                 val by: By[Store] = By(found, kids.map(node))
                 Seq(by) ++ aliases(Some(by))
               case None if content.isCollection =>
