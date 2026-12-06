@@ -86,7 +86,7 @@ object FacsimilePages:
   /** Primary `img` has no `src`: `display: none` would not cancel that fetch. */
   def aside(document: FullMarkupPage): Xml.Element =
     given Language.Spec = document.site.languageSpec
-    val (n, pb): (String, Pb) = present(document).head
+    val (n, pb) = present(document).head
     val (url, alt) = imageFor(document, n, pb)
     val img: Xml.Element = Xml.element(XmlElement.Img)
       .addClass("facsimile-aside-img")
