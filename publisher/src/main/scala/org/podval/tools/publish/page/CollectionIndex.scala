@@ -145,12 +145,13 @@ object CollectionIndex:
     Xml.element(XmlElement.Tr).setChildren(cells.map(el => el: Xml.Node))
 
   private def languageCell(document: Page): Xml.Nodes =
-    val code: Option[String] = document.source.flatMap(_.fileLanguage).map(_.code)
-    val original: Seq[Xml.Node] =
-      code.fold(Seq.empty[Xml.Node])(value => Seq(Xml.text(Alternates.autonym(value))))
+    val own: Seq[Xml.Node] =
+      document.source.flatMap(_.fileLanguage).toSeq.map(code =>
+        Xml.text(Alternates.autonym(code))
+      )
     val links: Seq[Xml.Node] = document.site.pages.alternates.others(document).map: member =>
       langLink(member.page, Alternates.autonym(member)): Xml.Node
-    broken(original ++ links)
+    broken(own ++ links)
 
   /** One name is that node. More than one is separated by `<br/>`, with no space text node. */
   private def broken(nodes: Seq[Xml.Node]): Xml.Nodes =

@@ -31,14 +31,16 @@ object Alternates:
   object Index:
     val empty: Index = new Index(Map.empty)
 
+  def autonym(language: Language): String =
+    language.names.find(language.toSpec).map(_.name).getOrElse(language.name)
+
   /** Catalog autonym (`ru` → `русский`). An unknown code stays the code. */
-  def autonym(code: String): String =
-    Language.forDefaultName(code).flatMap(language => language.names.find(language.toSpec)).map(_.name)
-      .getOrElse(code)
+  def autonym(code: LanguageCode): String = code match
+    case LanguageCode.Known(language) => autonym(language)
+    case LanguageCode.Raw(token) => token
 
   def autonym(member: Member): String =
-    member.language.fold(autonym(member.code)): language =>
-      language.names.find(language.toSpec).map(_.name).getOrElse(language.name)
+    member.language.fold(member.code)(autonym)
 
   /** Catalog language from `FileName`. An unknown pair is not a suffix. */
   def suffixLanguage(source: Path): Option[LanguageCode] =
@@ -75,13 +77,18 @@ object Alternates:
         val directories: Seq[MarkupPage] = authored.filter: page =>
           page.sourcePath.exists(other => isDirectorySibling(source, other))
         val tagged: Seq[(MarkupPage, String, Option[Language])] =
-          suffixes.flatMap(page => suffixCode(page.sourcePath.get).map(code => (page, code, None))) ++
-            directories.flatMap: page =>
-              alternateDirectoryLanguage(page.sourcePath.get).map(language => (page, language.name, Some(language)))
+          suffixes.flatMap: page =>
+            val parsed: FileName = FileName(page.sourcePath.get.fileName)
+            parsed.lang.map(language => (page, language.name, Some(language)))
+          ++ directories.flatMap: page =>
+            alternateDirectoryLanguage(page.sourcePath.get).map(language => (page, language.name, Some(language)))
         val collapsed: Seq[Member] = dedupe(site, tagged.distinctBy(_._1))
         val (clashes: Seq[Member], kept: Seq[Member]) = collapsed.partition(_.code == original.lang)
         reportCodeClash(site, original, clashes)
-        Option.when(kept.nonEmpty)(new Cluster(new Member(original, original.lang), kept))
+        val originalLanguage: Option[Language] = original.languageCode match
+          case LanguageCode.Known(language) => Some(language)
+          case LanguageCode.Raw(_) => None
+        Option.when(kept.nonEmpty)(new Cluster(new Member(original, original.lang, originalLanguage), kept))
 
     new Index(clusters.flatMap(cluster => cluster.members.map(_.page -> cluster)).toMap)
 
