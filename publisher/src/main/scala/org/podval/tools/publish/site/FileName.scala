@@ -18,12 +18,7 @@ final case class FileName(
 object FileName:
   val readingSuffix: String = "+reg"
 
-  // Generation is one thread. Do not key this on a path: the same stem is shared.
-  private val byStem: scala.collection.mutable.Map[String, FileName] =
-    scala.collection.mutable.Map.empty
-
-  def apply(stem: String): FileName =
-    byStem.getOrElseUpdate(stem, parse(stem))
+  def apply(stem: String): FileName = parse(stem)
 
   /** `+reg` is not a language. One suffix is stripped per call. A two-character tail is a language only when `Language.forDefaultName` knows it. */
   private def parse(stem: String): FileName =
