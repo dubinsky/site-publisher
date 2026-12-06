@@ -160,15 +160,16 @@ object CollectionIndex:
         head +: tail.flatMap(node => Seq(Xml.element(XmlElement.Br): Xml.Node, node))
 
   private def pagesCell(document: Page, header: Option[DocumentHeader], pageType: PageType): Xml.Nodes =
-    val groups: Seq[Xml.Nodes] = header.toSeq.flatMap(_.pbs).map: pb =>
-      Seq(
-        NamedWindows.setXmlTarget(
-          Xml.element(XmlElement.A)
-            .setHref(s"${document.publishedPath}#${Pb.pageId(pb.n)}")
-            .setText(pageType.displayName(pb.n)),
-          document
-        ): Xml.Node
-      )
+    val groups: Seq[Xml.Nodes] = header.toSeq.flatMap(_.pbs).flatMap: pb =>
+      pb.n.toSeq.map: n =>
+        Seq(
+          NamedWindows.setXmlTarget(
+            Xml.element(XmlElement.A)
+              .setHref(s"${document.publishedPath}#${Pb.pageId(n)}")
+              .setText(pageType.displayName(n)),
+            document
+          ): Xml.Node
+        )
     groups match
       case Seq() => Seq.empty
       case Seq(one) => one
@@ -180,12 +181,14 @@ object CollectionIndex:
     val headers: Seq[(Page, DocumentHeader)] = ordered.flatMap: document =>
       document.doc.flatMap(_.documentHeader).map(document -> _)
     val missing: Seq[(Page, Pb)] = headers.flatMap: (document, header) =>
-      header.pbs.filter(_.isMissing).map(document -> _)
-    val untranscribed: Seq[(Page, Pb)] = headers.flatMap: (document, header) =>
+      header.pbs.filter(pb => pb.isMissing && pb.n.isDefined).map(document -> _)
+    val untranscribed: Seq[(Page, String)] = headers.flatMap: (document, header) =>
       if header.hasBodyText then Seq.empty
-      else header.pbs.filter(pb => !pb.isMissing).map(document -> _)
+      else header.pbs.flatMap: pb =>
+        pb.n.filter(_ => !pb.isMissing).map(document -> _)
     def leaves(keep: Pb => Boolean): Seq[Xml.Element] =
-      missing.filter((_, pb) => keep(pb)).map((document, pb) => leafLink(store, document, pb))
+      missing.filter((_, pb) => keep(pb)).flatMap: (document, pb) =>
+        pb.n.map(n => leafLink(store, document, n))
     val gaps: Seq[Xml.Element] = Seq(
       leafDisclosure(Messages.text("collection.missingEmpty", "n" -> leaves(_.isEmpty).length), leaves(_.isEmpty)),
       leafDisclosure(
@@ -194,7 +197,7 @@ object CollectionIndex:
       ),
       leafDisclosure(
         Messages.text("collection.untranscribed", "n" -> untranscribed.length),
-        untranscribed.map((document, pb) => leafLink(store, document, pb))
+        untranscribed.map((document, n) => leafLink(store, document, n))
       )
     ).flatten
     Seq(countLine(site, ordered.length, gaps))
@@ -214,11 +217,11 @@ object CollectionIndex:
         Xml.element(XmlElement.P).setChildren(spaced(links))
       ))
 
-  private def leafLink(store: StoreContent, document: Page, pb: Pb): Xml.Element =
+  private def leafLink(store: StoreContent, document: Page, n: String): Xml.Element =
     NamedWindows.setXmlTarget(
       Xml.element(XmlElement.A)
-        .setHref(s"${document.publishedPath}#${Pb.pageId(pb.n)}")
-        .setText(store.pageType.displayName(pb.n)),
+        .setHref(s"${document.publishedPath}#${Pb.pageId(n)}")
+        .setText(store.pageType.displayName(n)),
       document
     )
 

@@ -55,11 +55,11 @@ object FacsimilePages:
           CollectionIndex.baseName(sibling) == base
       .headOption.getOrElse(stripped)
 
-  def imageFor(document: FullMarkupPage, pb: Pb)(using Language.Spec): (String, String) =
+  def imageFor(document: FullMarkupPage, n: String, pb: Pb)(using Language.Spec): (String, String) =
     val base: String = document.site.config.facsimilesUrl.get
     val sourceDir: Seq[String] = document.sourcePath.map(_.path.init).getOrElse(Seq.empty)
-    val url: String = imageUrl(base, sourceDir, pb.n, pb.facs)
-    val alt: String = Messages.text("format.facsimileAlt", "n" -> displayName(document, pb.n))
+    val url: String = imageUrl(base, sourceDir, n, pb.facs)
+    val alt: String = Messages.text("format.facsimileAlt", "n" -> displayName(document, n))
     (url, alt)
 
   def resolveLink(element: Xml.Element, page: Page, isChunked: Boolean): Xml.Element =
@@ -77,23 +77,23 @@ object FacsimilePages:
           if isChunked then targeted
           else page match
             case full: FullMarkupPage if needed(full) =>
-              val pb: Option[Pb] = present(full).find(candidate => Pb.pageId(candidate.n) == id)
-              pb.fold(targeted): found =>
-                val (url, alt) = imageFor(full, found)
+              val found: Option[(String, Pb)] = present(full).find((n, _) => Pb.pageId(n) == id)
+              found.fold(targeted): (n, pb) =>
+                val (url, alt) = imageFor(full, n, pb)
                 targeted.set("data-facsimile-src", url).set("data-facsimile-alt", alt)
             case _ => targeted
 
   /** Primary `img` has no `src`: `display: none` would not cancel that fetch. */
   def aside(document: FullMarkupPage): Xml.Element =
     given Language.Spec = document.site.languageSpec
-    val pb: Pb = present(document).head
-    val (url, alt) = imageFor(document, pb)
+    val (n, pb): (String, Pb) = present(document).head
+    val (url, alt) = imageFor(document, n, pb)
     val img: Xml.Element = Xml.element(XmlElement.Img)
       .addClass("facsimile-aside-img")
       .set(XmlAttribute.Alt, alt)
       .set("decoding", "async")
       .set("data-facsimile-src", url)
-      .set("data-facsimile-current", Pb.pageId(pb.n))
+      .set("data-facsimile-current", Pb.pageId(n))
     val status: Xml.Element = Xml.element(XmlElement.P)
       .addClass("facsimile-aside-status")
       .set(XmlAttribute.Hidden, "hidden")
@@ -120,19 +120,20 @@ object FacsimilePages:
   def scroller(viewer: FacsimilePage): Xml.Element =
     given Language.Spec = viewer.site.languageSpec
     val document: FullMarkupPage = viewer.document
-    val figures: Xml.Nodes = present(document).map(pb => pageFigure(document, pb))
+    val figures: Xml.Nodes = present(document).map((n, pb) => pageFigure(document, n, pb))
     Xml.element(XmlElement.Div).add(ScrollerClass).setChildren(figures)
 
-  private def present(document: FullMarkupPage): Seq[Pb] =
-    document.doc.flatMap(_.documentHeader).toSeq.flatMap(_.pbs).filterNot(_.isMissing)
+  private def present(document: FullMarkupPage): Seq[(String, Pb)] =
+    document.doc.flatMap(_.documentHeader).toSeq.flatMap(_.pbs).flatMap: pb =>
+      pb.n.filter(_ => !pb.isMissing).map(n => (n, pb))
 
   private def displayName(document: FullMarkupPage, n: String): String =
     document.collectionPageType.displayName(n)
 
-  private def pageFigure(document: FullMarkupPage, pb: Pb)(using Language.Spec): Xml.Element =
-    val id: String = Pb.pageId(pb.n)
-    val (url, alt) = imageFor(document, pb)
-    val display: String = displayName(document, pb.n)
+  private def pageFigure(document: FullMarkupPage, n: String, pb: Pb)(using Language.Spec): Xml.Element =
+    val id: String = Pb.pageId(n)
+    val (url, alt) = imageFor(document, n, pb)
+    val display: String = displayName(document, n)
     val img: Xml.Element = Xml.element(XmlElement.Img)
       .setId(id)
       .set(XmlAttribute.Alt, alt)

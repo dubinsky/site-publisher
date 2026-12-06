@@ -13,7 +13,7 @@ object NameMentions:
     def walk(element: Xml.Element, n: Option[String], ancestors: List[Xml.Element]): Option[String] =
       // A `pb` without `@n` does not open a page. `missing` and `empty` still do when `@n` is set.
       val opened: Option[String] =
-        if element.isNamed("pb") then Pb.from(element).map(_.n).orElse(n)
+        if element.isNamed("pb") then Pb.from(element).flatMap(_.n).orElse(n)
         else n
       EntityKind.forNameElement(element.getName.localName).foreach: kind =>
         val skipped: Boolean = ancestors.exists: el =>

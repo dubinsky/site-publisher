@@ -7,7 +7,7 @@ import org.podval.xml.{CssClass, Xml, XmlAttribute, XmlElement}
 /** TEI `pb` harvested from the raw tree for collection `Страницы`, the missing-leaf line, and facsimile JPEGs. */
 final class Pb(
   //  val id: Option[String],
-  val n: String,
+  val n: Option[String],
   val isMissing: Boolean,
   val isEmpty: Boolean,
   val facs: Option[String] = None
@@ -120,8 +120,8 @@ object Pb:
     node.asElement match
       case Some(el) if el.isNamed("teiHeader") => reading
       case Some(el) if el.isNamed("pb") =>
-        val pb: Option[Pb] = from(el)
-        reading.break(pb.map(_.n), pb.exists(_.isMissing))
+        val pb: Pb = from(el).get
+        reading.break(pb.n, pb.isMissing)
       case Some(el) =>
         el.getChildren.foldLeft(reading)(fold)
       case None if node.isCharacters =>
@@ -136,13 +136,12 @@ object Pb:
 
   def from(element: Xml.Element): Option[Pb] =
     if !element.isNamed("pb") then None
-    else element.get("n").map(_.trim).filter(_.nonEmpty).map: n =>
-      Pb(
-        n,
-        truth(element.get("missing")),
-        truth(element.get("empty")),
-        facs = element.get("facs").map(_.trim).filter(_.nonEmpty)
-      )
+    else Some(Pb(
+      n = element.get("n").map(_.trim).filter(_.nonEmpty),
+      isMissing = truth(element.get("missing")),
+      isEmpty = truth(element.get("empty")),
+      facs = element.get("facs").map(_.trim).filter(_.nonEmpty)
+    ))
 
   def harvest(xml: Xml.Element): Seq[Pb] =
     xml.gather(from, stopAtCode = false).toSeq

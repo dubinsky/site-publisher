@@ -502,6 +502,16 @@ final class TeiMarkupSpec extends AnyFunSuite:
     assert(!blankAttr(dumped, "pheader"), dumped)
   }
 
+  test("a missing pb with no n closes the open page and adds no name") {
+    val source: String =
+      """<TEI><text><body>
+        |<pb n="1"/>
+        |<pb missing="true"/>
+        |<p>x</p>
+        |</body></text></TEI>""".stripMargin
+    assert(Pb.noTranscription(parse(source)) == Set("1"))
+  }
+
   test("body-level page breaks with a gap fw are one pb-run, and a break in a line is not") {
     val xml: Xml.Element = grouped(
       """<TEI><text><body>
@@ -671,6 +681,35 @@ final class TeiMarkupSpec extends AnyFunSuite:
     assert(dumped.contains("""class="icon-span grey fa-classic fa-solid fa-images""""), dumped)
   }
 
+  test("a pb with no n keeps missing and empty and does not invent an id") {
+    val xml: Xml.Element = process(
+      """<TEI><text><body>
+        |<pb missing="true"/>
+        |<pb missing="true" empty="true"/>
+        |<pb/>
+        |</body></text></TEI>""".stripMargin
+    )
+    val dumped: String = render(xml)
+    val breaks: Seq[Xml.Element] = xml.gather(el => Option.when(Pb.isBreak(el))(el)).toSeq
+    assert(breaks.size == 3, dumped)
+    val missing: Xml.Element = breaks.head
+    assert(missing.isElement(XmlElement.Span), dumped)
+    assert(missing.get("data-facsimile-missing").contains("true"), dumped)
+    assert(missing.get("data-facsimile-empty").isEmpty, dumped)
+    assert(missing.getId.isEmpty, dumped)
+    assert(missing.getHref.isEmpty, dumped)
+    val empty: Xml.Element = breaks(1)
+    assert(empty.isElement(XmlElement.Span), dumped)
+    assert(empty.get("data-facsimile-missing").contains("true"), dumped)
+    assert(empty.get("data-facsimile-empty").contains("true"), dumped)
+    assert(empty.getId.isEmpty, dumped)
+    assert(empty.getHref.isEmpty, dumped)
+    val anchor: Xml.Element = breaks(2)
+    assert(Pb.is(anchor), dumped)
+    assert(anchor.getId.isEmpty, dumped)
+    assert(anchor.get("data-facsimile-blank").isEmpty, dumped)
+  }
+
   test("document header harvests lang and pbs from the raw tree") {
     val header = DocumentHeader.harvest(parse(
       """<TEI>
@@ -682,7 +721,7 @@ final class TeiMarkupSpec extends AnyFunSuite:
         |</TEI>""".stripMargin
     )).get
     assert(header.lang.contains("he"), header.lang)
-    assert(header.pbs.map(_.n) == Seq("001-1", "001-2"), header.pbs.map(_.n))
+    assert(header.pbs.map(_.n) == Seq(Some("001-1"), Some("001-2")), header.pbs.map(_.n))
     assert(!header.pbs.head.isMissing, header.pbs.head)
     assert(header.pbs.last.isMissing && header.pbs.last.isEmpty, header.pbs.last)
     assert(header.pbs.forall(_.facs.isEmpty), header.pbs.map(_.facs))
