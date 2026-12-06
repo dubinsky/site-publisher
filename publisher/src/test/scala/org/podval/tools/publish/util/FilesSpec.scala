@@ -1,8 +1,9 @@
 package org.podval.tools.publish.util
 
 import org.scalatest.funsuite.AnyFunSuite
-import java.io.File
+import java.io.{File, IOException}
 import java.nio.file.{Files as NioFiles}
+import java.nio.file.attribute.{PosixFilePermission, PosixFilePermissions}
 
 final class FilesSpec extends AnyFunSuite:
   private def temp(name: String): File = NioFiles.createTempDirectory(name).toFile
@@ -65,6 +66,61 @@ final class FilesSpec extends AnyFunSuite:
       assert(!File(target, "partial.txt").exists)
       assert(!previous.exists)
       assert(!staging.exists)
+    finally
+      deleteTree(root)
+  }
+
+  test("deleteDirectory throws when it cannot list a directory") {
+    val root: File = temp("site-publisher-delete-list")
+    try
+      val directory: File = File(root, "locked")
+      directory.mkdirs()
+      val previous: java.util.Set[PosixFilePermission] =
+        NioFiles.getPosixFilePermissions(directory.toPath)
+      try
+        val mode: String = "--x--x--x"
+        NioFiles.setPosixFilePermissions(directory.toPath, PosixFilePermissions.fromString(mode))
+        val readBack: String =
+          PosixFilePermissions.toString(NioFiles.getPosixFilePermissions(directory.toPath))
+        assume(
+          System.getProperty("user.name") != "root" && readBack == mode,
+          s"user.name=${System.getProperty("user.name")} mode=$readBack"
+        )
+        assert(directory.listFiles == null)
+        val thrown: IOException = intercept[IOException](Files.deleteDirectory(directory))
+        assert(thrown.getMessage.contains("Cannot list directory:"))
+        assert(thrown.getMessage.contains(directory.getPath))
+      finally
+        NioFiles.setPosixFilePermissions(directory.toPath, previous)
+    finally
+      deleteTree(root)
+  }
+
+  test("deleteDirectory throws when it cannot delete a child") {
+    val root: File = temp("site-publisher-delete-child")
+    try
+      val directory: File = File(root, "locked")
+      directory.mkdirs()
+      val child: File = File(directory, "child.txt")
+      Files.write(child, "kept")
+      val previous: java.util.Set[PosixFilePermission] =
+        NioFiles.getPosixFilePermissions(directory.toPath)
+      try
+        val mode: String = "r-xr-xr-x"
+        NioFiles.setPosixFilePermissions(directory.toPath, PosixFilePermissions.fromString(mode))
+        val readBack: String =
+          PosixFilePermissions.toString(NioFiles.getPosixFilePermissions(directory.toPath))
+        assume(
+          System.getProperty("user.name") != "root" && readBack == mode,
+          s"user.name=${System.getProperty("user.name")} mode=$readBack"
+        )
+        val listed: Array[File] = directory.listFiles
+        assert(listed != null && listed.exists(_.getPath == child.getPath))
+        val thrown: IOException = intercept[IOException](Files.deleteDirectory(directory))
+        assert(thrown.getMessage.contains(s"Cannot delete: ${child.getPath}"))
+        assert(!thrown.getMessage.contains("Cannot list directory"))
+      finally
+        NioFiles.setPosixFilePermissions(directory.toPath, previous)
     finally
       deleteTree(root)
   }

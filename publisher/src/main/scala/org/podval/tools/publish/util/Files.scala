@@ -56,8 +56,13 @@ object Files:
     NFiles.writeString(toFile.toPath, content, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING)
 
   def deleteDirectory(file: File): Unit =
-    if file.isDirectory then file.listFiles.foreach(deleteDirectory)
-    file.delete
+    if file.isDirectory then
+      val children: Array[File] = file.listFiles
+      if children == null then
+        throw IOException(s"Cannot list directory: $file")
+      children.foreach(deleteDirectory)
+    if !file.delete then
+      throw IOException(s"Cannot delete: $file")
 
   // `Files.move` cannot replace a non-empty directory. Two renames on the same parent.
   // A symlink at `target` is renamed aside; its referent is not walked.

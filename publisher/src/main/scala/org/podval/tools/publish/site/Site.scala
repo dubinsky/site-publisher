@@ -179,6 +179,7 @@ final class Site(options: SiteOptions) extends HeadContribution:
   // tree was already gone. Write beside it and rename only after every page, including PDFs.
   private def loadAndGenerate(): Unit =
     var swapped: Boolean = false
+    var failed: Option[Throwable] = None
     try
       recoverInterruptedSwap()
       load()
@@ -217,18 +218,36 @@ final class Site(options: SiteOptions) extends HeadContribution:
       swapped = true
       log.info(s"Replaced $targetDirectory")
       log.info("Done generating!")
+    catch
+      case cause: Throwable =>
+        failed = Some(cause)
+        throw cause
     finally
       // Browser close can throw. Still drop a server rooted at the partial staging tree.
-      try
-        stopConverters()
-      finally
-        if !swapped then
+      var closeFailure: Option[Throwable] = None
+      try stopConverters()
+      catch case extra: Throwable => closeFailure = Some(extra)
+
+      var cleanupFailure: Option[Throwable] = None
+      if !swapped then
+        try
           stopHttpServer()
           val parent: File = targetDirectory.getParentFile
           if parent != null then
             val staging: File = File(parent, SiteLayout.stagingDirectoryName(targetDirectory.getName))
             if staging.exists() then Files.deleteDirectory(staging)
           outputDirectoryVar = targetDirectory
+        catch case extra: Throwable => cleanupFailure = Some(extra)
+
+      val extras: Seq[Throwable] = closeFailure.toSeq ++ cleanupFailure.toSeq
+      failed match
+        case Some(cause) => extras.foreach(cause.addSuppressed)
+        case None =>
+          extras match
+            case head +: tail =>
+              tail.foreach(head.addSuppressed)
+              throw head
+            case Seq() => ()
 
   private def recoverInterruptedSwap(): Unit =
     Files.recoverInterruptedSwap(
