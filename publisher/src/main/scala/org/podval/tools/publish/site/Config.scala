@@ -129,7 +129,7 @@ object Config:
           zoneId(raw).map(Some(_))
         )
         teiDefaultCalendar <- fields.teiDefaultCalendar.fold[Either[String, Option[TeiCalendar]]](Right(None))(raw =>
-          calendar(raw).map(Some(_))
+          TeiCalendar.parse(raw).map(Some(_))
         )
         domain <- Hostname.parse("domain", fields.domain)
         attribution <- attributionError(fields.attribution)
@@ -167,13 +167,6 @@ object Config:
   private def zoneId(raw: String): Either[String, ZoneId] =
     try Right(ZoneId.of(raw))
     catch case _: DateTimeException => Left(s"Unknown timezone '$raw'")
-
-  private def calendar(raw: String): Either[String, TeiCalendar] =
-    val name: String = raw.trim
-    name match
-      case "julian" => Right(TeiCalendar.Julian)
-      case "gregorian" => Right(TeiCalendar.Gregorian)
-      case other => Left(s"Unknown tei-default-calendar '$other' (expected julian or gregorian)")
 
   // A whitespace-only calendar is omitted. A blank timezone is left for `ZoneId.of`.
   private def omitBlankCalendar(yaml: Yaml): Yaml = yaml match
