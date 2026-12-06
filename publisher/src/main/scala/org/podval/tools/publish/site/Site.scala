@@ -8,7 +8,7 @@ import org.podval.tools.publish.prose.ProseOptions
 import org.podval.tools.publish.layout.SiteLayout
 import org.podval.tools.publish.page.{AuthoredHarvest, EmbeddedAsset, Errors, MarkupPage, PdfPage, Posts,
   SiteChrome, Tags}
-import org.podval.tools.publish.util.{Files, Git, Http, Ignore, Logging, Media, ObsidianConfig}
+import org.podval.tools.publish.util.{Files, Git, Http, Ignore, Logging, ObsidianConfig}
 import org.podval.xml.{Xml, XmlParser}
 import org.podval.xml.dsl.{*, given}
 import com.sun.net.httpserver.HttpServer
@@ -160,13 +160,8 @@ final class Site(options: SiteOptions) extends HeadContribution:
     )
 
   lazy val favicon: Option[Xml.Element] =
-    for
-      favicon <- config.favicon
-      (name, extension) = Files.nameAndExtension(favicon)
-      extension <- extension
-      if Media.isImage(extension)
-    yield
-      link(rel:="icon", href:=s"/$favicon", `type`:=s"image/$extension")
+    config.favicon.map: icon =>
+      link(rel := "icon", href := icon.href, `type` := icon.mediaType)
 
   def prettyPrint(): Unit = PrettyPrint.run(options)
 

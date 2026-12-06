@@ -2074,3 +2074,37 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
       val home: String = readerHtml(target, "index.html")
       assert(home.contains("""id="setting-glossary-expand""""), home)
   }
+
+  private def withFaviconDir(body: File => Unit): Unit =
+    val path: NioPath = NioFiles.createTempDirectory("site-publisher-favicon")
+    try body(path.toFile)
+    finally NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
+
+  private def faviconSite(dir: File): Site =
+    val target: File = File(dir, "_site")
+    Site(SiteOptions(
+      sourceDirectoryPath = dir.getAbsolutePath,
+      targetDirectoryNameOpt = Some(target.getAbsolutePath),
+      treatErrorsAsWarnings = true,
+      logLevel = Level.WARN
+    ))
+
+  test("favicon.ico is an icon link on the home page") {
+    withFaviconDir: dir =>
+      Files.write(File(dir, "_site_config.yml"), readerConfig + "favicon: favicon.ico\n")
+      Files.write(File(dir, "index.md"), "Home.\n")
+      val built: Site = faviconSite(dir)
+      built.generate()
+      val home: String = Files.read(File(built.targetDirectory, "index.html"))
+      assert(home.contains("""<link rel="icon" href="/favicon.ico" type="image/x-icon"/>"""), home)
+  }
+
+  test("a bad favicon throws from the Site constructor") {
+    withFaviconDir: dir =>
+      Files.write(File(dir, "_site_config.yml"), readerConfig + "favicon: notes.txt\n")
+      val error: IllegalArgumentException = intercept[IllegalArgumentException] {
+        faviconSite(dir)
+      }
+      assert(error.getMessage.contains("favicon is not an image: notes.txt"), error.getMessage)
+      assert(!File(dir, "_site/index.html").exists)
+  }

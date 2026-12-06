@@ -136,6 +136,69 @@ final class ConfigSpec extends AnyFunSuite:
     assert(decode(required).lang.isEmpty)
   }
 
+  test("omitted favicon is none") {
+    assert(decode(required).favicon.isEmpty)
+  }
+
+  test("favicon accepts both slashes, image types, a nested path, and case") {
+    val cases: Seq[(String, String, String)] = Seq(
+      ("favicon.ico", "/favicon.ico", "image/x-icon"),
+      ("/favicon.ico", "/favicon.ico", "image/x-icon"),
+      ("a.jpg", "/a.jpg", "image/jpeg"),
+      ("a.jpeg", "/a.jpeg", "image/jpeg"),
+      ("icon.svg", "/icon.svg", "image/svg+xml"),
+      ("assets/icon.png", "/assets/icon.png", "image/png"),
+      ("Assets/Fav.PNG", "/Assets/Fav.PNG", "image/png"),
+      ("pic.gif", "/pic.gif", "image/gif"),
+      ("pic.webp", "/pic.webp", "image/webp"),
+      ("\"%2e%2e/icon.png\"", "/%2e%2e/icon.png", "image/png")
+    )
+    cases.foreach: (raw, href, mediaType) =>
+      val icon: Config.Favicon = decode(required + s"favicon: $raw\n").favicon.get
+      assert(icon.href == href, raw)
+      assert(icon.mediaType == mediaType, raw)
+  }
+
+  test("bad favicon values are rejected") {
+    val cases: Seq[(String, String)] = Seq(
+      ("\"\"", "favicon is blank"),
+      ("\"   \"", "favicon is blank"),
+      ("\" favicon.ico\"", "favicon has surrounding space"),
+      ("\"favicon.ico \"", "favicon has surrounding space"),
+      ("\"https://cdn.example/favicon.ico\"", "favicon is not a site file: https://cdn.example/favicon.ico"),
+      ("\"//cdn.example/favicon.ico\"", "favicon is not a site file: //cdn.example/favicon.ico"),
+      ("\"icon.png?v=1\"", "favicon is not a site file: icon.png?v=1"),
+      ("\"icon.png#frag\"", "favicon is not a site file: icon.png#frag"),
+      ("\"assets\\\\icon.png\"", "favicon is not a site file: assets\\icon.png"),
+      ("a//b.png", "favicon is not a site file: a//b.png"),
+      ("\"assets/icon.png/\"", "favicon is not a site file: assets/icon.png/"),
+      ("\"./icon.png\"", "favicon is not a site file: ./icon.png"),
+      ("\"../icon.png\"", "favicon is not a site file: ../icon.png"),
+      ("\"dir/./icon.png\"", "favicon is not a site file: dir/./icon.png"),
+      ("\"dir/../icon.png\"", "favicon is not a site file: dir/../icon.png"),
+      ("\"C:/favicon.ico\"", "favicon is not a site file: C:/favicon.ico"),
+      ("\"C:favicon.ico\"", "favicon is not a site file: C:favicon.ico"),
+      ("\".png\"", "favicon has no image suffix: .png"),
+      ("\"name.\"", "favicon has no image suffix: name."),
+      ("file.1", "favicon has no image suffix: file.1"),
+      ("notes.txt", "favicon is not an image: notes.txt")
+    )
+    cases.foreach: (raw, expected) =>
+      val message: String = decodeError(required + s"favicon: $raw\n")
+      assert(message == expected, s"$raw -> $message")
+  }
+
+  test("encode writes the normalized favicon href") {
+    val config: Config = decode(required + "favicon: favicon.ico\n")
+    val yaml: String = Config.encodeToString(config)
+    assert(yaml.contains("/favicon.ico"), yaml)
+    assert(!yaml.contains("favicon: favicon.ico"), yaml)
+    assert(!yaml.contains("image/x-icon"), yaml)
+    val again: Config = decode(yaml)
+    assert(again.favicon.get.href == "/favicon.ico")
+    assert(again.favicon.get.mediaType == "image/x-icon")
+  }
+
   test("named-windows defaults to false") {
     assert(!decode(required).namedWindows)
   }

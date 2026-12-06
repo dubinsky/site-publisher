@@ -1,7 +1,7 @@
 package org.podval.tools.publish.site
 
 import org.podval.tools.publish.markup.{LanguageCode, TeiCalendar}
-import org.podval.tools.publish.util.SchemaUtil
+import org.podval.tools.publish.util.{Files, Media, SchemaUtil, Strings}
 import zio.blocks.schema.Schema
 import zio.blocks.schema.yaml.{Yaml, YamlCodec, YamlCodecError, YamlFormat, YamlReader}
 import zio.blocks.typeid.TypeId
@@ -15,7 +15,7 @@ final class Config private (
   val email: String,
   val timezone: Option[ZoneId] = None,
   val lang: Option[LanguageCode] = None,
-  val favicon: Option[String] = None,
+  val favicon: Option[Config.Favicon] = None,
   val attribution: Option[Config.Attribution] = None,
   val license: Option[Config.License] = None,
   val googleAnalytics: Option[String] = None,
@@ -53,6 +53,8 @@ object Config:
     val name: String,
     val link: Option[String] = None
   )
+
+  final class Favicon private[site] (val href: String, val mediaType: String)
 
   private final class AttributionYaml(
     val name: String,
@@ -99,7 +101,7 @@ object Config:
     email = config.email,
     timezone = config.timezone.map(_.getId),
     lang = config.lang,
-    favicon = config.favicon,
+    favicon = config.favicon.map(_.href),
     attribution = config.attribution.map(attribution =>
       AttributionYaml(attribution.name, attribution.domain.map(_.written))
     ),
@@ -137,6 +139,7 @@ object Config:
         attribution <- attributionError(fields.attribution)
         _ <- licenseError(fields.license).toLeft(())
         googleAnalytics <- googleAnalyticsId(fields.googleAnalytics)
+        favicon <- favicon(fields.favicon)
       yield Config(
         title = fields.title.trim,
         description = fields.description,
@@ -145,7 +148,7 @@ object Config:
         email = fields.email,
         timezone = timezone,
         lang = fields.lang,
-        favicon = fields.favicon,
+        favicon = favicon,
         attribution = attribution,
         license = fields.license,
         googleAnalytics = googleAnalytics,
@@ -197,6 +200,46 @@ object Config:
         case None => Right(Some(Attribution(attribution.name)))
         case Some(domain) =>
           Hostname.parse("attribution.domain", domain).map(host => Some(Attribution(attribution.name, Some(host))))
+
+  private def favicon(raw: Option[String]): Either[String, Option[Favicon]] =
+    raw.fold[Either[String, Option[Favicon]]](Right(None)): value =>
+      if value.trim.isEmpty then Left("favicon is blank")
+      else if value != value.trim then Left("favicon has surrounding space")
+      else
+        val segments: Option[Seq[String]] =
+          if value.contains("://") || value.startsWith("//") then None
+          else if value.contains('?') || value.contains('#') || value.contains('\\') then None
+          else
+            val body: String = if value.startsWith("/") then value.drop(1) else value
+            // -1 keeps a trailing empty segment from a trailing slash.
+            val parts: Seq[String] = body.split("/", -1).toSeq
+            val oneFile: Boolean =
+              !parts.exists: segment =>
+                segment.isEmpty ||
+                  segment == "." ||
+                  segment == ".." ||
+                  Strings.isDriveLetterSegment(segment)
+            Option.when(oneFile)(parts)
+        segments match
+          case None => Left(s"favicon is not a site file: $value")
+          case Some(parts) =>
+            Files.nameAndExtension(parts.last) match
+              case (_, None) => Left(s"favicon has no image suffix: $value")
+              case (_, Some(extension)) =>
+                val lower: String = extension.toLowerCase
+                val mediaType: Option[String] =
+                  if !Media.isImage(lower) then None
+                  else lower match
+                    case "jpg" | "jpeg" => Some("image/jpeg")
+                    case "png" => Some("image/png")
+                    case "gif" => Some("image/gif")
+                    case "webp" => Some("image/webp")
+                    case "svg" => Some("image/svg+xml")
+                    case "ico" => Some("image/x-icon")
+                    case _ => None
+                mediaType match
+                  case None => Left(s"favicon is not an image: $value")
+                  case Some(media) => Right(Some(Favicon("/" + parts.mkString("/"), media)))
 
   private def googleAnalyticsId(raw: Option[String]): Either[String, Option[String]] =
     raw match
