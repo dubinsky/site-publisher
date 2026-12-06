@@ -30,6 +30,16 @@ final case class Path(
     if this.extension.contains(HtmlMarkup.extension)
     then this.copy(extension = None)
     else this
+
+  /** Public URL path. An `index.html` file is its directory, with a trailing slash.
+    * `/index.html` is `/`. `/notes/index.html` is `/notes/`.
+    * `archive-index.html` is a different file name and stays.
+    */
+  def publicPath: String =
+    if path.nonEmpty && fileName == Path.indexSegment && extension.contains(HtmlMarkup.extension) then
+      val directory: String = copy(path = indexedDirectory, extension = None).toString
+      if directory.endsWith("/") then directory else s"$directory/"
+    else toString
     
   def html: Path = withExtension(HtmlMarkup.extension)
 

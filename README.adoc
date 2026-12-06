@@ -594,8 +594,10 @@ That same file is prose above the inlined list, and `{n}.html` is still not publ
 The catalog `<title>` stays the catalog title.
 Several `entityLists` files are independent catalogs.
 
-The catalog directory is an identity prefix in `collection-aliases.json` (`/name` → `/name/index.html`, `/name/{id}` →
-`/name/{id}.html`), the same Worker mechanism as collection aliases.
+The catalog directory is an identity prefix in `collection-aliases.json` (`/name` → `/name/`, `/name/{id}` →
+`/name/{id}.html`).
+The JSON `index` stays the written `/name/index.html`.
+The Worker 301s `/name` and `/name/index.html` to `/name/`.
 There is no synthetic `/name.html` dump.
 
 [source,xml]
@@ -651,9 +653,15 @@ Inbound old collector facsimile URLs `/rgada/facsimile/003` rewrite the same way
 Front-matter `permalink` / `aliases` remain for leaf Refresh pages.
 
 Generate also writes `collection-aliases.json` (segment `from` → collection directory `to`) for a Cloudflare Worker.
-The Worker is an internal rewrite (not a 301): longest slash-delimited prefix, then `.html` unless the request already
-has an extension (keep `.xml`); inbound `/alias/facsimile/P` becomes `{to}/P/facsimile.html`.
-Entity-lists catalogs are an identity prefix (`/name` → `/name/index.html`).
+The Worker 301s to the public URL.
+The alias's own index is that directory: `/name` and `/name/index.html` go to `/name/`, and `/niab57` goes to the long
+directory.
+A nested `index.html` under that same prefix stays the written file, because `/col/sub/` would 301 to `/col/sub.html`.
+A request that is already the public URL is left for the host.
+Any other page 301s to the written file (`/rgada/003` → `…/3140/003.html`, `/search` → `/search.html`).
+A request that already names another extension, including `.xml`, is unchanged.
+Inbound `/alias/facsimile/P` becomes `{to}/P/facsimile.html`.
+Entity-lists catalogs are an identity prefix (`/name` → `/name/`).
 Prefix routes (`hostname/rgada*`, `hostname/name*`, …)
 so assets skip the Worker.
 Deploy with `.github/actions/deploy-alias-worker`.
@@ -933,6 +941,12 @@ page has a source path.
 There is no separate hash sentence and no bare SHA.
 Omit that tail when there is no HEAD, no GitHub origin, or no source path.
 The canonical URL is `https://` plus `domain` plus the public path, the same string as `<link rel="canonical">`.
+A directory index drops `index.html` only when that directory will not 301 to another file.
+The home page is `https://` plus `domain` plus `/`.
+`/notes/index.html` is `https://` plus `domain` plus `/notes/`.
+A nested `index.html` under an alias prefix stays the written file.
+See <<directories>>.
+A file such as `archive-index.html` keeps that name.
 Every authored page with a source file links to that file on GitHub (`https://github.com/owner/name/blob/<branch>/…`)
 when `origin` is a GitHub remote.
 The link shows the GitHub icon.
@@ -1183,6 +1197,12 @@ Each HTML page `<head>` gets a document title (`Page | Site title`; home is just
 Taken from existing fields: site `title`, `description`, `domain`, `author`, `lang`; page `title`, `description`,
 `author`, `lang`, `date` (and git/`modified_time` for modified).
 No image, Facebook, or webmaster keys.
+The canonical URL of a page written as `index.html` is the directory (`/` or `/notes/`) when that directory will not 301
+to another file, and the sitemap `<loc>` uses that same URL.
+A nested `index.html` under an alias prefix stays the written file.
+See <<directories>>.
+A file such as `archive-index.html` stays that file.
+Links in the page stay on `index.html`.
 
 [#graph]
 == Graph

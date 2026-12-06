@@ -14,7 +14,7 @@ final class CitationSpec extends AnyFunSuite:
   private val credit: String =
     "Архив раннего Хабада (archive.test), Открытая Тора (www.opentorah.org)"
   private val caseUrl: String =
-    "https://archive.test/archive/niab/fund/2640/inventory/1/case/57/index.html"
+    "https://archive.test/archive/niab/fund/2640/inventory/1/case/57/"
 
   private val siteConfig: String =
     """title: Архив раннего Хабада

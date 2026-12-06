@@ -2,7 +2,7 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup.{HtmlMarkup, Messages}
-import org.podval.tools.publish.site.{Path, Site}
+import org.podval.tools.publish.site.{Path, Seo, Site}
 import org.podval.tools.publish.util.Icon
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
@@ -38,7 +38,7 @@ final class Sitemap(site: Site) extends SyntheticXmlAsset(site, Sitemap.path):
     .pages
     .filter(_.path.extension.contains(HtmlMarkup.extension))
     .map: page =>
-      val loc: Xml.Element = element("loc", site.https(page.publishedPath.toString))
+      val loc: Xml.Element = element("loc", Seo.canonical(page))
       // Date format: 2009-08-07T14:30:00-04:00
       val lastmod: Option[Xml.Element] = page.dateModifiedGit.map: date =>
         element("lastmod", date.toString)

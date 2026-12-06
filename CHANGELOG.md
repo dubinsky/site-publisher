@@ -7,6 +7,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- The alias Worker 301s an alias's own index to its directory.
+  `/name` and `/name/index.html` go to `/name/`.
+  A short alias such as `/niab57` goes to the long directory.
+  A nested `index.html` under that same prefix stays the written file, and so does its canonical URL.
+  A request that is already the public URL is not redirected.
+  Other pages still 301 to the written `.html` file.
+- Canonical URLs and sitemap locations drop a trailing `index.html` when that directory will not redirect.
+  `/index.html` is `/`, and `/notes/index.html` is `/notes/`.
+  A file such as `archive-index.html` is unchanged.
+  In-page links and Atom ids stay on the written path.
 - MathJax loads on every HTML page.
   There is no `math` flag in `_site_config.yml` or in front matter.
   A `math` key in `_site_config.yml` is an unknown key.

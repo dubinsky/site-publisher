@@ -84,8 +84,27 @@ export function rewritePath(pathname, aliases) {
   return extension ? `${base}.${extension}` : base;
 }
 
+// `/name/index.html` is `/name/`. `archive-index.html` is a different file.
+function directoryUrl(filePath) {
+  const indexFile = "/index.html";
+  if (!filePath.endsWith(indexFile)) return filePath;
+  return filePath.slice(0, -"index.html".length);
+}
+
+// `/col/sub/` rewrites to `/col/sub.html`, so it is not a URL to send `/col/sub/index.html` to.
+function isStableDirectory(dir, aliases) {
+  const again = rewritePath(dir, aliases);
+  if (again == null) return true;
+  return directoryUrl(again) === dir;
+}
+
 export function redirectTarget(pathname, aliases) {
   const rewritten = rewritePath(pathname, aliases);
-  if (rewritten == null || rewritten === pathname) return null;
-  return rewritten;
+  if (rewritten == null) return null;
+  const asDirectory = directoryUrl(rewritten);
+  const target = asDirectory !== rewritten && isStableDirectory(asDirectory, aliases)
+    ? asDirectory
+    : rewritten;
+  if (target === pathname) return null;
+  return target;
 }

@@ -22,6 +22,19 @@ object CollectionAliases:
     pages.collectionAliasEntries
       .sortBy(e => (-e.from.length, e.from.mkString("/")))
 
+  /** Directory form when that URL will not 301 to another file.
+    * `/col/sub/` rewrites to `/col/sub.html`, so that nested index stays the written file.
+    */
+  def canonicalPath(path: Path, table: Seq[Entry]): String =
+    val written: String = path.toString
+    val directory: String = path.publicPath
+    if directory == written || stableDirectory(directory, table) then directory else written
+
+  private def stableDirectory(directory: String, table: Seq[Entry]): Boolean =
+    rewrite(Path.fromHref(directory), table) match
+      case None => true
+      case Some(rewritten) => rewritten.publicPath == directory
+
   def rewrite(request: Path, table: Seq[Entry]): Option[Path] =
     val segments: Seq[String] = request.path
     table

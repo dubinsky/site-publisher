@@ -155,6 +155,58 @@ final class CloudflareRewriteSpec extends AnyFunSuite:
     val lines: Array[String] = output.split("\n", 2)
     (lines.head, if lines.length > 1 then lines(1) else "")
 
+  test("redirectTarget sends an index file to its directory and leaves that directory") {
+    val table: Seq[CollectionAliases.Entry] = Seq(
+      new CollectionAliases.Entry(Seq("name"), Some(Seq("name")), Path("name", "index").html),
+      new CollectionAliases.Entry(
+        Seq("niab57"),
+        Some(Seq("archive", "niab", "case", "57")),
+        Path("archive", "niab", "case", "57", "index").html
+      ),
+      new CollectionAliases.Entry(Seq("search"), None, Path("search").html),
+      new CollectionAliases.Entry(Seq("flat"), None, Path("archive-index").html),
+      new CollectionAliases.Entry(Seq("col"), Some(Seq("col")), Path("col", "index").html)
+    )
+    val path: NioPath = NioFiles.createTempDirectory("cloudflare-directory")
+    try
+      val aliases: File = path.resolve(CollectionAliases.fileName).toFile
+      Files.write(aliases, CollectionAliases.json(table))
+      val cases: Seq[(String, String, String)] = Seq(
+        ("/name", "/name/index.html", "/name/"),
+        ("/name/", "/name/index.html", ""),
+        ("/name/index.html", "/name/index.html", "/name/"),
+        ("/name/alter-rebbe", "/name/alter-rebbe.html", "/name/alter-rebbe.html"),
+        ("/niab57", "/archive/niab/case/57/index.html", "/archive/niab/case/57/"),
+        ("/niab57/", "/archive/niab/case/57/index.html", "/archive/niab/case/57/"),
+        ("/search", "/search.html", "/search.html"),
+        ("/search/", "/search.html", "/search.html"),
+        ("/flat", "/archive-index.html", "/archive-index.html"),
+        ("/col", "/col/index.html", "/col/"),
+        ("/col/", "/col/index.html", ""),
+        ("/col/index.html", "/col/index.html", "/col/"),
+        ("/col/sub/index.html", "/col/sub/index.html", ""),
+        ("/col/sub/", "/col/sub.html", "/col/sub.html"),
+        ("/col/case/57/index.html", "/col/case/57/index.html", ""),
+        ("/col/case/57/", "/col/case/57.html", "/col/case/57.html"),
+        ("/col/doc/index.html", "/col/doc/index.html", "")
+      )
+      assert(CollectionAliases.canonicalPath(Path("name", "index").html, table) == "/name/")
+      assert(CollectionAliases.canonicalPath(Path("col", "index").html, table) == "/col/")
+      assert(CollectionAliases.canonicalPath(Path("col", "sub", "index").html, table) == "/col/sub/index.html")
+      assert(CollectionAliases.canonicalPath(Path("col", "case", "57", "index").html, table) == "/col/case/57/index.html")
+      assert(CollectionAliases.canonicalPath(Path("notes", "index").html, table) == "/notes/")
+      assert(
+        CollectionAliases.canonicalPath(Path("archive", "niab", "case", "57", "index").html, table) ==
+          "/archive/niab/case/57/"
+      )
+      cases.foreach: (pathname, rewritten, redirect) =>
+        val (workerRewrite: String, workerRedirect: String) = worker(aliases, pathname)
+        assert(workerRewrite == rewritten, pathname)
+        assert(workerRedirect == redirect, pathname)
+    finally
+      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
+  }
+
   test("worker.js decodes the pathname once before redirectTarget") {
     val source: String = Files.read(cloudflare("worker.js"))
     val call: String = "decodedPathname(url.pathname)"

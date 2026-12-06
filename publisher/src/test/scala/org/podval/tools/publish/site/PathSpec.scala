@@ -16,6 +16,17 @@ final class PathSpec extends AnyFunSuite:
     assert(Path.root.toString == "/")
   }
 
+  test("publicPath drops a directory index and keeps a dashed index file") {
+    assert(Path("index").html.publicPath == "/")
+    assert(Path("notes", "index").html.publicPath == "/notes/")
+    assert(Path("book", "book", "index").html.publicPath == "/book/book/")
+    assert(Path("archive-index").html.publicPath == "/archive-index.html")
+    assert(Path("stores-index").html.publicPath == "/stores-index.html")
+    assert(Path("notes").html.publicPath == "/notes.html")
+    assert(Path("notes", "index").withExtension("xml").publicPath == "/notes/index.xml")
+    assert(Path.root.publicPath == "/")
+  }
+
   test("resolveAlias joins relative aliases from the parent directory") {
     val page: Path = Path("dir", "page").html
     assert(page.resolveAlias("sib").toString == "/dir/sib.html")
