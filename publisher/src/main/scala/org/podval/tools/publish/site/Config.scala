@@ -1,9 +1,10 @@
 package org.podval.tools.publish.site
 
-import org.podval.tools.publish.markup.TeiCalendar
+import org.podval.tools.publish.markup.{LanguageCode, TeiCalendar}
 import org.podval.tools.publish.util.SchemaUtil
 import zio.blocks.schema.Schema
 import zio.blocks.schema.yaml.{Yaml, YamlCodec, YamlCodecError, YamlFormat, YamlReader}
+import zio.blocks.typeid.TypeId
 import java.time.{DateTimeException, ZoneId}
 
 final class Config private (
@@ -13,7 +14,7 @@ final class Config private (
   val author: String,
   val email: String,
   val timezone: Option[ZoneId] = None,
-  val lang: Option[String] = None,
+  val lang: Option[LanguageCode] = None,
   val favicon: Option[String] = None,
   val attribution: Option[Config.Attribution] = None,
   val license: Option[Config.License] = None,
@@ -67,7 +68,7 @@ object Config:
     val author: String,
     val email: String,
     val timezone: Option[String] = None,
-    val lang: Option[String] = None,
+    val lang: Option[LanguageCode] = None,
     val favicon: Option[String] = None,
     val attribution: Option[AttributionYaml] = None,
     val license: Option[License] = None,
@@ -87,6 +88,7 @@ object Config:
 
   private val codec: YamlCodec[Fields] = schema
     .deriving(YamlFormat.deriver)
+    .instance(TypeId.of[LanguageCode], LanguageCode.codec)
     .derive
 
   def encodeToString(config: Config): String = codec.encodeToString(Fields(
@@ -122,7 +124,7 @@ object Config:
     val unknown: List[String] = SchemaUtil.unknownKeys(yaml, schema)
     val decoded: Either[String, Fields] =
       if unknown.nonEmpty then Left(s"Unknown config keys: ${unknown.mkString(", ")}")
-      else decodeFields(omitBlankCalendar(yaml))
+      else decodeFields(nullBlankLang(omitBlankCalendar(yaml)))
     decoded.flatMap: fields =>
       for
         timezone <- fields.timezone.fold[Either[String, Option[ZoneId]]](Right(None))(raw =>
@@ -174,6 +176,16 @@ object Config:
       Yaml.Mapping(entries.filterNot {
         case (Yaml.Scalar("tei-default-calendar", _), Yaml.Scalar(raw, _)) => raw.trim.isEmpty
         case _ => false
+      })
+    case other => other
+
+  // See `FrontMatter.absentBlankScalars`.
+  private def nullBlankLang(yaml: Yaml): Yaml = yaml match
+    case Yaml.Mapping(entries) =>
+      Yaml.Mapping(entries.map {
+        case (key @ Yaml.Scalar("lang", _), Yaml.Scalar(raw, _)) if raw.trim.isEmpty =>
+          (key, Yaml.NullValue)
+        case entry => entry
       })
     case other => other
 

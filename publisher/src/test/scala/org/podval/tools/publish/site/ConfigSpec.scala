@@ -1,6 +1,7 @@
 package org.podval.tools.publish.site
 
-import org.podval.tools.publish.markup.TeiCalendar
+import org.podval.metadata.Language
+import org.podval.tools.publish.markup.{LanguageCode, TeiCalendar}
 import org.scalatest.funsuite.AnyFunSuite
 import java.time.ZoneId
 
@@ -113,6 +114,26 @@ final class ConfigSpec extends AnyFunSuite:
 
   test("whitespace-only tei-default-calendar is omitted") {
     assert(decode(required + "tei-default-calendar: \"   \"\n").teiDefaultCalendar.isEmpty)
+  }
+
+  test("lang Russian decodes to Known and encodes ru") {
+    val config: Config = decode(required + "lang: Russian\n")
+    assert(config.lang.contains(LanguageCode.Known(Language.Russian)))
+    val yaml: String = Config.encodeToString(config)
+    assert(yaml.contains("ru"), yaml)
+    assert(!yaml.contains("Russian"), yaml)
+  }
+
+  test("lang zz is Raw and encodes zz") {
+    val config: Config = decode(required + "lang: zz\n")
+    assert(config.lang.contains(LanguageCode.Raw("zz")))
+    val yaml: String = Config.encodeToString(config)
+    assert(yaml.contains("zz"), yaml)
+  }
+
+  test("whitespace-only and omitted lang are none") {
+    assert(decode(required + "lang: \"   \"\n").lang.isEmpty)
+    assert(decode(required).lang.isEmpty)
   }
 
   test("named-windows defaults to false") {

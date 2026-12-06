@@ -21,5 +21,5 @@ final case class SiteLanguage(code: Option[LanguageCode]) derives CanEqual:
     code.fold(Locale.ROOT)(parsed => Locale.forLanguageTag(parsed.code.replace('_', '-')))
 
 object SiteLanguage:
-  def fromConfig(lang: Option[String]): SiteLanguage =
-    SiteLanguage(LanguageCode.parse(lang))
+  def fromConfig(lang: Option[LanguageCode]): SiteLanguage =
+    SiteLanguage(lang)
