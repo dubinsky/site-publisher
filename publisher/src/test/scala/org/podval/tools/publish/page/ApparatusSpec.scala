@@ -1,5 +1,6 @@
 package org.podval.tools.publish.page
 
+import org.podval.tools.publish.markup.Apparatus
 import org.scalatest.funsuite.AnyFunSuite
 import scala.util.Using
 import java.nio.charset.StandardCharsets

@@ -1,6 +1,7 @@
 package org.podval.tools.publish.site
 
-import org.podval.tools.publish.page.{Apparatus, DocumentContent, FacsimilePages, FullMarkupPage, LocalFeatures,
+import org.podval.tools.publish.markup.Apparatus
+import org.podval.tools.publish.page.{DocumentContent, FacsimilePages, FullMarkupPage, LocalFeatures,
   MarkupPage, NodeFeatures, PageContent, PageSource, TransclusionExpand}
 
 private[publish] final class ReaderFeatures(

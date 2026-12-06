@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
-import org.podval.tools.publish.markup.Messages
+import org.podval.tools.publish.markup.{Apparatus, Messages}
 import org.podval.tools.publish.site.{ReaderFeatures, Site}
 import org.podval.tools.publish.util.Icon
 import org.podval.xml.Xml
