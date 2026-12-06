@@ -74,6 +74,9 @@ final class Pages(private[publish] val site: Site):
   private var headerPagesVar: List[Page] = List.empty
   def headerPages: List[Page] = headerPagesVar
 
+  private var configuredHomeVar: Option[Page] = None
+  private[publish] def configuredHome: Option[Page] = configuredHomeVar
+
   def facsimilePage(page: Page): Option[FacsimilePage] =
     val original: Page = FacsimilePages.original(page)
     pages.collectFirst:
@@ -145,6 +148,7 @@ final class Pages(private[publish] val site: Site):
         case None =>
           site.error(requested, PageErrorKind.Unresolved, s"home page not found: $home")
         case Some(target) =>
+          configuredHomeVar = Some(target)
           val index: Path = Path(DirectoryPage.fileName).html
           get(index) match
             case Some(page) if page.sourcePath.isDefined =>

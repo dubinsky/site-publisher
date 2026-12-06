@@ -36,8 +36,7 @@ object PageHeader:
 
   // The page `config.home` resolves to. Not `Seo.isHome` (the generated index path).
   private def isConfiguredHome(page: MarkupPage): Boolean =
-    page.site.config.home.map(_.trim).filter(_.nonEmpty).exists: home =>
-      page.site.pages.pageForSpec(home).exists(_.path == page.path)
+    page.site.pages.configuredHome.exists(_.path == page.path)
 
   /** This page, or the document / source page when the rendered page is a facsimile or a chunk. */
   private[publish] def citationSubject(rendered: MarkupPage): Option[MarkupPage] =
