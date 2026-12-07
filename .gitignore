@@ -7,4 +7,5 @@ build/
 out/
 target/
 .ai/
+.scalafmt.conf
 /publisher/src/test/site/_site/
