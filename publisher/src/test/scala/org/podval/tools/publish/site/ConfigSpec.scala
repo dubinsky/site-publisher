@@ -49,7 +49,7 @@ final class ConfigSpec extends AnyFunSuite:
 
   test("facsimiles-url is trimmed and whitespace-only is absent") {
     val padded: Config = decode(required + "facsimiles-url: \"  https://cdn.example/facs/  \"\n")
-    assert(padded.facsimilesUrl.contains("https://cdn.example/facs/"))
+    assert(padded.facsimilesUrl.exists(_.written == "https://cdn.example/facs/"))
     assert(decode(required + "facsimiles-url: \"   \"\n").facsimilesUrl.isEmpty)
   }
 
@@ -64,7 +64,59 @@ final class ConfigSpec extends AnyFunSuite:
     val config: Config = decode(
       required + "facsimiles-url: https://storage.googleapis.com/facsimiles.alter-rebbe.org/\n"
     )
-    assert(config.facsimilesUrl.contains("https://storage.googleapis.com/facsimiles.alter-rebbe.org/"))
+    assert(config.facsimilesUrl.exists(_.written == "https://storage.googleapis.com/facsimiles.alter-rebbe.org/"))
+  }
+
+  test("facsimiles-url rejects a non-URL") {
+    assert(decodeError(required + "facsimiles-url: \"not a url\"\n") ==
+      "facsimiles-url is not an absolute http(s) URL: not a url")
+    assert(decodeError(required + "facsimiles-url: /facs/\n") ==
+      "facsimiles-url is not an absolute http(s) URL: /facs/")
+    assert(decodeError(required + "facsimiles-url: facsimiles.test/bucket\n") ==
+      "facsimiles-url is not an absolute http(s) URL: facsimiles.test/bucket")
+    assert(decode(required + "facsimiles-url: https://facsimiles.test\n").facsimilesUrl.exists(
+      _.written == "https://facsimiles.test"
+    ))
+    assert(decode(required + "facsimiles-url: https://facsimiles.test/\n").facsimilesUrl.exists(
+      _.written == "https://facsimiles.test/"
+    ))
+  }
+
+  test("blank home is rejected") {
+    assert(decodeError(required + "home: \"\"\n") == "home is blank")
+    assert(decodeError(required + "home: \"   \"\n") == "home is blank")
+  }
+
+  test("padded home is stored trimmed") {
+    val config: Config = decode(required + "home: \"  about.html  \"\n")
+    assert(config.home.exists(_.written == "about.html"))
+    val yaml: String = Config.encodeToString(config)
+    assert(yaml.split('\n').contains("home: about.html"), yaml)
+  }
+
+  test("a blank header-pages entry is rejected") {
+    assert(decodeError(required + "header-pages:\n  - \"\"\n") == "header-pages entry is blank")
+    assert(decodeError(required + "header-pages:\n  - \"   \"\n") == "header-pages entry is blank")
+    assert(decodeError(
+      required +
+        """header-pages:
+          |  - posts
+          |  - " "
+          |""".stripMargin
+    ) == "header-pages entry is blank")
+  }
+
+  test("header-pages stores trimmed entries") {
+    val pages: List[PageRef] = decode(
+      required +
+        """header-pages:
+          |  - about.html
+          |  - " posts "
+          |""".stripMargin
+    ).headerPages
+    assert(pages.map(_.written) == List("about.html", "posts"))
+    assert(decode(required).headerPages == Nil)
+    assert(decode(required + "header-pages: []\n").headerPages == Nil)
   }
 
   test("tei-default-calendar is optional") {
@@ -276,7 +328,8 @@ final class ConfigSpec extends AnyFunSuite:
           |""".stripMargin
     ).search
     assert(search.enabled)
-    assert(search.excludePathPrefixes == List("archive/skip"))
+    assert(search.excludePathPrefixes.map(_.written) == List("archive/skip"))
+    assert(search.excludePathPrefixes.map(_.segments) == List(Seq("archive", "skip")))
   }
 
   test("unknown search keys are rejected") {
@@ -316,7 +369,31 @@ final class ConfigSpec extends AnyFunSuite:
     ).graph
     assert(graph.enabled)
     assert(!graph.includeTransclusions)
-    assert(graph.excludePathPrefixes == List("days"))
+    assert(graph.excludePathPrefixes.map(_.written) == List("days"))
+    assert(graph.excludePathPrefixes.map(_.segments) == List(Seq("days")))
+  }
+
+  test("a blank exclude prefix is rejected") {
+    assert(decodeError(required + "graph:\n  exclude-path-prefixes:\n    - \"\"\n") ==
+      "graph.exclude-path-prefixes entry is blank")
+    assert(decodeError(required + "graph:\n  exclude-path-prefixes:\n    - \"   \"\n") ==
+      "graph.exclude-path-prefixes entry is blank")
+    assert(decodeError(required + "graph:\n  exclude-path-prefixes:\n    - \"///\"\n") ==
+      "graph.exclude-path-prefixes entry is blank")
+    assert(decodeError(required + "search:\n  exclude-path-prefixes:\n    - \"\"\n") ==
+      "search.exclude-path-prefixes entry is blank")
+    assert(decodeError(required + "search:\n  exclude-path-prefixes:\n    - \"   \"\n") ==
+      "search.exclude-path-prefixes entry is blank")
+    assert(decodeError(required + "search:\n  exclude-path-prefixes:\n    - \"///\"\n") ==
+      "search.exclude-path-prefixes entry is blank")
+    assert(decodeError(
+      required +
+        """graph:
+          |  exclude-path-prefixes:
+          |    - days
+          |    - " "
+          |""".stripMargin
+    ) == "graph.exclude-path-prefixes entry is blank")
   }
 
   test("omitted license is none") {
@@ -345,7 +422,7 @@ final class ConfigSpec extends AnyFunSuite:
           |""".stripMargin
     ).license.get
     assert(license.name == "CC BY 4.0")
-    assert(license.link.contains("http://creativecommons.org/licenses/by/4.0/"))
+    assert(license.link.exists(_.written == "http://creativecommons.org/licenses/by/4.0/"))
   }
 
   test("unknown license keys are rejected") {
@@ -384,6 +461,33 @@ final class ConfigSpec extends AnyFunSuite:
     assert(decodeError(required + "attribution:\n  name: Party\n  domain: \" \"\n") == "attribution.domain is blank")
     assert(decodeError(required + "license:\n  name: \"  \"\n") == "license.name is blank")
     assert(decodeError(required + "license:\n  name: CC\n  link: \" \"\n") == "license.link is blank")
+  }
+
+  test("license.link rejects a non-URL") {
+    assert(decodeError(required + "license:\n  name: CC\n  link: /by/4.0/\n") ==
+      "license.link is not an absolute http(s) URL: /by/4.0/")
+    assert(decodeError(
+      required + "license:\n  name: CC\n  link: creativecommons.org/licenses/by/4.0/\n"
+    ) == "license.link is not an absolute http(s) URL: creativecommons.org/licenses/by/4.0/")
+    val license: Config.License = decode(
+      required +
+        """license:
+          |  name: CC BY 4.0
+          |  link: https://creativecommons.org/licenses/by/4.0/
+          |""".stripMargin
+    ).license.get
+    assert(license.link.exists(_.written == "https://creativecommons.org/licenses/by/4.0/"))
+  }
+
+  test("padded license.link is stored trimmed") {
+    val license: Config.License = decode(
+      required +
+        """license:
+          |  name: CC BY 4.0
+          |  link: "  http://creativecommons.org/licenses/by/4.0/  "
+          |""".stripMargin
+    ).license.get
+    assert(license.link.exists(_.written == "http://creativecommons.org/licenses/by/4.0/"))
   }
 
   test("empty license mapping is rejected") {

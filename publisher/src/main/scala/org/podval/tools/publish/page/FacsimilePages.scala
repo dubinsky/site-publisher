@@ -56,7 +56,7 @@ object FacsimilePages:
       .headOption.getOrElse(stripped)
 
   def imageFor(document: FullMarkupPage, n: String, pb: Pb)(using Language.Spec): (String, String) =
-    val base: String = document.site.config.facsimilesUrl.get
+    val base: String = document.site.config.facsimilesUrl.get.written
     val sourceDir: Seq[String] = document.sourcePath.map(_.path.init).getOrElse(Seq.empty)
     val url: String = imageUrl(base, sourceDir, n, pb.facs)
     val alt: String = Messages.text("format.facsimileAlt", "n" -> displayName(document, n))

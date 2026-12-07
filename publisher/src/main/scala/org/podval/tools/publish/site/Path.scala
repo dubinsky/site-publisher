@@ -1,6 +1,6 @@
 package org.podval.tools.publish.site
 
-import org.podval.tools.publish.markup.{HtmlMarkup, Markup, StoreFile}
+import org.podval.tools.publish.markup.{HtmlMarkup, StoreFile}
 import java.io.File
 
 final case class Path(
@@ -81,23 +81,8 @@ object Path:
     Ordering.Implicits.seqOrdering[Seq, String].compare(left.path, right.path)
 
   /** Source-path prefix test shared by the graph and search. `archive` matches `archive/…`, not a published alias. */
-  def excludedBy(prefixes: Seq[String], source: Path): Boolean =
-    prefixes.exists(prefix => source.path.startsWith(excludePrefix(prefix)))
-
-  // Not `fromHref`: that splits `my.topic` and strips `foo.yml`. Only a markup extension comes off.
-  // `.` and `..` stay. This is not `Path.normalize`.
-  private def excludePrefix(raw: String): Seq[String] =
-    val parts: Seq[String] = raw.trim.split("/").toSeq.map(_.trim).filterNot(_.isEmpty)
-    parts match
-      case Seq() => Seq.empty
-      case init :+ last =>
-        val dot: Int = last.lastIndexOf('.')
-        val name: String =
-          if dot <= 0 then last
-          else
-            val ext: String = last.substring(dot + 1)
-            if Markup.forExtension(ext.toLowerCase).isDefined then last.substring(0, dot) else last
-        init :+ name
+  def excludedBy(prefixes: Seq[ExcludePrefix], source: Path): Boolean =
+    prefixes.exists(prefix => source.path.startsWith(prefix.segments))
 
   val root: Path = new Path(Seq.empty, None)
 

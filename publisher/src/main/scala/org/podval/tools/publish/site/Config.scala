@@ -1,7 +1,7 @@
 package org.podval.tools.publish.site
 
 import org.podval.tools.publish.markup.{LanguageCode, TeiCalendar}
-import org.podval.tools.publish.util.{Files, Media, SchemaUtil, Strings}
+import org.podval.tools.publish.util.{Files, Media, SchemaUtil, Strings, YamlBlank}
 import zio.blocks.schema.Schema
 import zio.blocks.schema.yaml.{Yaml, YamlCodec, YamlCodecError, YamlFormat, YamlReader}
 import zio.blocks.typeid.TypeId
@@ -20,9 +20,9 @@ final class Config private (
   val license: Option[Config.License] = None,
   val googleAnalytics: Option[String] = None,
   val paginatePosts: Option[Int] = None,
-  val headerPages: List[String] = List.empty,
-  val home: Option[String] = None,
-  val facsimilesUrl: Option[String] = None,
+  val headerPages: List[PageRef] = List.empty,
+  val home: Option[PageRef] = None,
+  val facsimilesUrl: Option[HttpUrl] = None,
   val namedWindows: Boolean = false,
   val checkLinks: Boolean = false,
   val teiDefaultCalendar: Option[TeiCalendar] = None,
@@ -34,12 +34,12 @@ object Config:
   final class Graph(
     val enabled: Boolean = false,
     val includeTransclusions: Boolean = true,
-    val excludePathPrefixes: List[String] = List.empty
+    val excludePathPrefixes: List[ExcludePrefix] = List.empty
   )
 
   final class Search(
     val enabled: Boolean = false,
-    val excludePathPrefixes: List[String] = List.empty
+    val excludePathPrefixes: List[ExcludePrefix] = List.empty
   )
 
   /** Party to name when crediting the site. `domain` is a hostname in the same form as `Config.domain`.
@@ -49,9 +49,9 @@ object Config:
     val domain: Option[Hostname] = None
   )
 
-  final class License(
+  final class License private[site] (
     val name: String,
-    val link: Option[String] = None
+    val link: Option[HttpUrl] = None
   )
 
   final class Favicon private[site] (val href: String, val mediaType: String)
@@ -59,6 +59,22 @@ object Config:
   private final class AttributionYaml(
     val name: String,
     val domain: Option[String] = None
+  )
+
+  private final class LicenseYaml(
+    val name: String,
+    val link: Option[String] = None
+  )
+
+  private final class GraphYaml(
+    val enabled: Boolean = false,
+    val includeTransclusions: Boolean = true,
+    val excludePathPrefixes: List[String] = List.empty
+  )
+
+  private final class SearchYaml(
+    val enabled: Boolean = false,
+    val excludePathPrefixes: List[String] = List.empty
   )
 
   // Timezone, calendar, and hostnames stay strings so a bad value is an `Either`,
@@ -73,7 +89,7 @@ object Config:
     val lang: Option[LanguageCode] = None,
     val favicon: Option[String] = None,
     val attribution: Option[AttributionYaml] = None,
-    val license: Option[License] = None,
+    val license: Option[LicenseYaml] = None,
     val googleAnalytics: Option[String] = None,
     val paginatePosts: Option[Int] = None,
     val headerPages: List[String] = List.empty,
@@ -82,8 +98,8 @@ object Config:
     val namedWindows: Boolean = false,
     val checkLinks: Boolean = false,
     val teiDefaultCalendar: Option[String] = None,
-    val graph: Graph = Graph(),
-    val search: Search = Search()
+    val graph: GraphYaml = GraphYaml(),
+    val search: SearchYaml = SearchYaml()
   )
 
   private val schema: Schema[Fields] = Schema.derived
@@ -105,17 +121,24 @@ object Config:
     attribution = config.attribution.map(attribution =>
       AttributionYaml(attribution.name, attribution.domain.map(_.written))
     ),
-    license = config.license,
+    license = config.license.map(license => LicenseYaml(license.name, license.link.map(_.written))),
     googleAnalytics = config.googleAnalytics,
     paginatePosts = config.paginatePosts,
-    headerPages = config.headerPages,
-    home = config.home,
-    facsimilesUrl = config.facsimilesUrl,
+    headerPages = config.headerPages.map(_.written),
+    home = config.home.map(_.written),
+    facsimilesUrl = config.facsimilesUrl.map(_.written),
     namedWindows = config.namedWindows,
     checkLinks = config.checkLinks,
     teiDefaultCalendar = config.teiDefaultCalendar.map(_.xmlId),
-    graph = config.graph,
-    search = config.search
+    graph = GraphYaml(
+      enabled = config.graph.enabled,
+      includeTransclusions = config.graph.includeTransclusions,
+      excludePathPrefixes = config.graph.excludePathPrefixes.map(_.written)
+    ),
+    search = SearchYaml(
+      enabled = config.search.enabled,
+      excludePathPrefixes = config.search.excludePathPrefixes.map(_.written)
+    )
   ))
 
   /** Decode `_site_config.yml`. An unknown key, including under `graph`, `search`, `attribution`, or
@@ -126,7 +149,7 @@ object Config:
     val unknown: List[String] = SchemaUtil.unknownKeys(yaml, schema)
     val decoded: Either[String, Fields] =
       if unknown.nonEmpty then Left(s"Unknown config keys: ${unknown.mkString(", ")}")
-      else decodeFields(nullBlankLang(omitBlankCalendar(yaml)))
+      else decodeFields(YamlBlank.nullBlankLang(omitBlankCalendar(yaml)))
     decoded.flatMap: fields =>
       for
         timezone <- fields.timezone.fold[Either[String, Option[ZoneId]]](Right(None))(raw =>
@@ -138,8 +161,30 @@ object Config:
         domain <- Hostname.parse("domain", fields.domain)
         attribution <- attributionError(fields.attribution)
         _ <- licenseError(fields.license).toLeft(())
+        license <- fields.license match
+          case None => Right(None)
+          case Some(raw) =>
+            raw.link match
+              case None => Right(Some(License(raw.name)))
+              case Some(link) =>
+                HttpUrl.parse("license.link", link).map(url => Some(License(raw.name, Some(url))))
         googleAnalytics <- googleAnalyticsId(fields.googleAnalytics)
         favicon <- favicon(fields.favicon)
+        home <- fields.home match
+          case None => Right(None)
+          case Some(raw) => PageRef.parse("home", raw).map(Some(_))
+        headerPages <- fields.headerPages.foldLeft[Either[String, List[PageRef]]](Right(Nil)): (acc, raw) =>
+          acc.flatMap(parsed => PageRef.parse("header-pages entry", raw).map(parsed :+ _))
+        facsimilesUrl <- fields.facsimilesUrl match
+          case None => Right(None)
+          case Some(raw) if raw.trim.isEmpty => Right(None)
+          case Some(raw) => HttpUrl.parse("facsimiles-url", raw).map(Some(_))
+        graphPrefixes <- fields.graph.excludePathPrefixes.foldLeft[Either[String, List[ExcludePrefix]]](Right(Nil)):
+          (acc, raw) =>
+            acc.flatMap(parsed => ExcludePrefix.parse("graph.exclude-path-prefixes", raw).map(parsed :+ _))
+        searchPrefixes <- fields.search.excludePathPrefixes.foldLeft[Either[String, List[ExcludePrefix]]](Right(Nil)):
+          (acc, raw) =>
+            acc.flatMap(parsed => ExcludePrefix.parse("search.exclude-path-prefixes", raw).map(parsed :+ _))
       yield Config(
         title = fields.title.trim,
         description = fields.description,
@@ -150,17 +195,24 @@ object Config:
         lang = fields.lang,
         favicon = favicon,
         attribution = attribution,
-        license = fields.license,
+        license = license,
         googleAnalytics = googleAnalytics,
         paginatePosts = fields.paginatePosts,
-        headerPages = fields.headerPages,
-        home = fields.home,
-        facsimilesUrl = fields.facsimilesUrl.map(_.trim).filter(_.nonEmpty),
+        headerPages = headerPages,
+        home = home,
+        facsimilesUrl = facsimilesUrl,
         namedWindows = fields.namedWindows,
         checkLinks = fields.checkLinks,
         teiDefaultCalendar = teiDefaultCalendar,
-        graph = fields.graph,
-        search = fields.search
+        graph = Graph(
+          enabled = fields.graph.enabled,
+          includeTransclusions = fields.graph.includeTransclusions,
+          excludePathPrefixes = graphPrefixes
+        ),
+        search = Search(
+          enabled = fields.search.enabled,
+          excludePathPrefixes = searchPrefixes
+        )
       )
 
   private def decodeFields(yaml: Yaml): Either[String, Fields] =
@@ -179,16 +231,6 @@ object Config:
       Yaml.Mapping(entries.filterNot {
         case (Yaml.Scalar("tei-default-calendar", _), Yaml.Scalar(raw, _)) => raw.trim.isEmpty
         case _ => false
-      })
-    case other => other
-
-  // See `FrontMatter.absentBlankScalars`.
-  private def nullBlankLang(yaml: Yaml): Yaml = yaml match
-    case Yaml.Mapping(entries) =>
-      Yaml.Mapping(entries.map {
-        case (key @ Yaml.Scalar("lang", _), Yaml.Scalar(raw, _)) if raw.trim.isEmpty =>
-          (key, Yaml.NullValue)
-        case entry => entry
       })
     case other => other
 
@@ -249,7 +291,7 @@ object Config:
         if trimmed.isEmpty then Left("google-analytics is blank")
         else Right(Some(trimmed))
 
-  private def licenseError(license: Option[License]): Option[String] = license.flatMap: license =>
+  private def licenseError(license: Option[LicenseYaml]): Option[String] = license.flatMap: license =>
     if license.name.trim.isEmpty then Some("license.name is blank")
     else if license.link.exists(_.trim.isEmpty) then Some("license.link is blank")
     else None

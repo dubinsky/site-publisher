@@ -3,7 +3,7 @@ package org.podval.tools.publish.page
 import org.podval.tools.publish.markup.LanguageCode
 import org.podval.tools.publish.prose.{FrontMatterFence, ProseFailure}
 import org.podval.tools.publish.site.{Href, Path}
-import org.podval.tools.publish.util.{Date, Icon, SchemaUtil}
+import org.podval.tools.publish.util.{Date, Icon, SchemaUtil, YamlBlank}
 import zio.blocks.chunk.Chunk
 import zio.blocks.schema.yaml.{Yaml, YamlCodec, YamlFormat, YamlReader, YamlTag, YamlWriter}
 import zio.blocks.schema.{NameMapper, Schema}
@@ -145,17 +145,6 @@ object FrontMatter:
       then Right(empty)
       else decode(input)
 
-  // A quoted blank is a scalar. Derived Option treats only null as absent.
-  private def absentBlankScalars(yaml: Yaml): Yaml = yaml match
-    case Yaml.Mapping(entries) =>
-      Yaml.Mapping(entries.map:
-        case (key @ Yaml.Scalar(name, _), Yaml.Scalar(raw, _))
-          if name == "lang" && raw.trim.isEmpty =>
-          (key, Yaml.NullValue)
-        case entry => entry
-      )
-    case other => other
-
   private def takePermalink(yaml: Yaml): (Yaml, Option[String], Option[Path]) = yaml match
     case Yaml.Mapping(entries) =>
       val (kept, error, absolute) =
@@ -177,7 +166,7 @@ object FrontMatter:
   private def decode(input: String): Either[String, FrontMatter] =
     try
       // A relative scalar must not reach `YamlCodec[Path]`: that error is malformed front matter.
-      val (yaml, permalinkError, absolute) = takePermalink(absentBlankScalars(YamlReader.read(input)))
+      val (yaml, permalinkError, absolute) = takePermalink(YamlBlank.nullBlankLang(YamlReader.read(input)))
       val decoded: Fields = codec.decodeValue(yaml)
       val fields: Fields = absolute.fold(decoded)(path => decoded.copy(permalink = Some(path)))
       val extraKeys: Chunk[(Yaml, Yaml)] = yaml match

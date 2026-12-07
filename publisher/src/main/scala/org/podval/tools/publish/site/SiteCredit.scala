@@ -16,7 +16,7 @@ object SiteCredit:
       attributionName = config.attribution.flatMap(attribution => trimmed(attribution.name)),
       attributionDomain = config.attribution.flatMap(_.domain),
       licenseName = config.license.flatMap(license => trimmed(license.name)),
-      licenseLink = config.license.flatMap(_.link).flatMap(trimmed)
+      licenseLink = config.license.flatMap(_.link).map(_.written)
     )
 
   private def trimmed(raw: String): Option[String] =

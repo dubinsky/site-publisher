@@ -141,12 +141,12 @@ final class Pages(private[publish] val site: Site):
     site.errors.throwIfErrors()
 
   private def installHome(): Unit =
-    site.config.home.map(_.trim).filter(_.nonEmpty).foreach: home =>
-      val requested: Path = Path.fromHref(home)
-      val target: Option[Page] = pageForSpec(home)
+    site.config.home.foreach: home =>
+      val requested: Path = Path.fromHref(home.written)
+      val target: Option[Page] = pageForSpec(home.written)
       target match
         case None =>
-          site.error(requested, PageErrorKind.Unresolved, s"home page not found: $home")
+          site.error(requested, PageErrorKind.Unresolved, s"home page not found: ${home.written}")
         case Some(target) =>
           configuredHomeVar = Some(target)
           val index: Path = Path(DirectoryPage.fileName).html
@@ -155,7 +155,7 @@ final class Pages(private[publish] val site: Site):
               site.error(
                 index,
                 PageErrorKind.Duplicate,
-                s"home: '$home' cannot coexist with an authored index"
+                s"home: '${home.written}' cannot coexist with an authored index"
               )
             case Some(_: DirectoryPage) =>
               removeWhere(page => page.path == index && page.isInstanceOf[DirectoryPage])
@@ -166,21 +166,22 @@ final class Pages(private[publish] val site: Site):
               site.error(
                 index,
                 PageErrorKind.Duplicate,
-                s"home: '$home' cannot occupy $index"
+                s"home: '${home.written}' cannot occupy $index"
               )
 
   private def resolveHeaderPages(): List[Page] =
     site.config.headerPages.foldLeft(List.empty[Page]): (acc, spec) =>
-      val trimmed: String = spec.trim
-      if trimmed.isEmpty then acc
-      else
-        pageForSpec(trimmed) match
-          case None =>
-            site.error(Path.fromHref(trimmed), PageErrorKind.Unresolved, s"header page not found: $trimmed")
-            acc
-          case Some(page) =>
-            if acc.exists(_.path == page.path) then acc
-            else acc :+ page
+      pageForSpec(spec.written) match
+        case None =>
+          site.error(
+            Path.fromHref(spec.written),
+            PageErrorKind.Unresolved,
+            s"header page not found: ${spec.written}"
+          )
+          acc
+        case Some(page) =>
+          if acc.exists(_.path == page.path) then acc
+          else acc :+ page
 
   private[publish] def pageForSpec(spec: String): Option[Page] =
     val requested: Path = Path.fromHref(spec.trim)
