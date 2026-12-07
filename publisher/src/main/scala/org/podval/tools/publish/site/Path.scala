@@ -67,7 +67,7 @@ final case class Path(
   /** `file` is one file name. A slash does not reach here.
     * `selector` is an extra segment unless `indexedDirectory` already ends with it.
     */
-  def resolveStoreFile(file: StoreFile, selector: Option[String]): Path =
+  def resolveStoreFile(file: StoreFile, selector: Option[StoreFile]): Path =
     val extra: Path = Path.fromHref(file.name)
     val indexed: Seq[String] = indexedDirectory
     val prefix: Seq[String] = Path.selectorSegment(selector, indexed).toSeq
@@ -105,9 +105,9 @@ object Path:
 
   def fromHref(href: String): Path = Href.parse(href).path
 
-  /** Already trimmed and safe. Dropped only when it is the last indexed segment. */
-  def selectorSegment(selector: Option[String], indexed: Seq[String]): Option[String] =
-    selector.filterNot(indexed.lastOption.contains)
+  /** `selector` is a parsed `StoreFile`. Dropped only when its name is the last indexed segment. */
+  def selectorSegment(selector: Option[StoreFile], indexed: Seq[String]): Option[String] =
+    selector.map(_.name).filterNot(indexed.lastOption.contains)
 
   // Drop `.`; `..` pops a segment. Extra `..` at site root is ignored (does not escape).
   // PageResolver lives in `page` and resolves the same paths.

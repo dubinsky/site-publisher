@@ -98,7 +98,7 @@ object Content:
         resolveLabel(source, merged.ref, merged.plural, authored = merged.names.nonEmpty)
       val decoded: StoreIndex.Decoded = StoreIndex.decoded(merged, label)
       val axis: Option[ResolvedAxis] =
-        decoded.selector.map(raw => ResolvedAxis.resolve(source.page.site.terms, raw))
+        decoded.selector.map(file => ResolvedAxis.resolve(source.page.site.terms, file.name))
       val store: StoreContent = new StoreContent(decoded, axis)
       if firstReading then
         (store.title.toSeq ++ store.description.toSeq ++ store.body.toSeq).foreach: fragment =>

@@ -6,8 +6,8 @@ import XmlCodec.given
 import zio.blocks.schema.{Modifier, Schema}
 
 enum StoreListing derives CanEqual:
-  /** `<file>` that passed `StoreFile.parse`. `selector` is a safe name, or absent. */
-  case Member(file: StoreFile, selector: Option[String])
+  /** `<file>` that passed `StoreFile.parse`. `selector` is a parsed `StoreFile`, or absent. */
+  case Member(file: StoreFile, selector: Option[StoreFile])
   /** `<file>` text that failed `StoreFile.parse`. Not a path. */
   case Rejected(text: String)
   /** Parsed `<file>` whose selector failed `StoreFile.parse`. Not a path.
@@ -51,7 +51,7 @@ final case class StoreIndex(
   // Tag field: the wrapper is `<collection>` or `<store>`.
   isCollection: Boolean = false
 ) derives CanEqual:
-  def selector: Option[String] = axis.flatMap(_.selector)
+  def selector: Option[StoreFile] = axis.flatMap(_.selector)
 
   def displayName(lang: String): Option[String] = StoreIndex.displayName(names, lang)
 
@@ -66,7 +66,7 @@ object StoreIndex:
   @Modifier.config(XmlCodec.Element, "by")
   @Modifier.config(XmlCodec.IgnoreUnknown, "")
   final case class Axis(
-    selector: Option[String] = None
+    @Modifier.transient() selector: Option[StoreFile] = None
   ) derives CanEqual
 
   object Axis:
@@ -87,7 +87,7 @@ object StoreIndex:
     listings: Seq[StoreListing],
     selectorFailures: Seq[String]
   ) derives CanEqual:
-    def selector: Option[String] = axis.flatMap(_.selector)
+    def selector: Option[StoreFile] = axis.flatMap(_.selector)
 
     def title: Option[Xml.Element] = StoreIndex.selectTitle(titles)
 
@@ -130,8 +130,10 @@ object StoreIndex:
 
     override def unsafeDecode(element: Xml.Element): StoreIndex =
       val raw: StoreIndex = derivedCodec.unsafeDecode(element)
-      val axis: Option[Axis] = parseSelector(raw.axis.flatMap(_.selector)) match
-        case ParsedSelector.Good(name) => Some(Axis(Some(name)))
+      val firstBy: Option[String] =
+        element.childElements.find(_.isNamed("by")).flatMap(_.get("selector"))
+      val axis: Option[Axis] = parseSelector(firstBy) match
+        case ParsedSelector.Good(file) => Some(Axis(Some(file)))
         case ParsedSelector.Absent | ParsedSelector.Bad(_) => None
       val failures: Seq[String] = element.gather(
         gatherElement = el =>
@@ -149,14 +151,23 @@ object StoreIndex:
         if value.pageType != PageType.Manuscript then derived
         else derived.setAttributes(derived.getAttributes.filterNot((attr, _) => attr.localName == "pageType"))
       val accepted: Seq[StoreListing.Member] = StoreListing.members(value.listings)
-      if accepted.isEmpty then encoded
+      if accepted.isEmpty then
+        value.selector match
+          case Some(file) =>
+            val children: Seq[Xml.Node] = encoded.getChildren.map: node =>
+              node.asElement match
+                case Some(el) if el.isNamed("by") && el.childrenNamed("file").isEmpty =>
+                  el.set("selector", file.name)
+                case _ => node
+            encoded.setChildren(children)
+          case None => encoded
       else
         // The derived catalog <by> has no <file>. Filling it would put a later
         // run ahead of a leading unsuffixed <file>.
         val kept: Seq[Xml.Node] = encoded.getChildren.filterNot: node =>
           node.asElement.exists(el => el.isNamed("by") && el.childrenNamed("file").isEmpty)
-        val runs: List[(Option[String], List[StoreFile])] =
-          accepted.foldLeft(List.empty[(Option[String], List[StoreFile])]):
+        val runs: List[(Option[StoreFile], List[StoreFile])] =
+          accepted.foldLeft(List.empty[(Option[StoreFile], List[StoreFile])]):
             case ((selector, hrefs) :: earlier, member) if member.selector == selector =>
               (selector, member.file :: hrefs) :: earlier
             case (earlier, member) =>
@@ -164,15 +175,15 @@ object StoreIndex:
         val appended: Seq[Xml.Node] = runs.reverse.flatMap: (selector, hrefsRev) =>
           val files: Seq[Xml.Node] = hrefsRev.reverse.map(file => Xml.element("file").setText(file.name))
           selector match
-            case Some(selectorName) =>
-              Seq(Xml.element("by").set("selector", selectorName).setChildren(files))
+            case Some(selected) =>
+              Seq(Xml.element("by").set("selector", selected.name).setChildren(files))
             case None =>
               files
         val (leading, atBy) = appended.span(node => !node.asElement.exists(_.isNamed("by")))
         val firstBy: Option[String] = atBy.headOption.flatMap(_.asElement).flatMap(_.get("selector"))
         // The axis is the first <by>. A later run of the same selector is a second
         // <by>, so it must not suppress this empty axis element.
-        val withAxis: Seq[Xml.Node] = value.selector match
+        val withAxis: Seq[Xml.Node] = value.selector.map(_.name) match
           case Some(selectorName) if !firstBy.contains(selectorName) =>
             val emptyBy: Xml.Element = Xml.element("by").set("selector", selectorName)
             if atBy.isEmpty then appended :+ emptyBy else leading ++ (emptyBy +: atBy)
@@ -182,7 +193,7 @@ object StoreIndex:
 
   private enum ParsedSelector derives CanEqual:
     case Absent
-    case Good(name: String)
+    case Good(file: StoreFile)
     case Bad(text: String)
 
   // `StoreFile.parse` does not trim. Empty after trim is absent, not an error.
@@ -191,7 +202,7 @@ object StoreIndex:
       case None => ParsedSelector.Absent
       case Some(text) =>
         StoreFile.parse(text) match
-          case Right(file) => ParsedSelector.Good(file.name)
+          case Right(file) => ParsedSelector.Good(file)
           case Left(rejected) => ParsedSelector.Bad(rejected)
 
   // Include elements contribute nothing. Empty text is not a member.
@@ -205,7 +216,7 @@ object StoreIndex:
             StoreFile.parse(text) match
               case Left(rejected) => StoreListing.Rejected(rejected)
               case Right(file) => parseSelector(by.flatMap(_.get("selector"))) match
-                case ParsedSelector.Good(name) => StoreListing.Member(file, Some(name))
+                case ParsedSelector.Good(selector) => StoreListing.Member(file, Some(selector))
                 case ParsedSelector.Absent => StoreListing.Member(file, None)
                 case ParsedSelector.Bad(selector) => StoreListing.BadSelector(file, selector)
         else None,

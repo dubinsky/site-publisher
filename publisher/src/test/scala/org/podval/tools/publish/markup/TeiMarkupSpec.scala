@@ -143,15 +143,15 @@ final class TeiMarkupSpec extends AnyFunSuite:
     assert(members.map(_.file.name) == Seq("this-file-does-not-exist.xml", "derzhavin.xml"), members)
     assert(!members.map(_.file.name).contains("books/book/derzhavin.xml"), members)
     assert(StoreListing.rejected(index.listings) == Seq("books/book/derzhavin.xml"), index.listings)
-    assert(members.map(_.selector) == Seq(Some("book"), Some("book")), members)
-    assert(index.selector.contains("book"), index.selector)
+    assert(members.map(_.selector.map(_.name)) == Seq(Some("book"), Some("book")), members)
+    assert(index.selector.exists(_.name == "book"), index.selector)
     assert(index.names.exists(_.name == "books"), index.names.map(_.name))
     val namespaced: StoreIndex = StoreIndex(parse(
       """<store xmlns="http://www.tei-c.org/ns/1.0"><file>books.xml</file></store>"""
     )).get
     val namespacedMembers: Seq[StoreListing.Member] = StoreListing.members(namespaced.listings)
     assert(namespacedMembers.map(_.file.name) == Seq("books.xml"), namespacedMembers)
-    assert(namespacedMembers.map(_.selector) == Seq(None), namespacedMembers)
+    assert(namespacedMembers.map(_.selector.map(_.name)) == Seq(None), namespacedMembers)
     val dumped: String = render(process(input))
     assert(!dumped.contains("this-file-does-not-exist"), dumped)
     assert(!dumped.contains("derzhavin"), dumped)
@@ -177,8 +177,8 @@ final class TeiMarkupSpec extends AnyFunSuite:
     val again: StoreIndex = StoreIndex(parse(encoded)).get
     val againMembers: Seq[StoreListing.Member] = StoreListing.members(again.listings)
     assert(againMembers.map(_.file.name) == Seq("derzhavin.xml"), againMembers)
-    assert(againMembers.map(_.selector) == Seq(Some("book")), againMembers)
-    assert(again.selector.contains("book"), again.selector)
+    assert(againMembers.map(_.selector.map(_.name)) == Seq(Some("book")), againMembers)
+    assert(again.selector.exists(_.name == "book"), again.selector)
     assert(StoreListing.rejected(again.listings).isEmpty, again.listings)
   }
 
@@ -196,8 +196,8 @@ final class TeiMarkupSpec extends AnyFunSuite:
     val again: StoreIndex = StoreIndex(parse(XmlWriterConfig.Plain.render(StoreIndex.codec.encode(decoded)))).get
     val againMembers: Seq[StoreListing.Member] = StoreListing.members(again.listings)
     assert(againMembers.map(_.file.name) == Seq("a.xml", "b.xml"), againMembers)
-    assert(againMembers.map(_.selector) == Seq(Some("book"), Some("case")), againMembers)
-    assert(again.selector.contains("book"), again.selector)
+    assert(againMembers.map(_.selector.map(_.name)) == Seq(Some("book"), Some("case")), againMembers)
+    assert(again.selector.exists(_.name == "book"), again.selector)
   }
 
   test("a leading file stays ahead of the axis by") {
@@ -212,8 +212,8 @@ final class TeiMarkupSpec extends AnyFunSuite:
     val again: StoreIndex = StoreIndex(parse(XmlWriterConfig.Plain.render(StoreIndex.codec.encode(decoded)))).get
     val againMembers: Seq[StoreListing.Member] = StoreListing.members(again.listings)
     assert(againMembers.map(_.file.name) == Seq("root.xml", "a.xml"), againMembers)
-    assert(againMembers.map(_.selector) == Seq(None, Some("book")), againMembers)
-    assert(again.selector.contains("book"), again.selector)
+    assert(againMembers.map(_.selector.map(_.name)) == Seq(None, Some("book")), againMembers)
+    assert(again.selector.exists(_.name == "book"), again.selector)
   }
 
   test("an earlier by does not hide the catalog axis") {
@@ -230,8 +230,8 @@ final class TeiMarkupSpec extends AnyFunSuite:
     )).get
     val again: StoreIndex = StoreIndex(parse(XmlWriterConfig.Plain.render(StoreIndex.codec.encode(decoded)))).get
     val againMembers: Seq[StoreListing.Member] = StoreListing.members(again.listings)
-    assert(againMembers.map(_.selector) == Seq(Some("case"), Some("book")), againMembers)
-    assert(again.selector == Some("book"), again.selector)
+    assert(againMembers.map(_.selector.map(_.name)) == Seq(Some("case"), Some("book")), againMembers)
+    assert(again.selector.map(_.name) == Some("book"), again.selector)
   }
 
   test("a bad selector is not a member and is not encoded") {
@@ -265,8 +265,8 @@ final class TeiMarkupSpec extends AnyFunSuite:
         |</store>""".stripMargin
     )).get
     val members: Seq[StoreListing.Member] = StoreListing.members(index.listings)
-    assert(members.map(_.selector) == Seq(Some("book")), members)
-    assert(index.selector.contains("book"), index.selector)
+    assert(members.map(_.selector.map(_.name)) == Seq(Some("book")), members)
+    assert(index.selector.exists(_.name == "book"), index.selector)
     assert(index.selectorFailures.isEmpty, index.selectorFailures)
   }
 
@@ -280,7 +280,7 @@ final class TeiMarkupSpec extends AnyFunSuite:
     )).get
     val members: Seq[StoreListing.Member] = StoreListing.members(index.listings)
     assert(members.map(_.file.name) == Seq("derzhavin.xml"), members)
-    assert(members.map(_.selector) == Seq(None), members)
+    assert(members.map(_.selector.map(_.name)) == Seq(None), members)
     assert(index.selector.isEmpty, index.selector)
     assert(index.selectorFailures.isEmpty, index.selectorFailures)
   }
@@ -309,6 +309,19 @@ final class TeiMarkupSpec extends AnyFunSuite:
     assert(index.selector.isEmpty, index.selector)
   }
 
+  test("a file-less by encodes its selector") {
+    val index: StoreIndex = StoreIndex(parse("""<store><by selector="book"/></store>""")).get
+    val encoded: String = XmlWriterConfig.Plain.render(StoreIndex.codec.encode(index))
+    val again: StoreIndex = StoreIndex(parse(encoded)).get
+    assert(index.selector.exists(_.name == "book"), index.selector)
+    assert(again.selector.exists(_.name == "book"), again.selector)
+    assert(index.listings.isEmpty, index.listings)
+    assert(again.listings.isEmpty, again.listings)
+    assert(index.selectorFailures.isEmpty, index.selectorFailures)
+    assert(again.selectorFailures.isEmpty, again.selectorFailures)
+    assert(encoded.contains("""selector="book""""), encoded)
+  }
+
   test("store names, title, and abstract are header chrome, not body") {
     val input: String =
       """<store>
@@ -331,7 +344,7 @@ final class TeiMarkupSpec extends AnyFunSuite:
     assert(!dumped.contains("Вебсайт"), dumped)
     assert(!dumped.contains("store-by"), dumped)
     assert(!dumped.contains("category:"), dumped)
-    assert(index.selector.contains("category"), index.selector)
+    assert(index.selector.exists(_.name == "category"), index.selector)
   }
 
   test("ref and plural decode and do not throw") {

@@ -190,7 +190,7 @@ final class PlaceMapSpec extends AnyFunSuite:
     val source: Map[String, String] = files.updated("_terms.xml", collisionTerms)
     withSite(source = source): (site, target) =>
       val inv: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == "/inv.xml")).get
-      assert(inv.store.flatMap(_.index.selector).contains("case"))
+      assert(inv.store.flatMap(_.index.selector).exists(_.name == "case"))
       val stored = inv.store.flatMap(_.axis) match
         case Some(ResolvedAxis.Known(selector)) => selector
         case other => fail(s"$other")

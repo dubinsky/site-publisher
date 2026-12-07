@@ -1,6 +1,6 @@
 package org.podval.tools.publish.page
 
-import org.podval.tools.publish.markup.{PageErrorKind, StoreListing}
+import org.podval.tools.publish.markup.{PageErrorKind, StoreFile, StoreListing}
 import org.podval.tools.publish.site.{FileName, Pages, Path}
 
 private[publish] object StoreBind:
@@ -101,7 +101,7 @@ private[publish] object StoreBind:
 
   def selectorHops(
     indexed: Seq[String],
-    selectors: Seq[String],
+    selectors: Seq[StoreFile],
     childSources: Seq[Seq[String]],
     isAuthoredDirectory: Seq[String] => Boolean
   ): Set[Seq[String]] =
