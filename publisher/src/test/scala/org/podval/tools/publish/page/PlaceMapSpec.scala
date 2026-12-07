@@ -191,9 +191,7 @@ final class PlaceMapSpec extends AnyFunSuite:
     withSite(source = source): (site, target) =>
       val inv: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == "/inv.xml")).get
       assert(inv.store.flatMap(_.index.selector).exists(_.name == "case"))
-      val stored = inv.store.flatMap(_.axis) match
-        case Some(ResolvedAxis.Known(selector)) => selector
-        case other => fail(s"$other")
+      val stored = inv.store.flatMap(_.axis).getOrElse(fail("no axis"))
       assert(stored.id == "shelf")
       assert(stored.names.hasName("case"))
       assert(stored.names.hasName("shelf"))
@@ -214,7 +212,7 @@ final class PlaceMapSpec extends AnyFunSuite:
       assert(!page.contains("Вильна, 2"), page)
   }
 
-  test("an unknown store axis still throws") {
+  test("an unknown store axis is an unknown-axis page error") {
     val source: Map[String, String] = files.updated(
       "inv.xml",
       """<store>
@@ -223,11 +221,43 @@ final class PlaceMapSpec extends AnyFunSuite:
         |  </by>
         |</store>
         |""".stripMargin
+    ) + ("inv/missing-axis/one.xml" -> tei("One."))
+    withSite(source = source): (site, target) =>
+      val errors: String = html(target, "errors.html")
+      assert(errors.contains("""id="unknown-axis""""), errors)
+      val sentence: String = "unknown axis: 'missing-axis' is not a selector"
+      assert(errors.split(java.util.regex.Pattern.quote(sentence), -1).length - 1 == 1, errors)
+      assert(errors.contains(s"$sentence (/inv.xml)"), errors)
+      assert(!errors.contains("Unknown term:"), errors)
+      assert(!errors.contains("Not a selector:"), errors)
+      val inv: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == "/inv.xml")).get
+      assert(inv.store.get.axis.isEmpty)
+      assert(inv.store.get.index.selector.exists(_.name == "missing-axis"))
+      assert(StoreTree.by(inv).isEmpty)
+      val one: Page =
+        site.pages.pages.find(_.sourcePath.exists(_.toString == "/inv/missing-axis/one.xml")).get
+      assert(one.sourcePath.exists(_.toString == "/inv/missing-axis/one.xml"))
+      assert(StoreTree.childPages(inv).exists(_.sourcePath.exists(_.toString == "/inv/missing-axis/one.xml")))
+  }
+
+  test("a non-selector id is not resolved by getById") {
+    val terms: String = collisionTerms.replace("    <name lang=\"ru\" n=\"case\"/>\n", "")
+    val source: Map[String, String] = files.updated("_terms.xml", terms).updated(
+      "inv.xml",
+      """<store>
+        |  <by selector="case">
+        |    <file>one.xml</file>
+        |  </by>
+        |</store>
+        |""".stripMargin
     )
-    val thrown: IllegalArgumentException = intercept[IllegalArgumentException] {
-      withSite(source = source)((_, _) => ())
-    }
-    assert(thrown.getMessage.contains("Unknown term: missing-axis"), thrown.getMessage)
+    withSite(source = source): (site, target) =>
+      val errors: String = html(target, "errors.html")
+      val sentence: String = "unknown axis: 'case' is not a selector"
+      assert(errors.split(java.util.regex.Pattern.quote(sentence), -1).length - 1 == 1, errors)
+      val inv: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == "/inv.xml")).get
+      assert(inv.store.get.axis.isEmpty)
+      assert(inv.store.get.index.selector.exists(_.name == "case"))
   }
 
   test("an unparseable place geo is bad-geo and is omitted from the map") {

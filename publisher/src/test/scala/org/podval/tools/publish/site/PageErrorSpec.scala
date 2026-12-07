@@ -9,6 +9,7 @@ final class PageErrorSpec extends AnyFunSuite:
     assert(PageErrorKind.MalformedFrontMatter.id == "malformed-front-matter")
     assert(PageErrorKind.FootnoteScopeConflict.id == "footnote-scope-conflict")
     assert(PageErrorKind.BadGeo.id == "bad-geo")
+    assert(PageErrorKind.UnknownAxis.id == "unknown-axis")
     assert(PageErrorKind.all == PageErrorKind.values.toList)
     assert(PageErrorKind.all.map(_.id).distinct.size == PageErrorKind.all.size)
     assert(PageErrorKind.all.forall(_.id.nonEmpty))

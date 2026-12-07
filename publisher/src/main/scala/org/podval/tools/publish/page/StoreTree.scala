@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
 import org.podval.metadata.{Language, Name, Names}
-import org.podval.store.{Alias as StoreAlias, By, Path, Selector, Store, Stores, selector}
+import org.podval.store.{Alias as StoreAlias, By, Path, Store, Stores, selector}
 
 /** `org.podval.store` view of pages. A `PageNode` is the store; `Page` is not. */
 object StoreTree:
@@ -58,18 +58,16 @@ object StoreTree:
                   val target: Path =
                     hop.fold(Path(Seq(node(child))))(h => Path(Seq(h, node(child))))
                   StoreAlias(Names(aliasName), target)
-            content.axis match
-              case Some(ResolvedAxis.Known(selector)) =>
+            (content.index.selector, content.axis) match
+              case (_, Some(selector)) =>
                 val by: By[Store] = By(selector, kids.map(node))
                 Seq(by) ++ aliases(Some(by))
-              case Some(ResolvedAxis.Raw(id)) =>
-                val found: Selector = page.site.terms.selector(id)
-                val by: By[Store] = By(found, kids.map(node))
-                Seq(by) ++ aliases(Some(by))
-              case None if content.isCollection =>
+              case (Some(_), None) =>
+                kids.map(node) ++ aliases(None)
+              case (None, None) if content.isCollection =>
                 val by: By[Store] = By(page.site.terms.selector("document"), kids.map(node))
                 Seq(by) ++ aliases(Some(by))
-              case None =>
+              case (None, None) =>
                 kids.map(node) ++ aliases(None)
           case None =>
             page.doc.flatMap(_.asEntityLists).map: lists =>

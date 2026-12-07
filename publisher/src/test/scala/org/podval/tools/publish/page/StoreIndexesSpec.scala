@@ -514,6 +514,71 @@ final class StoreIndexesSpec extends AnyFunSuite:
       assert(errors.split(java.util.regex.Pattern.quote(sentence), -1).length - 1 == 1, errors)
   }
 
+  test("an unknown axis on a collection is not By(document)") {
+    openSite(Map(
+      "_site_config.yml" -> refConfig,
+      "fund.xml" ->
+        """<collection>
+          |  <by selector="missing-axis">
+          |    <file>one.xml</file>
+          |  </by>
+          |</collection>
+          |""".stripMargin,
+      "fund/missing-axis/one.xml" ->
+        """<TEI>
+          |  <teiHeader>
+          |    <fileDesc><titleStmt><title>t</title></titleStmt></fileDesc>
+          |    <profileDesc>
+          |      <creation><date when="1798-08-11">11 августа 1798</date></creation>
+          |    </profileDesc>
+          |  </teiHeader>
+          |  <text xml:lang="ru"><body><p>hello</p></body></text>
+          |</TEI>
+          |""".stripMargin,
+      "plain.xml" -> "<collection/>"
+    )): site =>
+      site.generate()
+      val errors: String = html(site.targetDirectory, "errors.html")
+      val sentence: String = "unknown axis: 'missing-axis' is not a selector"
+      assert(errors.split(java.util.regex.Pattern.quote(sentence), -1).length - 1 == 1, errors)
+      assert(errors.contains(s"$sentence (/fund.xml)"), errors)
+      val fund: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == "/fund.xml")).get
+      assert(fund.store.get.index.selector.exists(_.name == "missing-axis"))
+      assert(fund.store.get.axis.isEmpty)
+      assert(StoreTree.by(fund).isEmpty)
+      assert(fund.store.get.boundChildren.exists(_.sourcePath.exists(_.toString == "/fund/missing-axis/one.xml")))
+      val plain: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == "/plain.xml")).get
+      assert(plain.store.get.isCollection)
+      assert(plain.store.get.index.selector.isEmpty)
+      assert(plain.store.get.axis.isEmpty)
+      assert(StoreTree.by(plain).map(_.selector) == Some(site.terms.selector("document")))
+  }
+
+  test("a year re-home does not add a second unknown axis") {
+    withSite(Map(
+      "archive/rgada/900.xml" ->
+        """<TEI>
+          |  <teiHeader>
+          |    <fileDesc><titleStmt><title>t</title></titleStmt></fileDesc>
+          |    <profileDesc>
+          |      <creation><date when="1798-08-11">11 августа 1798</date></creation>
+          |    </profileDesc>
+          |  </teiHeader>
+          |  <text xml:lang="ru"><body><p>hello</p></body></text>
+          |</TEI>
+          |""".stripMargin,
+      "archive-collections.xml" -> """<store plural="yes"/>""",
+      "archive-index.xml" -> """<store ref="book"/>""",
+      "archive-years.xml" -> """<store><by selector="missing-axis"/></store>"""
+    )): (_, target) =>
+      assert(html(target, "archive-collections.html").contains("""class="tree-index""""))
+      assert(html(target, "archive-index.html").contains("Державин"))
+      assert(html(target, "archive-years.html").contains("""class="year-index""""))
+      val errors: String = html(target, "errors.html")
+      val sentence: String = "unknown axis: 'missing-axis' is not a selector"
+      assert(errors.split(java.util.regex.Pattern.quote(sentence), -1).length - 1 == 1, errors)
+  }
+
   test("a ref with no plural in the site language fails in namesOf") {
     val caught: IllegalArgumentException = intercept[IllegalArgumentException] {
       openSite(Map(

@@ -1,6 +1,7 @@
 package org.podval.tools.publish.page
 
 import org.podval.metadata.{Language, Name, Term}
+import org.podval.store.Selector
 import org.podval.tools.publish.markup.{CollectionPart, DocumentHeader, EntityKind, EntityListSpec, Footnote, Geo,
   GeoResult, Ids, IndexLabel, Markup, PageErrorKind, PageType, Pb, StoreIndex, StoreListing, TeiMarkup, Toc,
   WikiBlocks}
@@ -97,8 +98,17 @@ object Content:
       val label: IndexLabel =
         resolveLabel(source, merged.ref, merged.plural, authored = merged.names.nonEmpty)
       val decoded: StoreIndex.Decoded = StoreIndex.decoded(merged, label)
-      val axis: Option[ResolvedAxis] =
-        decoded.selector.map(file => ResolvedAxis.resolve(source.page.site.terms, file.name))
+      val axis: Option[Selector] = decoded.selector match
+        case None => None
+        case Some(file) =>
+          source.page.site.terms.forName(file.name) match
+            case Some(term) => Some(Selector(term.id, term.names))
+            case None =>
+              val detail: String = s"'${file.name}' is not a selector"
+              if firstReading &&
+                  !source.page.site.errors.recorded(source.sourcePath, PageErrorKind.UnknownAxis, detail) then
+                source.error(PageErrorKind.UnknownAxis, detail)
+              None
       val store: StoreContent = new StoreContent(decoded, axis)
       if firstReading then
         (store.title.toSeq ++ store.description.toSeq ++ store.body.toSeq).foreach: fragment =>
@@ -269,7 +279,7 @@ final class MalformedContent extends Content:
 
 final class StoreContent(
   val index: StoreIndex.Decoded,
-  val axis: Option[ResolvedAxis]
+  val axis: Option[Selector]
 ) extends Content:
   def pluralTerm: Option[Term] = index.label match
     case IndexLabel.PluralTerm(term) => Some(term)

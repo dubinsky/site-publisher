@@ -93,9 +93,7 @@ object PlaceMap:
 
   private def isCase(page: Page): Boolean =
     page.store.exists(_.isCollection) &&
-      page.parent.flatMap(_.store).flatMap(_.axis).exists:
-        case ResolvedAxis.Known(selector) => selector.id == "case"
-        case ResolvedAxis.Raw(_) => false
+      page.parent.flatMap(_.store).flatMap(_.axis).exists(_.id == "case")
 
   private def keep(places: Seq[Place]): Seq[Place] =
     if places.length <= 1 || fits(places) then places
