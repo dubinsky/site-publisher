@@ -141,8 +141,7 @@ Sites using this publisher:
 [#dogfooding]
 === Dogfooding an unreleased publisher
 
-This repo already `includeBuild`s sibling `../xml` and `../../OpenTorah/opentorah.org` when those checkouts exist (`-PxmlDir=`
-/ `-PopentorahDir=`).
+This repo already `includeBuild`s sibling `../xml` when that checkout exists (`-PxmlDir=`).
 
 A site that applies `org.podval.tools.site-publisher` substitutes a local checkout with **two** `includeBuild`s of the
 same directory: `pluginManagement` (plugin id; pass a **String**, not a `File`) and the settings body (library child
