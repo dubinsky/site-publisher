@@ -105,7 +105,7 @@ object Path:
 
   def fromHref(href: String): Path = Href.parse(href).path
 
-  /** `selector` is a parsed `StoreFile`. Dropped only when its name is the last indexed segment. */
+  /** Dropped only when its name is the last indexed segment. */
   def selectorSegment(selector: Option[StoreFile], indexed: Seq[String]): Option[String] =
     selector.map(_.name).filterNot(indexed.lastOption.contains)
 

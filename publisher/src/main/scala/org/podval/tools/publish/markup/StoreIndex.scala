@@ -6,7 +6,7 @@ import XmlCodec.given
 import zio.blocks.schema.{Modifier, Schema}
 
 enum StoreListing derives CanEqual:
-  /** `<file>` that passed `StoreFile.parse`. `selector` is a parsed `StoreFile`, or absent. */
+  /** `<file>` that passed `StoreFile.parse`. */
   case Member(file: StoreFile, selector: Option[StoreFile])
   /** `<file>` text that failed `StoreFile.parse`. Not a path. */
   case Rejected(text: String)
