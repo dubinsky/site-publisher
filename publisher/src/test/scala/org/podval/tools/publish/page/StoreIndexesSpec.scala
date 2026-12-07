@@ -547,6 +547,18 @@ final class StoreIndexesSpec extends AnyFunSuite:
       assert(fund.store.get.axis.isEmpty)
       assert(StoreTree.by(fund).isEmpty)
       assert(fund.store.get.boundChildren.exists(_.sourcePath.exists(_.toString == "/fund/missing-axis/one.xml")))
+      val one: Page =
+        site.pages.pages.find(_.sourcePath.exists(_.toString == "/fund/missing-axis/one.xml")).get
+      assert(one.publishedPath.path.contains("missing-axis"), one.publishedPath.toString)
+      val documentWord: String = site.terms.word("document")(using site.languageSpec)
+      val oneHtml: String = html(site.targetDirectory, one.publishedPath.toString.stripPrefix("/"))
+      val at: Int = oneHtml.indexOf("""class="store-current"""")
+      assert(at >= 0, oneHtml)
+      val heading: String = oneHtml.substring(at, oneHtml.indexOf("</l>", at))
+      assert(!heading.contains(documentWord), heading)
+      val address: String = PageHeader.addressLabel(one)
+      assert(address.nonEmpty, address)
+      assert(!address.contains(documentWord), address)
       val plain: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == "/plain.xml")).get
       assert(plain.store.get.isCollection)
       assert(plain.store.get.index.selector.isEmpty)

@@ -260,8 +260,8 @@ object PageHeader:
       if name.nonEmpty && title.nonEmpty then Seq(Xml.text(": ")) else Seq.empty
     Xml.element("l").setChildren(sel ++ name ++ colon ++ title)
 
-  /** `by/@selector` of the parent store, or `"document"` under a collection, or a parent
-    * directory segment that is a known selector (`archive/` → archive/архив in the site language). */
+  /** `by/@selector` of the parent store, `"document"` only when that collection omitted its axis,
+    * or a parent directory segment that is a known selector (`archive/` → archive/архив). */
   private[page] def selectorName(page: Page): Option[String] =
     // A catalog directory named `name` is not the list's selector.
     if page.isInstanceOf[EntityListPage] then None
@@ -270,7 +270,9 @@ object PageHeader:
       StoreTree.by(parent).map(_.selector.id)
         .orElse:
           Option.when(
-            parentIndex.exists(_.isCollection) && page.store.isEmpty
+            parentIndex.exists(store =>
+              store.isCollection && store.index.selector.isEmpty && store.axis.isEmpty
+            )
           )("document")
         .orElse(directorySelector(parent))
 
