@@ -2,7 +2,7 @@ package org.podval.tools.publish.site
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup.LanguageCode
-import org.podval.tools.publish.page.{MarkupPage, Page, PageHeader}
+import org.podval.tools.publish.page.{CitationRecord, MarkupPage, Page, PageHeader}
 import org.podval.tools.publish.util.Json
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
@@ -30,8 +30,9 @@ object Seo:
     )
     // A home chunk TOC has a subject and showsCitation false. It keeps the site author.
     // Zotero copies this tag when no Highwire author was set.
-    val cited: Option[PageHeader.CitationFields] =
-      if PageHeader.showsCitation(page) then PageHeader.citationSubject(page).map(PageHeader.citationFields)
+    val cited: Option[CitationRecord] =
+      if PageHeader.showsCitation(page) then
+        PageHeader.citationSubject(page).map(CitationRecord.of)
       else None
     val authorMetas: Seq[Xml.Element] = cited match
       case Some(fields) => fields.authors.map(creator => meta(name := "author", contentAttr := creator))
@@ -110,7 +111,7 @@ object Seo:
       else if normalized.equalsIgnoreCase("en") then "en_US"
       else normalized
 
-  private def citationMeta(fields: PageHeader.CitationFields): Seq[Xml.Element] =
+  private def citationMeta(fields: CitationRecord): Seq[Xml.Element] =
     def tag(metaName: String, value: String): Xml.Element =
       meta(name := metaName, contentAttr := value)
     Seq(

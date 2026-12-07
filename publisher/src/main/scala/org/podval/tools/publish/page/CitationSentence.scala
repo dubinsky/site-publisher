@@ -18,7 +18,7 @@ object CitationSentence:
         Seq(
           Option(PageHeader.collectionAddress(page)).filter(_.nonEmpty),
           PageHeader.collectionVisibleTitle(page),
-          PageHeader.creditClause(page),
+          CitationRecord.creditClause(page),
           Some(Seo.canonical(page))
         ).flatten
       else if page.doc.exists(_.publishesTei) then
@@ -35,17 +35,17 @@ object CitationSentence:
           .map(names => Messages.text("meta.translator", "names" -> names))
         Seq(
           Option(PageHeader.addressLabel(page)).filter(_.nonEmpty),
-          PageHeader.creditClause(page),
+          CitationRecord.creditClause(page),
           Some(Seo.canonical(page)),
           transcriber,
           translator
         ).flatten
       else
-        val author: Option[String] = PageHeader.citationAuthors(page).headOption
+        val author: Option[String] = CitationRecord.citationAuthors(page).headOption
           .map(name => Messages.text("meta.author", "name" -> name))
         Seq(
-          PageHeader.citationTitle(page),
-          PageHeader.creditClause(page),
+          CitationRecord.citationTitle(page),
+          CitationRecord.creditClause(page),
           Some(Seo.canonical(page)),
           author
         ).flatten
