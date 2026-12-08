@@ -16,7 +16,7 @@ object NamedWindows:
       case _: EntityListPage => apparatus
       case _ if page.entityKind.isDefined => apparatus
       case _ if page.doc.flatMap(_.asEntityLists).isDefined => apparatus
-      case _ if page.isCollectionDocument && page.doc.flatMap(_.documentHeader).isDefined =>
+      case _ if StoreTree.isCollectionDocument(page) && page.doc.flatMap(_.documentHeader).isDefined =>
         text
       case _ => hierarchy
 

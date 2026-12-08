@@ -175,6 +175,10 @@ final class PageContent private(
   def bibliographyDefinitions: Map[String, Xml.Nodes] = doc.bibliographyDefinitions
   def localFeatures: LocalFeatures = doc.localFeatures
 
+  def authoredTitle: Option[String] =
+    title.map(_.getText.trim).filter(_.nonEmpty)
+      .orElse(frontMatter.title.map(_.trim).filter(_.nonEmpty))
+
   private val tips: Seq[Tip] = Seq(Glossary.tip, Footnote.tip, BibliographyItem.tip)
 
   def markupContent(
@@ -218,50 +222,28 @@ final class PageContent private(
     // Only a TEI document stamps the list. A chunk renders on this page, so `source.page` is the owner.
     val footnoteChrome: Option[(String, String)] =
       if source.page.doc.exists(_.publishesTei) then source.interfaceChrome else None
-    val (emitted: Map[String, Footnote], withFootnotes: Xml.Element) = footnoteRender match
-      case FootnoteRender.FullPage =>
-        val scopeReport: PageErrorReporter = source
-        val emitLeftovers: Boolean = true
-        val emitted: Map[String, Footnote] = Footnote.numbered(
-          expanded,
-          combined,
-          scopeReport,
-          localTables = true,
-          hostTree = Some(xml),
-          hostFootnotes = footnotes,
-          emitLeftovers = emitLeftovers,
-          isLayoutTable = isLayoutTable
-        )
-        Footnote.reportOrphans(combined, expanded, source)
-        val withFootnotes: Xml.Element = Footnote.appendReferenced(
-          expanded,
-          emitted,
-          emitLeftovers = emitLeftovers,
-          chrome = footnoteChrome,
-          isLayoutTable = isLayoutTable
-        )
-        (emitted, withFootnotes)
-      case FootnoteRender.Chunk =>
-        val scopeReport: PageErrorReporter = PageErrorReporter.Silent
-        val emitLeftovers: Boolean = false
-        val emitted: Map[String, Footnote] = Footnote.numbered(
-          expanded,
-          combined,
-          scopeReport,
-          localTables = true,
-          hostTree = Some(xml),
-          hostFootnotes = footnotes,
-          emitLeftovers = emitLeftovers,
-          isLayoutTable = isLayoutTable
-        )
-        val withFootnotes: Xml.Element = Footnote.appendReferenced(
-          expanded,
-          emitted,
-          emitLeftovers = emitLeftovers,
-          chrome = footnoteChrome,
-          isLayoutTable = isLayoutTable
-        )
-        (emitted, withFootnotes)
+    val (scopeReport, emitLeftovers) = footnoteRender match
+      case FootnoteRender.FullPage => (source: PageErrorReporter, true)
+      case FootnoteRender.Chunk => (PageErrorReporter.Silent, false)
+    val emitted: Map[String, Footnote] = Footnote.numbered(
+      expanded,
+      combined,
+      scopeReport,
+      localTables = true,
+      hostTree = Some(xml),
+      hostFootnotes = footnotes,
+      emitLeftovers = emitLeftovers,
+      isLayoutTable = isLayoutTable
+    )
+    if footnoteRender == FootnoteRender.FullPage then
+      Footnote.reportOrphans(combined, expanded, source)
+    val withFootnotes: Xml.Element = Footnote.appendReferenced(
+      expanded,
+      emitted,
+      emitLeftovers = emitLeftovers,
+      chrome = footnoteChrome,
+      isLayoutTable = isLayoutTable
+    )
 
     // Resolve citations
     val (withCitations: Xml.Element, unknownCitations: Seq[String]) = bibliography.resolve(withFootnotes)

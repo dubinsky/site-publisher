@@ -1,8 +1,8 @@
 package org.podval.tools.publish.page
 
-import org.podval.metadata.{Language, Name, Term, TermCatalog}
+import org.podval.metadata.{Language, Name, TermCatalog}
 import org.podval.store.Selector
-import org.podval.tools.publish.markup.{DocumentHeader, Footnote, LanguageCode, Messages, PageErrorReporter, PlainText,
+import org.podval.tools.publish.markup.{DocumentHeader, Footnote, LanguageCode, Messages, PageErrorReporter,
   TeiMarkup}
 import org.podval.tools.publish.util.{Date, Icon}
 import org.podval.xml.{CssClass, Xml, XmlAttribute, XmlElement}
@@ -30,7 +30,7 @@ object PageHeader:
       !page.isPost &&
       !page.isDirectory &&
       !isConfiguredHome(page) &&
-      !page.isCollectionDocument &&
+      !StoreTree.isCollectionDocument(page) &&
       page.frontMatter.citation
 
   // The page `config.home` resolves to. Not `Seo.isHome` (the generated index path).
@@ -54,7 +54,7 @@ object PageHeader:
   private def isCollector(page: Page): Boolean =
     page.store.isDefined ||
       page.isInstanceOf[EntityListPage] ||
-      (page.storeAncestors.nonEmpty && !page.doc.exists(_.isMarkupProse))
+      (StoreTree.ancestors(page).nonEmpty && !page.doc.exists(_.isMarkupProse))
 
   def pageHeader(page: MarkupPage): Xml.Element = pageHeader(page, page)
 
@@ -131,7 +131,7 @@ object PageHeader:
     * crumb on that path instead of a second line. */
   private def collectorHeaderXml(page: MarkupPage, rendered: MarkupPage): Xml.Element =
     given Language.Spec = page.site.languageSpec
-    val untitledDocument: Boolean = page.isCollectionDocument && !hasBibliographicTitle(page)
+    val untitledDocument: Boolean = StoreTree.isCollectionDocument(page) && !hasBibliographicTitle(page)
     val head: Seq[Xml.Node] = if untitledDocument then Seq.empty else Seq(currentHead(page))
     val index: Option[StoreContent] = page.store
     val description: Xml.Nodes = index.flatMap(_.description).toSeq.map: xml =>
@@ -147,8 +147,8 @@ object PageHeader:
         )
     val table: Xml.Nodes = documentHeaderTable(page).toSeq
     val crumbs: Seq[Xml.Node] = ancestorPath(
-      visibleAncestors(page),
-      current = Option.when(untitledDocument)(crumbLabel(page))
+      ArchivePath.visibleAncestors(page),
+      current = Option.when(untitledDocument)(ArchivePath.crumbLabel(page))
     ).toSeq
     val links: Seq[Xml.Node] = documentLinks(page, rendered)
     val bar: Seq[Xml.Node] =
@@ -181,13 +181,6 @@ object PageHeader:
         if linked.isEmpty then Seq(node) else linked ++ Seq(pathSep, node)
     Option.when(crumbs.nonEmpty)(nav(className := "store-path", aria("label") := Messages.text("nav.path"), crumbs))
 
-  /** Drop the ancestor that is the site's only root store. A second root puts the crumb back. */
-  private[page] def visibleAncestors(page: Page): Seq[Page] =
-    val ancestors: Seq[Page] = page.storeAncestors
-    page.site.pages.pages.filter(StoreIndexes.isRootStore) match
-      case Seq(root) => ancestors.filterNot(_.path == root.path)
-      case _ => ancestors
-
   /** Nonempty `titleStmt/title`, or a markup or front-matter title. The file name is not a title. */
   private def hasBibliographicTitle(page: Page): Boolean =
     page.content.exists: content =>
@@ -199,30 +192,9 @@ object PageHeader:
 
   private def ancestorCrumb(page: Page): Xml.Element =
     NamedWindows.setXmlTarget(
-      Xml.element(XmlElement.A).setHref(page.publishedPath.toString).setText(crumbLabel(page)),
+      Xml.element(XmlElement.A).setHref(page.publishedPath.toString).setText(ArchivePath.crumbLabel(page)),
       page
     )
-
-  /** Same words as a breadcrumb step, joined the way the bar separates steps. */
-  private[page] val archivePathJoin: String = " / "
-
-  private[page] def joinCrumbs(pages: Seq[Page]): String =
-    pages.map(crumbLabel).filter(_.nonEmpty).mkString(archivePathJoin)
-
-  private[page] def appendArchivePath(path: String, next: String): String =
-    if path.isEmpty then next else s"$path$archivePathJoin$next"
-
-  private def crumbLabel(page: Page): String =
-    val spec: Language.Spec = page.site.languageSpec
-    val raw: String = page.names.doFind(spec).name
-    val short: String = pageDisplayName(page)
-    val selectorId: Option[String] = selectorName(page)
-    val selectorWord: Option[String] = selectorId.map(id => page.site.terms.word(id)(using spec))
-    val redundant: Boolean = selectorId.exists: id =>
-      val term: Term = page.site.terms.getById(id)
-      term.names.hasName(raw) || term.plural(spec).contains(raw)
-    val parts: Seq[String] = selectorWord.toSeq ++ Option.unless(redundant)(short).toSeq
-    if parts.nonEmpty then parts.mkString(" ") else short
 
   private def currentHead(page: MarkupPage): Xml.Element =
     page.storeProseTitle match
@@ -231,16 +203,16 @@ object PageHeader:
           documentLangGroup(page, Seq(Xml.text(text)), block = false)
         ).addClass("store-current")
       case None =>
-        val named: Option[StoreName] = page.storeName
+        val named: Option[StoreName] = StoreTree.storeName(page)
         val nameFromTree: Option[Xml.Element] = named.flatMap: item =>
           val names = page.names
           names.find(page.site.languageSpec).orElse(names.names.headOption).map: found =>
             storeNameXml(found, item.lexicon)
-        val name: Xml.Nodes = nameFromTree.fold(Seq(Xml.text(pageDisplayName(page))))(n => Seq(n))
+        val name: Xml.Nodes = nameFromTree.fold(Seq(Xml.text(ArchivePath.pageDisplayName(page))))(n => Seq(n))
         val titleNodes: Xml.Nodes =
           if named.exists(item => item.label == item.lexicon) then Seq.empty else storeTitleInner(page)
         headingLine(
-          selector = selectorName(page),
+          selector = ArchivePath.selectorName(page),
           name = name,
           title = titleNodes,
           spec = page.site.languageSpec,
@@ -260,37 +232,8 @@ object PageHeader:
       if name.nonEmpty && title.nonEmpty then Seq(Xml.text(": ")) else Seq.empty
     Xml.element("l").setChildren(sel ++ name ++ colon ++ title)
 
-  /** `by/@selector` of the parent store, `"document"` only when that collection omitted its axis,
-    * or a parent directory segment that is a known selector (`archive/` → archive/архив). */
-  private[page] def selectorName(page: Page): Option[String] =
-    // A catalog directory named `name` is not the list's selector.
-    if page.isInstanceOf[EntityListPage] then None
-    else page.parent.flatMap: parent =>
-      val parentIndex: Option[StoreContent] = parent.store
-      StoreTree.by(parent).map(_.selector.id)
-        .orElse:
-          Option.when(
-            parentIndex.exists(store =>
-              store.isCollection && store.index.selector.isEmpty && store.axis.isEmpty
-            )
-          )("document")
-        .orElse(directorySelector(parent))
-
-  private def directorySelector(parent: Page): Option[String] =
-    val segment: String =
-      if parent.isDirectory && parent.path.path.length > 1
-      then parent.path.path.init.last
-      else parent.path.fileName
-    parent.site.terms.forName(segment).map(_.id)
-
   def selectorDisplayName(selector: Selector, spec: Language.Spec): String =
     selector.toLanguageString(using spec)
-
-  private[page] def pageDisplayName(page: Page): String =
-    page.storeName.map(_.lexicon).getOrElse:
-      page match
-        case _: EntityListPage => page.title
-        case _ => page.titleFromPath
 
   private def storeTitleInner(page: MarkupPage): Xml.Nodes =
     page.store.flatMap(_.title).fold(Seq.empty[Xml.Node]): title =>
@@ -379,20 +322,6 @@ object PageHeader:
     else if sentence.nonEmpty then sentence
     else file.getOrElse("")
 
-  /** Ancestors `addressLabel` would use, plus this collection. Not for documents. */
-  private[page] def collectionAddress(page: Page): String =
-    joinCrumbs(visibleAncestors(page) :+ page)
-
-  private[page] def collectionVisibleTitle(page: Page): Option[String] =
-    page.store.flatMap(_.title).map(title =>
-      PlainText.visible(title, skipNotes = true, skipTips = true).trim
-    ).filter(_.nonEmpty)
-
-  /** Store crumbs, with the single root store omitted, then this document. */
-  private[page] def addressLabel(page: Page): String =
-    val self: Seq[Page] = if page.store.isEmpty then Seq(page) else Seq.empty
-    joinCrumbs(visibleAncestors(page) ++ self)
-
   private def nonEmptyText(element: Xml.Element): Option[String] =
     Option(element.getText).map(_.trim).filter(_.nonEmpty)
 
@@ -401,7 +330,7 @@ object PageHeader:
 
   private def documentHeaderTable(page: MarkupPage): Option[Xml.Element] =
     given Language.Spec = page.site.languageSpec
-    page.doc.flatMap(_.documentHeader).filter(meta => !meta.isEmpty && page.isCollectionDocument).flatMap: meta =>
+    page.doc.flatMap(_.documentHeader).filter(meta => !meta.isEmpty && StoreTree.isCollectionDocument(page)).flatMap: meta =>
       val description: Xml.Element =
         val cell: Xml.Element = valueTd(convertedNodes(page, meta.description.fold(Seq.empty[Xml.Node])(_.getChildren)))
         meta.description.flatMap(xmlLang).fold(cell)(cell.set(XmlAttribute.Lang, _))

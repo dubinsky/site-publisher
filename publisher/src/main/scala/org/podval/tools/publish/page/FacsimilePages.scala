@@ -128,7 +128,7 @@ object FacsimilePages:
       pb.n.filter(_ => !pb.isMissing).map(n => (n, pb))
 
   private def displayName(document: FullMarkupPage, n: String): String =
-    document.collectionPageType.displayName(n)
+    StoreTree.collectionPageType(document).displayName(n)
 
   private def pageFigure(document: FullMarkupPage, n: String, pb: Pb)(using Language.Spec): Xml.Element =
     val id: String = Pb.pageId(n)

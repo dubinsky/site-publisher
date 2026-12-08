@@ -170,10 +170,10 @@ final class YearIndexPage(
     (archiveId(page), pathLabel(page), sourceOf(page))
 
   private def archiveOf(page: Page): Option[Page] =
-    page.archiveUnder(root)
+    StoreTree.archiveUnder(page, root)
 
   private def archiveLabel(archive: Option[Page]): String =
-    archive.map(PageHeader.pageDisplayName).filter(_.nonEmpty).getOrElse:
+    archive.map(ArchivePath.pageDisplayName).filter(_.nonEmpty).getOrElse:
       given Language.Spec = site.languageSpec
       Messages.text("years.noArchive")
 

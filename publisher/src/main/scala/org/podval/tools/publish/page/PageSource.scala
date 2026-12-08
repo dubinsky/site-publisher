@@ -35,7 +35,7 @@ final class PageSource(
 
   override def teiDefaultCalendarIsJulian: Boolean = page.site.teiDefaultCalendarIsJulian
 
-  override def pageType: PageType = page.collectionPageType
+  override def pageType: PageType = StoreTree.collectionPageType(page)
 
   private var documentLanguageVar: Option[LanguageCode] = None
 
@@ -74,7 +74,7 @@ final class PageSource(
 
   private def cacheContent(frontMatter: FrontMatter, result: PageContent): PageContent =
     frontMatter.permalinkError match
-      case Some(raw) if !permalinkReported =>
+      case Some(FrontMatter.PermalinkRead.Relative(raw)) if !permalinkReported =>
         permalinkReported = true
         error(PageErrorKind.Permalink, s"permalink must be absolute: $raw")
       case _ =>

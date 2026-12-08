@@ -76,10 +76,7 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
 
   /** Sidecar `h1`, else its front-matter title. Empty strings are skipped. */
   private[publish] def storeProseTitle: Option[String] =
-    storeProse.flatMap: source =>
-      val prose: PageContent = source.content
-      prose.title.map(_.getText.trim).filter(_.nonEmpty)
-        .orElse(prose.frontMatter.title.map(_.trim).filter(_.nonEmpty))
+    storeProse.flatMap(_.content.authoredTitle)
 
   /** Sidecar title when it has one. Otherwise the catalog `title`. */
   final def displayTitle: String = storeProseTitle.getOrElse(title)

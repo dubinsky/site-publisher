@@ -191,7 +191,7 @@ final class PlaceMapSpec extends AnyFunSuite:
     withSite(source = source): (site, target) =>
       val inv: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == "/inv.xml")).get
       assert(inv.store.flatMap(_.index.selector).exists(_.name == "case"))
-      val stored = inv.store.flatMap(_.axis).getOrElse(fail("no axis"))
+      val stored = inv.store.flatMap(_.axis.resolved).getOrElse(fail("no axis"))
       assert(stored.id == "shelf")
       assert(stored.names.hasName("case"))
       assert(stored.names.hasName("shelf"))
@@ -231,7 +231,7 @@ final class PlaceMapSpec extends AnyFunSuite:
       assert(!errors.contains("Unknown term:"), errors)
       assert(!errors.contains("Not a selector:"), errors)
       val inv: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == "/inv.xml")).get
-      assert(inv.store.get.axis.isEmpty)
+      assert(inv.store.get.axis == StoreAxis.Unknown("missing-axis"))
       assert(inv.store.get.index.selector.exists(_.name == "missing-axis"))
       assert(StoreTree.by(inv).isEmpty)
       val one: Page =
@@ -256,7 +256,7 @@ final class PlaceMapSpec extends AnyFunSuite:
       val sentence: String = "unknown axis: 'case' is not a selector"
       assert(errors.split(java.util.regex.Pattern.quote(sentence), -1).length - 1 == 1, errors)
       val inv: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == "/inv.xml")).get
-      assert(inv.store.get.axis.isEmpty)
+      assert(inv.store.get.axis == StoreAxis.Unknown("case"))
       assert(inv.store.get.index.selector.exists(_.name == "case"))
   }
 

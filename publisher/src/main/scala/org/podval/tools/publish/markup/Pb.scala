@@ -177,9 +177,9 @@ object Pb:
       case Some(element) =>
         isBreak(element) ||
           element.isNamed("fw") ||
-          element.hasClass("footnote-link") ||
-          (element.isElement(XmlElement.Span) && element.hasClass("hand-ref") &&
-            (element.childElements.filterNot(_.hasClass("hand-tip")) match
+          Footnote.isLink(element) ||
+          (TeiHand.tip.isRef(element) &&
+            (element.childElements.filterNot(TeiHand.tip.isTip) match
               case Seq(only) => only.isNamed("fw")
               case _ => false))
 

@@ -153,11 +153,11 @@ final class PermalinkSpec extends AnyFunSuite:
   test("permalink decodes absolute, relative, and blank") {
     val relative: FrontMatter = FrontMatter.parse(Some("permalink: not-absolute\n")).toOption.get
     assert(relative.permalink.isEmpty)
-    assert(relative.permalinkError.contains("not-absolute"))
+    assert(relative.permalinkError.contains(FrontMatter.PermalinkRead.Relative("not-absolute")))
     assert(!relative.write.contains("not-absolute"), relative.write)
     val spaced: FrontMatter = FrontMatter.parse(Some("permalink: \"  not-absolute  \"\n")).toOption.get
     assert(spaced.permalink.isEmpty)
-    assert(spaced.permalinkError.contains("not-absolute"))
+    assert(spaced.permalinkError.contains(FrontMatter.PermalinkRead.Relative("not-absolute")))
     val absolute: FrontMatter = FrontMatter.parse(Some("permalink: /about.html\n")).toOption.get
     val path: Path = Path.root.resolveAlias("/about.html")
     assert(absolute.permalink.contains(path))

@@ -18,8 +18,8 @@ private[publish] final case class CitationRecord(
 private[publish] object CitationRecord:
   private[publish] def of(page: MarkupPage): CitationRecord =
     if page.store.exists(_.isCollection) then
-      val address: String = PageHeader.collectionAddress(page)
-      val visible: Option[String] = PageHeader.collectionVisibleTitle(page)
+      val address: String = ArchivePath.collectionAddress(page)
+      val visible: Option[String] = ArchivePath.collectionVisibleTitle(page)
       CitationRecord(
         title = visible.orElse(Option(address).filter(_.nonEmpty)),
         url = Option(Seo.canonical(page)).filter(_.nonEmpty),
@@ -40,7 +40,7 @@ private[publish] object CitationRecord:
         authors = citationAuthors(page),
         date = citationDate(page),
         itemType = if tei then "document" else "webpage",
-        archiveLocation = Option.when(tei)(PageHeader.addressLabel(page)).filter(_.nonEmpty)
+        archiveLocation = Option.when(tei)(ArchivePath.addressLabel(page)).filter(_.nonEmpty)
       )
 
   /** TEI title is the archive path, or the page title when that path is empty.
@@ -48,7 +48,7 @@ private[publish] object CitationRecord:
   private[page] def citationTitle(page: Page): Option[String] =
     val chosen: String =
       if page.doc.exists(_.publishesTei) then
-        val archive: String = PageHeader.addressLabel(page)
+        val archive: String = ArchivePath.addressLabel(page)
         if archive.nonEmpty then archive else page.title
       else page.title
     Option(chosen).filter(_.trim.nonEmpty)

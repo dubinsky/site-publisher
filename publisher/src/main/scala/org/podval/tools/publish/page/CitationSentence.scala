@@ -16,8 +16,8 @@ object CitationSentence:
     val parts: Seq[String] =
       if page.store.exists(_.isCollection) then
         Seq(
-          Option(PageHeader.collectionAddress(page)).filter(_.nonEmpty),
-          PageHeader.collectionVisibleTitle(page),
+          Option(ArchivePath.collectionAddress(page)).filter(_.nonEmpty),
+          ArchivePath.collectionVisibleTitle(page),
           CitationRecord.creditClause(page),
           Some(Seo.canonical(page))
         ).flatten
@@ -34,7 +34,7 @@ object CitationSentence:
           .filter(_.nonEmpty)
           .map(names => Messages.text("meta.translator", "names" -> names))
         Seq(
-          Option(PageHeader.addressLabel(page)).filter(_.nonEmpty),
+          Option(ArchivePath.addressLabel(page)).filter(_.nonEmpty),
           CitationRecord.creditClause(page),
           Some(Seo.canonical(page)),
           transcriber,

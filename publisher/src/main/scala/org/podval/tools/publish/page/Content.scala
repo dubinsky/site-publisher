@@ -6,7 +6,7 @@ import org.podval.tools.publish.markup.{CollectionPart, DocumentHeader, EntityKi
   GeoResult, Ids, IndexLabel, Markup, PageErrorKind, PageType, Pb, StoreIndex, StoreListing, TeiMarkup, Toc,
   WikiBlocks}
 import org.podval.tools.publish.site.Path
-import org.podval.xml.{Xml, XmlAttribute, XmlElement}
+import org.podval.xml.{Xml, XmlAttribute, XmlElement, XmlError}
 
 /** Kind of a source page. At most one of store / entity-lists / TEI document / entity / markup. */
 sealed abstract class Content:
@@ -93,22 +93,32 @@ object Content:
     xml: Xml.Element,
     firstReading: Boolean
   ): (Option[Xml.Element], Content) =
+    def recorded(kind: PageErrorKind, detail: String): Boolean =
+      source.page.site.errors.recorded(source.sourcePath, kind, detail)
+
+    def failXml(error: XmlError): (Option[Xml.Element], Content) =
+      val detail: String = s"malformed XML (${source.markup.name})"
+      if firstReading && !recorded(PageErrorKind.MalformedXml, detail) then
+        source.error(PageErrorKind.MalformedXml, detail, Some(error))
+      (None, new MalformedContent)
+
     if TeiMarkup.isStoreRoot(xml) then
-      val merged: StoreIndex = StoreIndex.fromRoot(xml)
+      val merged: StoreIndex =
+        try StoreIndex.fromRoot(xml)
+        catch case error: XmlError => return failXml(error)
       val label: IndexLabel =
         resolveLabel(source, merged.ref, merged.plural, authored = merged.names.nonEmpty)
       val decoded: StoreIndex.Decoded = StoreIndex.decoded(merged, label)
-      val axis: Option[Selector] = decoded.selector match
-        case None => None
+      val axis: StoreAxis = decoded.selector match
+        case None => StoreAxis.Absent
         case Some(file) =>
           source.page.site.terms.forName(file.name) match
-            case Some(term) => Some(Selector(term.id, term.names))
+            case Some(term) => StoreAxis.Resolved(Selector(term.id, term.names))
             case None =>
               val detail: String = s"'${file.name}' is not a selector"
-              if firstReading &&
-                  !source.page.site.errors.recorded(source.sourcePath, PageErrorKind.UnknownAxis, detail) then
+              if firstReading && !recorded(PageErrorKind.UnknownAxis, detail) then
                 source.error(PageErrorKind.UnknownAxis, detail)
-              None
+              StoreAxis.Unknown(file.name)
       val store: StoreContent = new StoreContent(decoded, axis)
       if firstReading then
         (store.title.toSeq ++ store.description.toSeq ++ store.body.toSeq).foreach: fragment =>
@@ -116,16 +126,24 @@ object Content:
         // A re-home parses again with `firstReading` true. Keep the detail the scan stored.
         StoreListing.rejected(store.listings).foreach: text =>
           val detail: String = s"store file '$text' is not a file name"
-          if !source.page.site.errors.recorded(source.sourcePath, PageErrorKind.FileName, detail) then
+          if !recorded(PageErrorKind.FileName, detail) then
             source.error(PageErrorKind.FileName, detail)
         store.index.selectorFailures.foreach: text =>
           val detail: String = s"selector '$text' is not a file name"
-          if !source.page.site.errors.recorded(source.sourcePath, PageErrorKind.FileName, detail) then
+          if !recorded(PageErrorKind.FileName, detail) then
             source.error(PageErrorKind.FileName, detail)
+        store.pageType match
+          case PageType.Unknown(token) =>
+            val detail: String = s"unknown pageType '$token'"
+            if !recorded(PageErrorKind.FileName, detail) then
+              source.error(PageErrorKind.FileName, detail)
+          case PageType.Book | PageType.Manuscript => ()
       (store.title, store)
     else xml.getName.localName match
       case "entityLists" =>
-        val harvested: EntityListSpec.Index = EntityListSpec.fromRoot(xml)
+        val harvested: EntityListSpec.Index =
+          try EntityListSpec.fromRoot(xml)
+          catch case error: XmlError => return failXml(error)
         val label: IndexLabel =
           resolveLabel(source, harvested.ref, harvested.plural, authored = harvested.title.exists(_.trim.nonEmpty))
         val index: EntityListSpec.Decoded = EntityListSpec.decoded(harvested, label)
@@ -248,7 +266,7 @@ final class DocumentContent(
   )
 
   override def selectedXml(selected: Xml.Element, page: Page): Xml.Element =
-    if !page.isCollectionDocument then selected
+    if !StoreTree.isCollectionDocument(page) then selected
     else if !selected.isNamed("TEI") then selected
     else selected.setChildren(selected.getChildren.filterNot(node =>
       node.asElement.exists(_.isNamed("teiHeader"))
@@ -280,7 +298,7 @@ final class MalformedContent extends Content:
 
 final class StoreContent(
   val index: StoreIndex.Decoded,
-  val axis: Option[Selector]
+  val axis: StoreAxis
 ) extends Content:
   def pluralTerm: Option[Term] = index.label match
     case IndexLabel.PluralTerm(term) => Some(term)
@@ -356,9 +374,7 @@ final class EntityListsContent(
   /** List hrefs are already published paths. The file is resolved here, at write, from the catalog page. */
   private def proseThenList(detached: PageSource, generated: Xml.Element): Xml.Element =
     val prose: PageContent = detached.content
-    val headingText: Option[String] =
-      prose.title.map(_.getText.trim).filter(_.nonEmpty)
-        .orElse(prose.frontMatter.title.map(_.trim).filter(_.nonEmpty))
+    val headingText: Option[String] = prose.authoredTitle
     val heading: Option[Xml.Element] =
       headingText.map(text => Xml.element(XmlElement.H1).setText(text))
     val body: Option[Xml.Element] = prose.markupContent(sectionId = None, isTerminal = true)

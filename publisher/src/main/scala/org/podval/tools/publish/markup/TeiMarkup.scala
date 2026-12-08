@@ -466,18 +466,12 @@ object TeiMarkup extends Markup(
     var result: Xml.Nodes = Nil
     var pendingLabel: Option[Xml.Element] = None
 
-    def asDt(label: Xml.Element): Xml.Element =
-      Xml.element(XmlElement.Dt).setChildren(label.getChildren.filterNot(_.isWhitespace))
-
-    def asDd(item: Xml.Element): Xml.Element =
-      Xml.element(XmlElement.Dd).setChildren(item.getChildren.filterNot(_.isWhitespace))
-
     def emit(label: Xml.Element, item: Option[Xml.Element]): Unit =
-      val dt: Xml.Element = asDt(label)
-      val dd: Option[Xml.Element] = item.map(asDd)
-      val id: Option[String] =
-        Glossary.termId(label.xmlId.orElse(item.flatMap(_.xmlId)), dt.getText)
-      result = result :+ Glossary.item(id, dt +: dd.toSeq)
+      result = result :+ Glossary.entry(
+        label.xmlId.orElse(item.flatMap(_.xmlId)),
+        label.getChildren.filterNot(_.isWhitespace),
+        item.map(_.getChildren.filterNot(_.isWhitespace))
+      )
 
     nodes.foreach: node =>
       node.asElement match

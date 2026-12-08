@@ -2,7 +2,7 @@ package org.podval.tools.publish.site
 
 import org.podval.tools.publish.markup.Apparatus
 import org.podval.tools.publish.page.{DocumentContent, FacsimilePages, FullMarkupPage, LocalFeatures,
-  MarkupPage, NodeFeatures, PageContent, PageSource, TransclusionExpand}
+  MarkupPage, NodeFeatures, PageContent, PageSource, StoreTree, TransclusionExpand}
 
 private[publish] final class ReaderFeatures(
   val glossary: Boolean,
@@ -44,7 +44,7 @@ private[publish] object ReaderFeatures:
       val local: LocalFeatures = content.localFeatures
       val page: MarkupPage = content.source.page
       // A collection document publishes the cells instead of teiHeader. Anything else keeps the header.
-      val collectionDocument: Boolean = page.isCollectionDocument
+      val collectionDocument: Boolean = StoreTree.isCollectionDocument(page)
       val tree: NodeFeatures =
         if collectionDocument then local.published else local.published.union(local.teiHeaderOnly)
       val nodes: NodeFeatures =

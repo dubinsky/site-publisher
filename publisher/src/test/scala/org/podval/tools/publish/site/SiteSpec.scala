@@ -2,7 +2,7 @@ package org.podval.tools.publish.site
 
 import org.apache.pdfbox.Loader
 import org.apache.pdfbox.text.PDFTextStripper
-import org.podval.tools.publish.page.PdfNamedDestinations
+import org.podval.tools.publish.page.{PdfNamedDestinations, StoreAxis}
 import org.podval.tools.publish.util.{Files, Git}
 import org.scalatest.BeforeAndAfterAll
 import org.scalatest.funsuite.AnyFunSuite
@@ -1201,7 +1201,7 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
       val target: File = site.targetDirectory
       val closed = site.pages.pages.find(_.sourcePath.exists(_.toString == "/closed.xml")).get
       val store = closed.store.get
-      assert(store.axis.isEmpty, store.axis)
+      assert(store.axis == StoreAxis.Absent, store.axis)
       assert(store.hasMembershipList)
       assert(store.resolvedPaths(closed.sourcePath.get).isEmpty, store.resolvedPaths(closed.sourcePath.get))
       assert(!site.pages.pages.exists(_.sourcePath.exists(_.toString == "/closed/zebra.md")))
@@ -1232,7 +1232,7 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
       val target: File = site.targetDirectory
       val closed = site.pages.pages.find(_.sourcePath.exists(_.toString == "/closed.xml")).get
       val store = closed.store.get
-      assert(store.axis.isEmpty, store.axis)
+      assert(store.axis == StoreAxis.Absent, store.axis)
       assert(store.resolvedPaths(closed.sourcePath.get).isEmpty, store.resolvedPaths(closed.sourcePath.get))
       assert(!site.pages.pages.exists(_.sourcePath.exists(_.toString == "/closed/zebra.md")))
       assert(!site.pages.pages.exists(_.path.toString == "/zebra.html"))

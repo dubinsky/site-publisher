@@ -20,8 +20,8 @@ final class Config private (
   val license: Option[Config.License] = None,
   val googleAnalytics: Option[String] = None,
   val paginatePosts: Option[Int] = None,
-  val headerPages: List[PageRef] = List.empty,
-  val home: Option[PageRef] = None,
+  val headerPages: List[Path] = List.empty,
+  val home: Option[Path] = None,
   val facsimilesUrl: Option[HttpUrl] = None,
   val namedWindows: Boolean = false,
   val checkLinks: Boolean = false,
@@ -124,8 +124,8 @@ object Config:
     license = config.license.map(license => LicenseYaml(license.name, license.link.map(_.written))),
     googleAnalytics = config.googleAnalytics,
     paginatePosts = config.paginatePosts,
-    headerPages = config.headerPages.map(_.written),
-    home = config.home.map(_.written),
+    headerPages = config.headerPages.map(_.configSpelling),
+    home = config.home.map(_.configSpelling),
     facsimilesUrl = config.facsimilesUrl.map(_.written),
     namedWindows = config.namedWindows,
     checkLinks = config.checkLinks,
@@ -172,9 +172,9 @@ object Config:
         favicon <- favicon(fields.favicon)
         home <- fields.home match
           case None => Right(None)
-          case Some(raw) => PageRef.parse("home", raw).map(Some(_))
-        headerPages <- fields.headerPages.foldLeft[Either[String, List[PageRef]]](Right(Nil)): (acc, raw) =>
-          acc.flatMap(parsed => PageRef.parse("header-pages entry", raw).map(parsed :+ _))
+          case Some(raw) => pagePath("home", raw).map(Some(_))
+        headerPages <- fields.headerPages.foldLeft[Either[String, List[Path]]](Right(Nil)): (acc, raw) =>
+          acc.flatMap(parsed => pagePath("header-pages entry", raw).map(parsed :+ _))
         facsimilesUrl <- fields.facsimilesUrl match
           case None => Right(None)
           case Some(raw) if raw.trim.isEmpty => Right(None)
@@ -242,6 +242,11 @@ object Config:
         case None => Right(Some(Attribution(attribution.name)))
         case Some(domain) =>
           Hostname.parse("attribution.domain", domain).map(host => Some(Attribution(attribution.name, Some(host))))
+
+  private def pagePath(field: String, raw: String): Either[String, Path] =
+    val trimmed: String = raw.trim
+    if trimmed.isEmpty then Left(s"$field is blank")
+    else Right(Path.fromHref(trimmed))
 
   private def favicon(raw: Option[String]): Either[String, Option[Favicon]] =
     raw.fold[Either[String, Option[Favicon]]](Right(None)): value =>

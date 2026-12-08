@@ -182,7 +182,7 @@ final class CitationSpec extends AnyFunSuite:
     withSite: (site, target) =>
       val casePage: Page = site.pages.pages.find(_.store.exists(_.alias.contains("niab57"))).get
       assert(casePage.publishedPath.toString == "/archive/niab/fund/2640/inventory/1/case/57/index.html")
-      assert(PageHeader.collectionAddress(casePage) == address)
+      assert(ArchivePath.collectionAddress(casePage) == address)
       val caseHtml: String = html(target, "archive/niab/fund/2640/inventory/1/case/57/index.html")
       assert(buttons(caseHtml) == 1, caseHtml)
       val citation: String = dataCitation(caseHtml)

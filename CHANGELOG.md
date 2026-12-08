@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- A well-formed store or entity-lists file that the codec rejects is a `malformed XML` page error.
+  Generation continues instead of the build throwing on that file.
 - A bad `ref` / `plural` pair is `IndexLabel.Rejected`.
   The `bad label` error is unchanged, and an entity-list title stays the authored title.
   A match on `IndexLabel` must name `Rejected`.

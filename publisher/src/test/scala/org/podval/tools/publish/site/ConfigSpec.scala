@@ -89,7 +89,7 @@ final class ConfigSpec extends AnyFunSuite:
 
   test("padded home is stored trimmed") {
     val config: Config = decode(required + "home: \"  about.html  \"\n")
-    assert(config.home.exists(_.written == "about.html"))
+    assert(config.home.contains(Path.fromHref("about.html")))
     val yaml: String = Config.encodeToString(config)
     assert(yaml.split('\n').contains("home: about.html"), yaml)
   }
@@ -107,14 +107,14 @@ final class ConfigSpec extends AnyFunSuite:
   }
 
   test("header-pages stores trimmed entries") {
-    val pages: List[PageRef] = decode(
+    val pages: List[Path] = decode(
       required +
         """header-pages:
           |  - about.html
           |  - " posts "
           |""".stripMargin
     ).headerPages
-    assert(pages.map(_.written) == List("about.html", "posts"))
+    assert(pages == List(Path.fromHref("about.html"), Path.fromHref("posts")))
     assert(decode(required).headerPages == Nil)
     assert(decode(required + "header-pages: []\n").headerPages == Nil)
   }

@@ -461,8 +461,8 @@ final class MentionsJsonSpec extends AnyFunSuite:
       assert(rebbe.contains(s""""selectors":$rgadaSelectors"""), rebbe)
       assert(rebbe.contains(s""""selectors":$lviaSelectors"""), rebbe)
       assert(!rgadaSelectors.contains(""""selector":"fund""""))
-      assert(rebbe.contains(s""""address":${Json.string(PageHeader.collectionAddress(case3140))}"""), rebbe)
-      assert(rebbe.contains(s""""address":${Json.string(PageHeader.collectionAddress(case29))}"""), rebbe)
+      assert(rebbe.contains(s""""address":${Json.string(ArchivePath.collectionAddress(case3140))}"""), rebbe)
+      assert(rebbe.contains(s""""address":${Json.string(ArchivePath.collectionAddress(case29))}"""), rebbe)
       val looseCase: String =
         s"""{"pages":[{"forms":["Вне дела"],"url":${Json.string(Seo.canonical(loose))}}]}"""
       assert(rebbe.contains(looseCase), rebbe)

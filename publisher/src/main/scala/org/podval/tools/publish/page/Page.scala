@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
 import org.podval.metadata.Names
-import org.podval.tools.publish.markup.{EntityKind, PageType}
+import org.podval.tools.publish.markup.EntityKind
 import org.podval.tools.publish.site.{Path, Site}
 import org.podval.tools.publish.util.{Date, Http, Icon}
 import org.podval.xml.Xml
@@ -23,7 +23,7 @@ abstract class Page(
     * - `real` — alias target. `Alias.real` unwraps. Every other page is `this`.
     * `Pages.rewriteRequest` is the inverse for the local server and the Worker: inbound URL to the written `path`
     * (alias prefix, then `/alias/facsimile/P`, then store-tree resolve).
-    * Archive-path text (`PageHeader` crumb labels, Cite, backlink group headings) is not any of these URLs.
+    * Archive-path text (`ArchivePath` crumb labels, Cite, backlink group headings) is not any of these URLs.
     */
   val path: Path
 ) derives CanEqual:
@@ -158,51 +158,16 @@ abstract class Page(
 
   final def title: String =
     entityDisplayName
-    .orElse(content(_.title.map(_.getText.trim).filter(_.nonEmpty)))
-    .orElse(content(_.frontMatter.title.map(_.trim).filter(_.nonEmpty)))
+    .orElse(content(_.authoredTitle))
     .getOrElse(titleDefault)
 
   def titleDefault: String = titleFromPath
   def titleFromPath: String = path.fileName
 
-  /** Parents that have a store, root first. Not this page. */
-  private[publish] def storeAncestors: Seq[Page] =
-    def loop(opt: Option[Page]): List[Page] = opt match
-      case None => Nil
-      case Some(parent) =>
-        val rest: List[Page] = loop(parent.parent)
-        if parent.store.isDefined then rest :+ parent else rest
-    loop(parent)
-
-  /** Not `this.content`: `PageSource.cache` is still building it. */
-  private[publish] def collectionPageType: PageType =
-    storeAncestors.reverse.flatMap(_.store).find(_.isCollection).map(_.pageType)
-      .getOrElse(PageType.Manuscript)
-
-  private[publish] def isCollectionDocument: Boolean =
-    store.isEmpty && storeAncestors.exists(_.store.exists(_.isCollection))
-
-  private[publish] def storeChain: Seq[Page] =
-    storeAncestors ++ (if store.isDefined then Seq(this) else Seq.empty)
-
-  private[publish] def archiveUnder(root: Page): Option[Page] =
-    storeChain.dropWhile(_.path == root.path).headOption
-
-  private def nameLabel(name: String): String =
-    val titleText: String = title.trim
-    if titleText.isEmpty || titleText == name || titleText == titleFromPath then name
-    else s"$name: $titleText"
-
-  private[publish] def storeName: Option[StoreName] = store.map: content =>
-    val raw: String = names.doFind(site.languageSpec).name
-    val lexicon: String =
-      if content.pluralTerm.isDefined then site.languageSpec.language.get.sentenceCase(raw) else raw
-    StoreName(lexicon, nameLabel(lexicon))
-
   /** Directory listing label: store `name: title` when the child is a store; first TEI name for an entity. */
   final def listTitle: String =
-    entityDisplayName.orElse(storeName.map(_.label)).getOrElse:
-      doc.flatMap(_.listTitle).fold(title)(nameLabel)
+    entityDisplayName.orElse(StoreTree.storeName(this).map(_.label)).getOrElse:
+      doc.flatMap(_.listTitle).fold(title)(StoreTree.label(this, _))
 
   final def pageAnchor(
     label: Option[String],

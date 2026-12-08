@@ -29,9 +29,6 @@ object CollectionIndex:
 
   def generate(page: Page, store: StoreContent): Xml.Element =
     given Language.Spec = page.site.languageSpec
-    store.pageType match
-      case PageType.Unknown(token) => error(page, s"unknown pageType '$token'")
-      case PageType.Book | PageType.Manuscript => ()
     val originals: Seq[Page] = listingOriginals(page)
     val parts: Seq[(Option[Xml.Element], Seq[Page])] = splitParts(page, store.parts, originals)
     val header: Xml.Element = Xml.element(XmlElement.Tr).setChildren(columns(page.site.terms).map: column =>

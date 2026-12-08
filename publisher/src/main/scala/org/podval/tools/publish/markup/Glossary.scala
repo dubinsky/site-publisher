@@ -23,6 +23,11 @@ object Glossary:
     .setId(id)
     .setChildren(children)
 
+  def entry(explicitId: Option[String], term: Xml.Nodes, definition: Option[Xml.Nodes]): Xml.Element =
+    val dt: Xml.Element = Xml.element(XmlElement.Dt).setChildren(term)
+    val dd: Option[Xml.Element] = definition.map(nodes => Xml.element(XmlElement.Dd).setChildren(nodes))
+    item(termId(explicitId, dt.getText), dt +: dd.toSeq)
+
   def termId(explicit: Option[String], text: String): Option[String] =
     explicit.orElse:
       val id: String = IdGenerator.toId(text)

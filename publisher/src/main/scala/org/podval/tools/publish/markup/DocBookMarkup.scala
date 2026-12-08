@@ -274,13 +274,11 @@ object DocBookMarkup extends Markup(
   private def convertGlossEntry(entry: Xml.Element): Xml.Element =
     val term: Option[Xml.Element] = entry.childNamed("glossterm")
     val definition: Option[Xml.Element] = entry.childNamed("glossdef")
-    val dt: Xml.Element =
-      Xml.element(XmlElement.Dt).setChildren(term.fold(Seq.empty)(_.getChildren.filterNot(_.isWhitespace)))
-    val dd: Option[Xml.Element] = definition.map: defn =>
-      Xml.element(XmlElement.Dd).setChildren(defn.getChildren.filterNot(_.isWhitespace))
-    val id: Option[String] =
-      Glossary.termId(entry.xmlId.orElse(term.flatMap(_.xmlId)), dt.getText)
-    Glossary.item(id, dt +: dd.toSeq)
+    Glossary.entry(
+      entry.xmlId.orElse(term.flatMap(_.xmlId)),
+      term.fold(Seq.empty)(_.getChildren.filterNot(_.isWhitespace)),
+      definition.map(_.getChildren.filterNot(_.isWhitespace))
+    )
 
   private def convertVariableList(element: Xml.Element): Xml.Element =
     if !element.isNamed("variablelist") then element

@@ -6,8 +6,8 @@ import org.podval.tools.publish.markup.{Apparatus, AsciiDocMarkup, Link, PageErr
   TeiCalendar, Terms}
 import org.podval.tools.publish.prose.ProseOptions
 import org.podval.tools.publish.layout.SiteLayout
-import org.podval.tools.publish.page.{AuthoredHarvest, EmbeddedAsset, Errors, MarkupPage, PdfPage, Posts,
-  SiteChrome, Tags}
+import org.podval.tools.publish.page.{AuthoredHarvest, EmbeddedAsset, Errors, MarkupPage, PageContent, PdfPage,
+  Posts, SiteChrome, Tags}
 import org.podval.tools.publish.util.{Files, Git, Http, Ignore, Logging, ObsidianConfig}
 import org.podval.xml.{Xml, XmlParser}
 import org.podval.xml.dsl.{*, given}
@@ -282,10 +282,12 @@ final class Site(options: SiteOptions) extends HeadContribution:
     // root, so generated index → entity hrefs are not backlinks.
     // Absorbed authored prose, inlineListProse, and storeProse are harvested; the empty store /
     // entity-lists root is why generated index hrefs are not.
-    for
-      case markup: MarkupPage <- pages.pages
-      content <- AuthoredHarvest.linkContents(markup)
-    do
+    val harvested: Seq[(MarkupPage, PageContent)] =
+      pages.pages.flatMap:
+        case markup: MarkupPage =>
+          AuthoredHarvest.linkContents(markup).map(content => (markup, content))
+        case _ => Nil
+    harvested.foreach: (markup, content) =>
       // Ids inside teiHeader are absent from the published page: the document-header
       // table is built again from the raw header and does not keep them.
       val headerIds: Set[String] = content.xml
@@ -304,11 +306,7 @@ final class Site(options: SiteOptions) extends HeadContribution:
             )
         )
       )
-
-    for
-      case markup: MarkupPage <- pages.pages
-      content <- AuthoredHarvest.linkContents(markup)
-    do
+    harvested.foreach: (markup, content) =>
       transclusions.add(transclusions.harvest(markup, content))
 
     val detected: ReaderFeatures = ReaderFeatures.detect(this)

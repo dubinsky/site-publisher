@@ -17,7 +17,7 @@ final case class FrontMatter(
   extraKeys: Chunk[(Yaml, Yaml)] = Chunk.empty,
   modifiedTime: Option[Date] = None,
   absent: Boolean = false,
-  permalinkError: Option[String] = None
+  permalinkError: Option[FrontMatter.PermalinkRead.Relative] = None
 ):
   export fields.{
     title, description, author, lang, tags, categories, aliases, permalink,
@@ -145,16 +145,16 @@ object FrontMatter:
       then Right(empty)
       else decode(input)
 
-  private def takePermalink(yaml: Yaml): (Yaml, Option[String], Option[Path]) = yaml match
+  private def takePermalink(yaml: Yaml): (Yaml, Option[PermalinkRead.Relative], Option[Path]) = yaml match
     case Yaml.Mapping(entries) =>
       val (kept, error, absolute) =
-        entries.foldLeft((Chunk.empty[(Yaml, Yaml)], Option.empty[String], Option.empty[Path])):
+        entries.foldLeft((Chunk.empty[(Yaml, Yaml)], Option.empty[PermalinkRead.Relative], Option.empty[Path])):
           case ((acc, foundError, foundPath), (Yaml.Scalar("permalink", _), Yaml.Scalar(raw, _))) =>
             read(raw) match
               case PermalinkRead.Blank =>
                 (acc, foundError, foundPath)
-              case PermalinkRead.Relative(token) =>
-                (acc, foundError.orElse(Some(token)), foundPath)
+              case relative: PermalinkRead.Relative =>
+                (acc, foundError.orElse(Some(relative)), foundPath)
               case PermalinkRead.Absolute(path) =>
                 (acc, foundError, foundPath.orElse(Some(path)))
           case ((acc, foundError, foundPath), entry) =>

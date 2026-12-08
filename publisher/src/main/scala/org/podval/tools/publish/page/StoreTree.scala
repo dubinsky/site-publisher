@@ -2,6 +2,7 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.{Language, Name, Names}
 import org.podval.store.{Alias as StoreAlias, By, Path, Store, Stores, selector}
+import org.podval.tools.publish.markup.PageType
 
 /** `org.podval.store` view of pages. A `PageNode` is the store; `Page` is not. */
 object StoreTree:
@@ -58,16 +59,16 @@ object StoreTree:
                   val target: Path =
                     hop.fold(Path(Seq(node(child))))(h => Path(Seq(h, node(child))))
                   StoreAlias(Names(aliasName), target)
-            (content.index.selector, content.axis) match
-              case (_, Some(selector)) =>
+            content.axis match
+              case StoreAxis.Resolved(selector) =>
                 val by: By[Store] = By(selector, kids.map(node))
                 Seq(by) ++ aliases(Some(by))
-              case (Some(_), None) =>
+              case StoreAxis.Unknown(_) =>
                 kids.map(node) ++ aliases(None)
-              case (None, None) if content.isCollection =>
+              case StoreAxis.Absent if content.isCollection =>
                 val by: By[Store] = By(page.site.terms.selector("document"), kids.map(node))
                 Seq(by) ++ aliases(Some(by))
-              case (None, None) =>
+              case StoreAxis.Absent =>
                 kids.map(node) ++ aliases(None)
           case None =>
             page.doc.flatMap(_.asEntityLists).map: lists =>
@@ -140,6 +141,40 @@ object StoreTree:
       ++ node.asStores.flatMap:
         case child: Stores[?] => aliasesIn(child, entered)
         case _ => Seq.empty
+
+  /** Parents that have a store, root first. Not this page. */
+  private[publish] def ancestors(page: Page): Seq[Page] =
+    def loop(opt: Option[Page]): List[Page] = opt match
+      case None => Nil
+      case Some(parent) =>
+        val rest: List[Page] = loop(parent.parent)
+        if parent.store.isDefined then rest :+ parent else rest
+    loop(page.parent)
+
+  /** Not `page.content`: `PageSource.cache` is still building it. */
+  private[publish] def collectionPageType(page: Page): PageType =
+    ancestors(page).reverse.flatMap(_.store).find(_.isCollection).map(_.pageType)
+      .getOrElse(PageType.Manuscript)
+
+  private[publish] def isCollectionDocument(page: Page): Boolean =
+    page.store.isEmpty && ancestors(page).exists(_.store.exists(_.isCollection))
+
+  private[publish] def chain(page: Page): Seq[Page] =
+    ancestors(page) ++ (if page.store.isDefined then Seq(page) else Seq.empty)
+
+  private[publish] def archiveUnder(page: Page, root: Page): Option[Page] =
+    chain(page).dropWhile(_.path == root.path).headOption
+
+  private[page] def label(page: Page, name: String): String =
+    val titleText: String = page.title.trim
+    if titleText.isEmpty || titleText == name || titleText == page.titleFromPath then name
+    else s"$name: $titleText"
+
+  private[publish] def storeName(page: Page): Option[StoreName] = page.store.map: content =>
+    val raw: String = page.names.doFind(page.site.languageSpec).name
+    val lexicon: String =
+      if content.pluralTerm.isDefined then page.site.languageSpec.language.get.sentenceCase(raw) else raw
+    StoreName(lexicon, label(page, lexicon))
 
   private def nameList(page: Page): Seq[Name] =
     val pairs: Seq[(String, Language.Spec)] = page match

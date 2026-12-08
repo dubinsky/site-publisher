@@ -62,7 +62,7 @@ object StoreIndexes:
     )
 
   private def treeLabel(page: Page): String =
-    page.storeName.map(_.label).getOrElse(page.listTitle)
+    StoreTree.storeName(page).map(_.label).getOrElse(page.listTitle)
 
   private def flatItem(root: Page, collection: Page): Xml.Element =
     val header: String = pathHeaderHorizontal(collection, root)
@@ -82,23 +82,23 @@ object StoreIndexes:
     li(link, description)
 
   def pathHeaderHorizontal(page: Page, root: Page): String =
-    PageHeader.joinCrumbs(storeChain(page).dropWhile(_.path == root.path))
+    ArchivePath.joinCrumbs(StoreTree.chain(page).dropWhile(_.path == root.path))
 
   /** Collection path for a backlink group. Drops a root-store prefix when one is an ancestor. */
   def collectionHeader(collection: Page): String =
-    val chain: Seq[Page] = storeChain(collection)
+    val chain: Seq[Page] = StoreTree.chain(collection)
     val dropped: Seq[Page] =
       chain.find(isRootStore).fold(chain)(root => chain.dropWhile(_.path == root.path))
-    PageHeader.joinCrumbs(dropped)
+    ArchivePath.joinCrumbs(dropped)
 
   /** Store path, then the document's file stem, in the breadcrumb spelling. */
   def documentPath(page: Page, root: Page): String =
-    PageHeader.appendArchivePath(pathHeaderHorizontal(page, root), CollectionIndex.baseName(page))
+    val path: String = pathHeaderHorizontal(page, root)
+    val next: String = CollectionIndex.baseName(page)
+    if path.isEmpty then next else s"$path${ArchivePath.join}$next"
 
   def collectionOf(page: Page): Option[Page] =
-    (page.storeAncestors :+ page).findLast(_.store.exists(_.isCollection))
-
-  private def storeChain(page: Page): Seq[Page] = page.storeChain
+    (StoreTree.ancestors(page) :+ page).findLast(_.store.exists(_.isCollection))
 
   def documentsUnder(root: Page, pages: Seq[Page]): Seq[Page] =
     pages.filter: page =>
@@ -106,7 +106,7 @@ object StoreIndexes:
         page.doc.exists(_.publishesTei) &&
         !CollectionIndex.isTranslation(page) &&
         !CollectionIndex.isReading(page) &&
-        page.storeAncestors.exists(_.path == root.path)
+        StoreTree.ancestors(page).exists(_.path == root.path)
 
   def collectionsUnder(root: Page): Seq[Page] =
     def walk(page: Page, stack: List[Page]): Seq[Page] =

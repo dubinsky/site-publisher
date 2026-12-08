@@ -2,7 +2,7 @@ package org.podval.tools.publish.markup
 
 import org.eclipse.jgit.api.{Git as JGit}
 import org.eclipse.jgit.lib.PersonIdent
-import org.podval.tools.publish.page.{Link, Page}
+import org.podval.tools.publish.page.{Link, Page, StoreTree}
 import org.podval.tools.publish.site.{Path, Site, SiteOptions}
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
@@ -345,7 +345,7 @@ final class EntitySpec extends AnyFunSuite:
           |""".stripMargin
     )): (site, target) =>
       val page: Page = site.pages.pages.find(_.publishedPath.toString == "/col/nest/003.html").get
-      assert(page.isCollectionDocument)
+      assert(StoreTree.isCollectionDocument(page))
       assert(page.parent.exists(_.store.isEmpty))
       val doc: String = html(target, "col/nest/003.html")
       assert(doc.contains("document-header"), doc)

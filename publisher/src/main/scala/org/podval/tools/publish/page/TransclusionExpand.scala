@@ -25,7 +25,7 @@ object TransclusionExpand:
             if !(dropChildHeader && child.isNamed("teiHeader")) then visit(child, dropChildHeader = false)
       // Same drop as DocumentContent.selectedXml: a collection document does not publish teiHeader.
       val dropDirectHeader: Boolean =
-        from.isCollectionDocument && xml.isNamed("TEI")
+        StoreTree.isCollectionDocument(from) && xml.isNamed("TEI")
       visit(xml, dropDirectHeader)
       found
 

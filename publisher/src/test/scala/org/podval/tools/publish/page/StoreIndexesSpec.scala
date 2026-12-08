@@ -207,7 +207,7 @@ final class StoreIndexesSpec extends AnyFunSuite:
       assert(siteStore.stores.exists(store => StoreTree.pageOf(store).exists(StoreIndexes.isRootStore)))
       assert(StoreTree.pageAt(siteStore, "/rgada").isEmpty)
       val rgia = site.pages.pages.find(_.names.hasName("rgia")).get
-      assert(PageHeader.pageDisplayName(rgia) == "rgia")
+      assert(ArchivePath.pageDisplayName(rgia) == "rgia")
       assert(rgia.listTitle == "rgia")
   }
 
@@ -544,7 +544,7 @@ final class StoreIndexesSpec extends AnyFunSuite:
       assert(errors.contains(s"$sentence (/fund.xml)"), errors)
       val fund: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == "/fund.xml")).get
       assert(fund.store.get.index.selector.exists(_.name == "missing-axis"))
-      assert(fund.store.get.axis.isEmpty)
+      assert(fund.store.get.axis == StoreAxis.Unknown("missing-axis"))
       assert(StoreTree.by(fund).isEmpty)
       assert(fund.store.get.boundChildren.exists(_.sourcePath.exists(_.toString == "/fund/missing-axis/one.xml")))
       val one: Page =
@@ -556,13 +556,13 @@ final class StoreIndexesSpec extends AnyFunSuite:
       assert(at >= 0, oneHtml)
       val heading: String = oneHtml.substring(at, oneHtml.indexOf("</l>", at))
       assert(!heading.contains(documentWord), heading)
-      val address: String = PageHeader.addressLabel(one)
+      val address: String = ArchivePath.addressLabel(one)
       assert(address.nonEmpty, address)
       assert(!address.contains(documentWord), address)
       val plain: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == "/plain.xml")).get
       assert(plain.store.get.isCollection)
       assert(plain.store.get.index.selector.isEmpty)
-      assert(plain.store.get.axis.isEmpty)
+      assert(plain.store.get.axis == StoreAxis.Absent)
       assert(StoreTree.by(plain).map(_.selector) == Some(site.terms.selector("document")))
   }
 

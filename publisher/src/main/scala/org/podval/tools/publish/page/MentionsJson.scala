@@ -93,7 +93,7 @@ object MentionsJson:
   private def collectionJson(collection: Page, mentions: Seq[Mention]): String =
     val mine: Seq[Mention] = mentions.filter(m => StoreIndexes.collectionOf(m.document).contains(collection))
     obj(Seq(
-      "address" -> Json.string(PageHeader.collectionAddress(collection)),
+      "address" -> Json.string(ArchivePath.collectionAddress(collection)),
       "selectors" -> selectorsOf(collection),
       "url" -> Json.string(Seo.canonical(collection)),
       "pages" -> arr(pagesOf(collection, mine))
@@ -146,9 +146,9 @@ object MentionsJson:
     n.fold(canonical)(value => s"$canonical#${Pb.pageId(value)}")
 
   private def selectorsOf(collection: Page): String =
-    val parts: Seq[String] = (PageHeader.visibleAncestors(collection) :+ collection).flatMap: page =>
-      val name: String = PageHeader.pageDisplayName(page).trim
-      PageHeader.selectorName(page).filter(_ => name.nonEmpty).map: selector =>
+    val parts: Seq[String] = (ArchivePath.visibleAncestors(collection) :+ collection).flatMap: page =>
+      val name: String = ArchivePath.pageDisplayName(page).trim
+      ArchivePath.selectorName(page).filter(_ => name.nonEmpty).map: selector =>
         obj(Seq("selector" -> Json.string(selector), "name" -> Json.string(name)))
     arr(parts)
 

@@ -87,7 +87,7 @@ object TeiStamp:
 
   private def sourceDesc(root: Xml.Element, page: FullMarkupPage): Option[Xml.Element] =
     val path: Option[Xml.Element] =
-      Option(PageHeader.addressLabel(page)).filter(_.nonEmpty).map(para(root, _))
+      Option(ArchivePath.addressLabel(page)).filter(_.nonEmpty).map(para(root, _))
     val facsimiles: Option[Xml.Element] =
       page.site.config.facsimilesUrl.map(url => para(root, url.written))
     val paras: Seq[Xml.Element] = path.toSeq ++ facsimiles.toSeq
