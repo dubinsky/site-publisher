@@ -13,7 +13,8 @@ final case class SiteLanguage(code: Option[LanguageCode]) derives CanEqual:
   def htmlToken: String = code.map(_.code).getOrElse("en")
 
   /** `base.css` direction of the authored token. Not `htmlToken`, and not `interface`. */
-  def direction: String = LanguageCode.direction(code.fold("en")(_.authored))
+  def direction: String =
+    code.fold(LanguageCode.catalog(Language.English).direction)(_.direction)
 
   /** Entity-list collator. Missing or blank stays `Locale.ROOT`, not English.
     * A raw token uses that token. A known code uses `language.name`. */

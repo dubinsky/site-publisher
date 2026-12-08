@@ -130,9 +130,9 @@ object Footnote:
       body(correlationId, children, marker, series, contentLang)
     )
 
-  /** Same function as `MarkupPage.interfaceDir`. Latin exceptions, so not rtl iff `he` or `yi`. */
+  /** Raw `xml:lang` or `lang`, not a catalog code. */
   private[publish] def contentDir(lang: String): String =
-    LanguageCode.direction(lang)
+    LanguageCode.parseToken(lang).direction
 
   private def markSeries(element: Xml.Element, series: FootnoteSeries): Xml.Element =
     series match

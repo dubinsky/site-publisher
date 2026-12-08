@@ -47,8 +47,8 @@ final class Ignore private (
     ignoreNode.isIgnored(path, isDirectory) == MatchResult.IGNORED
 
 object Ignore:
-  private val postsDirectoryName: String = "_posts"
-  private val draftsDirectoryName: String = "_drafts"
+  val postsDirectoryName: String = "_posts"
+  val draftsDirectoryName: String = "_drafts"
 
   def load(
     directory: File,

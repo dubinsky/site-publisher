@@ -469,8 +469,8 @@ object PageHeader:
 
   /** An unmarked name in another script inherits the store header. Hebrew letters still take the document language. */
   private def withUnmarkedDocumentLang(page: MarkupPage, cell: Xml.Element, nodes: Xml.Nodes): Xml.Element =
-    val authored: String = page.languageCode.authored
-    if Footnote.contentDir(authored) == "ltr" || hasDocumentScript(authored, visibleText(nodes)) then
+    val code: LanguageCode = page.languageCode
+    if code.direction == "ltr" || hasDocumentScript(code, visibleText(nodes)) then
       page.withDocumentLang(cell)
     else cell
 
@@ -480,8 +480,8 @@ object PageHeader:
   private def visibleTextNode(node: Xml.Node): String =
     node.asText.orElse(node.asElement.map(el => visibleText(el.getChildren))).getOrElse("")
 
-  private def hasDocumentScript(code: String, text: String): Boolean =
-    val hit: Character.UnicodeBlock => Boolean = LanguageCode.scriptFamily(code)
+  private def hasDocumentScript(code: LanguageCode, text: String): Boolean =
+    val hit: Character.UnicodeBlock => Boolean = code.scriptFamily
     def rest(text: String): Boolean =
       if text.isEmpty then false
       else

@@ -2,7 +2,7 @@ package org.podval.tools.publish.site
 
 import org.podval.metadata.Language
 
-final case class FileName(
+final case class FileName private (
   stem: String,
   readingOf: Option[FileName],
   base: String,

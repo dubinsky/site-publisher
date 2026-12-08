@@ -7,6 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- A bad `ref` / `plural` pair is `IndexLabel.Rejected`.
+  The `bad label` error is unchanged, and an entity-list title stays the authored title.
+  A match on `IndexLabel` must name `Rejected`.
+- `FileName` is only `FileName(stem)`.
+  The constructor is private.
+- `direction` and `scriptFamily` follow the authored language token.
+  `he_IL` is left-to-right, and catalog `he` is right-to-left.
+  `LanguageCode.direction(String)` and `LanguageCode.scriptFamily(String)` are gone.
 - The alias Worker 301s an alias's own index to its directory.
   `/name` and `/name/index.html` go to `/name/`.
   A short alias such as `/niab57` goes to the long directory.

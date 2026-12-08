@@ -53,7 +53,7 @@ final class Site(options: SiteOptions) extends HeadContribution:
   recoverInterruptedSwap()
   if targetDirectory.exists() then Files.requireDirectory(targetDirectory)
 
-  def postsDirectoryName: String = "_posts"
+  def postsDirectoryName: String = Ignore.postsDirectoryName
   val draftsDirectoryName: Option[String] = options.draftsDirectoryName
 
   // Configuration

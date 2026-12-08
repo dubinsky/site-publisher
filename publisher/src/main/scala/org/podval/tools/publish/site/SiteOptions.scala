@@ -2,7 +2,7 @@ package org.podval.tools.publish.site
 
 import org.podval.tools.publish.layout.SiteLayout
 import org.podval.tools.publish.prose.ProseOptions
-import org.podval.tools.publish.util.{Logging, Options}
+import org.podval.tools.publish.util.{Ignore, Logging, Options}
 import org.slf4j.event.Level
 
 final class SiteOptions(
@@ -18,7 +18,7 @@ final class SiteOptions(
   val sentencePerLine: Boolean = SiteLayout.DEFAULT_SENTENCE_PER_LINE
 ):
   def targetDirectoryName: String = targetDirectoryNameOpt.getOrElse(SiteLayout.DEFAULT_TARGET_DIRECTORY_NAME)
-  def draftsDirectoryName: Option[String] = Option.when(includeDrafts)("_drafts")
+  def draftsDirectoryName: Option[String] = Option.when(includeDrafts)(Ignore.draftsDirectoryName)
 
 object SiteOptions:
   def forArgs(args: Array[String]): Either[String, SiteOptions] = forOptions(

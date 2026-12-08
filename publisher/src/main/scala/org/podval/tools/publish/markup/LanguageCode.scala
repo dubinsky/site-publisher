@@ -12,10 +12,16 @@ enum LanguageCode derives CanEqual:
     case Known(language, _) => language.name
     case Raw(token) => token
 
-  /** What the author wrote. `direction` and `scriptFamily` only. */
+  /** What the author wrote. `direction` and `scriptFamily` read this, never `code`. */
   def authored: String = this match
     case Known(_, token) => token
     case Raw(token) => token
+
+  /** `base.css` `[lang]` direction of `authored`. */
+  def direction: String = LanguageCode.directionOf(authored)
+
+  /** `PageHeader.hasDocumentScript`. Not the direction rule: `ar-Latn-…` is still the Arabic blocks. */
+  def scriptFamily: Character.UnicodeBlock => Boolean = LanguageCode.scriptFamilyOf(authored)
 
 object LanguageCode:
   /** Blank is absent. Does not default to English and does not lowercase. */
@@ -45,22 +51,20 @@ object LanguageCode:
 
   private val rtlPrimary: Set[String] = Set("ar", "ota", "fa", "he", "yi")
 
-  /** `base.css` `[lang]` direction. Not the catalog parse.
-    * Primary stops at `-` only, then is lowercased. `_` is not a separator.
+  /** Primary stops at `-` only, then is lowercased. `_` is not a separator.
     * Latin exceptions are case-sensitive and win.
     */
-  def direction(code: String): String =
-    if code.contains("ar-Latn-") || code.contains("ota-Latn-") then "ltr"
+  private def directionOf(token: String): String =
+    if token.contains("ar-Latn-") || token.contains("ota-Latn-") then "ltr"
     else
-      val primary: String = hyphenPrimary(code)
-      if rtlPrimary.contains(primary) || code.contains("-Arab-AR") then "rtl"
+      val primary: String = hyphenPrimary(token)
+      if rtlPrimary.contains(primary) || token.contains("-Arab-AR") then "rtl"
       else "ltr"
 
-  /** `PageHeader.hasDocumentScript`. Not the direction rule: `ar-Latn-…` is still the Arabic blocks. */
-  def scriptFamily(code: String): Character.UnicodeBlock => Boolean =
-    val primary: String = hyphenPrimary(code)
+  private def scriptFamilyOf(token: String): Character.UnicodeBlock => Boolean =
+    val primary: String = hyphenPrimary(token)
     if primary == "he" || primary == "yi" then block => block.eq(Character.UnicodeBlock.HEBREW)
-    else if rtlPrimary.contains(primary) || code.contains("-Arab-AR") then arabicBlock
+    else if rtlPrimary.contains(primary) || token.contains("-Arab-AR") then arabicBlock
     else _ => true
 
   private def hyphenPrimary(code: String): String =

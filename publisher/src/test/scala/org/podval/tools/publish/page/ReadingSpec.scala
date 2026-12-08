@@ -11,20 +11,35 @@ import java.nio.file.{Files as NioFiles, Path as NioPath}
 
 final class ReadingSpec extends AnyFunSuite:
   test("splitLang does not treat +reg as a language") {
-    val doc: FileName = new FileName("doc", None, "doc", None)
-    val docRu: FileName = new FileName("doc-ru", None, "doc", Some(Language.Russian))
-    assert(FileName("doc+reg") == new FileName("doc+reg", Some(doc), "doc", None))
-    assert(FileName("doc-ru") == docRu)
-    assert(FileName("doc-he") == new FileName("doc-he", None, "doc", Some(Language.Hebrew)))
-    assert(FileName("doc-en") == new FileName("doc-en", None, "doc", Some(Language.English)))
-    assert(FileName("doc-ru+reg") == new FileName("doc-ru+reg", Some(docRu), "doc", None))
-    assert(FileName("doc+reg").transcribed == doc)
-    assert(FileName("doc-ru+reg").transcribed == docRu)
-    assert(FileName("doc-ru+reg").lang.isEmpty)
-    assert(FileName("doc-ru+reg").transcribed.stem == "doc-ru")
-    assert(FileName("doc-ru+reg").transcribed.lang.contains(Language.Russian))
-    assert(FileName("2020-10-23-en") ==
-      new FileName("2020-10-23-en", None, "2020-10-23", Some(Language.English)))
+    val doc: FileName = FileName("doc")
+    assert(doc.base == "doc" && doc.language.isEmpty && doc.readingOf.isEmpty)
+
+    val docRu: FileName = FileName("doc-ru")
+    assert(docRu.base == "doc")
+    assert(docRu.language.contains(Language.Russian))
+    assert(docRu.readingOf.isEmpty)
+
+    val reg: FileName = FileName("doc+reg")
+    assert(reg.readingOf.contains(doc))
+    assert(reg.base == "doc" && reg.language.isEmpty)
+    assert(reg.transcribed == doc)
+
+    val he: FileName = FileName("doc-he")
+    assert(he.base == "doc" && he.language.contains(Language.Hebrew))
+    val en: FileName = FileName("doc-en")
+    assert(en.base == "doc" && en.language.contains(Language.English))
+
+    val ruReg: FileName = FileName("doc-ru+reg")
+    assert(ruReg.readingOf.contains(docRu))
+    assert(ruReg.base == "doc" && ruReg.lang.isEmpty)
+    assert(ruReg.transcribed == docRu)
+    assert(ruReg.transcribed.stem == "doc-ru")
+    assert(ruReg.transcribed.lang.contains(Language.Russian))
+
+    val dated: FileName = FileName("2020-10-23-en")
+    assert(dated.base == "2020-10-23")
+    assert(dated.language.contains(Language.English) && dated.readingOf.isEmpty)
+
     List(
       "2020-10-23",
       "re-eh",
@@ -37,7 +52,9 @@ final class ReadingSpec extends AnyFunSuite:
       "ki-seitzei",
       "vo-eschanan",
       "2020-10-23-slug"
-    ).foreach(name => assert(FileName(name) == new FileName(name, None, name, None), name))
+    ).foreach: name =>
+      val parsed: FileName = FileName(name)
+      assert(parsed.base == name && parsed.language.isEmpty && parsed.readingOf.isEmpty, name)
   }
 
   test("fileBase matches FileName.base") {

@@ -12,13 +12,20 @@ final class CloudflareRewriteSpec extends AnyFunSuite:
     new CollectionAliases.Entry(Seq("col"), Some(Seq("col")), Path("col").html)
   )
 
-  private def plain(stem: String): FileName = new FileName(stem, None, stem, None)
+  private def plain(stem: String): FileName =
+    val parsed: FileName = FileName(stem)
+    assert(parsed.base == stem && parsed.language.isEmpty && parsed.readingOf.isEmpty)
+    parsed
 
   private def translated(stem: String, base: String, language: Language): FileName =
-    new FileName(stem, None, base, Some(language))
+    val parsed: FileName = FileName(stem)
+    assert(parsed.base == base && parsed.language.contains(language) && parsed.readingOf.isEmpty)
+    parsed
 
   private def reading(stem: String, of: FileName): FileName =
-    new FileName(stem, Some(of), of.base, None)
+    val parsed: FileName = FileName(stem)
+    assert(parsed.readingOf.contains(of) && parsed.base == of.base && parsed.language.isEmpty)
+    parsed
 
   private val doc: FileName = plain("doc")
   private val docRu: FileName = translated("doc-ru", "doc", Language.Russian)
