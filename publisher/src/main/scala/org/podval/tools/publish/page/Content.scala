@@ -134,7 +134,7 @@ object Content:
             given Language.Spec = source.languageSpec
             val heading: String = source.page.site.terms.pluralHeading(term.id)
             Option(heading).filter(_.nonEmpty).orElse(index.title.filter(_.nonEmpty))
-          case IndexLabel.NoLabel | IndexLabel.Rejected(_) =>
+          case IndexLabel.NoLabel =>
             index.title.filter(_.nonEmpty)
         val lists: EntityListsContent = new EntityListsContent(
           title = text.map(value => Xml.element(XmlElement.Title).setText(value)),
@@ -193,7 +193,7 @@ object Content:
       // A year/tree/flat re-home parses this file again. Keep the scan's row.
       if !source.page.site.errors.recorded(source.sourcePath, PageErrorKind.BadLabel) then
         source.error(PageErrorKind.BadLabel, text)
-      IndexLabel.Rejected(text)
+      IndexLabel.NoLabel
     if plural && ref.isEmpty then reject("plural without ref")
     else ref match
       case None => IndexLabel.NoLabel
@@ -283,7 +283,7 @@ final class StoreContent(
 ) extends Content:
   def pluralTerm: Option[Term] = index.label match
     case IndexLabel.PluralTerm(term) => Some(term)
-    case IndexLabel.NoLabel | IndexLabel.Rejected(_) => None
+    case IndexLabel.NoLabel => None
   def listings: Seq[StoreListing] = index.listings
   def names: Seq[Name] = index.names
   def title: Option[Xml.Element] = index.title

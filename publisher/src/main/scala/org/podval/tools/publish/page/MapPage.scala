@@ -24,8 +24,5 @@ final class MapPage(
 
   override protected def iconDefault: Icon = Icon("map", Icon.Regular)
 
-  override def markupContent: Option[Xml.Element] =
-    markupContent(sectionId = None, isTerminal = true)
-
   override protected def syntheticContent: Xml.Element =
     PlaceMap.render(places).get

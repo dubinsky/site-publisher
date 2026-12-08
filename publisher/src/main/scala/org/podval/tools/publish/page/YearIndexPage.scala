@@ -49,9 +49,6 @@ final class YearIndexPage(
 
   override protected def iconDefault: Icon = Icon.calendar
 
-  override def markupContent: Option[Xml.Element] =
-    markupContent(sectionId = None, isTerminal = true)
-
   override protected def syntheticContent: Xml.Element =
     val rows: Seq[(Page, TeiDate.Filing)] = documents.map(page => page -> filingOf(page))
     div(className := "year-index").setChildren(yearSections(rows) ++ undatedSection(rows))

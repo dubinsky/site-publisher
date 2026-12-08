@@ -10,7 +10,9 @@ abstract class SyntheticMarkupPage(site: Site, path: Path) extends MarkupPage(si
 
   protected def syntheticContent: Xml.Element
 
-  override def markupContent: Option[Xml.Element] = None
+  final override def markupContent: Option[Xml.Element] =
+    if participation.absorption == PageParticipation.Absorption.None then None
+    else markupContent(sectionId = None, isTerminal = true)
 
   override def pageHeader: Option[Xml.Element] = None
 

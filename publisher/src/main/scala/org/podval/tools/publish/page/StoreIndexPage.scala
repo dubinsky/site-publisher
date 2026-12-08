@@ -23,9 +23,6 @@ final class StoreIndexPage(
     case StoreIndexPage.Kind.Tree => Icon.folder
     case StoreIndexPage.Kind.Flat => Icon.list
 
-  override def markupContent: Option[Xml.Element] =
-    markupContent(sectionId = None, isTerminal = true)
-
   override protected def syntheticContent: Xml.Element =
     kind match
       case StoreIndexPage.Kind.Tree => StoreIndexes.tree(root)
