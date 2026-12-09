@@ -152,7 +152,7 @@ object PageContent:
     // This has to happen before calculating backlinks.
     if result.isA && !Section.isPermalink(result) then result.getHref.foreach: href =>
       source.page.site.classifyLink(href, source) match
-        case LinkTarget.Site(_) =>
+        case LinkTarget.Site =>
           result = result.add(markup.Link.InternalLinkClass)
         case _ => ()
 
@@ -303,7 +303,7 @@ final class PageContent private(
     if element.isA && !Section.isPermalink(element) then
       element.getHref.fold(element): href =>
         source.page.site.classifyLink(href, source) match
-          case LinkTarget.Site(_) => element.add(markup.Link.InternalLinkClass)
+          case LinkTarget.Site => element.add(markup.Link.InternalLinkClass)
           case _ => element
     else element
 

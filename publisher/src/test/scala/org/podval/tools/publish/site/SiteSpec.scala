@@ -351,7 +351,7 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     assert(!home.contains("""data-apparatus=""""), home)
     assert(!htmlOpen(home).contains("data-apparatus-kinds"), htmlOpen(home))
     val head: String = home.substring(0, home.indexOf("</head>"))
-    assert(head.contains("data-apparatus-kinds"), head)
+    assert(head.contains("""getAttribute("data-apparatus-names")"""), head)
     assert(head.contains("data-apparatus-names"), head)
     val prose: String = html("assets/css/prose.css")
     assert(prose.contains("html.apparatus-add-hidden"), prose)

@@ -37,9 +37,5 @@ object AsciiDocLeadIn:
     def walk(rest: List[ProseLayout.Token]): Boolean = rest match
       case Nil => false
       case head :: tail =>
-        val ended: Boolean = head match
-          case word: ProseLayout.Token.Word =>
-            ProseLayout.endsSentence(ProseLayout.visible(word), ProseLayout.nextWord(tail))
-          case _ => false
-        ended || walk(tail)
+        ProseLayout.sentenceEnd(head, tail) || walk(tail)
     walk(AsciiDocScanner.tokens(term))

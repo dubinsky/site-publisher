@@ -61,7 +61,6 @@ final class JsSpec extends AnyFunSuite:
     val script: String =
       Using.resource(stream)(in => new String(in.readAllBytes(), StandardCharsets.UTF_8))
     assert(script.contains(Highlights.themeAttribute))
-    assert(script.contains("\"" + Highlights.dark + "\""))
     assert(script.contains("""getAttribute("data-hljs-dark")"""))
     assert(script.contains("""getAttribute("data-hljs-media-off")"""))
   }

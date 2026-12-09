@@ -18,5 +18,4 @@ final class ApparatusSpec extends AnyFunSuite:
       Using.resource(stream)(in => new String(in.readAllBytes(), StandardCharsets.UTF_8))
     assert(script.contains("""getAttribute("data-apparatus-names")"""))
     assert("""apparatusNames\s*=""".r.findFirstIn(script).isEmpty)
-    assert(script.contains("""getAttribute("data-apparatus-kinds")"""))
   }

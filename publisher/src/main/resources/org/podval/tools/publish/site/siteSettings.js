@@ -9,11 +9,6 @@
   var apparatusModes = words("data-apparatus-modes");
   var colorSchemes = words("data-color-schemes");
   var presentApparatus = (html.getAttribute("data-apparatus-names") || "").split(/\s+/).filter(Boolean);
-  // Kept so a page with no apparatus menu still names this attribute.
-  html.getAttribute("data-apparatus-kinds");
-  function apparatusOn(name) {
-    return presentApparatus.indexOf(name) !== -1;
-  }
   var schemeKey = "color-scheme";
 
   function storageGet(key) {
@@ -66,7 +61,7 @@
     });
   } catch (e) {}
   presentApparatus.forEach(function (name) {
-    if (apparatusOn(name)) applyApparatus(name, storageGet(name));
+    applyApparatus(name, storageGet(name));
   });
   applyScheme(false);
 
@@ -111,7 +106,6 @@
     });
 
     presentApparatus.forEach(function (name) {
-      if (!apparatusOn(name)) return;
       var radios = document.querySelectorAll('input[name="' + name + '"]');
       if (!radios.length) return;
       var mode = apparatusMode(storageGet(name));

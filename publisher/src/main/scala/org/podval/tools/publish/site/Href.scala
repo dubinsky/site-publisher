@@ -20,9 +20,9 @@ final case class Href(
     if absolute || relativeFile then PathMatch.Full else PathMatch.Suffix
 
 enum LinkTarget derives CanEqual:
-  case Site(href: Href)
+  case Site
   case OffSite
-  case SameHost(host: String)
+  case SameHost
 
 enum PathMatch derives CanEqual:
   case Full

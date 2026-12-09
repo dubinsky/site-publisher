@@ -196,7 +196,7 @@ private[publish] final class PageResolver(
         val isWiki: Boolean = AssetRef.isWikiEmbed(element)
         val stripped: Xml.Element = AssetRef.clearWikiEmbed(element)
         from.site.classifyLink(pathString, errorReporter) match
-          case LinkTarget.Site(_) =>
+          case LinkTarget.Site =>
             val (pathOnly, _) = pathString.span(_ != '?')
             val href: Href = Href.parse(pathOnly)
             if !href.asset then stripped
