@@ -11,6 +11,7 @@ object ContentKind:
       case Some(_: EntityListsContent) => ContentKind.EntityLists
       case Some(_: CollectionContent) => ContentKind.Collection
       case Some(_: PlainStore) => ContentKind.Store
-      case _ if page.isPost => ContentKind.Post
-      case _ if page.isDirectory => ContentKind.Directory
-      case _ => ContentKind.Note
+      case Some(_: MarkupContent) | Some(_: MalformedContent) | None =>
+        if page.isPost then ContentKind.Post
+        else if page.isDirectory then ContentKind.Directory
+        else ContentKind.Note

@@ -1,3 +1,4 @@
+import org.gradle.api.tasks.scala.ScalaCompile
 import org.gradle.jvm.toolchain.JavaLanguageVersion
 
 plugins {
@@ -86,6 +87,14 @@ tasks.register('prettyPrintProse', JavaExec) {
   javaLauncher = javaToolchains.launcherFor {
     languageVersion = JavaLanguageVersion.of(25)
   }
+}
+
+// Scalac reports a non-exhaustive match as a warning. ContentKind.of must fail the build.
+tasks.withType(ScalaCompile).configureEach {
+  def flag = '-Wconf:msg=may not be exhaustive:e'
+  def current = scalaCompileOptions.additionalParameters
+  def next = current == null ? [flag] : (current.contains(flag) ? current : current + [flag])
+  scalaCompileOptions.additionalParameters = next
 }
 
 tasks.withType(Test).configureEach {
