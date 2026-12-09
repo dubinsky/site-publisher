@@ -44,19 +44,15 @@ object SearchJson:
     json
 
   private def asRecord(page: Page): Option[Record] =
-    GraphOwner.of(page).filter(_ == page).flatMap(recordOf)
+    GraphOwner.included(page, page.site.config.search.excludePathPrefixes)
+      .filterNot(CollectionIndex.isReading)
+      .flatMap(recordOf)
 
   private def recordOf(page: FullMarkupPage): Option[Record] =
-    if page.sourcePath.isEmpty then None
-    else if CollectionIndex.isReading(page) then None
-    else if page.isDirectory && !page.hasSyntheticContent then None
-    else kindOf(page) match
+    kindOf(page) match
       case None => None
       case Some(kind) =>
-        val excluded: Boolean = page.sourcePath.exists: source =>
-          Path.excludedBy(page.site.config.search.excludePathPrefixes, source)
-        if excluded then None
-        else textOf(page, kind).map(text => build(page, kind, text))
+        textOf(page, kind).map(text => build(page, kind, text))
 
   private def kindOf(page: FullMarkupPage): Option[SearchKind] =
     ContentKind.of(page) match

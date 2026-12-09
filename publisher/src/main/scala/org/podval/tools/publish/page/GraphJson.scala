@@ -33,15 +33,7 @@ object GraphJson:
     s"""{"version":$version,"nodes":[${vertices.map(nodeJson).mkString(",")}],"edges":[${edges.map(edgeJson).mkString(",")}]}"""
 
   private def asVertex(page: Page): Option[FullMarkupPage] =
-    GraphOwner.of(page).filter(_ == page).filter(include)
-
-  private def include(page: FullMarkupPage): Boolean =
-    page.sourcePath.isDefined &&
-      !(page.isDirectory && !page.hasSyntheticContent) &&
-      !excluded(page)
-
-  private def excluded(page: FullMarkupPage): Boolean =
-    page.sourcePath.exists(source => Path.excludedBy(page.site.config.graph.excludePathPrefixes, source))
+    GraphOwner.included(page, page.site.config.graph.excludePathPrefixes)
 
   private def idOf(page: FullMarkupPage): String = page.publishedPath.toString
 
