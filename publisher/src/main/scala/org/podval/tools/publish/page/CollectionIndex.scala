@@ -78,7 +78,8 @@ object CollectionIndex:
       cell("language", languageCell(document)),
       cell("document", Seq(documentLink(document, document.baseName))),
       cell("pages", pagesCell(document, header, store.pageType)),
-      cell("transcriber", convertedNodes(document, DocumentHeaderTable.joinedInner(header.toSeq.flatMap(_.transcribers))))
+      cell("transcriber", convertedNodes(document,
+        DocumentHeaderTable.joinedInner(header.toSeq.flatMap(_.transcribers))))
     )
     Xml.element(XmlElement.Tr).setChildren(cells.map(el => el: Xml.Node))
 

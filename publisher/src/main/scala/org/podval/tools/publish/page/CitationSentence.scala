@@ -23,14 +23,12 @@ object CitationSentence:
         ).flatten
       else CitationRecord.teiHeader(page) match
         case Some(header) =>
-          val transcriber: Option[String] = Option(header.transcribers)
-            .map(PageHeader.plainText)
-            .filter(_.nonEmpty)
-            .map(names => Messages.text("meta.transcriber", "names" -> names))
-          val translator: Option[String] = Option(header.translators)
-            .map(PageHeader.plainText)
-            .filter(_.nonEmpty)
-            .map(names => Messages.text("meta.translator", "names" -> names))
+          val transcriber: Option[String] =
+            val names: String = PageHeader.plainText(header.transcribers)
+            Option.when(names.nonEmpty)(Messages.text("meta.transcriber", "names" -> names))
+          val translator: Option[String] =
+            val names: String = PageHeader.plainText(header.translators)
+            Option.when(names.nonEmpty)(Messages.text("meta.translator", "names" -> names))
           Seq(
             Option(ArchivePath.addressLabel(page)).filter(_.nonEmpty),
             CitationRecord.creditClause(page),
