@@ -39,6 +39,8 @@ object TeiDate:
     case Range(start: Option[Bound], end: Option[Bound])
     case Invalid(messages: Seq[String], when: Option[String], parsedEnds: Seq[Bound])
 
+  private final case class DateValue(temporal: Temporal, sourceJulian: Boolean)
+
   // Start-like then end-like. `from`/`notBefore` and `to`/`notAfter` are mutually exclusive.
   private val endSpecs: Seq[(String, Role)] = Seq(
     "from" -> Role.From,
@@ -52,7 +54,8 @@ object TeiDate:
     if !element.isNamed("date") || element.get(Converted).isDefined then element
     else
       given Language.Spec = errorReporter.languageSpec
-      temporal(element) match
+      val value: DateValue = dateValue(element, errorReporter)
+      value.temporal match
         case Temporal.Absent =>
           element
         case Temporal.Invalid(messages, _, ends) =>
@@ -60,7 +63,7 @@ object TeiDate:
             if ends.isEmpty then messages
             else
               val calendarErrors: Seq[String] =
-                loadColumns(ends.map(endHover), sourceIsJulian(element, errorReporter)) match
+                loadColumns(ends.map(endHover), value.sourceJulian) match
                   case Left(errors) => errors
                   case Right(_) => Seq.empty
               messages ++ calendarErrors
@@ -74,11 +77,11 @@ object TeiDate:
                 Hover(Messages.text("date.from"), "when", raw, precision, last = false),
                 Hover(Messages.text("date.to"), "when", raw, precision, last = true)
               )
-          hoverTable(element, hovers, errorReporter)
+          hoverTable(element, hovers, errorReporter, value.sourceJulian)
         case Temporal.Range(start, end) =>
           val hovers: Seq[Hover] = (start.toSeq ++ end.toSeq).map(endHover)
           if hovers.isEmpty then element
-          else hoverTable(element, hovers, errorReporter)
+          else hoverTable(element, hovers, errorReporter, value.sourceJulian)
 
   private def reject(
     element: Xml.Element,
@@ -97,6 +100,14 @@ object TeiDate:
     element.get("calendar").map(_.trim).filter(_.nonEmpty) match
       case Some(calendar) => calendar == julianCalendarRef
       case None => errorReporter.teiDefaultCalendarIsJulian
+
+  private def dateValue(element: Xml.Element, errorReporter: PageErrorReporter): DateValue =
+    val parsed: Temporal = temporal(element)
+    val julian: Boolean =
+      parsed match
+        case Temporal.Absent => false
+        case _ => sourceIsJulian(element, errorReporter)
+    DateValue(parsed, julian)
 
   private def schematronErrors(values: Map[String, String]): Seq[String] =
     val endOrder: Seq[String] = Seq("notBefore", "notAfter", "from", "to")
@@ -162,16 +173,16 @@ object TeiDate:
   private def hoverTable(
     element: Xml.Element,
     hovers: Seq[Hover],
-    errorReporter: PageErrorReporter
+    errorReporter: PageErrorReporter,
+    sourceJulian: Boolean
   )(using Language.Spec): Xml.Element =
-    val useJulian: Boolean = sourceIsJulian(element, errorReporter)
-    loadColumns(hovers, useJulian) match
+    loadColumns(hovers, sourceJulian) match
       case Left(messages) =>
         reject(element, errorReporter, messages)
       case Right(columns) =>
         wrap(element, endsTable(
           valueHeaders = hovers.map(_.header),
-          julian = if useJulian then Some(columns.map(_.julian.get)) else None,
+          julian = if sourceJulian then Some(columns.map(_.julian.get)) else None,
           gregorian = columns.map(_.gregorian),
           jewish = columns.map(_.jewish)
         ), errorReporter)

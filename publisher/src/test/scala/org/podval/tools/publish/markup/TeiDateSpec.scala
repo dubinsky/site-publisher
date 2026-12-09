@@ -69,6 +69,67 @@ final class TeiDateSpec extends AnyFunSuite:
     assert(dumped.contains("1798 August 22"), dumped)
   }
 
+  test("bare julian is not Julian and hides a Julian site default") {
+    val (dumped, reporter) = convert(
+      """<date when="1798-08-11" calendar="julian">x</date>""",
+      julian = true
+    )
+    assert(reporter.errors.isEmpty, reporter.errors)
+    assert(dumped.contains("""class="date-ref""""), dumped)
+    assert(!dumped.contains("Julian"), dumped)
+    assert(dumped.contains("1798 August 11"), dumped)
+    assert(!dumped.contains("1798 August 22"), dumped)
+  }
+
+  test("#Julian is case-sensitive and hides a Julian site default") {
+    val (dumped, reporter) = convert(
+      """<date when="1798-08-11" calendar="#Julian">x</date>""",
+      julian = true
+    )
+    assert(reporter.errors.isEmpty, reporter.errors)
+    assert(dumped.contains("""class="date-ref""""), dumped)
+    assert(dumped.contains("1798 August 11"), dumped)
+    assert(!dumped.contains("1798 August 22"), dumped)
+  }
+
+  test("trimmed #julian is Julian on a Gregorian default") {
+    val (dumped, reporter) = convert("""<date when="1798-08-11" calendar="  #julian  ">x</date>""")
+    assert(reporter.errors.isEmpty, reporter.errors)
+    assert(dumped.contains("Julian"), dumped)
+    assert(dumped.contains("1798 August 11"), dumped)
+    assert(dumped.contains("1798 August 22"), dumped)
+  }
+
+  test("a blank calendar uses the site default") {
+    val empty: (String, Reporter) = convert(
+      """<date when="1798-08-11" calendar="">x</date>""",
+      julian = true
+    )
+    val spaces: (String, Reporter) = convert(
+      """<date when="1798-08-11" calendar="   ">x</date>""",
+      julian = true
+    )
+    assert(empty._2.errors.isEmpty, empty._2.errors)
+    assert(spaces._2.errors.isEmpty, spaces._2.errors)
+    assert(empty._1.contains("Julian"), empty._1)
+    assert(empty._1.contains("1798 August 22"), empty._1)
+    assert(spaces._1.contains("Julian"), spaces._1)
+    assert(spaces._1.contains("1798 August 22"), spaces._1)
+  }
+
+  test("an invalid end reads #julian once") {
+    val hash: (String, Reporter) =
+      convert("""<date from="1900-02-29" to="nope" calendar="#julian">x</date>""")
+    val bare: (String, Reporter) =
+      convert("""<date from="1900-02-29" to="nope" calendar="julian">x</date>""")
+    val missing: (String, Reporter) = convert("""<date from="1900-02-29" to="nope">x</date>""")
+    assert(!hash._1.contains("date-ref"), hash._1)
+    assert(!bare._1.contains("date-ref"), bare._1)
+    assert(!missing._1.contains("date-ref"), missing._1)
+    assert(invalid(bare._2) == invalid(missing._2))
+    assert(invalid(hash._2).length < invalid(bare._2).length)
+  }
+
   test("year-only when is a From/To interval") {
     val (dumped, reporter) = convert("""<date when="1800">1800</date>""")
     assert(reporter.errors.isEmpty, reporter.errors)
