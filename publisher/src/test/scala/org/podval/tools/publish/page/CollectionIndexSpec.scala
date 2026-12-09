@@ -494,6 +494,19 @@ final class CollectionIndexSpec extends AnyFunSuite:
       assert(!errors.contains("/blank.xml"), errors)
       assert(!errors.contains("/spaces.xml"), errors)
       assert(!errors.contains("/padded-book.xml"), errors)
+      val unknownAt: Int = errors.indexOf("""id="unknown-page-type"""")
+      assert(unknownAt >= 0, errors)
+      val unknownUl: Int = errors.indexOf("<ul", unknownAt)
+      val unknownEnd: Int = errors.indexOf("</ul>", unknownUl)
+      val unknownSection: String = errors.substring(unknownUl, unknownEnd)
+      assert(unknownSection.contains("unknown pageType 'folio' (/folio.xml)"), unknownSection)
+      assert(unknownSection.contains("unknown pageType 'folio' (/padded.xml)"), unknownSection)
+      val fileNameAt: Int = errors.indexOf("""id="file-name"""")
+      if fileNameAt >= 0 then
+        val fileUl: Int = errors.indexOf("<ul", fileNameAt)
+        val fileEnd: Int = errors.indexOf("</ul>", fileUl)
+        val fileSection: String = errors.substring(fileUl, fileEnd)
+        assert(!fileSection.contains("unknown pageType"), fileSection)
   }
 
   test("ru-RU in the language cell is the catalog code ru") {

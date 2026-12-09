@@ -143,8 +143,8 @@ object Content:
         merged.pageType match
           case PageType.Unknown(token) =>
             val detail: String = s"unknown pageType '$token'"
-            if !recorded(PageErrorKind.FileName, detail) then
-              source.error(PageErrorKind.FileName, detail)
+            if !recorded(PageErrorKind.UnknownPageType, detail) then
+              source.error(PageErrorKind.UnknownPageType, detail)
           case PageType.Book | PageType.Manuscript => ()
       (store.title, store)
     else xml.getName.localName match

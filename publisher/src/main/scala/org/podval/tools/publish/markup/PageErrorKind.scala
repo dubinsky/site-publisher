@@ -37,6 +37,7 @@ enum PageErrorKind(val label: String) derives CanEqual:
   case PlaceMap extends PageErrorKind("place map")
   case BadGeo extends PageErrorKind("bad geo")
   case UnknownAxis extends PageErrorKind("unknown axis")
+  case UnknownPageType extends PageErrorKind("unknown page type")
 
   override def toString: String = label
 
