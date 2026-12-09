@@ -4,6 +4,11 @@ import org.podval.metadata.Language
 import org.podval.tools.publish.util.Icon
 import org.podval.xml.{CssClass, Xml, XmlAttribute, XmlElement}
 
+private[publish] def teiFlag(value: Option[String]): Boolean =
+  value.exists: v =>
+    val t: String = v.trim
+    t == "true" || t == "1"
+
 /** TEI `pb` harvested from the raw tree for collection `Страницы`, the missing-leaf line, and facsimile JPEGs. */
 final class Pb(
   //  val id: Option[String],
@@ -129,17 +134,12 @@ object Pb:
       case None =>
         reading
 
-  def truth(value: Option[String]): Boolean =
-    value.exists: v =>
-      val t: String = v.trim
-      t == "true" || t == "1"
-
   def from(element: Xml.Element): Option[Pb] =
     if !element.isNamed("pb") then None
     else Some(Pb(
       n = element.get("n").map(_.trim).filter(_.nonEmpty),
-      isMissing = truth(element.get("missing")),
-      isEmpty = truth(element.get("empty")),
+      isMissing = teiFlag(element.get("missing")),
+      isEmpty = teiFlag(element.get("empty")),
       facs = element.get("facs").map(_.trim).filter(_.nonEmpty)
     ))
 
