@@ -20,7 +20,7 @@ enum LanguageCode derives CanEqual:
   /** `base.css` `[lang]` direction of `authored`. */
   def direction: String = LanguageCode.directionOf(authored)
 
-  /** `PageHeader.hasDocumentScript`. Not the direction rule: `ar-Latn-…` is still the Arabic blocks. */
+  /** `DocumentHeaderTable.hasDocumentScript`. Not the direction rule: `ar-Latn-…` is still the Arabic blocks. */
   def scriptFamily: Character.UnicodeBlock => Boolean = LanguageCode.scriptFamilyOf(authored)
 
 object LanguageCode:

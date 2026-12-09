@@ -217,7 +217,7 @@ final class PageContent private(
     val isLayoutTable: Xml.Element => Boolean = element =>
       element.isElement(XmlElement.Table) &&
         !element.has(CollectionIndex.TableClass) &&
-        !element.has(PageHeader.DocumentHeaderClass)
+        !element.has(DocumentHeaderTable.DocumentHeaderClass)
     // Add bodies of the footnotes referenced in the selected XML.
     // Only a TEI document stamps the list. A chunk renders on this page, so `source.page` is the owner.
     val footnoteChrome: Option[(String, String)] =

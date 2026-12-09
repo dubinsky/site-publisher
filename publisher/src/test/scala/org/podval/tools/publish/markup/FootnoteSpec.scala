@@ -1,6 +1,6 @@
 package org.podval.tools.publish.markup
 
-import org.podval.tools.publish.page.{CollectionIndex, PageHeader}
+import org.podval.tools.publish.page.{CollectionIndex, DocumentHeaderTable}
 import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlElement, XmlParser}
 import org.scalatest.funsuite.AnyFunSuite
 import zio.blocks.chunk.Chunk
@@ -636,7 +636,7 @@ final class FootnoteSpec extends AnyFunSuite:
 
   test("localTables true predicate keeps chrome notes document-scoped and letters a layout table") {
     val chrome: Xml.Element = cellTable(Chunk(Footnote.link("chrome"))).add(CollectionIndex.TableClass)
-    val header: Xml.Element = cellTable(Chunk(Footnote.link("header"))).add(PageHeader.DocumentHeaderClass)
+    val header: Xml.Element = cellTable(Chunk(Footnote.link("header"))).add(DocumentHeaderTable.DocumentHeaderClass)
     val layout: Xml.Element = cellTable(Chunk(Footnote.link("layout")))
     val xml: Xml.Element = Xml.element(XmlElement.Div).setChildren(Chunk(
       chrome,
@@ -649,7 +649,7 @@ final class FootnoteSpec extends AnyFunSuite:
     val isLayoutTable: Xml.Element => Boolean = element =>
       element.isElement(XmlElement.Table) &&
         !element.has(CollectionIndex.TableClass) &&
-        !element.has(PageHeader.DocumentHeaderClass)
+        !element.has(DocumentHeaderTable.DocumentHeaderClass)
     val finished: Xml.Element = Footnote.finish(
       xml,
       PageErrorReporter.Silent,
@@ -658,7 +658,7 @@ final class FootnoteSpec extends AnyFunSuite:
     )
     val dumped: String = render(finished)
     assert(dumped.contains(CollectionIndex.TableClass.name), dumped)
-    assert(dumped.contains(PageHeader.DocumentHeaderClass.name), dumped)
+    assert(dumped.contains(DocumentHeaderTable.DocumentHeaderClass.name), dumped)
     assert(dumped.contains("""id="_footnote_1""""), dumped)
     assert(dumped.contains("""id="_footnote_2""""), dumped)
     assert(!dumped.contains("""id="_footnote_3""""), dumped)

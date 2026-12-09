@@ -4,7 +4,7 @@ import org.podval.metadata.{Language, Term}
 import org.podval.tools.publish.markup.PlainText
 
 /** Archive-path text: crumbs, display names, and the citation address.
-  * The document-header table stays on `PageHeader`. */
+  * The document-header table is `DocumentHeaderTable`. */
 object ArchivePath:
   private[page] val join: String = " / "
 
