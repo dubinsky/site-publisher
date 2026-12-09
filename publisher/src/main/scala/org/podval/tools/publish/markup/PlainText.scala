@@ -31,15 +31,18 @@ object PlainText:
 
   // Joined spelling for a break="no" hyphen. The diplomatic characters stay.
   private final class Diplomatic(root: Xml.Element):
+    private enum Phase:
+      case Idle
+      case Accumulating(joined: StringBuilder)
+      case HoldingHyphen(joined: StringBuilder, held: StringBuilder)
+      case Closed(joined: StringBuilder)
+      case ClosedHyphen(joined: StringBuilder, held: StringBuilder)
+      case SkipWs(joined: StringBuilder)
+
     private val buf: StringBuilder = new StringBuilder
-    private val joined: StringBuilder = new StringBuilder
-    private val held: StringBuilder = new StringBuilder
     // Tokens already closed by punctuation or an authored hyphen, emitted when the word ends.
     private var parked: List[String] = Nil
-    private var joining: Boolean = false
-    private var closed: Boolean = false
-    private var skipIntroducedWs: Boolean = false
-    private var hyphenPending: Boolean = false
+    private var phase: Phase = Phase.Idle
 
     def result(): String =
       root.getChildren.foreach(appendNode)
@@ -69,23 +72,25 @@ object PlainText:
     private def isBreakNo(element: Xml.Element): Boolean =
       element.get("break").exists(_.trim == "no")
 
-    private def onBreakNo(): Unit =
+    private def onBreakNo(): Unit = phase match
       // Still accumulating: consecutive break="no" hyphens are one token.
-      if joining && hyphenPending && !closed then
+      case Phase.HoldingHyphen(joined, held) =>
         buf.append(held)
-        held.clear()
-        hyphenPending = false
-        skipIntroducedWs = true
+        phase = Phase.SkipWs(joined)
       // Closed by punctuation or an authored hyphen: a later break hyphen is its own token.
-      else if breakHyphenAtEnd && (!joining || closed) then
+      case Phase.ClosedHyphen(joined, held) if breakHyphenAtEnd =>
         buf.append(held)
-        held.clear()
-        parkJoined()
-        joined.append(runBeforeBreakHyphen)
-        joining = true
-        closed = false
-        hyphenPending = false
-        skipIntroducedWs = true
+        skipAfterClosedBreak(joined)
+      case Phase.Closed(joined) if breakHyphenAtEnd =>
+        skipAfterClosedBreak(joined)
+      case Phase.Idle if breakHyphenAtEnd =>
+        skipAfterClosedBreak(new StringBuilder)
+      case _ => ()
+
+    private def skipAfterClosedBreak(joined: StringBuilder): Unit =
+      parkJoined(joined)
+      joined.append(runBeforeBreakHyphen)
+      phase = Phase.SkipWs(joined)
 
     private def breakHyphenAtEnd: Boolean =
       buf.toString.reverse.dropWhile(_.isWhitespace).startsWith(breakHyphen.toString)
@@ -93,22 +98,27 @@ object PlainText:
     private def runBeforeBreakHyphen: String =
       buf.toString.reverse.dropWhile(_.isWhitespace).drop(1).takeWhile(isLetterOrNumber).reverse
 
-    private def parkJoined(): Unit =
+    private def parkJoined(joined: StringBuilder): Unit =
       if joined.nonEmpty then parked = parked :+ joined.toString
       joined.clear()
 
     private def endWord(): Unit =
-      val ws: String = if hyphenPending then held.toString else ""
-      held.clear()
-      hyphenPending = false
+      val ws: String = phase match
+        case Phase.HoldingHyphen(_, held) => held.toString
+        case Phase.ClosedHyphen(_, held) => held.toString
+        case _ => ""
       flushJoined()
       if ws.nonEmpty then buf.append(ws)
 
     private def flushJoined(): Unit =
-      if joining then parkJoined()
-      joining = false
-      closed = false
-      skipIntroducedWs = false
+      phase match
+        case Phase.Idle => ()
+        case Phase.Accumulating(joined) => parkJoined(joined)
+        case Phase.HoldingHyphen(joined, _) => parkJoined(joined)
+        case Phase.Closed(joined) => parkJoined(joined)
+        case Phase.ClosedHyphen(joined, _) => parkJoined(joined)
+        case Phase.SkipWs(joined) => parkJoined(joined)
+      phase = Phase.Idle
       val tokens: List[String] = parked
       parked = Nil
       tokens.foreach: token =>
@@ -120,53 +130,26 @@ object PlainText:
 
     private def appendAtom(text: String): Unit =
       if text.isEmpty then ()
-      else if !joining then buf.append(text)
-      else appendJoining(text)
+      else phase match
+        case Phase.Idle => buf.append(text)
+        case _ => appendJoining(text)
 
     private def appendJoining(text: String): Unit =
       if text.isEmpty then ()
-      else if !joining then buf.append(text)
-      else if skipIntroducedWs then
-        val (ws, rest) = text.span(_.isWhitespace)
-        buf.append(ws)
-        if rest.nonEmpty then
-          skipIntroducedWs = false
-          appendJoining(rest)
-      else if hyphenPending then
-        val (ws, rest) = text.span(_.isWhitespace)
-        if rest.isEmpty then held.append(ws)
-        else if ws.nonEmpty || held.nonEmpty then
-          val boundary: String = held.toString + ws
-          held.clear()
-          hyphenPending = false
-          flushJoined()
-          buf.append(boundary)
-          appendJoining(rest)
-        else
-          hyphenPending = false
-          closed = true
-          appendJoining(text)
-      else if closed then
-        val (ws, afterWs) = text.span(_.isWhitespace)
-        if ws.nonEmpty then
-          flushJoined()
+      else phase match
+        case Phase.Idle =>
+          buf.append(text)
+        case Phase.SkipWs(joined) =>
+          val (ws, rest) = text.span(_.isWhitespace)
           buf.append(ws)
-          appendJoining(afterWs)
-        else if text.head == breakHyphen then
-          buf.append(breakHyphen)
-          hyphenPending = true
-          appendJoining(text.drop(1))
-        else
-          val (chunk, after) = text.span(c => c != breakHyphen && !c.isWhitespace)
-          buf.append(chunk)
-          appendJoining(after)
-      else
-        val (run, rest) = text.span(isLetterOrNumber)
-        if run.nonEmpty then
-          buf.append(run)
-          joined.append(run)
-          appendJoining(rest)
-        else
+          if rest.nonEmpty then
+            phase = Phase.Accumulating(joined)
+            appendJoining(rest)
+        case Phase.HoldingHyphen(joined, held) =>
+          appendHyphenPending(joined, held, text)
+        case Phase.ClosedHyphen(joined, held) =>
+          appendHyphenPending(joined, held, text)
+        case Phase.Closed(joined) =>
           val (ws, afterWs) = text.span(_.isWhitespace)
           if ws.nonEmpty then
             flushJoined()
@@ -174,14 +157,46 @@ object PlainText:
             appendJoining(afterWs)
           else if text.head == breakHyphen then
             buf.append(breakHyphen)
-            hyphenPending = true
+            phase = Phase.ClosedHyphen(joined, new StringBuilder)
             appendJoining(text.drop(1))
           else
-            val (punct, after) = text.span: c =>
-              !c.isWhitespace && c != breakHyphen && !isLetterOrNumber(c)
-            buf.append(punct)
-            closed = true
+            val (chunk, after) = text.span(c => c != breakHyphen && !c.isWhitespace)
+            buf.append(chunk)
             appendJoining(after)
+        case Phase.Accumulating(joined) =>
+          val (run, rest) = text.span(isLetterOrNumber)
+          if run.nonEmpty then
+            buf.append(run)
+            joined.append(run)
+            appendJoining(rest)
+          else
+            val (ws, afterWs) = text.span(_.isWhitespace)
+            if ws.nonEmpty then
+              flushJoined()
+              buf.append(ws)
+              appendJoining(afterWs)
+            else if text.head == breakHyphen then
+              buf.append(breakHyphen)
+              phase = Phase.HoldingHyphen(joined, new StringBuilder)
+              appendJoining(text.drop(1))
+            else
+              val (punct, after) = text.span: c =>
+                !c.isWhitespace && c != breakHyphen && !isLetterOrNumber(c)
+              buf.append(punct)
+              phase = Phase.Closed(joined)
+              appendJoining(after)
+
+    private def appendHyphenPending(joined: StringBuilder, held: StringBuilder, text: String): Unit =
+      val (ws, rest) = text.span(_.isWhitespace)
+      if rest.isEmpty then held.append(ws)
+      else if ws.nonEmpty || held.nonEmpty then
+        val boundary: String = held.toString + ws
+        flushJoined()
+        buf.append(boundary)
+        appendJoining(rest)
+      else
+        phase = Phase.Closed(joined)
+        appendJoining(text)
 
   def visible(element: Xml.Element, skipNotes: Boolean, skipTips: Boolean): String =
     val buf: StringBuilder = element.getChildren.foldLeft(new StringBuilder): (acc, node) =>
