@@ -3,7 +3,7 @@ package org.podval.tools.publish.page
 import org.podval.store.{Store, Stores}
 import org.podval.tools.publish.markup
 import org.podval.tools.publish.markup.{AssetRef, EntityKind, HtmlMarkup, PageErrorKind, PageErrorReporter, TeiMarkup}
-import org.podval.tools.publish.site.{Href, Pages, Path, PathMatch, Site}
+import org.podval.tools.publish.site.{Href, LinkTarget, Pages, Path, PathMatch, Site}
 import org.podval.tools.publish.util.Strings
 import org.podval.xml.Xml
 
@@ -195,17 +195,21 @@ private[publish] final class PageResolver(
         val pathString: String = pathStringRaw.trim
         val isWiki: Boolean = AssetRef.isWikiEmbed(element)
         val stripped: Xml.Element = AssetRef.clearWikiEmbed(element)
-        val href: Href = Href.parse(pathString)
-        if pathString.isEmpty || !from.site.isInternalLink(pathString, errorReporter) then stripped
-        else if !href.asset then stripped
-        else lookupAsset(href, pathString, from, isWiki) match
-          case None =>
-            if reportMissing then
-              errorReporter.error(PageErrorKind.MissingAsset, s"missing asset '$ref'")
-            stripped.add(AssetRef.UnresolvedClass)
-          case Some(page) =>
-            val url: String = page.path.toString + fragment.fold("")(f => s"#$f")
-            stripped.set(attr, url)
+        from.site.classifyLink(pathString, errorReporter) match
+          case LinkTarget.Site(_) =>
+            val (pathOnly, _) = pathString.span(_ != '?')
+            val href: Href = Href.parse(pathOnly)
+            if !href.asset then stripped
+            else lookupAsset(href, pathOnly, from, isWiki) match
+              case None =>
+                if reportMissing then
+                  errorReporter.error(PageErrorKind.MissingAsset, s"missing asset '$ref'")
+                stripped.add(AssetRef.UnresolvedClass)
+              case Some(page) =>
+                val url: String = page.path.toString + fragment.fold("")(f => s"#$f")
+                stripped.set(attr, url)
+          case _ =>
+            stripped
 
   private def lookupAsset(href: Href, pathString: String, from: Page, isWiki: Boolean): Option[Page] =
     val absolute: Boolean = href.absolute || (isWiki && pathString.contains("/"))

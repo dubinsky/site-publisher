@@ -91,19 +91,25 @@ final class Site(options: SiteOptions) extends HeadContribution:
   def https(path: String): String = Site.https(domain, path)
 
   // `mailto:` has a null host, so it is not a self-link; the comparison is the href host against `domain`.
-  def sameSiteHost(uri: URI): Boolean =
-    val hrefHost: String = uri.getHost
-    hrefHost != null && hrefHost.equalsIgnoreCase(domain.written)
+  def sameSiteHost(host: String): Boolean =
+    host.equalsIgnoreCase(domain.written)
 
-  def isInternalLink(
-    href: String,
-    errorReporter: PageErrorReporter
-  ): Boolean =
+  def sameSiteHost(uri: URI): Boolean =
+    Option(uri.getHost).exists(sameSiteHost)
+
+  def classifyLink(raw: String, errorReporter: PageErrorReporter): LinkTarget =
     try
-      val uri: URI = URI(href)
-      if sameSiteHost(uri) then errorReporter.error(PageErrorKind.SelfLink, href)
-      uri.getScheme == null
-    catch case e: URISyntaxException => true
+      val uri: URI = URI(raw)
+      Option(uri.getHost) match
+        case Some(host) if sameSiteHost(host) =>
+          errorReporter.error(PageErrorKind.SelfLink, raw)
+          LinkTarget.SameHost(host)
+        case None if uri.getScheme == null =>
+          LinkTarget.Site(Href.parse(raw))
+        case _ =>
+          LinkTarget.OffSite
+    catch case _: URISyntaxException =>
+      LinkTarget.Site(Href.parse(raw))
 
   // Terms before pages: store axes and catalog titles resolve while pages load.
   val terms: TermCatalog = Site.loadTerms(sourceDirectory)

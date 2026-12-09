@@ -5,6 +5,7 @@ import org.podval.tools.publish.markup
 import org.podval.tools.publish.markup.{Bibliography, BibliographyItem, Citation, DocumentHeader, EntityKind, Footnote,
   Glossary, Ids, LanguageCode, PageErrorKind, PageErrorReporter, Pb, Section, Tip, Toc, Transclusion, WikiBlocks,
   WikiLink}
+import org.podval.tools.publish.site.LinkTarget
 import org.podval.tools.publish.util.IdGenerator
 import org.podval.xml.{Xml, XmlElement}
 import java.io.File
@@ -150,8 +151,10 @@ object PageContent:
 
     // This has to happen before calculating backlinks.
     if result.isA && !Section.isPermalink(result) then result.getHref.foreach: href =>
-      if source.page.site.isInternalLink(href, source) then
-        result = result.add(markup.Link.InternalLinkClass)
+      source.page.site.classifyLink(href, source) match
+        case LinkTarget.Site(_) =>
+          result = result.add(markup.Link.InternalLinkClass)
+        case _ => ()
 
     // Embed
     if result.isA && WikiLink.isTranscluded(result) then result.getHref.foreach: href =>
@@ -298,8 +301,9 @@ final class PageContent private(
   private def markInternalLink(element: Xml.Element): Xml.Element =
     if element.isA && !Section.isPermalink(element) then
       element.getHref.fold(element): href =>
-        if source.page.site.isInternalLink(href, source) then element.add(markup.Link.InternalLinkClass)
-        else element
+        source.page.site.classifyLink(href, source) match
+          case LinkTarget.Site(_) => element.add(markup.Link.InternalLinkClass)
+          case _ => element
     else element
 
   private lazy val bibliography: Bibliography =

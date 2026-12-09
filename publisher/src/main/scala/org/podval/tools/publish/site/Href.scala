@@ -19,6 +19,11 @@ final case class Href(
   def findMode: PathMatch =
     if absolute || relativeFile then PathMatch.Full else PathMatch.Suffix
 
+enum LinkTarget derives CanEqual:
+  case Site(href: Href)
+  case OffSite
+  case SameHost(host: String)
+
 enum PathMatch derives CanEqual:
   case Full
   case Suffix

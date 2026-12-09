@@ -257,3 +257,133 @@ final class LinkSpec extends AnyFunSuite:
     finally
       NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
   }
+
+  test("a protocol-relative url on another host is off-site") {
+    val path: NioPath = NioFiles.createTempDirectory("site-publisher-protocol-relative")
+    try
+      val dir: File = path.toFile
+      Files.write(
+        File(dir, "_site_config.yml"),
+        """title: Protocol Relative
+          |description: //host is off-site
+          |domain: link.test
+          |author: Test
+          |email: test@link.test
+          |""".stripMargin
+      )
+      Files.write(
+        File(dir, "index.md"),
+        """---
+          |title: Home
+          |---
+          |[cdn](//cdn.example/a.png)
+          |![cdn](//cdn.example/a.png)
+          |""".stripMargin
+      )
+      val target: File = File(dir, "_site")
+      Site(SiteOptions(
+        sourceDirectoryPath = dir.getAbsolutePath,
+        targetDirectoryNameOpt = Some(target.getAbsolutePath),
+        treatErrorsAsWarnings = true,
+        logLevel = Level.WARN
+      )).generate()
+      val page: String = Files.read(File(target, "index.html"))
+      val link: String = tagContaining(page, """href="//cdn.example/a.png"""")
+      assert(!link.contains("internal-link"), link)
+      val image: String = tagContaining(page, """src="//cdn.example/a.png"""")
+      assert(!image.contains("unresolved-asset"), image)
+      val errors: String = Files.read(File(target, "errors.html"))
+      assert(!errors.contains("cdn.example"), errors)
+    finally
+      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
+  }
+
+  test("a protocol-relative same-host url is a self-link without internal-link") {
+    val path: NioPath = NioFiles.createTempDirectory("site-publisher-same-host-protocol")
+    try
+      val dir: File = path.toFile
+      Files.write(
+        File(dir, "_site_config.yml"),
+        """title: Same Host
+          |description: //domain is a self-link
+          |domain: www.alter-rebbe.org
+          |author: Test
+          |email: test@example.test
+          |""".stripMargin
+      )
+      Files.write(
+        File(dir, "index.md"),
+        """---
+          |title: Home
+          |---
+          |[same](//www.alter-rebbe.org/x)
+          |""".stripMargin
+      )
+      val target: File = File(dir, "_site")
+      Site(SiteOptions(
+        sourceDirectoryPath = dir.getAbsolutePath,
+        targetDirectoryNameOpt = Some(target.getAbsolutePath),
+        treatErrorsAsWarnings = true,
+        logLevel = Level.WARN
+      )).generate()
+      val page: String = Files.read(File(target, "index.html"))
+      val link: String = tagContaining(page, """href="//www.alter-rebbe.org/x"""")
+      assert(!link.contains("internal-link"), link)
+      val errors: String = Files.read(File(target, "errors.html"))
+      assert(errors.contains("spurious external"), errors)
+      assert(errors.contains("//www.alter-rebbe.org/x"), errors)
+    finally
+      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
+  }
+
+  test("an asset query is dropped only at asset lookup") {
+    val path: NioPath = NioFiles.createTempDirectory("site-publisher-asset-query")
+    try
+      val dir: File = path.toFile
+      Files.write(
+        File(dir, "_site_config.yml"),
+        """title: Asset Query
+          |description: query stays on page links
+          |domain: link.test
+          |author: Test
+          |email: test@link.test
+          |""".stripMargin
+      )
+      Files.write(File(dir, "a.png"), "png")
+      Files.write(
+        File(dir, "notes.md"),
+        """---
+          |title: Notes
+          |---
+          |Body.
+          |""".stripMargin
+      )
+      Files.write(
+        File(dir, "index.md"),
+        """---
+          |title: Home
+          |---
+          |![shot](a.png?v=1#fig)
+          |[page](notes?v=1)
+          |""".stripMargin
+      )
+      val target: File = File(dir, "_site")
+      Site(SiteOptions(
+        sourceDirectoryPath = dir.getAbsolutePath,
+        targetDirectoryNameOpt = Some(target.getAbsolutePath),
+        treatErrorsAsWarnings = true,
+        logLevel = Level.WARN
+      )).generate()
+      val page: String = Files.read(File(target, "index.html"))
+      val image: String = tagContaining(page, """src="/a.png#fig"""")
+      assert(!image.contains("?"), image)
+      assert(page.contains("""href="notes?v=1""""), page)
+      assert(Path.fromHref("a.png?v=1").extension.contains("png?v=1"))
+    finally
+      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
+  }
+
+  private def tagContaining(html: String, needle: String): String =
+    val at: Int = html.indexOf(needle)
+    require(at >= 0, html)
+    html.substring(html.lastIndexOf('<', at), html.indexOf('>', at) + 1)
