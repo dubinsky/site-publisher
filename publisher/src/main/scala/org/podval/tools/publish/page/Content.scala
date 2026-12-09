@@ -228,7 +228,11 @@ object Content:
       case Some(_) if authored => reject("ref with names")
       case Some(id) =>
         source.page.site.terms.terms.find(_.id == id) match
-          case Some(term) => IndexLabel.PluralTerm(term)
+          case Some(term) =>
+            val spec: Language.Spec = source.languageSpec
+            val code: String = spec.language.fold("no language")(_.name)
+            if term.plural(spec).isEmpty then reject(s"No plural for term ${term.id} ($code)")
+            else IndexLabel.PluralTerm(term)
           case None => reject(s"Unknown term: $id")
 
   private[publish] def expectedEntityFileName(displayName: String): String =

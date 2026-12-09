@@ -33,11 +33,6 @@ object StoreTree:
   def namesOf(page: Page): Names =
     page.store.flatMap(_.pluralTerm) match
       case Some(term) =>
-        val spec: Language.Spec = page.site.languageSpec
-        if term.plural(spec).isEmpty then
-          throw IllegalArgumentException(
-            s"No plural for term ${term.id} ($spec) in ${page.sourcePath.fold(page.path.toString)(_.toString)}"
-          )
         val copied: Seq[Name] = term.names.names.filter(_.plural.isDefined).map: name =>
           Name(name.plural.get, name.languageSpec)
         Names(copied)

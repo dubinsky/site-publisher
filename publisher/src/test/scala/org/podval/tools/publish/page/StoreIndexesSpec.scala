@@ -589,24 +589,40 @@ final class StoreIndexesSpec extends AnyFunSuite:
       assert(errors.split(java.util.regex.Pattern.quote(sentence), -1).length - 1 == 1, errors)
   }
 
-  test("a ref with no plural in the site language fails in namesOf") {
-    val caught: IllegalArgumentException = intercept[IllegalArgumentException] {
+  test("a ref with no plural in the site language is a bad label") {
+    val sentence: String = "No plural for term shelf (ru)"
+    val terms: String =
+      """<Terms>
+        |  <term id="shelf" selector="yes">
+        |    <name lang="en" n="shelf" plural="shelves"/>
+        |    <name lang="ru" n="полка"/>
+        |  </term>
+        |</Terms>
+        |""".stripMargin
+    def check(file: String, xml: String)(labelOf: Page => IndexLabel)(extra: (Site, Page) => Unit): Unit =
       openSite(Map(
         "_site_config.yml" -> refConfig,
-        "_terms.xml" ->
-          """<Terms>
-            |  <term id="shelf" selector="yes">
-            |    <name lang="en" n="shelf" plural="shelves"/>
-            |    <name lang="ru" n="полка"/>
-            |  </term>
-            |</Terms>
-            |""".stripMargin,
-        "shelf.xml" -> """<store ref="shelf" plural="yes"/>"""
-      ))(_.generate())
+        "_terms.xml" -> terms,
+        file -> xml
+      )): site =>
+        site.generate()
+        val items: Seq[String] = badLabelItems(html(site.targetDirectory, "errors.html"))
+        val hits: Seq[String] = items.filter(item => item.contains(sentence) && item.contains(s"/$file"))
+        assert(hits.length == 1, items.mkString("\n"))
+        assert(hits.head.contains(s"bad label: $sentence"), hits.head)
+        val page: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == s"/$file")).get
+        assert(labelOf(page) == IndexLabel.Rejected(sentence))
+        extra(site, page)
+
+    check("shelf.xml", """<store ref="shelf" plural="yes"/>""")(_.store.get.label) { (_, page) =>
+      assert(!page.names.names.exists(_.name.contains("shelves")))
     }
-    assert(caught.getMessage.contains("No plural for term shelf"), caught.getMessage)
-    assert(caught.getMessage.contains("/shelf.xml"), caught.getMessage)
-    assert(!caught.getMessage.contains("Archives"), caught.getMessage)
+    check("lists.xml", """<entityLists ref="shelf" plural="yes"/>""")(page =>
+      page.doc.flatMap(_.asEntityLists).get.index.label
+    ) { (site, page) =>
+      val published: String = html(site.targetDirectory, page.publishedPath.toString.stripPrefix("/"))
+      assert(!published.contains("shelves"), published)
+    }
   }
 
   test("prose on the tree and flat indexes is a backlink and a generated href is not") {
