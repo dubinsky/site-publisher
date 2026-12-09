@@ -914,7 +914,7 @@ final class FootnoteSpec extends AnyFunSuite:
         !node.asElement.exists: el =>
           Footnote.isLink(el) && Footnote.getCorrelationId(el) == "doc"
     )
-    val emitted: Map[String, Footnote] = Footnote.numbered(
+    val (emitted, _) = Footnote.numbered(
       chunk,
       notes,
       PageErrorReporter.Silent,
@@ -954,7 +954,7 @@ final class FootnoteSpec extends AnyFunSuite:
     ))
     val (notes, stripped) = Footnote.harvest(xml)
     val reporter: RecordingReporter = RecordingReporter()
-    val emitted: Map[String, Footnote] = Footnote.numbered(
+    val (emitted, _) = Footnote.numbered(
       stripped,
       notes,
       reporter,
@@ -987,7 +987,7 @@ final class FootnoteSpec extends AnyFunSuite:
         !node.asElement.exists: el =>
           Footnote.isLink(el) && Footnote.getCorrelationId(el) == "p2"
     )
-    val emitted: Map[String, Footnote] = Footnote.numbered(
+    val (emitted, _) = Footnote.numbered(
       chunk,
       notes,
       PageErrorReporter.Silent,

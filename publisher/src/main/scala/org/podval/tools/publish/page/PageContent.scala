@@ -228,7 +228,7 @@ final class PageContent private(
     val (scopeReport, emitLeftovers) = footnoteRender match
       case FootnoteRender.FullPage => (source: PageErrorReporter, true)
       case FootnoteRender.Chunk => (PageErrorReporter.Silent, false)
-    val emitted: Map[String, Footnote] = Footnote.numbered(
+    val (emitted, tableGroups) = Footnote.numbered(
       expanded,
       combined,
       scopeReport,
@@ -245,7 +245,8 @@ final class PageContent private(
       emitted,
       emitLeftovers = emitLeftovers,
       chrome = footnoteChrome,
-      isLayoutTable = isLayoutTable
+      isLayoutTable = isLayoutTable,
+      tableGroups = tableGroups
     )
 
     // Resolve citations

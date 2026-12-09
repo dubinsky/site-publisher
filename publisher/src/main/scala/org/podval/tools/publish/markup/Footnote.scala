@@ -195,7 +195,7 @@ object Footnote:
     if combined.isEmpty && linkIds(stripped).isEmpty then xml
     else
       reportOrphans(combined, stripped, report)
-      val emitted: Map[String, Footnote] = numbered(
+      val (emitted, tableGroups) = numbered(
         stripped,
         combined,
         report,
@@ -206,7 +206,8 @@ object Footnote:
         stripped,
         emitted,
         chrome = report.interfaceChrome,
-        isLayoutTable = isLayoutTable
+        isLayoutTable = isLayoutTable,
+        tableGroups = tableGroups
       )
       resolveTree(withBodies, combined, emitted, attachTip = true, report)
 
@@ -260,23 +261,32 @@ object Footnote:
     hostFootnotes: Map[String, Footnote] = Map.empty,
     emitLeftovers: Boolean = true,
     isLayoutTable: Xml.Element => Boolean = everyTable
-  ): Map[String, Footnote] =
+  ): (Map[String, Footnote], Seq[(Xml.Element, Seq[String])]) =
     val hostAssigned: Assigned =
       hostTree.fold(Assigned.empty): tree =>
         assignScopes(tree, hostFootnotes, localTables, report, isLayoutTable)
     val treeAssigned: Assigned =
-      assignScopes(tree, combined, localTables, report, isLayoutTable, skip = hostAssigned.kinds.keySet)
+      assignScopes(
+        tree,
+        combined,
+        localTables,
+        report,
+        isLayoutTable,
+        skip = hostAssigned.kinds.keySet,
+        prior = hostAssigned.kinds
+      )
     val kinds: Map[String, Kind] = hostAssigned.kinds ++ treeAssigned.kinds
     val cycleIds: Set[String] = hostAssigned.cycleIds ++ treeAssigned.cycleIds
-    remapEmitted(
+    val emitted: Map[String, Footnote] = remapEmitted(
       tree,
       combined,
       kinds,
       cycleIds,
       hostTreeIds = hostTree.fold(Set.empty[String])(linkIds(_).toSet),
       emitLeftovers = emitLeftovers,
-      isLayoutTable = isLayoutTable
+      tableGroups = treeAssigned.tableGroups
     )
+    (emitted, treeAssigned.tableGroups)
 
   // Add bodies of the footnotes referenced in the selected XML
   def appendReferenced(
@@ -284,10 +294,11 @@ object Footnote:
     footnotes: Map[String, Footnote],
     emitLeftovers: Boolean = true,
     chrome: Option[(String, String)] = None,
-    isLayoutTable: Xml.Element => Boolean = everyTable
+    isLayoutTable: Xml.Element => Boolean = everyTable,
+    tableGroups: Seq[(Xml.Element, Seq[String])] = Seq.empty
   ): Xml.Element =
     val wrapped: Xml.Element =
-      if footnotes.values.exists(isTableScope) then wrapTables(xml, footnotes, isLayoutTable)
+      if footnotes.values.exists(isTableScope) then wrapTables(xml, footnotes, tableGroups, isLayoutTable)
       else xml
     val treeIds: Seq[String] = linkIds(wrapped).distinct
     val treeDocs: Seq[Footnote] = treeIds.flatMap(footnotes.get).filter(isDocumentScope)
@@ -356,16 +367,17 @@ object Footnote:
   // gatherWithContext has one context slot; a table inside a tip would hide the tip.
   private enum Kind derives CanEqual:
     case Document
-    case Table
+    case Table(table: Xml.Element)
     case Nested(parentId: String)
 
   private final class Assigned(
     val kinds: Map[String, Kind],
-    val cycleIds: Set[String]
+    val cycleIds: Set[String],
+    val tableGroups: Seq[(Xml.Element, Seq[String])]
   )
 
   private object Assigned:
-    val empty: Assigned = Assigned(Map.empty, Set.empty)
+    val empty: Assigned = Assigned(Map.empty, Set.empty, Seq.empty)
 
   private def assignScopes(
     tree: Xml.Element,
@@ -373,18 +385,29 @@ object Footnote:
     localTables: Boolean,
     report: PageErrorReporter,
     isLayoutTable: Xml.Element => Boolean,
-    skip: Set[String] = Set.empty
+    skip: Set[String] = Set.empty,
+    prior: Map[String, Kind] = Map.empty
   ): Assigned =
+    val allOccs: Seq[(String, Option[Xml.Element])] =
+      if !localTables then linkIds(tree).distinct.map(_ -> None)
+      else collectOccurrences(tree, isLayoutTable)
     val treeOccs: Seq[(String, Option[Xml.Element])] =
-      if !localTables then
-        linkIds(tree).distinct.filterNot(skip.contains).map(_ -> None)
-      else
-        collectOccurrences(tree, isLayoutTable).filter((id, _) => !skip.contains(id))
+      allOccs.filter((id, _) => !skip.contains(id))
     val noteOccs: Seq[(String, String)] =
       footnotes.toSeq.flatMap: (parentId, footnote) =>
         if skip.contains(parentId) then Seq.empty
         else linkIds(footnote.nodes).distinct.filterNot(skip.contains).map(_ -> parentId)
-    combine(treeOccs, noteOccs, report)
+    val classified: Assigned = combine(treeOccs, noteOccs, report)
+    val kindsForGroups: Map[String, Kind] = prior ++ classified.kinds
+    val tableOccs: Seq[(String, Xml.Element)] = allOccs.flatMap: (id, loc) =>
+      kindsForGroups.get(id) match
+        case Some(Kind.Table(_)) => loc.map(id -> _)
+        case _ => None
+    val tableGroups: Seq[(Xml.Element, Seq[String])] =
+      uniqueEq(tableOccs.map(_._2)).map: table =>
+        val ids: Seq[String] = tableOccs.filter((_, element) => element eq table).map(_._1).distinct
+        (table, ids)
+    Assigned(classified.kinds, classified.cycleIds, tableGroups)
 
   /** `None` is running text; `Some(table)` is that layout table (identity). */
   private def collectOccurrences(
@@ -433,7 +456,7 @@ object Footnote:
           report.error(PageErrorKind.FootnoteScopeConflict, s"footnote '$id' has conflicting scopes")
           Kind.Document
         else if hasDocument then Kind.Document
-        else if tables.size == 1 then Kind.Table
+        else if tables.size == 1 then Kind.Table(tables.head)
         else if tables.size > 1 then
           report.error(PageErrorKind.FootnoteScopeConflict, s"footnote '$id' has conflicting scopes")
           Kind.Document
@@ -445,7 +468,7 @@ object Footnote:
       id -> kind
     .toMap
     val (flattened: Map[String, Kind], cycleIds: Set[String]) = flattenCycles(initial, report)
-    Assigned(promoteDeep(flattened, report), cycleIds)
+    Assigned(promoteDeep(flattened, report), cycleIds, Seq.empty)
 
   private def flattenCycles(
     kinds: Map[String, Kind],
@@ -511,7 +534,7 @@ object Footnote:
     cycleIds: Set[String],
     hostTreeIds: Set[String],
     emitLeftovers: Boolean,
-    isLayoutTable: Xml.Element => Boolean
+    tableGroups: Seq[(Xml.Element, Seq[String])]
   ): Map[String, Footnote] =
     val treeDocumentIds: Seq[String] =
       linkIds(tree).distinct.filter(id => kinds.get(id).contains(Kind.Document))
@@ -536,17 +559,13 @@ object Footnote:
             !hostTreeIds.contains(id)
     val documentIds: Seq[String] =
       (treeDocumentIds ++ fromBodies ++ leftoverCycle ++ leftoverDocument).distinct
-    val occurrences: Seq[(String, Option[Xml.Element])] = collectOccurrences(tree, isLayoutTable)
-    val tableOccs: Seq[(String, Xml.Element)] = occurrences.flatMap: (id, loc) =>
-      if kinds.get(id).contains(Kind.Table) then loc.map(id -> _) else None
-    val tables: Seq[Xml.Element] = uniqueEq(tableOccs.map(_._2))
     val documentEmitted: Seq[(String, Footnote)] =
       numberBySeries(documentIds, combined): (id, footnote, n) =>
         remapped(footnote, id, n, FootnoteScope.Document, footnote.nodes)
     val tableEmitted: Seq[(String, Footnote)] =
-      tables.zipWithIndex.flatMap: (table, index) =>
+      tableGroups.zipWithIndex.flatMap: (group, index) =>
+        val ids: Seq[String] = group._2
         val k: Int = index + 1
-        val ids: Seq[String] = tableOccs.filter((_, t) => t eq table).map(_._1).distinct
         numberBySeries(ids, combined): (id, footnote, n) =>
           remapped(footnote, id, n, FootnoteScope.Table(k), footnote.nodes)
     val parents: Map[String, Footnote] = (documentEmitted ++ tableEmitted).toMap
@@ -580,6 +599,7 @@ object Footnote:
   private def wrapTables(
     element: Xml.Element,
     footnotes: Map[String, Footnote],
+    groups: Seq[(Xml.Element, Seq[String])],
     isLayoutTable: Xml.Element => Boolean,
     insideTip: Boolean = false
   ): Xml.Element =
@@ -588,14 +608,14 @@ object Footnote:
       val nextTip: Boolean = insideTip || PlainText.isTip(element)
       val withChildren: Xml.Element = element.setChildren(
         element.getChildren.map: child =>
-          child.asElement.fold(child)(el => wrapTables(el, footnotes, isLayoutTable, nextTip))
+          child.asElement.fold(child)(el => wrapTables(el, footnotes, groups, isLayoutTable, nextTip))
       )
-      if nextTip || !isLayoutTable(withChildren) then withChildren
+      if nextTip || !isLayoutTable(element) then withChildren
       else
-        val ids: Seq[String] = collectOccurrences(withChildren, isLayoutTable)
-          .flatMap: (id, loc) =>
-            Option.when(loc.exists(_ eq withChildren))(id)
-          .distinct
+        val ids: Seq[String] = groups
+          .find((table, _) => table eq element)
+          .map(_._2)
+          .getOrElse(Seq.empty)
           .filter(id => footnotes.get(id).exists(isTableScope))
         if ids.isEmpty then withChildren
         else
