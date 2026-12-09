@@ -117,13 +117,10 @@ abstract class Page(
   // Note: not final: overridden in AssetWithSourcePath
   def sourcePath: Option[Path] = source.map(_.sourcePath)
 
-  /** Source stem when `sourcePath` exists, otherwise the written path's last segment. */
   final def fileName: String =
     sourcePath.map(_.fileName).getOrElse(path.fileName)
 
-  /** `PageSource.fileName` when this page has a source.
-    * Do not parse `path.fileName` in that case: `2020-10-23-photo` and `photo` are different bases.
-    */
+  /** Do not parse `path.fileName` when a source exists: `2020-10-23-photo` and `photo` are different bases. */
   final def parsedFileName: FileName =
     source.map(_.fileName).getOrElse(FileName(fileName))
 

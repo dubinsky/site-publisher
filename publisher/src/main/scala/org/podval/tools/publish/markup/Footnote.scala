@@ -13,17 +13,14 @@ enum FootnoteSeries derives CanEqual:
   case End
   case Foot
 
-  /** Document fragment stem. */
   def stem: String = this match
     case End => "_footnote"
     case Foot => "_source_fn"
 
-  /** Table fragment token. */
   def table: String = this match
     case End => "fn"
     case Foot => "sfn"
 
-  /** Nested fragment token. */
   def nested: String = this match
     case End => "n"
     case Foot => "sn"

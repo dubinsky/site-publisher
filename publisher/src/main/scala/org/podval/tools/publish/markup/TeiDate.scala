@@ -54,7 +54,13 @@ object TeiDate:
     if !element.isNamed("date") || element.get(Converted).isDefined then element
     else
       given Language.Spec = errorReporter.languageSpec
-      val value: DateValue = dateValue(element, errorReporter)
+      val value: DateValue =
+        val parsed: Temporal = temporal(element)
+        val julian: Boolean =
+          parsed match
+            case Temporal.Absent => false
+            case _ => sourceIsJulian(element, errorReporter)
+        DateValue(parsed, julian)
       value.temporal match
         case Temporal.Absent =>
           element
@@ -100,14 +106,6 @@ object TeiDate:
     element.get("calendar").map(_.trim).filter(_.nonEmpty) match
       case Some(calendar) => calendar == julianCalendarRef
       case None => errorReporter.teiDefaultCalendarIsJulian
-
-  private def dateValue(element: Xml.Element, errorReporter: PageErrorReporter): DateValue =
-    val parsed: Temporal = temporal(element)
-    val julian: Boolean =
-      parsed match
-        case Temporal.Absent => false
-        case _ => sourceIsJulian(element, errorReporter)
-    DateValue(parsed, julian)
 
   private def schematronErrors(values: Map[String, String]): Seq[String] =
     val endOrder: Seq[String] = Seq("notBefore", "notAfter", "from", "to")
