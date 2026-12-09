@@ -30,7 +30,11 @@ object GraphJson:
         s"graph has ${vertices.size} nodes; layout will be slow; " +
           "exclude-path-prefixes (source paths) or leave graph off"
       )
-    s"""{"version":$version,"nodes":[${vertices.map(nodeJson).mkString(",")}],"edges":[${edges.map(edgeJson).mkString(",")}]}"""
+    Json.obj(Seq(
+      "version" -> version.toString,
+      "nodes" -> Json.arr(vertices.map(nodeJson)),
+      "edges" -> Json.arr(edges.map(edgeJson))
+    ))
 
   private def asVertex(page: Page): Option[FullMarkupPage] =
     GraphOwner.included(page, page.site.config.graph.excludePathPrefixes)
@@ -52,18 +56,22 @@ object GraphJson:
     page.sourcePath.flatMap(_.path.headOption).getOrElse("")
 
   private def nodeJson(page: FullMarkupPage): String =
-    val fields: List[String] = List(
-      s""""id":${Json.string(idOf(page))}""",
-      s""""title":${Json.string(page.title)}""",
-      s""""href":${Json.string(idOf(page))}""",
-      s""""kind":${Json.string(kindOf(page))}""",
-      s""""group":${Json.string(groupOf(page))}""",
-      s""""tags":[${page.tags.map(Json.string).mkString(",")}]"""
-    ) ++ NamedWindows.targetAttr(page).toList.map(name => s""""target":${Json.string(name)}""")
-    fields.mkString("{", ",", "}")
+    val fields: Seq[(String, String)] = Seq(
+      "id" -> Json.string(idOf(page)),
+      "title" -> Json.string(page.title),
+      "href" -> Json.string(idOf(page)),
+      "kind" -> Json.string(kindOf(page)),
+      "group" -> Json.string(groupOf(page)),
+      "tags" -> Json.arr(page.tags.map(Json.string))
+    ) ++ NamedWindows.targetAttr(page).toList.map(name => "target" -> Json.string(name))
+    Json.obj(fields)
 
   private def edgeJson(edge: Edge): String =
-    s"""{"source":${Json.string(edge.source)},"target":${Json.string(edge.target)},"kind":${Json.string(edge.kind)}}"""
+    Json.obj(Seq(
+      "source" -> Json.string(edge.source),
+      "target" -> Json.string(edge.target),
+      "kind" -> Json.string(edge.kind)
+    ))
 
   private def linkEdges(site: Site, ids: Set[String]): Seq[Edge] =
     val body: Seq[Edge] = site.backLinks.all.flatMap: link =>

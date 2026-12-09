@@ -126,11 +126,11 @@ object Seo:
       fields.archiveLocation.toSeq.map(tag("z:archiveLocation", _))
 
   private def person(name: String): String =
-    obj("@type" -> Json.string("Person"), "name" -> Json.string(name))
+    Json.obj(Seq("@type" -> Json.string("Person"), "name" -> Json.string(name)))
 
   private def creatorsJson(names: Seq[String]): String = names match
     case Seq(one) => person(one)
-    case many => many.map(person).mkString("[", ",", "]")
+    case many => Json.arr(many.map(person))
 
   private def jsonLd(
     page: MarkupPage,
@@ -149,17 +149,14 @@ object Seo:
       Some("headline" -> Json.string(page.displayTitle)),
       Some("description" -> Json.string(desc)),
       authorValue.map("author" -> _),
-      Some("publisher" -> obj(
+      Some("publisher" -> Json.obj(Seq(
         "@type" -> Json.string("Organization"),
         "name" -> Json.string(page.site.config.title)
-      )),
+      ))),
       published.map("datePublished" -> Json.string(_)),
       modified.map("dateModified" -> Json.string(_)),
       Option.when(kind == "BlogPosting")(
-        "mainEntityOfPage" -> obj("@type" -> Json.string("WebPage"), "@id" -> Json.string(url))
+        "mainEntityOfPage" -> Json.obj(Seq("@type" -> Json.string("WebPage"), "@id" -> Json.string(url)))
       )
     ).flatten
-    obj(fields *)
-
-  private def obj(fields: (String, String)*): String =
-    fields.map((key, value) => s"${Json.string(key)}:$value").mkString("{", ",", "}")
+    Json.obj(fields)

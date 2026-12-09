@@ -16,3 +16,13 @@ object Json:
       case c if c < 32 => f"\\u${c.toInt}%04x"
       case c => c.toString
     s"\"$escaped\""
+
+  /** Compact object. `key` is raw and escaped with `string`. `value` is already-encoded JSON
+    * (a `string` result, a number's digits, the token `null`, or object/array text). No spaces.
+    */
+  def obj(fields: Seq[(String, String)]): String =
+    fields.map((key, value) => s"${string(key)}:$value").mkString("{", ",", "}")
+
+  /** Compact array of already-encoded JSON values. No spaces. */
+  def arr(values: Seq[String]): String =
+    values.mkString("[", ",", "]")

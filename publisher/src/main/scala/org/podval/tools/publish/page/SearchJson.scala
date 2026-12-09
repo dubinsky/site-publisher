@@ -34,7 +34,7 @@ object SearchJson:
     val records: Seq[Record] = site.pages.pages.flatMap(asRecord).sortBy(_.href)
     val characters: Int = records.map(_.text.length).sum
     val json: String =
-      s"""{"version":$version,"records":[${records.map(recordJson).mkString(",")}]}"""
+      Json.obj(Seq("version" -> version.toString, "records" -> Json.arr(records.map(recordJson))))
     val bytes: Int = json.getBytes(StandardCharsets.UTF_8).length
     site.log.info(s"search: ${records.size} records, $characters characters, $bytes bytes → $path")
     if characters > warnCharacters then
@@ -130,16 +130,16 @@ object SearchJson:
     rootStore(page).flatMap(root => StoreTree.archiveUnder(page, root))
 
   private def recordJson(record: Record): String =
-    val fields: List[String] = List(
-      s""""href":${Json.string(record.href)}""",
-      s""""title":${Json.string(record.title)}""",
-      s""""kind":${Json.string(record.kind)}""",
-      s""""date":${Json.string(record.date)}""",
-      s""""years":[${record.years.mkString(",")}]""",
-      s""""archive":${Json.string(record.archive)}""",
-      s""""archiveLabel":${Json.string(record.archiveLabel)}""",
-      s""""path":${Json.string(record.path)}""",
-      s""""lang":${Json.string(record.lang)}""",
-      s""""text":${Json.string(record.text)}"""
-    ) ++ record.target.toList.map(name => s""""target":${Json.string(name)}""")
-    fields.mkString("{", ",", "}")
+    val fields: Seq[(String, String)] = Seq(
+      "href" -> Json.string(record.href),
+      "title" -> Json.string(record.title),
+      "kind" -> Json.string(record.kind),
+      "date" -> Json.string(record.date),
+      "years" -> Json.arr(record.years.map(_.toString)),
+      "archive" -> Json.string(record.archive),
+      "archiveLabel" -> Json.string(record.archiveLabel),
+      "path" -> Json.string(record.path),
+      "lang" -> Json.string(record.lang),
+      "text" -> Json.string(record.text)
+    ) ++ record.target.toList.map(name => "target" -> Json.string(name))
+    Json.obj(fields)

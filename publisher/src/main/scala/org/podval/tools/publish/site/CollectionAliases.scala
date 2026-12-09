@@ -51,12 +51,18 @@ object CollectionAliases:
           Path(Path.normalize(to ++ segs), request.extension.orElse(Some(HtmlMarkup.extension)))
 
   def json(table: Seq[Entry]): String =
-    val body: String = table.map: e =>
-      val indexExt: String = e.index.extension.map(ext => s""""$ext"""").getOrElse("null")
-      val toJson: String = e.to.fold("null")(strings)
-      s"""{"from":${strings(e.from)},"to":$toJson,"index":{"path":${strings(e.index.path)},"extension":$indexExt}}"""
-    .mkString(",")
-    s"""{"aliases":[$body]}\n"""
+    Json.obj(Seq("aliases" -> Json.arr(table.map: e =>
+      val indexExt: String = e.index.extension.map(Json.string).getOrElse("null")
+      val toJson: String = e.to.fold("null")(path => Json.arr(path.map(Json.string)))
+      Json.obj(Seq(
+        "from" -> Json.arr(e.from.map(Json.string)),
+        "to" -> toJson,
+        "index" -> Json.obj(Seq(
+          "path" -> Json.arr(e.index.path.map(Json.string)),
+          "extension" -> indexExt
+        ))
+      ))
+    ))) + "\n"
 
   def write(targetDirectory: File, pages: Pages): Unit =
     Files.write(File(targetDirectory, fileName), json(entries(pages)))
@@ -67,6 +73,3 @@ object CollectionAliases:
         // `doc-ru+reg` serves the same viewer as `doc`. `+reg` is not a language.
         Seq(FileName(name).transcribed.base, FacsimilePages.fileName)
       case other => other
-
-  private def strings(values: Seq[String]): String =
-    values.map(Json.string).mkString("[", ",", "]")

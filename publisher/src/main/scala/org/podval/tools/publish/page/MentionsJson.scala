@@ -55,9 +55,9 @@ object MentionsJson:
   private def emit(file: MentionsJson): String =
     val harvest: Harvest = file.site.pages.mentions
     val describedBy: Option[String] = harvest.noteByCatalog.get(file.catalog).map(Seo.canonical)
-    val persons: String = file.members.map: member =>
-      s"${Json.string(EntityLists.fileId(member))}:${personJson(member, harvest.mentions)}"
-    .mkString("{", ",", "}")
+    val persons: String = Json.obj(file.members.map: member =>
+      EntityLists.fileId(member) -> personJson(member, harvest.mentions)
+    )
     val head: Option[Git.Head] = file.site.git.head
     val fields: Seq[(String, String)] = Seq(
       Some("format" -> "1"),
@@ -67,17 +67,17 @@ object MentionsJson:
       describedBy.map(value => "describedBy" -> Json.string(value)),
       Some("persons" -> persons)
     ).flatten
-    val json: String = obj(fields)
+    val json: String = Json.obj(fields)
     val bytes: Int = json.getBytes(StandardCharsets.UTF_8).length
     file.site.log.info(s"mentions: ${file.members.size} persons, $bytes bytes → ${file.path}")
     json
 
   private def personJson(person: Page, mentions: Seq[Mention]): String =
     val cases: Seq[String] = caseObjects(person, mentions.filter(_.person == person.real))
-    obj(Seq(
+    Json.obj(Seq(
       "name" -> Json.string(EntityLists.displayName(person)),
       "url" -> Json.string(Seo.canonical(person.real)),
-      "cases" -> arr(cases)
+      "cases" -> Json.arr(cases)
     ))
 
   private def caseObjects(person: Page, mentions: Seq[Mention]): Seq[String] =
@@ -92,15 +92,15 @@ object MentionsJson:
 
   private def collectionJson(collection: Page, mentions: Seq[Mention]): String =
     val mine: Seq[Mention] = mentions.filter(m => StoreIndexes.collectionOf(m.document).contains(collection))
-    obj(Seq(
+    Json.obj(Seq(
       "address" -> Json.string(ArchivePath.collectionAddress(collection)),
       "selectors" -> selectorsOf(collection),
       "url" -> Json.string(Seo.canonical(collection)),
-      "pages" -> arr(pagesOf(collection, mine))
+      "pages" -> Json.arr(pagesOf(collection, mine))
     ))
 
   private def pagesOnly(document: Page, mentions: Seq[Mention]): String =
-    obj(Seq("pages" -> arr(pageObjects(document, mentions.filter(_.document == document)))))
+    Json.obj(Seq("pages" -> Json.arr(pageObjects(document, mentions.filter(_.document == document)))))
 
   private def pagesOf(collection: Page, mentions: Seq[Mention]): Seq[String] =
     val docs: Seq[Page] = mentions.map(_.document).distinct
@@ -130,9 +130,9 @@ object MentionsJson:
           case _ =>
             acc :+ ((mention.n, Vector(mention.form)))
     grouped.map: (n, forms) =>
-      obj(List(
+      Json.obj(List(
         n.map(value => "n" -> Json.string(value)),
-        Some("forms" -> arr(forms.map(Json.string))),
+        Some("forms" -> Json.arr(forms.map(Json.string))),
         Some("url" -> Json.string(pageUrl(document, n))),
         year.map(value => "year" -> Json.string(value))
       ).flatten)
@@ -149,14 +149,8 @@ object MentionsJson:
     val parts: Seq[String] = (ArchivePath.visibleAncestors(collection) :+ collection).flatMap: page =>
       val name: String = ArchivePath.pageDisplayName(page).trim
       ArchivePath.selectorName(page).filter(_ => name.nonEmpty).map: selector =>
-        obj(Seq("selector" -> Json.string(selector), "name" -> Json.string(name)))
-    arr(parts)
-
-  private def obj(fields: Seq[(String, String)]): String =
-    fields.map((key, value) => s""""$key":$value""").mkString("{", ",", "}")
-
-  private def arr(values: Seq[String]): String =
-    values.mkString("[", ",", "]")
+        Json.obj(Seq("selector" -> Json.string(selector), "name" -> Json.string(name)))
+    Json.arr(parts)
 
   private def filesOf(page: Page): Seq[(EntityList, Path)] = page match
     case list: EntityListPage if list.spec.kind == EntityKind.Person =>
