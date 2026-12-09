@@ -50,32 +50,32 @@ final class DirectoryPage(site: Site, path: Path) extends FullMarkupPage(site, p
 
   private def position(page: Page): Option[Int] =
     val list: List[Page] = navList(page)
-    if CollectionIndex.isReading(page) then readingPosition(list, page)
+    if page.isReading then readingPosition(list, page)
     else
       val exact: Int = list.indexOf(page)
       if exact >= 0 then Some(exact)
-      else if CollectionIndex.isTranslation(page) || store.exists {
+      else if page.isTranslation || store.exists {
         case _: CollectionContent => true
         case _: PlainStore => false
       } then
-        siblingSlot(list, CollectionIndex.baseName(page))
+        siblingSlot(list, page.baseName)
       else None
 
   /** A reading sits in the original's slot, so its neighbors are that page's neighbors. */
   private def readingPosition(list: List[Page], page: Page): Option[Int] =
-    val transcribed: FileName = CollectionIndex.parsedFileName(page).transcribed
-    val exact: Int = list.indexWhere(child => CollectionIndex.fileName(child) == transcribed.stem)
+    val transcribed: FileName = page.parsedFileName.transcribed
+    val exact: Int = list.indexWhere(child => child.fileName == transcribed.stem)
     if exact >= 0 then Some(exact)
     else siblingSlot(list, transcribed.base)
 
   /** Original's slot. Not collection-only: a translation in an ordinary folder sits here too. */
   private def siblingSlot(list: List[Page], base: String): Option[Int] =
-    val i: Int = list.indexWhere(child => CollectionIndex.baseName(child) == base)
+    val i: Int = list.indexWhere(child => child.baseName == base)
     Option.when(i >= 0)(i)
 
   /** Readings and translations stay out of prev/next in every directory. A listing may still link them. */
   private def navList(page: Page): List[Page] =
-    listFor(page).filterNot(child => CollectionIndex.isReading(child) || CollectionIndex.isTranslation(child))
+    listFor(page).filterNot(child => child.isReading || child.isTranslation)
 
   private def listFor(page: Page): List[Page] =
     storeChildrenVar.getOrElse(

@@ -3,7 +3,7 @@ package org.podval.tools.publish.site
 import org.podval.metadata.Names
 import org.podval.store.{Store, Stores}
 import org.podval.tools.publish.markup.{EntityKind, EntityListSpec, PageErrorKind, PageErrorReporter}
-import org.podval.tools.publish.page.{Alias, Alternates, CollectionIndex, DirectoryPage,
+import org.podval.tools.publish.page.{Alias, Alternates, DirectoryPage,
   EmbeddedAsset, EntityListPage, EntityLists, EntityListsContent, FacsimilePage, FacsimilePages, Feed, FrontMatter,
   GraphJson, GraphPage, ResolvedLink, MapPage, MarkupPage, MentionsJson, Page, PageParticipation,
   PageRegistry, PageResolver, PageScanner, PageSource, PlaceMap, Robots,
@@ -136,7 +136,7 @@ final class Pages(private[publish] val site: Site):
     siteStoreVar = Some(StoreTree.siteStore(pages, Names(site.config.title)))
     installCollectionAliases()
     alternatesVar = Alternates.build(site)
-    CollectionIndex.reportReadings(site)
+    Page.reportReadings(site)
 
     site.errors.throwIfErrors()
 

@@ -112,9 +112,9 @@ object MentionsJson:
       case directory: DirectoryPage =>
         CollectionIndex.originalsUnder(directory).filter(docs.contains)
       case _ =>
-        docs.filterNot(CollectionIndex.isTranslation).sortBy(CollectionIndex.baseName)
+        docs.filterNot(_.isTranslation).sortBy(_.baseName)
     val translations: Seq[Page] =
-      docs.filter(CollectionIndex.isTranslation).sortBy(CollectionIndex.baseName)
+      docs.filter(_.isTranslation).sortBy(_.baseName)
     val used: Set[Page] = (originals ++ translations).toSet
     val leftover: Seq[Page] = docs.filterNot(used.contains).sortBy(_.publishedPath.toString)
     originals ++ translations ++ leftover
@@ -182,7 +182,7 @@ object MentionsJson:
     EntityLists.listPath(catalog, spec).withExtension("json")
 
   private def mentionsIn(page: Page): Seq[Mention] =
-    if CollectionIndex.isReading(page) || !page.doc.exists(_.publishesTei) then Seq.empty
+    if page.isReading || !page.doc.exists(_.publishesTei) then Seq.empty
     else
       val seen: mutable.Set[(Page, Option[String], String)] = mutable.Set.empty
       page.doc.toSeq.flatMap(_.mentions).flatMap: name =>
@@ -202,7 +202,7 @@ object MentionsJson:
       originalOf(mention.document).forall(original => !keys.contains((mention.person, original, mention.n)))
 
   private def originalOf(page: Page): Option[Page] =
-    if !CollectionIndex.isTranslation(page) then None
+    if !page.isTranslation then None
     else page.site.pages.alternates.cluster(page).map(_.original.page)
 
   private def resolveNote(catalog: Page, ptr: Option[Xml.Element]): Option[(Page, Page)] =

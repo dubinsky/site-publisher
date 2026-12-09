@@ -95,7 +95,7 @@ object StoreIndexes:
   /** Store path, then the document's file stem, in the breadcrumb spelling. */
   def documentPath(page: Page, root: Page): String =
     val path: String = pathHeaderHorizontal(page, root)
-    val next: String = CollectionIndex.baseName(page)
+    val next: String = page.baseName
     if path.isEmpty then next else s"$path${ArchivePath.join}$next"
 
   def collectionOf(page: Page): Option[Page] =
@@ -108,8 +108,8 @@ object StoreIndexes:
     pages.filter: page =>
       page.isInstanceOf[FullMarkupPage] &&
         page.doc.exists(_.publishesTei) &&
-        !CollectionIndex.isTranslation(page) &&
-        !CollectionIndex.isReading(page) &&
+        !page.isTranslation &&
+        !page.isReading &&
         StoreTree.ancestors(page).exists(_.path == root.path)
 
   def collectionsUnder(root: Page): Seq[Page] =

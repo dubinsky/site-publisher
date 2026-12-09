@@ -45,7 +45,7 @@ object SearchJson:
 
   private def asRecord(page: Page): Option[Record] =
     GraphOwner.included(page, page.site.config.search.excludePathPrefixes)
-      .filterNot(CollectionIndex.isReading)
+      .filterNot(_.isReading)
       .flatMap(recordOf)
 
   private def recordOf(page: FullMarkupPage): Option[Record] =

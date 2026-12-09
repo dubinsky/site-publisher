@@ -180,7 +180,7 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
 
   final def translationLinks: Seq[Xml.Element] =
     val page: MarkupPage = formatSourcePage.getOrElse(this)
-    if CollectionIndex.isReading(page) then Seq.empty
+    if page.isReading then Seq.empty
     else site.pages.alternates.others(page).map: member =>
       a(
         className := "nav-item translation",
@@ -194,7 +194,7 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
   /** On the original only, after the language links. Not an autonym and not `hreflang`. */
   final def readingLinks: Seq[Xml.Element] =
     val page: MarkupPage = formatSourcePage.getOrElse(this)
-    CollectionIndex.readingOf(page).toSeq.map: reading =>
+    page.readingOf.toSeq.map: reading =>
       a(
         className := "nav-item reading",
         href := reading.publishedPath.toString,

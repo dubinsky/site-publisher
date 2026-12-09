@@ -1,8 +1,8 @@
 package org.podval.tools.publish.page
 
 import org.podval.metadata.Names
-import org.podval.tools.publish.markup.EntityKind
-import org.podval.tools.publish.site.{Path, Site}
+import org.podval.tools.publish.markup.{EntityKind, LanguageCode, PageErrorKind}
+import org.podval.tools.publish.site.{FileName, Path, Site}
 import org.podval.tools.publish.util.{Date, Http, Icon}
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
@@ -117,6 +117,35 @@ abstract class Page(
   // Note: not final: overridden in AssetWithSourcePath
   def sourcePath: Option[Path] = source.map(_.sourcePath)
 
+  /** Source stem when `sourcePath` exists, otherwise the written path's last segment. */
+  final def fileName: String =
+    sourcePath.map(_.fileName).getOrElse(path.fileName)
+
+  /** `PageSource.fileName` when this page has a source.
+    * Do not parse `path.fileName` in that case: `2020-10-23-photo` and `photo` are different bases.
+    */
+  final def parsedFileName: FileName =
+    source.map(_.fileName).getOrElse(FileName(fileName))
+
+  final def isReading: Boolean = parsedFileName.reading
+  final def isTranslation: Boolean = parsedFileName.lang.isDefined
+  final def baseName: String = parsedFileName.base
+
+  /** The `+reg` sibling of this page, same extension and parent. A reading has none. */
+  final def readingOf: Option[MarkupPage] =
+    sourcePath.filter(source => !FileName(source.fileName).reading).flatMap: source =>
+      val readingPath: Path =
+        Path(source.path.init :+ (source.fileName + FileName.readingSuffix), source.extension)
+      site.pages.pages.collectFirst:
+        case candidate: MarkupPage if candidate.sourcePath.contains(readingPath) => candidate
+
+  /** The sibling this reading transcribes. Not the translation's unsuffixed original. */
+  final def originalOfReading: Option[Page] =
+    sourcePath.filter(source => FileName(source.fileName).reading).flatMap: source =>
+      val originalPath: Path =
+        Path(source.path.init :+ FileName(source.fileName).transcribed.stem, source.extension)
+      site.pages.pages.find(_.sourcePath.contains(originalPath))
+
   final def content: Option[PageContent] = source.map(_.content)
   final def content[A](f: PageContent => Option[A]): Option[A] = content.flatMap(f)
   final def doc: Option[Content] = content.map(_.doc)
@@ -226,3 +255,36 @@ object Page:
     className := "page-list",
     pages.map(page => li(page.ref(cls = cls)))
   )
+
+  /** After the scan. The reading's file code, before the site fallback, must equal the original's. */
+  def reportReadings(site: Site): Unit =
+    site.pages.pages.foreach:
+      case reading: MarkupPage if reading.isReading =>
+        reading.sourcePath.foreach: source =>
+          val _ = reading.lang
+          reading.originalOfReading match
+            case Some(original: MarkupPage) =>
+              val _ = original.lang
+              reportReadingLanguage(site, reading, original, source)
+            case _ =>
+              site.error(source, PageErrorKind.FileName, s"no original for ${sourceFile(source)}")
+      case _ =>
+
+  private def reportReadingLanguage(
+    site: Site,
+    reading: MarkupPage,
+    original: MarkupPage,
+    source: Path
+  ): Unit =
+    if !reading.source.exists(_.languageDisagrees) then
+      val left: Option[LanguageCode] = reading.source.flatMap(_.fileLanguage)
+      val right: Option[LanguageCode] = original.source.flatMap(_.fileLanguage)
+      if left.map(_.code) != right.map(_.code) then
+        site.error(
+          source,
+          PageErrorKind.FileName,
+          s"Wrong language in ${sourceFile(source)}: ${left.fold("")(_.code)} != ${right.fold("")(_.code)}"
+        )
+
+  private def sourceFile(source: Path): String =
+    source.fileName + source.extension.fold("")("." + _)

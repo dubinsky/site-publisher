@@ -1,9 +1,9 @@
 package org.podval.tools.publish.page
 
 import org.podval.metadata.{Language, TermCatalog}
-import org.podval.tools.publish.markup.{CollectionPart, DocumentHeader, LanguageCode, Messages, PageErrorKind,
+import org.podval.tools.publish.markup.{CollectionPart, DocumentHeader, Messages, PageErrorKind,
   PageErrorReporter, PageType, Pb, TeiMarkup}
-import org.podval.tools.publish.site.{FileName, Path, Site}
+import org.podval.tools.publish.site.Site
 import org.podval.xml.{CssClass, Xml, XmlElement}
 
 /** Collection directory index: collector `table.collection-index`, generated at render.
@@ -49,7 +49,7 @@ object CollectionIndex:
   def listingChildren(store: StoreContent, children: List[Page]): List[Page] =
     store match
       case _: CollectionContent =>
-        children.filterNot(page => isTranslation(page) || isReading(page))
+        children.filterNot(page => page.isTranslation || page.isReading)
       case _: PlainStore =>
         children
 
@@ -58,72 +58,9 @@ object CollectionIndex:
       .filterNot(_.isDirectory)
       .filter(page => page.listedInDirectory || page.leafIndex)
       .filter(_.path.path.init == directory.path.path.init)
-      .filterNot(isTranslation)
-      .filterNot(isReading)
-      .sortBy(baseName)
-
-  def isTranslation(page: Page): Boolean = parsedFileName(page).lang.isDefined
-
-  def isReading(page: Page): Boolean = parsedFileName(page).reading
-
-  def baseName(page: Page): String = parsedFileName(page).base
-
-  def fileName(page: Page): String =
-    page.sourcePath.map(_.fileName).getOrElse(page.path.fileName)
-
-  /** Do not parse `page.path.fileName` when a source path exists: the two stems
-    * parse to different bases (`2020-10-23-photo` vs `photo`).
-    */
-  def parsedFileName(page: Page): FileName =
-    page.source.map(_.fileName).getOrElse(FileName(fileName(page)))
-
-  /** The `+reg` sibling of this page, same extension and parent. A reading has none. */
-  def readingOf(page: Page): Option[MarkupPage] =
-    page.sourcePath.filter(source => !FileName(source.fileName).reading).flatMap: source =>
-      val readingPath: Path =
-        Path(source.path.init :+ (source.fileName + FileName.readingSuffix), source.extension)
-      page.site.pages.pages.collectFirst:
-        case candidate: MarkupPage if candidate.sourcePath.contains(readingPath) => candidate
-
-  /** The sibling this reading transcribes. Not the translation's unsuffixed original. */
-  def originalOfReading(page: Page): Option[Page] =
-    page.sourcePath.filter(source => FileName(source.fileName).reading).flatMap: source =>
-      val originalPath: Path =
-        Path(source.path.init :+ FileName(source.fileName).transcribed.stem, source.extension)
-      page.site.pages.pages.find(_.sourcePath.contains(originalPath))
-
-  /** After the scan. The reading's file code, before the site fallback, must equal the original's. */
-  def reportReadings(site: Site): Unit =
-    site.pages.pages.foreach:
-      case reading: MarkupPage if isReading(reading) =>
-        reading.sourcePath.foreach: source =>
-          val _ = reading.lang
-          originalOfReading(reading) match
-            case Some(original: MarkupPage) =>
-              val _ = original.lang
-              reportReadingLanguage(site, reading, original, source)
-            case _ =>
-              site.error(source, PageErrorKind.FileName, s"no original for ${sourceFile(source)}")
-      case _ =>
-
-  private def reportReadingLanguage(
-    site: Site,
-    reading: MarkupPage,
-    original: MarkupPage,
-    source: Path
-  ): Unit =
-    if !reading.source.exists(_.languageDisagrees) then
-      val left: Option[LanguageCode] = reading.source.flatMap(_.fileLanguage)
-      val right: Option[LanguageCode] = original.source.flatMap(_.fileLanguage)
-      if left.map(_.code) != right.map(_.code) then
-        site.error(
-          source,
-          PageErrorKind.FileName,
-          s"Wrong language in ${sourceFile(source)}: ${left.fold("")(_.code)} != ${right.fold("")(_.code)}"
-        )
-
-  private def sourceFile(source: Path): String =
-    source.fileName + source.extension.fold("")("." + _)
+      .filterNot(_.isTranslation)
+      .filterNot(_.isReading)
+      .sortBy(_.baseName)
 
   private def listingOriginals(page: Page): Seq[Page] =
     page match
@@ -139,7 +76,7 @@ object CollectionIndex:
       cell("author", convertedNodes(document, PageHeader.joinedInner(header.toSeq.flatMap(_.authors)))),
       cell("addressee", convertedNodes(document, header.flatMap(_.addressee).toSeq.map(el => el: Xml.Node))),
       cell("language", languageCell(document)),
-      cell("document", Seq(documentLink(document, baseName(document)))),
+      cell("document", Seq(documentLink(document, document.baseName))),
       cell("pages", pagesCell(document, header, store.pageType)),
       cell("transcriber", convertedNodes(document, PageHeader.joinedInner(header.toSeq.flatMap(_.transcribers))))
     )
@@ -179,7 +116,7 @@ object CollectionIndex:
 
   /** Document total and one closed disclosure per non-zero leaf count, on one line above the table. */
   private def counts(site: Site, store: CollectionContent, originals: Seq[Page])(using Language.Spec): Seq[Xml.Node] =
-    val ordered: Seq[Page] = originals.sortBy(baseName)
+    val ordered: Seq[Page] = originals.sortBy(_.baseName)
     val headers: Seq[(Page, DocumentHeader)] = ordered.flatMap: document =>
       document.doc.flatMap(_.documentHeader).map(document -> _)
     val missing: Seq[(Page, Pb)] = headers.flatMap: (document, header) =>
@@ -275,7 +212,7 @@ object CollectionIndex:
   ): Seq[(Option[Xml.Element], Seq[Page])] =
     if parts.isEmpty then
       if documents.nonEmpty then
-        error(page, "Documents left over: " + documents.map(baseName).mkString(", "))
+        error(page, "Documents left over: " + documents.map(_.baseName).mkString(", "))
         result :+ (None, documents)
       else result
     else if documents.isEmpty then
@@ -285,7 +222,7 @@ object CollectionIndex:
       result :+ take(page, parts.head, documents)
     else
       val nextFrom: String = parts.tail.head.from
-      val (partDocuments: Seq[Page], tail: Seq[Page]) = documents.span(doc => baseName(doc) != nextFrom)
+      val (partDocuments: Seq[Page], tail: Seq[Page]) = documents.span(doc => doc.baseName != nextFrom)
       split(page, result :+ take(page, parts.head, partDocuments), parts.tail, tail)
 
   private def take(
@@ -297,8 +234,8 @@ object CollectionIndex:
       error(page, s"No documents for part from=${part.from}")
       (part.title, documents)
     else
-      if baseName(documents.head) != part.from then
-        error(page, s"Incorrect 'from' document: expected ${part.from}, got ${baseName(documents.head)}")
+      if documents.head.baseName != part.from then
+        error(page, s"Incorrect 'from' document: expected ${part.from}, got ${documents.head.baseName}")
       (part.title, documents)
 
   private def error(page: Page, message: String): Unit =

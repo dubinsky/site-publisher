@@ -15,8 +15,8 @@ object FacsimilePages:
 
   def needed(page: FullMarkupPage): Boolean =
     page.site.config.facsimilesUrl.isDefined &&
-    !CollectionIndex.isTranslation(page) &&
-    !CollectionIndex.isReading(page) &&
+    !page.isTranslation &&
+    !page.isReading &&
     present(page).nonEmpty
 
   def path(document: Page): Path = document.path.add(fileName).html
@@ -41,18 +41,18 @@ object FacsimilePages:
 
   def original(page: Page): Page =
     // A reading maps to its base sibling first. A translation of that sibling then maps as before.
-    val stripped: Page = CollectionIndex.originalOfReading(page).getOrElse(page)
-    if !CollectionIndex.isTranslation(stripped) then stripped
+    val stripped: Page = page.originalOfReading.getOrElse(page)
+    if !stripped.isTranslation then stripped
     else
-      val base: String = CollectionIndex.baseName(stripped)
+      val base: String = stripped.baseName
       stripped.parent.toSeq.flatMap: directory =>
         directory.site.pages.pages.filter: sibling =>
           sibling.isInstanceOf[FullMarkupPage] &&
           !sibling.isDirectory &&
           sibling.parent.contains(directory) &&
-          !CollectionIndex.isTranslation(sibling) &&
-          !CollectionIndex.isReading(sibling) &&
-          CollectionIndex.baseName(sibling) == base
+          !sibling.isTranslation &&
+          !sibling.isReading &&
+          sibling.baseName == base
       .headOption.getOrElse(stripped)
 
   def imageFor(document: FullMarkupPage, n: String, pb: Pb)(using Language.Spec): (String, String) =
