@@ -3,5 +3,7 @@ self: Podval/site-publisher
 includes:
   - repo: dubinsky/podval-gradle
     path: Podval/podval-gradle
+    property: podvalGradleDir
   - repo: dubinsky/xml
     path: Podval/xml
+    property: xmlDir
