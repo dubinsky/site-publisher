@@ -21,20 +21,25 @@ sealed abstract class Content:
 
   /** Collection index layout (`html.wide`). */
   final def wide: Boolean = this match
-    case store: StoreContent => store match
-      case _: CollectionContent => true
-      case _: PlainStore => false
-    case _ => false
+    case _: CollectionContent => true
+    case _: PlainStore => false
+    case _: DocumentContent => false
+    case _: EntityContent => false
+    case _: MarkupContent => false
+    case _: MalformedContent => false
+    case _: EntityListsContent => false
 
   def listTitle: Option[String] = None
 
   /** No `ul.page-list`. Collection or entity-lists. */
   final def suppressDirectoryListing: Boolean = this match
-    case store: StoreContent => store match
-      case _: CollectionContent => true
-      case _: PlainStore => false
+    case _: CollectionContent => true
     case _: EntityListsContent => true
-    case _ => false
+    case _: PlainStore => false
+    case _: DocumentContent => false
+    case _: EntityContent => false
+    case _: MarkupContent => false
+    case _: MalformedContent => false
 
   /** This is a TEI document (`DocumentContent`). */
   final def publishesTei: Boolean = this match
