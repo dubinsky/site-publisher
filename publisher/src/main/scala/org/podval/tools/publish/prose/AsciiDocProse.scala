@@ -100,7 +100,10 @@ object AsciiDocProse extends ProseFormatter:
           val joined: String = joinParsed(parsed)
           val tokens = AsciiDocScanner.tokens(joined)
           val laid: String = ProseLayout.layout(
-            tokens, options, contentColumn, contPrefix(node, contentColumn), AsciiDocLeadIn.matches
+            tokens, options, contentColumn, contPrefix(node, contentColumn),
+            (following, sentenceBreak) =>
+              if sentenceBreak && AsciiDocLeadIn.isDescriptionTerm(following) then false
+              else AsciiDocLeadIn.matches(following)
           )
           val text: String = if end > start && body.charAt(end - 1) == '\n' then laid + "\n" else laid
           Some(ProseLayout.Edit(start, end, text))

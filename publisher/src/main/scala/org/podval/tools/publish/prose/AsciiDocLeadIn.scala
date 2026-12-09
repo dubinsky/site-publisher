@@ -21,9 +21,9 @@ object AsciiDocLeadIn:
   )
 
   def matches(remainder: String): Boolean =
-    prefix.exists(_.findPrefixMatchOf(remainder).isDefined) || descriptionTerm(remainder)
+    prefix.exists(_.findPrefixMatchOf(remainder).isDefined) || isDescriptionTerm(remainder)
 
-  private def descriptionTerm(remainder: String): Boolean =
+  private[prose] def isDescriptionTerm(remainder: String): Boolean =
     val line: String = remainder.takeWhile(_ != '\n')
     val marker: Int = line.indexOf("::")
     if marker <= 0 then false
@@ -33,7 +33,13 @@ object AsciiDocLeadIn:
       val boundary: Boolean = after.headOption.exists(ch => ch == ' ' || ch == '\t')
       boundary && !term.head.isWhitespace && !term.contains(':') && !sentenceBoundary(term)
 
-  private def sentenceBoundary(text: String): Boolean =
-    text.sliding(2).exists: pair =>
-      val mark: Char = pair.charAt(0)
-      (mark == '.' || mark == '?' || mark == '!') && pair.charAt(1).isWhitespace
+  private def sentenceBoundary(term: String): Boolean =
+    def walk(rest: List[ProseLayout.Token]): Boolean = rest match
+      case Nil => false
+      case head :: tail =>
+        val ended: Boolean = head match
+          case word: ProseLayout.Token.Word =>
+            ProseLayout.endsSentence(ProseLayout.visible(word), ProseLayout.nextWord(tail))
+          case _ => false
+        ended || walk(tail)
+    walk(AsciiDocScanner.tokens(term))

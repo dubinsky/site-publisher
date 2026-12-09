@@ -7,7 +7,7 @@ import ProseLayout.Token.{Spaces, Word}
 final class ProseLayoutSpec extends AnyFunSuite:
   private val sentences = ProseOptions(width = 120, sentencePerLine = true)
   private val wrapped = ProseOptions(width = 120, sentencePerLine = false)
-  private def noLead(text: String): Boolean = false
+  private def noLead(text: String, sentenceBreak: Boolean): Boolean = false
 
   private def lay(text: String): String = ProseLayout.layout(words(text), sentences, 0, "", noLead)
 
@@ -93,9 +93,13 @@ final class ProseLayoutSpec extends AnyFunSuite:
   }
 
   test("a lead-in stays on the previous line") {
-    val ordered: String = ProseLayout.layout(words("Done. 1. Next item"), sentences, 0, "", MarkdownLeadIn.matches)
+    val ordered: String = ProseLayout.layout(
+      words("Done. 1. Next item"), sentences, 0, "", (following, _) => MarkdownLeadIn.matches(following)
+    )
     assert(!ordered.split("\n").exists(_.startsWith("1.")))
-    val heading: String = ProseLayout.layout(words("Done. # Title here"), sentences, 0, "", MarkdownLeadIn.matches)
+    val heading: String = ProseLayout.layout(
+      words("Done. # Title here"), sentences, 0, "", (following, _) => MarkdownLeadIn.matches(following)
+    )
     assert(heading == "Done. # Title here")
     assert(!heading.contains("\\"))
   }

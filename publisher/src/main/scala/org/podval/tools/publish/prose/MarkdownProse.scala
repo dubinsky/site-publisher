@@ -87,7 +87,9 @@ object MarkdownProse extends ProseFormatter:
         val lineStart: Int = startOfLine(source, start)
         val already: Int = ProseLayout.columns(source.substring(lineStart, start))
         val tokens: List[Token] = paragraphTokens(paragraph, source)
-        val body: String = ProseLayout.layout(tokens, options, already, contPrefix, MarkdownLeadIn.matches)
+        val body: String = ProseLayout.layout(
+          tokens, options, already, contPrefix, (following, _) => MarkdownLeadIn.matches(following)
+        )
         val text: String = if source.substring(start, end).endsWith("\n") then body + "\n" else body
         Some(ProseLayout.Edit(start, end, text))
 

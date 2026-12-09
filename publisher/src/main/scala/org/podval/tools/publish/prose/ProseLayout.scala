@@ -40,7 +40,7 @@ object ProseLayout:
     options: ProseOptions,
     already: Int,
     contPrefix: String,
-    leadIn: String => Boolean
+    leadIn: (String, Boolean) => Boolean
   ): String =
     val out = new StringBuilder
     var column: Int = already
@@ -72,7 +72,7 @@ object ProseLayout:
           val widthBreak: Boolean =
             options.width > 0 && tail.nonEmpty && column + columns(text) + nextWidth > options.width
           val wantBreak: Boolean = (sentenceBreak || widthBreak) && !lineEmpty
-          if wantBreak && !leadIn(following) then
+          if wantBreak && !leadIn(following, sentenceBreak) then
             newline()
             go(tail, if sentenceBreak then Hold.No else holdAfterSpace(hold, tail))
           else
@@ -217,7 +217,7 @@ object ProseLayout:
     case Token.Word(text, left, right) => endsSentence(left + text + right, nextWord(tail))
     case _ => false
 
-  private def nextWord(tail: List[Token]): Option[String] =
+  private[prose] def nextWord(tail: List[Token]): Option[String] =
     val rest: List[Token] = tail.dropWhile:
       case Token.Spaces(_) => true
       case _ => false
@@ -226,7 +226,7 @@ object ProseLayout:
       case Token.Atom(text) :: _ => Some(text)
       case _ => None
 
-  private def endsSentence(visibleText: String, next: Option[String]): Boolean =
+  private[prose] def endsSentence(visibleText: String, next: Option[String]): Boolean =
     val core: String = stripClosers(visibleText)
     if core.isEmpty then false
     else if abbreviations.contains(core.toLowerCase) || isDottedAbbreviation(core) || isInitial(core, next) then false

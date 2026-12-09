@@ -241,11 +241,14 @@ final class AsciiDocProseSpec extends AnyFunSuite:
     assert(!AsciiDocLeadIn.matches("Hello world. See the operator:: now. Next."))
     assert(AsciiDocLeadIn.matches("See the operator:: now"))
     assert(AsciiDocLeadIn.matches("See the operator:: now. Next."))
+    assert(AsciiDocLeadIn.matches("See Mr. Smith:: bio"))
+    assert(AsciiDocLeadIn.matches("See U.S. Smith:: bio"))
+    assert(!AsciiDocLeadIn.matches("I. Did:: now"))
     val source: String = "Hello world.\nSee the operator:: now. Next.\n"
     val once: String = format(source)
-    assert(once == "Hello world. See the operator:: now.\nNext.\n", once)
+    assert(once == "Hello world.\nSee the operator:: now.\nNext.\n", once)
     assert(structure(source) == List("document:", "paragraph:Hello world. See the operator:: now. Next."))
-    assert(structure(once) == List("document:", "dlist:"))
+    assert(structure(once) == List("document:", "paragraph:Hello world. See the operator:: now. Next."))
   }
 
   test("a width that does not fit in an int is rejected") {
