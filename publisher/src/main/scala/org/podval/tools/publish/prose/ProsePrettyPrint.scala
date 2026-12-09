@@ -56,24 +56,26 @@ object ProsePrettyPrint:
           true
 
   private def formatFile(file: File, options: ProseOptions, prose: ProseFormatter): Boolean =
-    Files.readUtf8(file) match
-      case Left(_) =>
+    val markupRead = Files.readUtf8(file)
+    val stem: String = Files.nameAndExtension(file.getName)._1
+    val side: Option[File] = FrontMatter.standAloneExtensions
+      .map(ext => new File(file.getParentFile, s"$stem.$ext"))
+      .find(_.isFile)
+    val sideRead = side.map(Files.readUtf8)
+    FrontMatter.passThrough(markupRead, sideRead) match
+      case FrontMatter.Pass.BadUtf8 =>
         skip(file.getPath, "bad-utf8")
         true
-      case Right(text) =>
-        val stem: String = Files.nameAndExtension(file.getName)._1
-        val side: Option[File] = FrontMatter.standAloneExtensions
-          .map(ext => new File(file.getParentFile, s"$stem.$ext"))
-          .find(_.isFile)
-        side.map(Files.readUtf8) match
-          case Some(Left(_)) =>
+      case FrontMatter.Pass.Asset =>
+        skip(file.getPath, "asset")
+        true
+      case FrontMatter.Pass.Format =>
+        markupRead match
+          case Left(_) =>
             skip(file.getPath, "bad-utf8")
             true
-          case decoded =>
-            if FrontMatter.isAssetPassThrough(text, decoded.flatMap(_.toOption)) then
-              skip(file.getPath, "asset")
-              true
-            else prose.format(text, options) match
+          case Right(text) =>
+            prose.format(text, options) match
               case Left(failure) =>
                 skip(file.getPath, failure.reason)
                 true

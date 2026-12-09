@@ -9,9 +9,7 @@ import org.podval.tools.publish.page.{Alias, Alternates, DirectoryPage,
   PageRegistry, PageResolver, PageScanner, PageSource, PlaceMap, Robots,
   SearchJson, SearchPage, Sitemap, StoreBind, StoreIndexPage, StoreIndexes, StoreTree,
   YearIndexPage}
-import org.podval.tools.publish.util.Files
 import org.podval.xml.Xml
-import java.io.File
 
 final class Pages(private[publish] val site: Site):
   private val registry: PageRegistry = new PageRegistry
@@ -413,21 +411,3 @@ final class Pages(private[publish] val site: Site):
 
 object Pages:
   def standAloneExtensions: Seq[String] = FrontMatter.standAloneExtensions
-
-  def isAssetPassThrough(markup: String, sidecar: Option[String]): Boolean =
-    FrontMatter.isAssetPassThrough(markup, sidecar)
-
-  /** Sidecar `asset: true` and no internal front matter: copy the file, do not process it.
-    * A directory `index` so marked stays a `DirectoryPage` (`passThrough`); write copies the file.
-    * Internal `---` plus a sidecar stays markup so `AmbiguousFrontMatter` is reported when the file is read.
-    */
-  def isAssetPassThrough(sourceDirectory: File, markupPath: Path, sidecar: Option[Path]): Boolean =
-    sidecar match
-      case None => false
-      case Some(path) =>
-        Files.readUtf8(path.file(sourceDirectory)) match
-          case Left(_) => false
-          case Right(text) =>
-            FrontMatter.parse(Some(text)).toOption.exists(_.asset) &&
-              Files.readUtf8(markupPath.file(sourceDirectory)).toOption.exists: markup =>
-                isAssetPassThrough(markup, Some(text))

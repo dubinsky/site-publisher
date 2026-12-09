@@ -8,6 +8,7 @@ import zio.blocks.chunk.Chunk
 import zio.blocks.schema.yaml.{Yaml, YamlCodec, YamlFormat, YamlReader, YamlTag, YamlWriter}
 import zio.blocks.schema.{NameMapper, Schema}
 import zio.blocks.typeid.TypeId
+import java.nio.charset.CharacterCodingException
 import scala.util.control.NonFatal
 
 // `extraKeys`, `modifiedTime`, `absent`, and `permalinkError` are case-class fields so `equals` and `copy` keep them.
@@ -133,6 +134,25 @@ object FrontMatter:
         val pad: Int = closed.interior.count(_ == '\n') + 2
         Right((Some(closed.interior), "\n" * pad + closed.body))
 
+  enum Pass derives CanEqual:
+    case Asset
+    case BadUtf8
+    case Format
+
+  def passThrough(
+    markup: Either[CharacterCodingException, String],
+    sidecar: Option[Either[CharacterCodingException, String]]
+  ): Pass = (markup, sidecar) match
+    case (_, Some(Left(_))) => Pass.BadUtf8
+    case (Left(_), _) => Pass.BadUtf8
+    case (Right(markupText), Some(Right(sideText))) if isAssetPassThrough(markupText, Some(sideText)) =>
+      Pass.Asset
+    case _ => Pass.Format
+
+  /** Sidecar `asset: true` and no internal front matter: copy the file, do not process it.
+    * A directory `index` so marked stays a `DirectoryPage` (`passThrough`); write copies the file.
+    * Internal `---` plus a sidecar stays markup so `AmbiguousFrontMatter` is reported when the file is read.
+    */
   def isAssetPassThrough(markup: String, sidecar: Option[String]): Boolean =
     sidecar.exists(text => parse(Some(text)).toOption.exists(_.asset)) &&
       (split(markup) match

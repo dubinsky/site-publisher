@@ -90,28 +90,39 @@ object PrettyPrint:
           Counts().incConsidered.incOutside
         else
           val sourcePath: Path = Path(path :+ name, extension)
-          if Pages.isAssetPassThrough(source.directory, sourcePath, sidecar(source, sourcePath)) then
-            source.log.debug(s"asset pass-through: ${relative(source, child)}")
-            Counts()
-          else
-            format(source, child, kind)
+          val markupRead = Files.readUtf8(child)
+          val sidePath: Option[Path] = sidecar(source, sourcePath)
+          val sideRead = sidePath.map(side => Files.readUtf8(side.file(source.directory)))
+          FrontMatter.passThrough(markupRead, sideRead) match
+            case FrontMatter.Pass.BadUtf8 =>
+              val reported =
+                sidePath.zip(sideRead).collect:
+                  case (side, Left(error)) => (side.file(source.directory), error)
+                .orElse(markupRead.left.toOption.map(error => (child, error)))
+              reported.foreach: (failed, error) =>
+                warn(source, failed, error.getMessage)
+              Counts().incConsidered.incBadUtf8
+            case FrontMatter.Pass.Asset =>
+              source.log.debug(s"asset pass-through: ${relative(source, child)}")
+              Counts()
+            case FrontMatter.Pass.Format =>
+              markupRead match
+                case Right(text) => format(source, child, kind, text)
+                case Left(error) =>
+                  warn(source, child, error.getMessage)
+                  Counts().incConsidered.incBadUtf8
 
   private def sidecar(source: Source, markup: Path): Option[Path] =
     FrontMatter.standAloneExtensions
       .map(markup.withExtension)
       .find(path => path.file(source.directory).isFile)
 
-  private def format(source: Source, file: File, kind: SourceKind[Nothing]): Counts =
+  private def format(source: Source, file: File, kind: SourceKind[Nothing], text: String): Counts =
     val relativePath: String = relative(source, file)
-    Files.readUtf8(file) match
-      case Left(error) =>
-        warn(source, file, error.getMessage)
-        Counts().incConsidered.incBadUtf8
-      case Right(text) =>
-        kind match
-          case SourceKind.Prose(prose) => formatProse(source, file, relativePath, text, prose)
-          case SourceKind.XmlUnclassified | SourceKind.Xml(_) | SourceKind.Other =>
-            formatXml(source, file, relativePath, text)
+    kind match
+      case SourceKind.Prose(prose) => formatProse(source, file, relativePath, text, prose)
+      case SourceKind.XmlUnclassified | SourceKind.Xml(_) | SourceKind.Other =>
+        formatXml(source, file, relativePath, text)
 
   private def formatProse(
     source: Source,
