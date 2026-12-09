@@ -1152,6 +1152,17 @@ final class TeiMarkupSpec extends AnyFunSuite:
     assert(dumped.contains("Inner."), dumped)
   }
 
+  test("place=foot inside place=foot uses the sn stem") {
+    val finished: Xml.Element = Footnote.finish(
+      process("""<p>See<note place="foot">Outer<note place="foot">Inner.</note></note>.</p>"""),
+      PageErrorReporter.Silent
+    )
+    val dumped: String = render(finished)
+    assert(dumped.contains("""id="_source_fn_1_sn_a""""), dumped)
+    assert(dumped.contains("""id="_source_fn_1_sn_src_a""""), dumped)
+    assert(!dumped.contains("""id="_source_fn_1_n_a""""), dumped)
+  }
+
   test("row/cell become tr/td and cols becomes colspan") {
     val xml: Xml.Element = process(
       """<table>

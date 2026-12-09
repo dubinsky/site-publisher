@@ -13,6 +13,21 @@ enum FootnoteSeries derives CanEqual:
   case End
   case Foot
 
+  /** Document fragment stem. */
+  def stem: String = this match
+    case End => "_footnote"
+    case Foot => "_source_fn"
+
+  /** Table fragment token. */
+  def table: String = this match
+    case End => "fn"
+    case Foot => "sfn"
+
+  /** Nested fragment token. */
+  def nested: String = this match
+    case End => "n"
+    case Foot => "sn"
+
 // Details of the footnote internal representation.
 object Footnote:
   private object CorrelationId extends XmlAttribute("footnote-correlation-id")
@@ -695,27 +710,15 @@ final class Footnote(
 
   private def markerText: String = authoredMarker.getOrElse(seriesLabel)
 
-  private def seriesStem: String = series match
-    case FootnoteSeries.End => "_footnote"
-    case FootnoteSeries.Foot => "_source_fn"
-
-  private def seriesTable: String = series match
-    case FootnoteSeries.End => "fn"
-    case FootnoteSeries.Foot => "sfn"
-
-  private def seriesNested: String = series match
-    case FootnoteSeries.End => "n"
-    case FootnoteSeries.Foot => "sn"
-
   private def linkId: String = scope match
-    case FootnoteScope.Document => s"${seriesStem}_src_$number"
-    case FootnoteScope.Table(k) => s"_table_${k}_${seriesTable}_src_$seriesLabel"
-    case FootnoteScope.Nested(_) => s"${parentBodyId.getOrElse("")}_${seriesNested}_src_$seriesLabel"
+    case FootnoteScope.Document => s"${series.stem}_src_$number"
+    case FootnoteScope.Table(k) => s"_table_${k}_${series.table}_src_$seriesLabel"
+    case FootnoteScope.Nested(_) => s"${parentBodyId.getOrElse("")}_${series.nested}_src_$seriesLabel"
 
   private[markup] def bodyId: String = scope match
-    case FootnoteScope.Document => s"${seriesStem}_$number"
-    case FootnoteScope.Table(k) => s"_table_${k}_${seriesTable}_$seriesLabel"
-    case FootnoteScope.Nested(_) => s"${parentBodyId.getOrElse("")}_${seriesNested}_$seriesLabel"
+    case FootnoteScope.Document => s"${series.stem}_$number"
+    case FootnoteScope.Table(k) => s"_table_${k}_${series.table}_$seriesLabel"
+    case FootnoteScope.Nested(_) => s"${parentBodyId.getOrElse("")}_${series.nested}_$seriesLabel"
 
   private def scopeName: Option[String] = scope match
     case FootnoteScope.Document => None
