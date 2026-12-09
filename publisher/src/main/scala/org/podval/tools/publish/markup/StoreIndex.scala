@@ -46,7 +46,7 @@ final case class StoreIndex(
   axis: Option[StoreIndex.Axis] = None,
   @Modifier.transient() listings: Seq[StoreListing] = Seq.empty,
   @Modifier.transient() parsedSelector: StoreIndex.ParsedSelector = StoreIndex.ParsedSelector.Absent,
-  // Not a listing row: a file-less `<by>` still has to be reported.
+  // Bad `<by>` texts other than the axis element. The axis text is `parsedSelector`.
   @Modifier.transient() laterSelectorFailures: Seq[String] = Seq.empty,
   // Tag field: the wrapper is `<collection>` or `<store>`.
   isCollection: Boolean = false

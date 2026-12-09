@@ -15,18 +15,12 @@ private[publish] enum ColorScheme derives CanEqual:
     case Light => "light"
     case Dark => "dark"
 
-private[publish] object ColorScheme:
-  val all: List[ColorScheme] = ColorScheme.values.toList
-
 private[publish] enum ApparatusMode derives CanEqual:
   case Distinct, Plain, Hidden
   def token: String = this match
     case Distinct => "distinct"
     case Plain => "plain"
     case Hidden => "hidden"
-
-private[publish] object ApparatusMode:
-  val all: List[ApparatusMode] = ApparatusMode.values.toList
 
 object SiteChrome:
   private val glossaryExpand: String = "glossary-expand"
@@ -35,8 +29,8 @@ object SiteChrome:
   private val facsimileAside: String = "facsimile-aside"
   val settingsDefaultOff: Seq[String] = Seq(glossaryExpand, transclusionClean)
   val settingsDefaultOn: Seq[String] = Seq(abbrExpand, facsimileAside)
-  private[publish] val apparatusModes: Seq[ApparatusMode] = ApparatusMode.all
-  private[publish] val colorSchemes: Seq[ColorScheme] = ColorScheme.all
+  private[publish] val apparatusModes: Seq[ApparatusMode] = ApparatusMode.values.toList
+  private[publish] val colorSchemes: Seq[ColorScheme] = ColorScheme.values.toList
 
   def header(site: Site, page: MarkupPage): Xml.Element =
     given Language.Spec = site.languageSpec
