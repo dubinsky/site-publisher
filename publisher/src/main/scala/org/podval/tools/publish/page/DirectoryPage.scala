@@ -54,10 +54,7 @@ final class DirectoryPage(site: Site, path: Path) extends FullMarkupPage(site, p
     else
       val exact: Int = list.indexOf(page)
       if exact >= 0 then Some(exact)
-      else if page.isTranslation || store.exists {
-        case _: CollectionContent => true
-        case _: PlainStore => false
-      } then
+      else if page.isTranslation || store.exists(_.isCollection) then
         siblingSlot(list, page.baseName)
       else None
 

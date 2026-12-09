@@ -18,7 +18,7 @@ private[publish] final case class CitationRecord(
 
 private[publish] object CitationRecord:
   private[publish] def of(page: MarkupPage): CitationRecord =
-    if page.store.exists { case _: CollectionContent => true; case _: PlainStore => false } then
+    if page.store.exists(_.isCollection) then
       val address: String = ArchivePath.collectionAddress(page)
       val visible: Option[String] = ArchivePath.collectionVisibleTitle(page)
       CitationRecord(

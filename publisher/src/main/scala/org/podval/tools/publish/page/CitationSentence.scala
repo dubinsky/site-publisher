@@ -14,7 +14,7 @@ object CitationSentence:
   def of(page: Page): String =
     given Language.Spec = page.site.languageSpec
     val parts: Seq[String] =
-      if page.store.exists { case _: CollectionContent => true; case _: PlainStore => false } then
+      if page.store.exists(_.isCollection) then
         Seq(
           Option(ArchivePath.collectionAddress(page)).filter(_.nonEmpty),
           ArchivePath.collectionVisibleTitle(page),

@@ -319,6 +319,10 @@ sealed abstract class StoreContent(
   val alias: Option[String],
   val axis: StoreAxis
 ) extends Content:
+  def isCollection: Boolean = this match
+    case _: CollectionContent => true
+    case _: PlainStore => false
+
   def pluralTerm: Option[Term] = label match
     case IndexLabel.PluralTerm(term) => Some(term)
     case IndexLabel.NoLabel | IndexLabel.Rejected(_) => None

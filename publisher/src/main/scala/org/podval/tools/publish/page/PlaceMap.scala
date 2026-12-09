@@ -92,7 +92,7 @@ object PlaceMap:
       case None => None
 
   private def isCase(page: Page): Boolean =
-    page.store.exists { case _: CollectionContent => true; case _: PlainStore => false } &&
+    page.store.exists(_.isCollection) &&
       page.parent.flatMap(_.store).flatMap(_.axis.resolved).exists(_.id == "case")
 
   private def keep(places: Seq[Place]): Seq[Place] =

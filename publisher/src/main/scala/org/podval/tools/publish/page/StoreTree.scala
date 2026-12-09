@@ -155,10 +155,7 @@ object StoreTree:
     }.getOrElse(PageType.Manuscript)
 
   private[publish] def isCollectionDocument(page: Page): Boolean =
-    page.store.isEmpty && ancestors(page).exists(_.store.exists {
-      case _: CollectionContent => true
-      case _: PlainStore => false
-    })
+    page.store.isEmpty && ancestors(page).exists(_.store.exists(_.isCollection))
 
   private[publish] def chain(page: Page): Seq[Page] =
     ancestors(page) ++ (if page.store.isDefined then Seq(page) else Seq.empty)
