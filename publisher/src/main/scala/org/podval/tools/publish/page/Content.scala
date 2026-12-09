@@ -3,7 +3,7 @@ package org.podval.tools.publish.page
 import org.podval.metadata.{Language, Name, Term}
 import org.podval.store.Selector
 import org.podval.tools.publish.markup.{CollectionPart, DocumentHeader, EntityKind, EntityListSpec, Footnote, Geo,
-  GeoResult, Ids, IndexLabel, Markup, PageErrorKind, PageType, Pb, StoreFile, StoreIndex, StoreListing, TeiMarkup,
+  GeoResult, Ids, IndexLabel, Markup, PageErrorKind, PageType, Pb, StoreIndex, StoreListing, TeiMarkup,
   Toc, WikiBlocks}
 import org.podval.tools.publish.site.Path
 import org.podval.xml.{Xml, XmlAttribute, XmlElement, XmlError}
@@ -121,7 +121,7 @@ object Content:
         case None => StoreAxis.Absent
         case Some(file) =>
           source.page.site.terms.forName(file.name) match
-            case Some(term) => StoreAxis.Resolved(Selector(term.id, term.names))
+            case Some(term) => StoreAxis.Resolved(file, Selector(term.id, term.names))
             case None =>
               val detail: String = s"'${file.name}' is not a selector"
               if firstReading && !recorded(PageErrorKind.UnknownAxis, detail) then
@@ -313,7 +313,6 @@ sealed abstract class StoreContent(
   val body: Option[Xml.Element],
   /** Harvested TEI `@alias`; wrap emits `org.podval.store.Alias`. */
   val alias: Option[String],
-  val selector: Option[StoreFile],
   val axis: StoreAxis
 ) extends Content:
   def pluralTerm: Option[Term] = label match
@@ -343,18 +342,17 @@ sealed abstract class StoreContent(
 
 object StoreContent:
   def decoded(raw: StoreIndex, label: IndexLabel, axis: StoreAxis): StoreContent =
-    val selector: Option[StoreFile] = raw.selector
     val title: Option[Xml.Element] = StoreIndex.selectTitle(raw.titles)
     if raw.isCollection then
       new CollectionContent(
         label, raw.listings, raw.names, title,
-        raw.description, raw.body, raw.alias, selector, axis,
+        raw.description, raw.body, raw.alias, axis,
         raw.parts, raw.pageType
       )
     else
       new PlainStore(
         label, raw.listings, raw.names, title,
-        raw.description, raw.body, raw.alias, selector, axis
+        raw.description, raw.body, raw.alias, axis
       )
 
 final class CollectionContent(
@@ -365,11 +363,10 @@ final class CollectionContent(
   description: Option[Xml.Element],
   body: Option[Xml.Element],
   alias: Option[String],
-  selector: Option[StoreFile],
   axis: StoreAxis,
   val parts: Seq[CollectionPart],
   val pageType: PageType
-) extends StoreContent(label, listings, names, title, description, body, alias, selector, axis):
+) extends StoreContent(label, listings, names, title, description, body, alias, axis):
   override def xml: Xml.Element = Xml.element("collection")
 
   override def markupBody(
@@ -394,9 +391,8 @@ final class PlainStore(
   description: Option[Xml.Element],
   body: Option[Xml.Element],
   alias: Option[String],
-  selector: Option[StoreFile],
   axis: StoreAxis
-) extends StoreContent(label, listings, names, title, description, body, alias, selector, axis):
+) extends StoreContent(label, listings, names, title, description, body, alias, axis):
   override def xml: Xml.Element = Xml.element("store")
 
   override def markupBody(

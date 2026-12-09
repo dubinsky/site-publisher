@@ -190,11 +190,13 @@ final class PlaceMapSpec extends AnyFunSuite:
     val source: Map[String, String] = files.updated("_terms.xml", collisionTerms)
     withSite(source = source): (site, target) =>
       val inv: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == "/inv.xml")).get
-      assert(inv.store.flatMap(_.selector).exists(_.name == "case"))
-      val stored = inv.store.flatMap(_.axis.resolved).getOrElse(fail("no axis"))
-      assert(stored.id == "shelf")
-      assert(stored.names.hasName("case"))
-      assert(stored.names.hasName("shelf"))
+      inv.store.get.axis match
+        case StoreAxis.Resolved(file, selector) =>
+          assert(file.name == "case")
+          assert(selector.id == "shelf")
+          assert(selector.names.hasName("case"))
+          assert(selector.names.hasName("shelf"))
+        case other => fail(other.toString)
       val bound = StoreTree.by(inv).get.selector
       assert(bound.id == "shelf")
       assert(bound == site.terms.selector("shelf"))
@@ -232,7 +234,6 @@ final class PlaceMapSpec extends AnyFunSuite:
       assert(!errors.contains("Not a selector:"), errors)
       val inv: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == "/inv.xml")).get
       assert(inv.store.get.axis == StoreAxis.Unknown("missing-axis"))
-      assert(inv.store.get.selector.exists(_.name == "missing-axis"))
       assert(StoreTree.by(inv).isEmpty)
       val one: Page =
         site.pages.pages.find(_.sourcePath.exists(_.toString == "/inv/missing-axis/one.xml")).get
@@ -257,7 +258,6 @@ final class PlaceMapSpec extends AnyFunSuite:
       assert(errors.split(java.util.regex.Pattern.quote(sentence), -1).length - 1 == 1, errors)
       val inv: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == "/inv.xml")).get
       assert(inv.store.get.axis == StoreAxis.Unknown("case"))
-      assert(inv.store.get.selector.exists(_.name == "case"))
   }
 
   test("an unparseable place geo is bad-geo and is omitted from the map") {

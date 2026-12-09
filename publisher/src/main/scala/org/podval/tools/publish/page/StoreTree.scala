@@ -60,7 +60,7 @@ object StoreTree:
                     hop.fold(Path(Seq(node(child))))(h => Path(Seq(h, node(child))))
                   StoreAlias(Names(aliasName), target)
             content.axis match
-              case StoreAxis.Resolved(selector) =>
+              case StoreAxis.Resolved(_, selector) =>
                 val by: By[Store] = By(selector, kids.map(node))
                 Seq(by) ++ aliases(Some(by))
               case StoreAxis.Unknown(_) =>
