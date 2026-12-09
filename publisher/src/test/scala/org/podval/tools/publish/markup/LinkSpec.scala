@@ -147,6 +147,9 @@ final class LinkSpec extends AnyFunSuite:
       val notes: Page = pageNamed(site, "notes")
       val section: ResolvedLink = resolve("#Alpha", None, notes).get
       assert(section.isIntrapage)
+      assert(section.fragment.get.isInstanceOf[Link.ToSection])
+      assert(section.fragment.get.title == "#Alpha")
+      assert(section.title == "##Alpha")
       assert(section.url == "#Alpha")
       val block: ResolvedLink = resolve("#^blk", None, notes).get
       assert(block.isIntrapage)

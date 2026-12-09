@@ -52,8 +52,7 @@ object Region:
       case Some(section: markup.Link.ToSection) => Some(Section(section.id))
       case Some(block: markup.Link.ToBlock) => Some(Block(block.id))
       case Some(toId: markup.Link.ToId) =>
-        content.xml.elements(_.getId.contains(toId.id)).headOption.map: el =>
-          if org.podval.tools.publish.markup.Section.is(el) then Section(toId.id) else Block(toId.id)
+        Some(Block(toId.id))
 
   def hostOf(anchor: Xml.Element, content: PageContent): Region =
     val id: Option[String] = anchor.getId.filter(_.nonEmpty)
