@@ -156,7 +156,7 @@ final class Site(options: SiteOptions) extends HeadContribution:
     link(
       rel := "license",
       titleAttr := name,
-      credit.licenseLink.map(url => href := url)
+      credit.licenseLink.map(url => href := url.written)
     )
 
   lazy val favicon: Option[Xml.Element] =

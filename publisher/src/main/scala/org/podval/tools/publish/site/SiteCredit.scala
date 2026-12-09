@@ -6,7 +6,7 @@ final case class SiteCredit(
   attributionName: Option[String],
   attributionDomain: Option[Hostname],
   licenseName: Option[String],
-  licenseLink: Option[String]
+  licenseLink: Option[HttpUrl]
 ) derives CanEqual
 
 object SiteCredit:
@@ -16,7 +16,7 @@ object SiteCredit:
       attributionName = config.attribution.flatMap(attribution => trimmed(attribution.name)),
       attributionDomain = config.attribution.flatMap(_.domain),
       licenseName = config.license.flatMap(license => trimmed(license.name)),
-      licenseLink = config.license.flatMap(_.link).map(_.written)
+      licenseLink = config.license.flatMap(_.link)
     )
 
   private def trimmed(raw: String): Option[String] =

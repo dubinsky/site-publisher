@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
 import org.podval.tools.publish.markup.{DocumentHeader, TeiCalendar, TeiXmlWriterConfig}
-import org.podval.tools.publish.site.{Hostname, Site, SiteCredit}
+import org.podval.tools.publish.site.{Hostname, HttpUrl, Site, SiteCredit}
 import org.podval.xml.{Xml, XmlAttribute, XmlDocument, XmlName}
 
 /** Fills `publicationStmt`, `sourceDesc`, `langUsage`, `calendarDesc`, and `revisionDesc`
@@ -80,9 +80,9 @@ object TeiStamp:
       domain.map(host => elem(root, "ptr").set("target", Site.https(host, "/")))
     elem(root, "authority", Seq(nameEl) ++ link.toSeq)
 
-  private def availabilityOf(root: Xml.Element, name: String, link: Option[String]): Xml.Element =
+  private def availabilityOf(root: Xml.Element, name: String, link: Option[HttpUrl]): Xml.Element =
     val base: Xml.Element = elem(root, "licence", Seq(Xml.text(name)))
-    val licence: Xml.Element = link.fold(base)(target => base.set("target", target))
+    val licence: Xml.Element = link.fold(base)(target => base.set("target", target.written))
     elem(root, "availability", Seq(licence)).set("status", "free")
 
   private def sourceDesc(root: Xml.Element, page: FullMarkupPage): Option[Xml.Element] =
