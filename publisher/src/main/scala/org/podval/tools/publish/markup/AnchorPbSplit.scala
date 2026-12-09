@@ -48,23 +48,24 @@ private[markup] object AnchorPbSplit:
         acc :+ piece
 
   private def wrapRuns(element: Xml.Element, pieces: Seq[Piece]): Seq[Piece] =
-    pieces.foldLeft((true, Seq.empty[Piece])):
-      case ((keepIds, acc), Piece.Break(pb)) =>
-        (keepIds, acc :+ Piece.Break(pb))
-      case ((keepIds, acc), Piece.Content(nodes)) if isBlank(nodes) =>
-        (keepIds, acc)
-      case ((keepIds, acc), Piece.Content(nodes)) =>
-        (false, acc :+ Piece.Content(Seq(cloneContent(element, nodes, keepIds))))
-    ._2
+    rebuild(element, pieces, Piece.Break.apply, cloned => Piece.Content(Seq(cloned)))
 
   private def emit(element: Xml.Element, pieces: Seq[Piece]): Seq[Xml.Node] =
-    pieces.foldLeft((true, Seq.empty[Xml.Node])):
+    rebuild(element, pieces, identity, identity)
+
+  private def rebuild[A](
+    element: Xml.Element,
+    pieces: Seq[Piece],
+    storeBreak: Xml.Element => A,
+    storeContent: Xml.Element => A
+  ): Seq[A] =
+    pieces.foldLeft((true, Seq.empty[A])):
       case ((keepIds, acc), Piece.Break(pb)) =>
-        (keepIds, acc :+ pb)
+        (keepIds, acc :+ storeBreak(pb))
       case ((keepIds, acc), Piece.Content(nodes)) if isBlank(nodes) =>
         (keepIds, acc)
       case ((keepIds, acc), Piece.Content(nodes)) =>
-        (false, acc :+ cloneContent(element, nodes, keepIds))
+        (false, acc :+ storeContent(cloneContent(element, nodes, keepIds)))
     ._2
 
   private def cloneContent(element: Xml.Element, children: Seq[Xml.Node], keepIds: Boolean): Xml.Element =
