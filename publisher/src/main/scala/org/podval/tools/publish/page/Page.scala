@@ -88,7 +88,7 @@ abstract class Page(
       sourcePath.getOrElse(path)
     )
 
-  def isAlias: Boolean = false
+  final def isAlias: Boolean = this.isInstanceOf[Alias]
 
   def real: Page = this
 
@@ -110,7 +110,7 @@ abstract class Page(
     case page: FullMarkupPage => Some(page)
     case _ => None
 
-  def isDirectory: Boolean = false
+  final def isDirectory: Boolean = this.isInstanceOf[DirectoryPage]
 
   def source: Option[PageSource] = None
 

@@ -9,8 +9,6 @@ object DirectoryPage:
   val fileName: String = Path.indexSegment
 
 final class DirectoryPage(site: Site, path: Path) extends FullMarkupPage(site, path.html):
-  override def isDirectory: Boolean = true
-
   private var passThroughSourceVar: Option[Path] = None
 
   def setPassThrough(source: Path): Unit = passThroughSourceVar = Some(source)

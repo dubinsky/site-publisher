@@ -13,8 +13,6 @@ final class Alias(
 ) with PageWithContent:
   override def participation: PageParticipation = PageParticipation(listedInDirectory = true)
 
-  override def isAlias: Boolean = true
-
   override def real: Page = page.real
 
   override protected def iconDefault: Icon = Icon("link", Icon.Solid)
