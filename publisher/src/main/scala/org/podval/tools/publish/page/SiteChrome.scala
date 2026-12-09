@@ -8,6 +8,26 @@ import org.podval.xml.Xml
 import org.podval.xml.dsl
 import org.podval.xml.dsl.{*, given}
 
+private[publish] enum ColorScheme derives CanEqual:
+  case System, Light, Dark
+  def token: String = this match
+    case System => "system"
+    case Light => "light"
+    case Dark => "dark"
+
+private[publish] object ColorScheme:
+  val all: List[ColorScheme] = ColorScheme.values.toList
+
+private[publish] enum ApparatusMode derives CanEqual:
+  case Distinct, Plain, Hidden
+  def token: String = this match
+    case Distinct => "distinct"
+    case Plain => "plain"
+    case Hidden => "hidden"
+
+private[publish] object ApparatusMode:
+  val all: List[ApparatusMode] = ApparatusMode.values.toList
+
 object SiteChrome:
   private val glossaryExpand: String = "glossary-expand"
   private val abbrExpand: String = "abbr-expand"
@@ -15,8 +35,8 @@ object SiteChrome:
   private val facsimileAside: String = "facsimile-aside"
   val settingsDefaultOff: Seq[String] = Seq(glossaryExpand, transclusionClean)
   val settingsDefaultOn: Seq[String] = Seq(abbrExpand, facsimileAside)
-  val apparatusModes: Seq[String] = Seq("distinct", "plain", "hidden")
-  val colorSchemes: Seq[String] = Seq("system", "light", "dark")
+  private[publish] val apparatusModes: Seq[ApparatusMode] = ApparatusMode.all
+  private[publish] val colorSchemes: Seq[ColorScheme] = ColorScheme.all
 
   def header(site: Site, page: MarkupPage): Xml.Element =
     given Language.Spec = site.languageSpec
@@ -161,12 +181,12 @@ object SiteChrome:
       span(id := "setting-color-scheme-label", className := "site-settings-choice-label", Messages.text("settings.color")),
       div(
         className := "site-settings-radios",
-        colorSchemes.map: value =>
-          val text: String = value match
-            case "system" => Messages.text("settings.system")
-            case "light" => Messages.text("settings.light")
-            case "dark" => Messages.text("settings.dark")
-          colorChoice(value, text, selected = value == colorSchemes.head)
+        colorSchemes.map: scheme =>
+          val text: String = scheme match
+            case ColorScheme.System => Messages.text("settings.system")
+            case ColorScheme.Light => Messages.text("settings.light")
+            case ColorScheme.Dark => Messages.text("settings.dark")
+          colorChoice(scheme.token, text, selected = scheme == colorSchemes.head)
       )
     )
 
@@ -191,25 +211,25 @@ object SiteChrome:
       span(id := s"setting-$setting-label", className := "site-settings-choice-label", groupLabel),
       div(
         className := "site-settings-radios",
-        apparatusModes.map: value =>
+        apparatusModes.map: mode =>
           label(
             input(
               `type` := "radio",
               attr("name") := setting,
-              attr("value") := value
-            ).when(value == apparatusModes.head)(attr("checked") := "checked"),
-            apparatusLabel(site, kind, value)
+              attr("value") := mode.token
+            ).when(mode == apparatusModes.head)(attr("checked") := "checked"),
+            apparatusLabel(site, kind, mode)
           )
       )
     )
 
   /** Distinct shows the marks the text uses. Additions `[ ]`, deletions struck through, sources `< >`. */
-  private def apparatusLabel(site: Site, kind: Apparatus, value: String): String =
+  private def apparatusLabel(site: Site, kind: Apparatus, mode: ApparatusMode): String =
     given Language.Spec = site.languageSpec
-    value match
-      case "plain" => Messages.text("settings.plain")
-      case "hidden" => Messages.text("settings.hidden")
-      case "distinct" => kind match
+    mode match
+      case ApparatusMode.Plain => Messages.text("settings.plain")
+      case ApparatusMode.Hidden => Messages.text("settings.hidden")
+      case ApparatusMode.Distinct => kind match
         case Apparatus.Add => Messages.text("settings.distinct.add")
         case Apparatus.Del => Messages.text("settings.distinct.del")
         case Apparatus.See => Messages.text("settings.distinct.see")

@@ -259,8 +259,8 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
       attr("data-interface-lang") := interfaceCode,
       attr("data-settings-default-on") := SiteChrome.settingsDefaultOn.mkString(" "),
       attr("data-settings-default-off") := SiteChrome.settingsDefaultOff.mkString(" "),
-      attr("data-apparatus-modes") := SiteChrome.apparatusModes.mkString(" "),
-      attr("data-color-schemes") := SiteChrome.colorSchemes.mkString(" "),
+      attr("data-apparatus-modes") := SiteChrome.apparatusModes.map(_.token).mkString(" "),
+      attr("data-color-schemes") := SiteChrome.colorSchemes.map(_.token).mkString(" "),
       attr("data-hljs-dark") := js.Highlights.dark,
       attr("data-hljs-media-off") := js.Highlights.mediaNotAll,
       head(

@@ -261,6 +261,8 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     assert(home.contains("""name="color-scheme" value="light""""), home)
     assert(home.contains("""name="color-scheme" value="dark""""), home)
     val head: String = home.substring(0, home.indexOf("</head>"))
+    assert(head.contains("""data-color-schemes="system light dark""""), head)
+    assert(head.contains("""data-apparatus-modes="distinct plain hidden""""), head)
     assert(head.contains("abbr-expand"), head)
     assert(head.contains("""data-settings-default-on="abbr-expand facsimile-aside""""), head)
     assert(!head.contains("/assets/js/facsimile-aside.js"), head)
