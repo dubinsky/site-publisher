@@ -370,7 +370,7 @@ final class Pages(private[publish] val site: Site):
     pages.foreach: page =>
       page.doc.flatMap(_.asEntityLists).foreach: lists =>
         absorbInlineList(page, lists)
-        val built: List[EntityListPage] = EntityLists.listPages(page, lists.index, get)
+        val built: List[EntityListPage] = EntityLists.listPages(page, lists.index)
         val keptPages: List[EntityListPage] = built.filter(absorbAtPath)
         keptPages.foreach(add)
         keptPages.foreach(_.setSiblings(keptPages))

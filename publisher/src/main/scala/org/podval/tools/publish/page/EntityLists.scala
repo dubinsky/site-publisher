@@ -1,6 +1,6 @@
 package org.podval.tools.publish.page
 
-import org.podval.tools.publish.markup.{EntityKind, EntityList, EntityListSpec, PageErrorKind}
+import org.podval.tools.publish.markup.{EntityKind, EntityList, EntityListSpec}
 import org.podval.tools.publish.site.Path
 import org.podval.xml.{Xml, XmlElement}
 import java.text.Collator
@@ -54,26 +54,13 @@ object EntityLists:
 
   def listPages(
     catalog: Page,
-    index: EntityListSpec.Decoded,
-    existing: Path => Option[Page]
+    index: EntityListSpec.Decoded
   ): List[EntityListPage] =
     val keptLists: Seq[(EntityList, Seq[Page])] = kept(index, catalog.site.pages.pages)
     if keptLists.length <= 1 then Nil
     else
-      keptLists.toList.flatMap: (spec, mem) =>
-        val path: Path = listPath(catalog, spec)
-        existing(path) match
-          case Some(markup: MarkupPage) if markup.doc.exists(_.isMarkupProse) =>
-            Some(EntityListPage(catalog.site, path, spec, mem, catalog))
-          case Some(existingPage) =>
-            catalog.site.error(
-              path,
-              PageErrorKind.Duplicate,
-              s"entity list '${spec.id}' collides with $existingPage"
-            )
-            None
-          case None =>
-            Some(EntityListPage(catalog.site, path, spec, mem, catalog))
+      keptLists.toList.map: (spec, mem) =>
+        EntityListPage(catalog.site, listPath(catalog, spec), spec, mem, catalog)
 
   def listXml(spec: EntityList, members: Seq[Page]): Xml.Element =
     val lines: Xml.Nodes = members.map(member =>
