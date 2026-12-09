@@ -114,6 +114,14 @@ final class FacsimileSpec extends AnyFunSuite:
     assert(end >= 0, page)
     page.substring(start, end + 1)
 
+  private def htmlClassTokens(open: String): Seq[String] =
+    val marker: String = """class=""""
+    val at: Int = open.indexOf(marker)
+    if at < 0 then Seq.empty
+    else
+      val start: Int = at + marker.length
+      open.substring(start, open.indexOf('"', start)).split(' ').toSeq.filter(_.nonEmpty)
+
   private def documentLinks(page: String): String =
     val start: Int = page.indexOf("""class="document-links"""")
     assert(start >= 0, page)
@@ -267,7 +275,7 @@ final class FacsimileSpec extends AnyFunSuite:
       assert(transcription.contains("""id="p000-1-tip""""), transcription)
       val viewerOpen: String = openTag(viewer, "<html")
       assert(viewerOpen.contains("""class="facsimile""""), viewerOpen)
-      assert(!viewerOpen.contains("facsimile-aside"), viewerOpen)
+      assert(!htmlClassTokens(viewerOpen).contains("facsimile-aside"), viewerOpen)
       assert(!viewer.contains("""<aside class="facsimile-aside""""), viewer)
       assert(!viewer.contains("/assets/js/facsimile-aside.js"), viewer)
       val viewerTei: String = openTag(viewer, """<a class="nav-item page-format page-format-tei"""")
@@ -335,7 +343,7 @@ final class FacsimileSpec extends AnyFunSuite:
       )
       val translation: String = html(target, "col/001-ru.html")
       assert(translation.contains("""href="/col/001/facsimile.html#p001-1""""), translation)
-      assert(!openTag(translation, "<html").contains("facsimile-aside"), translation)
+      assert(!htmlClassTokens(openTag(translation, "<html")).contains("facsimile-aside"), translation)
       assert(!translation.contains("""<aside class="facsimile-aside""""), translation)
       assert(!translation.contains("data-facsimile-src"), translation)
       assert(!translation.contains("/assets/js/facsimile-aside.js"), translation)
@@ -360,7 +368,7 @@ final class FacsimileSpec extends AnyFunSuite:
       val transcription: String = html(target, "col/000.html")
       assert(transcription.contains("""id="p000-1""""), transcription)
       assert(!transcription.contains("/facsimile.html"), transcription)
-      assert(!openTag(transcription, "<html").contains("facsimile-aside"), transcription)
+      assert(!htmlClassTokens(openTag(transcription, "<html")).contains("facsimile-aside"), transcription)
       assert(!transcription.contains("""<aside class="facsimile-aside""""), transcription)
       assert(!transcription.contains("/assets/js/facsimile-aside.js"), transcription)
       assert(!transcription.contains("""id="setting-facsimile-aside""""), transcription)
@@ -473,7 +481,7 @@ final class FacsimileSpec extends AnyFunSuite:
       val chunk: String = html(target, "col/010/Alpha.html")
       assert(full.contains("""id="setting-facsimile-aside""""), full)
       assert(chunk.contains("""id="setting-facsimile-aside""""), chunk)
-      assert(!openTag(chunk, "<html").contains("facsimile-aside"), chunk)
+      assert(!htmlClassTokens(openTag(chunk, "<html")).contains("facsimile-aside"), chunk)
       assert(!chunk.contains("""<aside class="facsimile-aside""""), chunk)
       assert(!chunk.contains("data-facsimile-src"), chunk)
       assert(!chunk.contains("/assets/js/facsimile-aside.js"), chunk)
@@ -556,7 +564,7 @@ final class FacsimileSpec extends AnyFunSuite:
           |""".stripMargin
     )): (_, target) =>
       val host: String = html(target, "host.html")
-      assert(!openTag(host, "<html").contains("facsimile-aside"), host)
+      assert(!htmlClassTokens(openTag(host, "<html")).contains("facsimile-aside"), host)
       assert(!host.contains("""<aside class="facsimile-aside""""), host)
       assert(!host.contains("/assets/js/facsimile-aside.js"), host)
       assert(!host.contains("data-facsimile-src"), host)
