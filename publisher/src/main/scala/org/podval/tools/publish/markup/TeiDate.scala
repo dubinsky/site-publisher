@@ -19,29 +19,66 @@ object TeiDate:
 
   private val temporalNames: Seq[String] = Seq("when", "notBefore", "notAfter", "from", "to")
 
+  private enum Precision:
+    case Year(year: Int)
+    case YearMonth(year: Int, month: Int)
+    case Day(year: Int, month: Int, day: Int)
+
+  private enum Role:
+    case From, NotBefore, To, NotAfter
+
+    def isEnd: Boolean = this match
+      case To | NotAfter => true
+      case From | NotBefore => false
+
+  private final case class Bound(role: Role, raw: String, precision: Precision)
+
+  private enum Temporal:
+    case Absent
+    case When(raw: String, precision: Precision)
+    case Range(start: Option[Bound], end: Option[Bound])
+    case Invalid(messages: Seq[String], when: Option[String], parsedEnds: Seq[Bound])
+
   // Start-like then end-like. `from`/`notBefore` and `to`/`notAfter` are mutually exclusive.
-  private def endSpecs(using Language.Spec): Seq[(String, String, Boolean)] = Seq(
-    ("from", Messages.text("date.from"), false),
-    ("notBefore", Messages.text("date.notBefore"), false),
-    ("to", Messages.text("date.to"), true),
-    ("notAfter", Messages.text("date.notAfter"), true)
+  private val endSpecs: Seq[(String, Role)] = Seq(
+    "from" -> Role.From,
+    "notBefore" -> Role.NotBefore,
+    "to" -> Role.To,
+    "notAfter" -> Role.NotAfter
   )
 
   def convert(element: Xml.Element, errorReporter: PageErrorReporter): Xml.Element =
     // The wrapped `<date>` is visited again as a child of `span.date-ref`.
     if !element.isNamed("date") || element.get(Converted).isDefined then element
     else
-      val values: Map[String, String] = temporalValues(element)
-      if values.isEmpty then element
-      else
-        val conflicts: Seq[String] = schematronErrors(values)
-        if conflicts.nonEmpty then reject(element, errorReporter, conflicts)
-        else
-          val useJulian: Boolean = sourceIsJulian(element, errorReporter)
-          given Language.Spec = errorReporter.languageSpec
-          hover(values, useJulian) match
-            case Right(table) => wrap(element, table, errorReporter)
-            case Left(messages) => reject(element, errorReporter, messages)
+      given Language.Spec = errorReporter.languageSpec
+      temporal(element) match
+        case Temporal.Absent =>
+          element
+        case Temporal.Invalid(messages, _, ends) =>
+          val reported: Seq[String] =
+            if ends.isEmpty then messages
+            else
+              val calendarErrors: Seq[String] =
+                loadColumns(ends.map(endHover), sourceIsJulian(element, errorReporter)) match
+                  case Left(errors) => errors
+                  case Right(_) => Seq.empty
+              messages ++ calendarErrors
+          reject(element, errorReporter, reported)
+        case Temporal.When(raw, precision) =>
+          val hovers: Seq[Hover] = precision match
+            case Precision.Day(_, _, _) =>
+              Seq(Hover(Messages.text("date.date"), "when", raw, precision, last = false))
+            case Precision.Year(_) | Precision.YearMonth(_, _) =>
+              Seq(
+                Hover(Messages.text("date.from"), "when", raw, precision, last = false),
+                Hover(Messages.text("date.to"), "when", raw, precision, last = true)
+              )
+          hoverTable(element, hovers, errorReporter)
+        case Temporal.Range(start, end) =>
+          val hovers: Seq[Hover] = (start.toSeq ++ end.toSeq).map(endHover)
+          if hovers.isEmpty then element
+          else hoverTable(element, hovers, errorReporter)
 
   private def reject(
     element: Xml.Element,
@@ -81,105 +118,98 @@ object TeiDate:
   private def wrap(date: Xml.Element, table: Xml.Element, reporter: PageErrorReporter): Xml.Element =
     tip.attachTip(date.set(Converted, "true"), Seq(table), reporter.interfaceChrome)
 
-  private final case class Bound(
+  private def temporal(element: Xml.Element): Temporal =
+    val values: Map[String, String] = temporalValues(element)
+    if values.isEmpty then Temporal.Absent
+    else
+      val conflicts: Seq[String] = schematronErrors(values)
+      if conflicts.nonEmpty then Temporal.Invalid(conflicts, values.get("when"), Nil)
+      else values.get("when") match
+        case Some(raw) =>
+          parseValue("when", raw) match
+            case Left(message) => Temporal.Invalid(Seq(message), Some(raw), Nil)
+            case Right(precision) => Temporal.When(raw, precision)
+        case None =>
+          val parsed: Seq[Either[String, Bound]] = endSpecs.flatMap: (name, role) =>
+            values.get(name).map: raw =>
+              parseValue(name, raw).map(precision => Bound(role, raw, precision))
+          val messages: Seq[String] = parsed.collect { case Left(message) => message }
+          val bounds: Seq[Bound] = parsed.collect { case Right(bound) => bound }
+          if messages.nonEmpty then Temporal.Invalid(messages, None, bounds)
+          else Temporal.Range(
+            start = bounds.find(bound => !bound.role.isEnd),
+            end = bounds.find(_.role.isEnd)
+          )
+
+  private final case class Hover(
     header: String,
     name: String,
     raw: String,
-    numbers: Seq[Int],
+    precision: Precision,
     last: Boolean
   )
 
   private final case class Column(julian: Option[String], gregorian: String, jewish: String)
 
-  private def hover(
-    values: Map[String, String],
-    useJulian: Boolean
-  )(using Language.Spec): Either[Seq[String], Xml.Element] =
-    values.get("when") match
-      case Some(raw) =>
-        parseValue("when", raw) match
-          case Left(message) => Left(Seq(message))
-          case Right(numbers) =>
-            val bounds: Seq[Bound] = numbers match
-              case Seq(_, _, _) => Seq(Bound(Messages.text("date.date"), "when", raw, numbers, last = false))
-              case _ => Seq(
-                Bound(Messages.text("date.from"), "when", raw, numbers, last = false),
-                Bound(Messages.text("date.to"), "when", raw, numbers, last = true)
-              )
-            endsColumns(bounds, useJulian)
-      case None =>
-        val parsed: Seq[Either[String, Bound]] = endSpecs.flatMap: (name, header, last) =>
-          values.get(name).map: raw =>
-            parseValue(name, raw).map(numbers => Bound(header, name, raw, numbers, last))
-        val parseErrors: Seq[String] = parsed.collect { case Left(message) => message }
-        val bounds: Seq[Bound] = parsed.collect { case Right(bound) => bound }
-        if bounds.isEmpty then Left(parseErrors)
-        else endsColumns(bounds, useJulian) match
-          case Left(calendarErrors) => Left(parseErrors ++ calendarErrors)
-          case Right(_) if parseErrors.nonEmpty => Left(parseErrors)
-          case Right(table) => Right(table)
+  private def endHover(bound: Bound)(using Language.Spec): Hover =
+    val (header, name) = bound.role match
+      case Role.From => (Messages.text("date.from"), "from")
+      case Role.NotBefore => (Messages.text("date.notBefore"), "notBefore")
+      case Role.To => (Messages.text("date.to"), "to")
+      case Role.NotAfter => (Messages.text("date.notAfter"), "notAfter")
+    Hover(header, name, bound.raw, bound.precision, bound.role.isEnd)
 
-  private def endsColumns(
-    bounds: Seq[Bound],
+  private def hoverTable(
+    element: Xml.Element,
+    hovers: Seq[Hover],
+    errorReporter: PageErrorReporter
+  )(using Language.Spec): Xml.Element =
+    val useJulian: Boolean = sourceIsJulian(element, errorReporter)
+    loadColumns(hovers, useJulian) match
+      case Left(messages) =>
+        reject(element, errorReporter, messages)
+      case Right(columns) =>
+        wrap(element, endsTable(
+          valueHeaders = hovers.map(_.header),
+          julian = if useJulian then Some(columns.map(_.julian.get)) else None,
+          gregorian = columns.map(_.gregorian),
+          jewish = columns.map(_.jewish)
+        ), errorReporter)
+
+  private def loadColumns(
+    hovers: Seq[Hover],
     useJulian: Boolean
-  )(using Language.Spec): Either[Seq[String], Xml.Element] =
-    val loaded: Seq[Either[String, Column]] = bounds.map(bound => loadBound(bound, useJulian))
+  )(using Language.Spec): Either[Seq[String], Seq[Column]] =
+    val loaded: Seq[Either[String, Column]] = hovers.map(hover => loadBound(hover, useJulian))
     val errors: Seq[String] = loaded.collect { case Left(message) => message }.distinct
     if errors.nonEmpty then Left(errors)
-    else
-      val columns: Seq[Column] = loaded.collect { case Right(column) => column }
-      Right(endsTable(
-        valueHeaders = bounds.map(_.header),
-        julian = if useJulian then Some(columns.map(_.julian.get)) else None,
-        gregorian = columns.map(_.gregorian),
-        jewish = columns.map(_.jewish)
-      ))
+    else Right(loaded.collect { case Right(column) => column })
 
-  private def loadBound(bound: Bound, useJulian: Boolean)(using Language.Spec): Either[String, Column] =
+  private def loadBound(hover: Hover, useJulian: Boolean)(using Language.Spec): Either[String, Column] =
     val loaded: Either[String, Column] =
       if useJulian then
-        julianBound(bound.name, bound.numbers, bound.last).map: day =>
+        expand(Julian, hover.precision, hover.last).map: day =>
           Column(Some(dayString(day)), dayString(day.to(Gregorian)), dayString(day.to(Jewish)))
       else
-        gregorianBound(bound.name, bound.numbers, bound.last).map: day =>
+        expand(Gregorian, hover.precision, hover.last).map: day =>
           Column(None, dayString(day), dayString(day.to(Jewish)))
-    loaded.left.map(message => s"$message (${bound.name}=${bound.raw})")
-
-  private enum Parts:
-    case Year(year: Int)
-    case YearMonth(year: Int, month: Int)
-    case Day(year: Int, month: Int, day: Int)
-
-  private def parts(name: String, numbers: Seq[Int]): Either[String, Parts] =
-    numbers match
-      case Seq(year) => Right(Parts.Year(year))
-      case Seq(year, month) => Right(Parts.YearMonth(year, month))
-      case Seq(year, month, day) => Right(Parts.Day(year, month, day))
-      case _ => Left(s"Too few dashes in '$name': ${numbers.mkString("-")}")
-
-  private def julianBound(name: String, numbers: Seq[Int], last: Boolean): Either[String, Julian.Day] =
-    expand(Julian, name, numbers, last)
-
-  private def gregorianBound(name: String, numbers: Seq[Int], last: Boolean): Either[String, Gregorian.Day] =
-    expand(Gregorian, name, numbers, last)
+    loaded.left.map(message => s"$message (${hover.name}=${hover.raw})")
 
   private def expand(
     calendar: Calendar,
-    name: String,
-    numbers: Seq[Int],
+    precision: Precision,
     last: Boolean
   ): Either[String, calendar.Day] =
-    parts(name, numbers).flatMap: parsed =>
-      catchBound:
-        parsed match
-          case Parts.Year(year) =>
-            val y: calendar.Year = calendar.Year(year)
-            if last then y.lastDay else y.firstDay
-          case Parts.YearMonth(year, month) =>
-            val m: calendar.Month = calendar.Year(year).month(month)
-            if last then m.lastDay else m.firstDay
-          case Parts.Day(year, month, day) =>
-            calendar.Year(year).month(month).day(day)
+    catchBound:
+      precision match
+        case Precision.Year(year) =>
+          val y: calendar.Year = calendar.Year(year)
+          if last then y.lastDay else y.firstDay
+        case Precision.YearMonth(year, month) =>
+          val m: calendar.Month = calendar.Year(year).month(month)
+          if last then m.lastDay else m.firstDay
+        case Precision.Day(year, month, day) =>
+          calendar.Year(year).month(month).day(day)
 
   private def catchBound[A](load: => A): Either[String, A] =
     try Right(load)
@@ -213,11 +243,15 @@ object TeiDate:
       (calendar +: values).map(text => Xml.element(XmlElement.Td).setText(text): Xml.Node)
     )
 
-  private def parseValue(name: String, raw: String): Either[String, Seq[Int]] =
+  private def parseValue(name: String, raw: String): Either[String, Precision] =
     if raw.contains("..") then Left(s"`..` is not a W3C temporal value ($name=$raw)")
     else parseNumbers(name, raw) match
       case Left("Not a date") => Left(s"Not a date ($name=$raw)")
-      case other => other
+      case Left(message) => Left(message)
+      case Right(Seq(year)) => Right(Precision.Year(year))
+      case Right(Seq(year, month)) => Right(Precision.YearMonth(year, month))
+      case Right(Seq(year, month, day)) => Right(Precision.Day(year, month, day))
+      case Right(numbers) => throw new IllegalStateException(numbers.mkString("-"))
 
   private def parseNumbers(name: String, raw: String): Either[String, Seq[Int]] =
     // limit -1 keeps a trailing empty piece; the default split would drop it and accept `1800-11-`.
@@ -244,79 +278,64 @@ object TeiDate:
 
   /** One read of the temporal attributes: the filing, the `@when` token, and whether any is set. */
   private[markup] def filed(date: Xml.Element): (Filing, Option[String], Boolean) =
-    val values: Map[String, String] = temporalValues(date)
     val prose: String = PlainText.visible(date, skipNotes = true, skipTips = false)
-    val filing: Filing =
-      if values.isEmpty || schematronErrors(values).nonEmpty then undated(prose)
-      else values.get("when") match
-        case Some(raw) => whenFiling(raw, prose)
-        case None => endsFiling(values, prose)
-    (filing, values.get("when"), values.nonEmpty)
+    temporal(date) match
+      case Temporal.Absent =>
+        (undated(prose), None, false)
+      case Temporal.Invalid(_, when, _) =>
+        (undated(prose), when, true)
+      case Temporal.When(raw, precision) =>
+        val groupsDay: Boolean = precision match
+          case Precision.Day(_, _, _) => true
+          case Precision.Year(_) | Precision.YearMonth(_, _) => false
+        (oneYear(precision, raw, prose, groupsDay), Some(raw), true)
+      case Temporal.Range(start, end) =>
+        val filing: Filing = (start, end) match
+          case (Some(from), Some(to)) => bothEnds(from, to, prose)
+          case (Some(one), None) => oneYear(one.precision, one.raw, prose, groupsDay = false)
+          case (None, Some(one)) => oneYear(one.precision, one.raw, prose, groupsDay = false)
+          case (None, None) => undated(prose)
+        (filing, None, true)
 
   private def undated(label: String): Filing =
     Filing(Seq.empty, label, _ => Seq(Slot(0, 0, false)))
 
-  private def whenFiling(raw: String, prose: String): Filing =
-    parseValue("when", raw) match
-      case Left(_) => undated(prose)
-      case Right(numbers) => oneYear(numbers, raw, prose, groupsDay = numbers.length == 3)
-
-  private def endsFiling(values: Map[String, String], prose: String): Filing =
-    val startName: String = if values.contains("from") then "from" else "notBefore"
-    val endName: String = if values.contains("to") then "to" else "notAfter"
-    (bound(values, startName), bound(values, endName)) match
-      case (Some(Left(_)), _) | (_, Some(Left(_))) => undated(prose)
-      case (Some(Right((raw, numbers))), None) => oneYear(numbers, raw, prose, groupsDay = false)
-      case (None, Some(Right((raw, numbers)))) => oneYear(numbers, raw, prose, groupsDay = false)
-      case (Some(Right(start)), Some(Right(end))) => bothEnds(start, end, prose)
-      case _ => undated(prose)
-
-  private def bound(
-    values: Map[String, String],
-    name: String
-  ): Option[Either[String, (String, Seq[Int])]] =
-    values.get(name).map(raw => parseValue(name, raw).map(numbers => raw -> numbers))
-
-  private def oneYear(numbers: Seq[Int], raw: String, prose: String, groupsDay: Boolean): Filing =
-    val slot: Slot = parts("date", numbers).fold(_ => Slot(0, 0, false), slotOf(_, groupsDay))
+  private def oneYear(precision: Precision, raw: String, prose: String, groupsDay: Boolean): Filing =
+    val slot: Slot = slotOf(precision, groupsDay)
     Filing(
-      Seq(numbers.head),
+      Seq(yearOf(precision)),
       if prose.nonEmpty then prose else raw,
       _ => Seq(slot)
     )
 
-  private def bothEnds(
-    start: (String, Seq[Int]),
-    end: (String, Seq[Int]),
-    prose: String
-  ): Filing =
-    val (aRaw, aNumbers) = start
-    val (bRaw, bNumbers) = end
-    val a: Int = aNumbers.head
-    val b: Int = bNumbers.head
+  private def bothEnds(start: Bound, end: Bound, prose: String): Filing =
+    val aRaw: String = start.raw
+    val bRaw: String = end.raw
+    val a: Int = yearOf(start.precision)
+    val b: Int = yearOf(end.precision)
     // U+2013 between the attribute strings. U+2014 between prose and that range.
     val label: String =
       if a == b then
         if prose.nonEmpty then prose else rangeLabel(aRaw, bRaw)
       else if prose.nonEmpty then s"$prose \u2014 ${rangeLabel(aRaw, bRaw)}"
       else rangeLabel(aRaw, bRaw)
-    val startSlot: Slot = parts("date", aNumbers).fold(_ => Slot(0, 0, false), slotOf(_, groupsDay = false))
-    val endSlot: Slot = parts("date", bNumbers).fold(_ => Slot(0, 0, false), slotOf(_, groupsDay = false))
+    val startSlot: Slot = slotOf(start.precision, groupsDay = false)
+    val endSlot: Slot = slotOf(end.precision, groupsDay = false)
     val slots: Int => Seq[Slot] =
-      if b == a then _ => sameYearSlots(aNumbers, bNumbers)
+      if b == a then _ => sameYearSlots(start.precision, end.precision)
       else if b == a + 1 then year => Seq(if year == b then endSlot else startSlot)
       else _ => Seq(startSlot)
     if b < a then undated(label)
-    else if b == a && endBeforeStart(aNumbers, bNumbers) then undated(label)
+    else if b == a && endBeforeStart(start.precision, end.precision) then undated(label)
     else if b == a + 1 then Filing(Seq(a, b), label, slots)
     else Filing(Seq(a), label, slots)
 
   // Months and days only. A missing month on either end is not this inversion.
-  private def endBeforeStart(start: Seq[Int], end: Seq[Int]): Boolean =
-    (start.lift(1), end.lift(1)) match
+  private def endBeforeStart(start: Precision, end: Precision): Boolean =
+    (monthOf(start), monthOf(end)) match
       case (Some(fromMonth), Some(toMonth)) if toMonth < fromMonth => true
       case (Some(fromMonth), Some(toMonth)) if toMonth == fromMonth =>
-        (start.lift(2), end.lift(2)) match
+        (dayOf(start), dayOf(end)) match
           case (Some(fromDay), Some(toDay)) => toDay < fromDay
           case _ => false
       case _ => false
@@ -324,26 +343,42 @@ object TeiDate:
   private def rangeLabel(aRaw: String, bRaw: String): String =
     s"$aRaw \u2013 $bRaw"
 
-  private def slotOf(parsed: Parts, groupsDay: Boolean): Slot =
-    parsed match
-      case Parts.Day(_, month, day) => Slot(month, day, groupsDay)
-      case Parts.YearMonth(_, month) => Slot(month, 0, false)
-      case Parts.Year(_) => Slot(0, 0, false)
+  private def slotOf(precision: Precision, groupsDay: Boolean): Slot =
+    precision match
+      case Precision.Day(_, month, day) => Slot(month, day, groupsDay)
+      case Precision.YearMonth(_, month) => Slot(month, 0, false)
+      case Precision.Year(_) => Slot(0, 0, false)
 
   /** Both ends name a month: one slot per month from the first through the last.
     * The first slot keeps the old sort position. A range joins a day line only when both ends are that day. */
-  private def sameYearSlots(start: Seq[Int], end: Seq[Int]): Seq[Slot] =
-    (start.lift(1), end.lift(1)) match
+  private def sameYearSlots(start: Precision, end: Precision): Seq[Slot] =
+    (monthOf(start), monthOf(end)) match
       case (Some(fromMonth), Some(toMonth)) if toMonth >= fromMonth =>
-        val startDay: Int = start.lift(2).getOrElse(0)
-        val endDay: Int = end.lift(2).getOrElse(0)
+        val startDay: Option[Int] = dayOf(start)
+        val endDay: Option[Int] = dayOf(end)
+        val startNum: Int = startDay.getOrElse(0)
+        val endNum: Int = endDay.getOrElse(0)
         val sameDay: Boolean =
-          fromMonth == toMonth && start.length >= 3 && end.length >= 3 && startDay == endDay
+          fromMonth == toMonth && startDay.isDefined && endDay.isDefined && startNum == endNum
         (fromMonth to toMonth).toSeq.map: month =>
           val day: Int =
-            if month == fromMonth then startDay
-            else if month == toMonth then endDay
+            if month == fromMonth then startNum
+            else if month == toMonth then endNum
             else 0
           Slot(month, day, sameDay && month == fromMonth)
       case _ =>
-        Seq(parts("date", start).fold(_ => Slot(0, 0, false), slotOf(_, groupsDay = false)))
+        Seq(slotOf(start, groupsDay = false))
+
+  private def yearOf(precision: Precision): Int = precision match
+    case Precision.Year(year) => year
+    case Precision.YearMonth(year, _) => year
+    case Precision.Day(year, _, _) => year
+
+  private def monthOf(precision: Precision): Option[Int] = precision match
+    case Precision.Year(_) => None
+    case Precision.YearMonth(_, month) => Some(month)
+    case Precision.Day(_, month, _) => Some(month)
+
+  private def dayOf(precision: Precision): Option[Int] = precision match
+    case Precision.Day(_, _, day) => Some(day)
+    case Precision.Year(_) | Precision.YearMonth(_, _) => None
