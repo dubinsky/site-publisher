@@ -91,10 +91,7 @@ tasks.register('prettyPrintProse', JavaExec) {
 
 // Scalac reports a non-exhaustive match as a warning. ContentKind.of must fail the build.
 tasks.withType(ScalaCompile).configureEach {
-  def flag = '-Wconf:msg=may not be exhaustive:e'
-  def current = scalaCompileOptions.additionalParameters
-  def next = current == null ? [flag] : (current.contains(flag) ? current : current + [flag])
-  scalaCompileOptions.additionalParameters = next
+  scalaCompileOptions.additionalParameters = ['-Wconf:msg=may not be exhaustive:e']
 }
 
 tasks.withType(Test).configureEach {
