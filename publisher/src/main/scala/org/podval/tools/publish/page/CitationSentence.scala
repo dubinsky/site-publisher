@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
-import org.podval.tools.publish.markup.{DocumentHeader, Messages}
+import org.podval.tools.publish.markup.Messages
 import org.podval.tools.publish.site.Seo
 
 object CitationSentence:
@@ -21,32 +21,30 @@ object CitationSentence:
           CitationRecord.creditClause(page),
           Some(Seo.canonical(page))
         ).flatten
-      else if page.doc.exists(_.publishesTei) then
-        val header: Option[DocumentHeader] = page.doc.flatMap(_.documentHeader)
-        val transcriber: Option[String] = header
-          .map(_.transcribers)
-          .map(PageHeader.plainText)
-          .filter(_.nonEmpty)
-          .map(names => Messages.text("meta.transcriber", "names" -> names))
-        val translator: Option[String] = header
-          .map(_.translators)
-          .map(PageHeader.plainText)
-          .filter(_.nonEmpty)
-          .map(names => Messages.text("meta.translator", "names" -> names))
-        Seq(
-          Option(ArchivePath.addressLabel(page)).filter(_.nonEmpty),
-          CitationRecord.creditClause(page),
-          Some(Seo.canonical(page)),
-          transcriber,
-          translator
-        ).flatten
-      else
-        val author: Option[String] = CitationRecord.citationAuthors(page).headOption
-          .map(name => Messages.text("meta.author", "name" -> name))
-        Seq(
-          CitationRecord.citationTitle(page),
-          CitationRecord.creditClause(page),
-          Some(Seo.canonical(page)),
-          author
-        ).flatten
+      else CitationRecord.teiHeader(page) match
+        case Some(header) =>
+          val transcriber: Option[String] = Option(header.transcribers)
+            .map(PageHeader.plainText)
+            .filter(_.nonEmpty)
+            .map(names => Messages.text("meta.transcriber", "names" -> names))
+          val translator: Option[String] = Option(header.translators)
+            .map(PageHeader.plainText)
+            .filter(_.nonEmpty)
+            .map(names => Messages.text("meta.translator", "names" -> names))
+          Seq(
+            Option(ArchivePath.addressLabel(page)).filter(_.nonEmpty),
+            CitationRecord.creditClause(page),
+            Some(Seo.canonical(page)),
+            transcriber,
+            translator
+          ).flatten
+        case None =>
+          val author: Option[String] = CitationRecord.citationAuthors(page).headOption
+            .map(name => Messages.text("meta.author", "name" -> name))
+          Seq(
+            CitationRecord.citationTitle(page),
+            CitationRecord.creditClause(page),
+            Some(Seo.canonical(page)),
+            author
+          ).flatten
     if parts.isEmpty then "" else parts.mkString(". ") + "."

@@ -1,5 +1,6 @@
 package org.podval.tools.publish.page
 
+import org.podval.tools.publish.markup.DocumentHeader
 import org.podval.tools.publish.site.{Seo, SiteCredit}
 import org.podval.xml.Xml
 
@@ -53,23 +54,26 @@ private[publish] object CitationRecord:
       else page.title
     Option(chosen).filter(_.trim.nonEmpty)
 
+  private[page] def teiHeader(page: Page): Option[DocumentHeader] =
+    page.doc.flatMap(_.documentHeader)
+
   /** TEI `titleStmt/author`, one name per element, document order. `?` stays.
     * A note is the YAML author. A name page has none. */
   private[page] def citationAuthors(page: Page): Seq[String] =
-    if page.doc.exists(_.publishesTei) then
-      page.doc.flatMap(_.documentHeader).toSeq.flatMap(_.authors).flatMap(nonEmptyText)
-    else if page.doc.exists(_.asMarkup.isDefined) then
-      page match
-        case markup: MarkupPage => markup.author.map(_.trim).filter(_.nonEmpty).toSeq
-        case _ => Seq.empty
-    else Seq.empty
+    teiHeader(page) match
+      case Some(header) => header.authors.flatMap(nonEmptyText)
+      case None if page.doc.exists(_.asMarkup.isDefined) =>
+        page match
+          case markup: MarkupPage => markup.author.map(_.trim).filter(_.nonEmpty).toSeq
+          case _ => Seq.empty
+      case None => Seq.empty
 
   /** TEI date is `creation/date/@when` only. A note uses a front-matter date. A name page has none. */
   private def citationDate(page: MarkupPage): Option[String] =
-    if page.doc.exists(_.publishesTei) then
-      page.doc.flatMap(_.documentHeader).flatMap(_.citationWhen)
-    else if page.doc.exists(_.entityKind.isDefined) then None
-    else page.frontMatter.date.map(_.toString).filter(_.nonEmpty)
+    teiHeader(page) match
+      case Some(header) => header.citationWhen
+      case None if page.doc.exists(_.entityKind.isDefined) => None
+      case None => page.frontMatter.date.map(_.toString).filter(_.nonEmpty)
 
   /** Edition title, then the attribution party. License is not included. */
   private def editionParty(page: Page): Option[String] =
