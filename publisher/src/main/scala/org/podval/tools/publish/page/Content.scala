@@ -19,7 +19,7 @@ sealed abstract class Content:
   def bibliographyDefinitions: Map[String, Xml.Nodes] = Map.empty
   def localFeatures: LocalFeatures = LocalFeatures.empty
 
-  /** Collection index layout (`html.wide`). True only for `CollectionContent`. */
+  /** Collection index layout (`html.wide`). */
   final def wide: Boolean = this match
     case store: StoreContent => store match
       case _: CollectionContent => true
