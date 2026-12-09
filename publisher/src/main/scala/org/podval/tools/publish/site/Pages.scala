@@ -79,8 +79,11 @@ final class Pages(private[publish] val site: Site):
 
   def facsimilePage(page: Page): Option[FacsimilePage] =
     val original: Page = FacsimilePages.original(page)
-    pages.collectFirst:
-      case viewer: FacsimilePage if viewer.document.path == original.path => viewer
+    get(FacsimilePages.path(original)) match
+      case Some(viewer: FacsimilePage) => Some(viewer)
+      case _ =>
+        pages.collectFirst:
+          case viewer: FacsimilePage if viewer.document.path == original.path => viewer
 
   def load(): Unit =
     // Add embedded assets
