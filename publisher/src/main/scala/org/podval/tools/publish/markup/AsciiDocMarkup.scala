@@ -2,6 +2,7 @@ package org.podval.tools.publish.markup
 
 import org.asciidoctor.{Asciidoctor, Attributes, Options, SafeMode}
 import org.podval.metadata.Language
+import org.podval.tools.publish.prose.{AsciiDocProse, ProseFormatter}
 import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlAttribute, XmlElement}
 import org.podval.xml.XmlNode.convertElements
 import java.io.File
@@ -15,6 +16,8 @@ object AsciiDocMarkup extends Markup(
   rendersToXml = true,
   xmlWriterConfig = HtmlXmlWriterConfig
 ):
+  override def formatter: Option[ProseFormatter] = Some(AsciiDocProse)
+
   private var asciidoctorVar: Option[Asciidoctor] = None
   def asciidoctor: Asciidoctor = synchronized:
     asciidoctorVar.getOrElse:

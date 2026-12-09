@@ -1,7 +1,7 @@
 package org.podval.tools.publish.markup
 
 import org.podval.metadata.Language
-import org.podval.tools.publish.prose.MarkdownProse
+import org.podval.tools.publish.prose.{MarkdownProse, ProseFormatter}
 import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlElement}
 import org.podval.xml.XmlNode.convertElements
 import scala.jdk.CollectionConverters.SeqHasAsJava
@@ -17,6 +17,8 @@ object MarkdownMarkup extends Markup(
   rendersToXml = true,
   xmlWriterConfig = HtmlXmlWriterConfig,
 ):
+  override def formatter: Option[ProseFormatter] = Some(MarkdownProse)
+
   private val parser: Parser = Parser
     .builder()
     .extensions(MarkdownProse.parserExtensions.asJava)

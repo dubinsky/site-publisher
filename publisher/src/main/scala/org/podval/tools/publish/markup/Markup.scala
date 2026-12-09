@@ -1,5 +1,6 @@
 package org.podval.tools.publish.markup
 
+import org.podval.tools.publish.prose.ProseFormatter
 import org.podval.xml.{Xml, XmlWriterConfig}
 import java.io.File
 
@@ -14,6 +15,8 @@ abstract class Markup(
   final override def toString: String = name
 
   final val extensions: Set[String] = additionalExtensions + extension
+
+  def formatter: Option[ProseFormatter] = None
 
   def rootElements: Set[String] = Set.empty
 
