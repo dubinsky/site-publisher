@@ -17,7 +17,7 @@ object WikiLink:
 
     def displayLabel: String = title.orElse(pixels.map(_.raw)).getOrElse(ref)
 
-  // Obsidian `![[image|WIDTH]]` / `![[image|WIDTHxHEIGHT]]` (pixels). Size is `data-wiki-label`.
+  // Obsidian `![[image|WIDTH]]` / `![[image|WIDTHxHEIGHT]]` (pixels).
   private val imageSizeBoth = raw"(\d+)[xX](\d+)".r
   private val imageSizeWidth = raw"(\d+)".r
 
@@ -37,6 +37,19 @@ object WikiLink:
           None
     val title: Option[String] = if pixels.nonEmpty then None else token
     Target(transclude, path, fragment, pixels, title)
+
+  private def fromAnchor(element: Xml.Element, ref: String): Target =
+    val (path: String, fragmentRaw: Option[String]) = Strings.splitFirst(ref, '#')
+    val fragment: Option[String] = fragmentRaw.filter(_.nonEmpty)
+    val caption: Option[String] =
+      element.get("data-wiki-label").map(_.trim).filter(text => text.nonEmpty && text != ref)
+    val width: Option[Int] = element.get("data-wiki-width").flatMap(positiveInt)
+    val height: Option[Int] = element.get("data-wiki-height").flatMap(positiveInt)
+    val pixels: Option[PixelSize] = width.map(w => PixelSize(w, height, caption.getOrElse(w.toString)))
+    Target(isTranscluded(element), path, fragment, pixels, caption)
+
+  private def positiveInt(raw: String): Option[Int] =
+    raw.toIntOption.filter(_ > 0)
 
   def parseTarget(raw: String): Option[Target] =
     val trimmed: String = raw.trim
@@ -71,6 +84,11 @@ object WikiLink:
       .set(XmlAttribute.Href, Option.when(target.ref.nonEmpty)(target.ref))
       .set("data-wiki-ref", target.ref)
       .set("data-wiki-label", target.displayLabel)
+      .set("data-wiki-width", Option.when(target.transclude)(target.pixels.map(_.width.toString)).flatten)
+      .set(
+        "data-wiki-height",
+        Option.when(target.transclude)(target.pixels.flatMap(_.height).map(_.toString)).flatten
+      )
       .setText(wikiLinkText(target.transclude, target.displayLabel))
 
   private[markup] def wikiLinkStart(transclude: Boolean): String =
@@ -86,7 +104,7 @@ object WikiLink:
 
   // see https://obsidian.md/help/embeds
   def embed(element: Xml.Element, ref: String): Option[Xml.Element] =
-    val target: Target = fromStored(isTranscluded(element), ref, element.get("data-wiki-label"))
+    val target: Target = fromAnchor(element, ref)
     val embedded: Option[Xml.Element] = Files.nameAndExtension(target.path)._2.map(_.toLowerCase) match
       case Some(extension) if Media.isImage(extension) =>
         // Note: FlexMark inlines image links for the ![]() references, so I do not get to do it -
@@ -105,10 +123,7 @@ object WikiLink:
           .set("controls", true.toString)
         )
       case Some(extension) if Media.isVideo(extension) =>
-        val label: String =
-          target.title
-            .orElse(target.pixels.map(_.raw))
-            .getOrElse(embedLabel(element, target.path))
+        val label: String = target.title.getOrElse(embedLabel(element, target.path))
         Some(Video.make(target.path, label))
       case Some("pdf") =>
         Some(PdfEmbed.fromRef(target, element))

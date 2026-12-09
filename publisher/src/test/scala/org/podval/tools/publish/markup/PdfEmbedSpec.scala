@@ -47,6 +47,8 @@ final class PdfEmbedSpec extends AnyFunSuite:
     assert(target.title.isEmpty)
     val made: Xml.Element = WikiLink.make(target)
     assert(made.get("data-wiki-label").contains("320X240"))
+    assert(made.get("data-wiki-width").contains("320"))
+    assert(made.get("data-wiki-height").contains("240"))
     assert(made.getText == "![[320X240]]")
     val embedded: Xml.Element = WikiLink.embed(made, target.ref).get
     val dumped: String = render(embedded)
@@ -63,6 +65,22 @@ final class PdfEmbedSpec extends AnyFunSuite:
     assert(fromAttribute.contains("Open PDF: 320X240"), fromAttribute)
     assert(!fromAttribute.contains("Open PDF: file.pdf"), fromAttribute)
     assert(!fromAttribute.contains("Open PDF: 320x240"), fromAttribute)
+  }
+
+  test("a numeric label does not set pdf height") {
+    val anchor: Xml.Element = Xml
+      .element(XmlElement.A)
+      .addClass("wiki-link")
+      .addClass("transclude")
+      .setHref("file.pdf")
+      .set("data-wiki-label", "640")
+      .set("data-wiki-width", "320")
+      .setText("![[file.pdf]]")
+    val embedded: Xml.Element = WikiLink.embed(anchor, "file.pdf").get
+    val dumped: String = render(embedded)
+    assert(PdfEmbed.is(embedded), dumped)
+    assert(dumped.contains("Open PDF: 640"), dumped)
+    assert(!dumped.contains("--pdf-embed-height"), dumped)
   }
 
   test("WikiLink.embed of a pdf transclusion") {

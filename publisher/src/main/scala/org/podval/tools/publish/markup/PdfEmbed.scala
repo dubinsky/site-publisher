@@ -19,9 +19,7 @@ object PdfEmbed:
   def fromRef(target: WikiLink.Target, element: Xml.Element): Xml.Element =
     val params: Map[String, String] = parseParams(target.fragment)
     val src: String = params.get("page").map(page => s"${target.path}#page=$page").getOrElse(target.path)
-    val label: String = target.title
-      .orElse(target.pixels.map(_.raw))
-      .getOrElse(WikiLink.embedLabel(element, target.path))
+    val label: String = target.title.getOrElse(WikiLink.embedLabel(element, target.path))
     make(src, label, params.get("height"))
 
   def make(src: String, label: String, height: Option[String] = None): Xml.Element =

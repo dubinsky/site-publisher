@@ -50,6 +50,8 @@ final class WikiLinkSpec extends AnyFunSuite:
     assert(target.title.isEmpty)
     val made: Xml.Element = WikiLink.make(target)
     assert(made.get("data-wiki-label").contains("320X240"))
+    assert(made.get("data-wiki-width").contains("320"))
+    assert(made.get("data-wiki-height").contains("240"))
     assert(!made.get("data-wiki-label").exists(_.contains("320x240")))
     assert(made.getText == "![[320X240]]")
     assert(!made.getText.contains("320x240"))
@@ -72,6 +74,65 @@ final class WikiLinkSpec extends AnyFunSuite:
     val flatImg: Xml.Element = WikiLink.embed(WikiLink.make(flat), flat.ref).get
     assert(flatImg.get("width").isEmpty)
     assert(flatImg.get("height").isEmpty)
+  }
+
+  test("a non-transclude numeric pipe does not set data-wiki-width") {
+    val made: Xml.Element = WikiLink.make(WikiLink.parseTarget("[[notes|320]]").get)
+    assert(made.get("data-wiki-label").contains("320"))
+    assert(made.getText == "[[320]]")
+    assert(made.get("data-wiki-width").isEmpty)
+    assert(made.get("data-wiki-height").isEmpty)
+  }
+
+  test("a digits-only wiki label is not an image width") {
+    val anchor: Xml.Element = Xml
+      .element(XmlElement.A)
+      .addClass("wiki-link")
+      .addClass("transclude")
+      .setHref("pixel.svg")
+      .set("data-wiki-label", "640")
+      .setText("![[640]]")
+    val img: Xml.Element = WikiLink.embed(anchor, "pixel.svg").get
+    val dumped: String = render(img)
+    assert(img.isElement(XmlElement.Img), dumped)
+    assert(img.get("width").isEmpty, dumped)
+    assert(img.get("height").isEmpty, dumped)
+  }
+
+  test("data-wiki-width wins over a numeric label") {
+    val anchor: Xml.Element = Xml
+      .element(XmlElement.A)
+      .addClass("wiki-link")
+      .addClass("transclude")
+      .setHref("pixel.svg")
+      .set("data-wiki-width", "320")
+      .set("data-wiki-height", "240")
+      .set("data-wiki-label", "640")
+      .setText("![[640]]")
+    val img: Xml.Element = WikiLink.embed(anchor, "pixel.svg").get
+    val dumped: String = render(img)
+    assert(img.get("width").contains("320"), dumped)
+    assert(img.get("height").contains("240"), dumped)
+  }
+
+  test("a caption-only transclude still embeds") {
+    val anchor: Xml.Element = Xml
+      .element(XmlElement.A)
+      .addClass("wiki-link")
+      .addClass("transclude")
+      .setHref("pixel.svg")
+      .set("data-wiki-label", "A caption")
+      .setText("![[A caption]]")
+    val img: Xml.Element = WikiLink.embed(anchor, "pixel.svg").get
+    assert(img.isElement(XmlElement.Img), render(img))
+  }
+
+  test("a path-only video transclusion captions the file name") {
+    val target: WikiLink.Target = WikiLink.parseTarget("![[dir/real.mp4]]").get
+    val embedded: Xml.Element = WikiLink.embed(WikiLink.make(target), target.ref).get
+    val dumped: String = render(embedded).replaceAll("\\s+", " ")
+    assert(dumped.contains("Open video: real.mp4"), dumped)
+    assert(!dumped.contains("Open video: dir/real.mp4"), dumped)
   }
 
   // href is the label on purpose. Resolution must read data-wiki-ref, not the label and not the text node.

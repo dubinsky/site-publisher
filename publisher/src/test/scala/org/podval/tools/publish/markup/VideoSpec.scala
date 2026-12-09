@@ -115,6 +115,21 @@ final class VideoSpec extends AnyFunSuite:
     assert(!dumped.contains("Open video: clip.mp4"), dumped)
   }
 
+  test("a digits-only label still captions a video") {
+    val anchor: Xml.Element = Xml
+      .element(XmlElement.A)
+      .addClass("wiki-link")
+      .addClass("transclude")
+      .setHref("clip.mp4")
+      .set("data-wiki-label", "640")
+      .setText("![[clip.mp4]]")
+    val embedded: Xml.Element = WikiLink.embed(anchor, "clip.mp4").get
+    val dumped: String = render(embedded).replaceAll("\\s+", " ")
+    assert(Video.is(embedded), dumped)
+    assert(dumped.contains("Open video: 640"), dumped)
+    assert(!dumped.contains("Open video: clip.mp4"), dumped)
+  }
+
   test("HTML video gets class video and controls") {
     val xml: Xml.Element = HtmlIr.normalize(
       parse("""<div><video src="clip.mp4"></video></div>""")
