@@ -7,5 +7,5 @@ enum IndexLabel derives CanEqual:
   case NoLabel
   /** `@ref` is a catalog id, `@plural` is true, and this index has no authored names. */
   case PluralTerm(term: Term)
-  /** `@ref` and `@plural` are not a usable pair. `detail` is the bad-label sentence. */
-  case Rejected(detail: String)
+  /** `@ref` and `@plural` are not a usable pair. The sentence is the `BadLabel` row. */
+  case Rejected

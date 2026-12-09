@@ -433,7 +433,7 @@ final class StoreIndexesSpec extends AnyFunSuite:
         assert(hits.length == 1, items.mkString("\n"))
         assert(hits.head.contains(s"bad label: $phrase"), hits.head)
         val page: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == s"/$file")).get
-        assert(labelOf(page) == IndexLabel.Rejected(phrase))
+        assert(labelOf(page) == IndexLabel.Rejected)
 
     fails("plural.xml", """<store plural="yes"/>""", "plural without ref")(_.store.get.label)
     fails("lists.xml", """<entityLists plural="yes"/>""", "plural without ref")(page =>
@@ -611,7 +611,7 @@ final class StoreIndexesSpec extends AnyFunSuite:
         assert(hits.length == 1, items.mkString("\n"))
         assert(hits.head.contains(s"bad label: $sentence"), hits.head)
         val page: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == s"/$file")).get
-        assert(labelOf(page) == IndexLabel.Rejected(sentence))
+        assert(labelOf(page) == IndexLabel.Rejected)
         extra(site, page)
 
     check("shelf.xml", """<store ref="shelf" plural="yes"/>""")(_.store.get.label) { (_, page) =>

@@ -161,7 +161,7 @@ object Content:
             val heading: String = source.page.site.terms.pluralHeading(term.id)
             Option(heading).filter(_.nonEmpty).orElse(index.title.filter(_.nonEmpty))
           // A rejected pair is not a plural heading. An authored title still shows.
-          case IndexLabel.NoLabel | IndexLabel.Rejected(_) =>
+          case IndexLabel.NoLabel | IndexLabel.Rejected =>
             index.title.filter(_.nonEmpty)
         val lists: EntityListsContent = new EntityListsContent(
           title = text.map(value => Xml.element(XmlElement.Title).setText(value)),
@@ -220,7 +220,7 @@ object Content:
       // A year/tree/flat re-home parses this file again. Keep the scan's row.
       if !source.page.site.errors.recorded(source.sourcePath, PageErrorKind.BadLabel) then
         source.error(PageErrorKind.BadLabel, text)
-      IndexLabel.Rejected(text)
+      IndexLabel.Rejected
     if plural && ref.isEmpty then reject("plural without ref")
     else ref match
       case None => IndexLabel.NoLabel
@@ -325,7 +325,7 @@ sealed abstract class StoreContent(
 
   def pluralTerm: Option[Term] = label match
     case IndexLabel.PluralTerm(term) => Some(term)
-    case IndexLabel.NoLabel | IndexLabel.Rejected(_) => None
+    case IndexLabel.NoLabel | IndexLabel.Rejected => None
 
   /** Any listing row closes the directory, including a file under a bad selector.
     * A whitespace `<file>` and a file-less `<by>` add no row.
