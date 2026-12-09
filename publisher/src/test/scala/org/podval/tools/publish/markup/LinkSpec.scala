@@ -1,6 +1,6 @@
 package org.podval.tools.publish.markup
 
-import org.podval.tools.publish.page.{Link, Page}
+import org.podval.tools.publish.page.{ResolvedLink, Page}
 import org.podval.tools.publish.site.{Path, Site, SiteOptions}
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
@@ -9,7 +9,7 @@ import java.io.File
 import java.nio.file.{Files as NioFiles, Path as NioPath}
 
 final class LinkSpec extends AnyFunSuite:
-  private def resolve(ref: String, kind: Option[EntityKind], from: Page): Option[Link] =
+  private def resolve(ref: String, kind: Option[EntityKind], from: Page): Option[ResolvedLink] =
     from.site.pages.resolve(ref, kind, from)
 
   private def withSite(body: Site => Unit): Unit =
@@ -113,18 +113,18 @@ final class LinkSpec extends AnyFunSuite:
   test("resolves a page by file name and by title") {
     withSite: site =>
       val home: Page = pageNamed(site, "Home")
-      val byName: Link = resolve("notes", None, home).get
+      val byName: ResolvedLink = resolve("notes", None, home).get
       assert(!byName.isIntrapage)
       assert(byName.url == "/notes.html")
       assert(byName.fragment.isEmpty)
-      val byTitle: Link = resolve("Notes Title", None, home).get
+      val byTitle: ResolvedLink = resolve("Notes Title", None, home).get
       assert(byTitle.url == "/notes.html")
   }
 
   test("absolute /notes matches the source path") {
     withSite: site =>
       val home: Page = pageNamed(site, "Home")
-      val link: Link = resolve("/notes", None, home).get
+      val link: ResolvedLink = resolve("/notes", None, home).get
       assert(link.url == "/notes.html")
   }
 
@@ -137,7 +137,7 @@ final class LinkSpec extends AnyFunSuite:
   test("first # splits path from fragment; nested section is Alpha#One") {
     withSite: site =>
       val home: Page = pageNamed(site, "Home")
-      val link: Link = resolve("notes#Alpha#One", None, home).get
+      val link: ResolvedLink = resolve("notes#Alpha#One", None, home).get
       assert(link.url == "/notes.html#One")
       assert(link.fragment.map(_.id).contains("One"))
   }
@@ -145,10 +145,10 @@ final class LinkSpec extends AnyFunSuite:
   test("intrapage #Alpha and block #^blk") {
     withSite: site =>
       val notes: Page = pageNamed(site, "notes")
-      val section: Link = resolve("#Alpha", None, notes).get
+      val section: ResolvedLink = resolve("#Alpha", None, notes).get
       assert(section.isIntrapage)
       assert(section.url == "#Alpha")
-      val block: Link = resolve("#^blk", None, notes).get
+      val block: ResolvedLink = resolve("#^blk", None, notes).get
       assert(block.isIntrapage)
       assert(block.fragment.map(_.id).contains("blk"))
       assert(block.url == "#blk")
@@ -157,7 +157,7 @@ final class LinkSpec extends AnyFunSuite:
   test("interpage block notes#^blk") {
     withSite: site =>
       val home: Page = pageNamed(site, "Home")
-      val link: Link = resolve("notes#^blk", None, home).get
+      val link: ResolvedLink = resolve("notes#^blk", None, home).get
       assert(!link.isIntrapage)
       assert(link.url == "/notes.html#blk")
   }
@@ -165,45 +165,45 @@ final class LinkSpec extends AnyFunSuite:
   test("chunked TOC /book/book/index.html is not rewritten to /book/book.html") {
     withSite: site =>
       val home: Page = pageNamed(site, "Home")
-      val toc: Link = resolve("/book/book/index.html", None, home).get
+      val toc: ResolvedLink = resolve("/book/book/index.html", None, home).get
       assert(toc.url == "/book/book/index.html")
-      val full: Link = resolve("/book/book.html", None, home).get
+      val full: ResolvedLink = resolve("/book/book.html", None, home).get
       assert(full.url == "/book/book.html")
-      val wiki: Link = resolve("Nested Book", None, home).get
+      val wiki: ResolvedLink = resolve("Nested Book", None, home).get
       assert(wiki.url == "/book/book.html")
   }
 
   test("relative index.html from a section chunk is the TOC") {
     withSite: site =>
       val alpha: Page = site.pages.pages.find(_.path == Path("book", "book", "Alpha").html).get
-      val link: Link = resolve("index.html", None, alpha).get
+      val link: ResolvedLink = resolve("index.html", None, alpha).get
       assert(link.url == "/book/book/index.html")
   }
 
   test("permalink prefix /short/child and wiki short/child resolve under the aliased directory") {
     withSite: site =>
       val home: Page = pageNamed(site, "Home")
-      val absolute: Link = resolve("/short/child", None, home).get
+      val absolute: ResolvedLink = resolve("/short/child", None, home).get
       assert(absolute.url == "/aliased/child.html")
-      val wiki: Link = resolve("short/child", None, home).get
+      val wiki: ResolvedLink = resolve("short/child", None, home).get
       assert(wiki.url == "/aliased/child.html")
-      val collection: Link = resolve("/short", None, home).get
+      val collection: ResolvedLink = resolve("/short", None, home).get
       assert(collection.url == "/aliased/index.html")
       assert(resolve("/short/missing", None, home).isEmpty)
-      val dotted: Link = resolve("/short/255.2", None, home).get
+      val dotted: ResolvedLink = resolve("/short/255.2", None, home).get
       assert(dotted.url == "/aliased/255.2.html")
-      val dottedWiki: Link = resolve("short/255.2", None, home).get
+      val dottedWiki: ResolvedLink = resolve("short/255.2", None, home).get
       assert(dottedWiki.url == "/aliased/255.2.html")
   }
 
   test("collection XML alias prefix resolves and shortens hrefs") {
     withSite: site =>
       val home: Page = pageNamed(site, "Home")
-      val doc: Link = resolve("/rgada/003", None, home).get
+      val doc: ResolvedLink = resolve("/rgada/003", None, home).get
       assert(doc.url == "/archive/rgada/category/VII/inventory/2/case/3140/003.html")
-      val collection: Link = resolve("/rgada", None, home).get
+      val collection: ResolvedLink = resolve("/rgada", None, home).get
       assert(collection.url == "/archive/rgada/category/VII/inventory/2/case/3140/index.html")
-      val long: Link = resolve(
+      val long: ResolvedLink = resolve(
         "/archive/rgada/category/VII/inventory/2/case/3140/003",
         None,
         home
@@ -215,7 +215,7 @@ final class LinkSpec extends AnyFunSuite:
   test("leaf alias does not prefix-resolve a remainder") {
     withSite: site =>
       val home: Page = pageNamed(site, "Home")
-      val alias: Link = resolve("/notes-alias", None, home).get
+      val alias: ResolvedLink = resolve("/notes-alias", None, home).get
       assert(alias.url == "/notes.html")
       assert(resolve("/notes-alias/nope", None, home).isEmpty)
   }

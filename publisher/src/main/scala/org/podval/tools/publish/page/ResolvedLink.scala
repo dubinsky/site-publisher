@@ -2,7 +2,7 @@ package org.podval.tools.publish.page
 
 import org.podval.tools.publish.markup
 
-final class Link(
+final class ResolvedLink(
   val page: Page,
   val fragment: Option[markup.Link.ToFragment],
   val isIntrapage: Boolean

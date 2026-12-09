@@ -1,7 +1,7 @@
 package org.podval.tools.publish.site
 
 import org.podval.tools.publish.markup.PlainText
-import org.podval.tools.publish.page.Link
+import org.podval.tools.publish.page.ResolvedLink
 import org.podval.xml.Xml
 
 final class LinkContext private(
@@ -18,7 +18,7 @@ object LinkContext:
   // Note: I can widen the context by going after grandparent etc. if it is too short - but Obsidian does not seem to do it...
   
   def apply(
-    toFrom: Link,
+    toFrom: ResolvedLink,
     element: Xml.Element,
     before: Xml.Nodes,
     after: Xml.Nodes

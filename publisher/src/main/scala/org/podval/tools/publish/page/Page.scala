@@ -208,7 +208,7 @@ abstract class Page(
     withIcon: Boolean = true,
     icon: Option[Icon] = None
   ): Xml.Element =
-    val pageLink: Link = Link(this, fragment = None, isIntrapage = false)
+    val pageLink: ResolvedLink = ResolvedLink(this, fragment = None, isIntrapage = false)
     pageAnchor(
       label = Option.when(withTitle)(pageLink.titleReal),
       extraClass = cls,

@@ -146,7 +146,7 @@ private[publish] final class PageResolver(
     ref: String,
     kind: Option[EntityKind],
     from: Page
-  ): Option[Link] =
+  ): Option[ResolvedLink] =
     val (pathStringRaw: String, fragmentStr: Option[String]) = Strings.splitFirst(ref, '#')
     val pathString: String = pathStringRaw.trim
     val href: Href = Href.parse(pathString)
@@ -174,7 +174,7 @@ private[publish] final class PageResolver(
           val generated: Boolean = content.isEmpty || to.real.keepUnauthoredFragment
           resolved.orElse(Option.when(generated)(markup.Link.ToId(raw)))
 
-      Link(
+      ResolvedLink(
         page = to,
         isIntrapage = from == to,
         fragment = fragment

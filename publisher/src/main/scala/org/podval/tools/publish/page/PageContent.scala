@@ -439,14 +439,14 @@ final class PageContent private(
                   result = BibliographyItem.tip.attachTip(result, definition, chrome)
           result
 
-  private def glossaryTip(linkTo: Link): Option[Xml.Nodes] =
+  private def glossaryTip(linkTo: ResolvedLink): Option[Xml.Nodes] =
     definitionFrom(linkTo, _.glossaryDefinitions)
 
-  private def bibliographyTip(linkTo: Link): Option[Xml.Nodes] =
+  private def bibliographyTip(linkTo: ResolvedLink): Option[Xml.Nodes] =
     definitionFrom(linkTo, _.bibliographyDefinitions)
 
   private def definitionFrom(
-    linkTo: Link,
+    linkTo: ResolvedLink,
     defs: PageContent => Map[String, Xml.Nodes]
   ): Option[Xml.Nodes] =
     linkTo.fragment.flatMap: fragment =>

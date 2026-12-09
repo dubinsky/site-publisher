@@ -1,11 +1,11 @@
 package org.podval.tools.publish.site
 
 import org.podval.tools.publish.markup.{EntityKind, Ids, WikiLink}
-import org.podval.tools.publish.page.{Link, MarkupPage}
+import org.podval.tools.publish.page.{ResolvedLink, MarkupPage}
 import org.podval.xml.Xml
 
 final class BackLink private(
-  val to: Link,
+  val to: ResolvedLink,
   val from: MarkupPage,
   val kind: Option[EntityKind],
   val context: LinkContext,
@@ -28,7 +28,7 @@ object BackLink:
         to <- from.site.pages.resolve(ref, kind, from)
         id <- element.getId
       yield
-        val toFrom: Link = Link(from, fragment = ids.resolve(id), isIntrapage = false)
+        val toFrom: ResolvedLink = ResolvedLink(from, fragment = ids.resolve(id), isIntrapage = false)
         val (before: Xml.Nodes, tail: Xml.Nodes) = parent.getChildren.span(_ ne element)
 
         new BackLink(

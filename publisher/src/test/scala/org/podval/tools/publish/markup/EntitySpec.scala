@@ -2,7 +2,7 @@ package org.podval.tools.publish.markup
 
 import org.eclipse.jgit.api.{Git as JGit}
 import org.eclipse.jgit.lib.PersonIdent
-import org.podval.tools.publish.page.{Link, Page, StoreTree}
+import org.podval.tools.publish.page.{ResolvedLink, Page, StoreTree}
 import org.podval.tools.publish.site.{Path, Site, SiteOptions}
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
@@ -11,7 +11,7 @@ import java.io.File
 import java.nio.file.{Files as NioFiles, Path as NioPath}
 
 final class EntitySpec extends AnyFunSuite:
-  private def resolve(ref: String, kind: Option[EntityKind], from: Page): Option[Link] =
+  private def resolve(ref: String, kind: Option[EntityKind], from: Page): Option[ResolvedLink] =
     from.site.pages.resolve(ref, kind, from)
 
   private val siteConfig: String =
@@ -112,11 +112,11 @@ final class EntitySpec extends AnyFunSuite:
   test("resolves entity refs by kind and filename") {
     withSite(): (site, target) =>
       val from: Page = pageNamed(site, "Entities")
-      val person: Link = resolve("alter-rebbe", Some(EntityKind.Person), from).get
+      val person: ResolvedLink = resolve("alter-rebbe", Some(EntityKind.Person), from).get
       assert(person.url == "/people/alter-rebbe.html")
-      val place: Link = resolve("Вильна", Some(EntityKind.Place), from).get
+      val place: ResolvedLink = resolve("Вильна", Some(EntityKind.Place), from).get
       assert(place.url == "/places/Вильна.html")
-      val org: Link = resolve("кагал", Some(EntityKind.Organization), from).get
+      val org: ResolvedLink = resolve("кагал", Some(EntityKind.Organization), from).get
       assert(org.url == "/orgs/кагал.html")
 
       val page: String = html(target, "doc.html")
@@ -148,16 +148,16 @@ final class EntitySpec extends AnyFunSuite:
   test("same filename different kinds") {
     withSite(): (site, _) =>
       val from: Page = pageNamed(site, "Entities")
-      val person: Link = resolve("ab", Some(EntityKind.Person), from).get
+      val person: ResolvedLink = resolve("ab", Some(EntityKind.Person), from).get
       assert(person.url == "/people/ab.html")
-      val place: Link = resolve("ab", Some(EntityKind.Place), from).get
+      val place: ResolvedLink = resolve("ab", Some(EntityKind.Place), from).get
       assert(place.url == "/places/ab.html")
   }
 
   test("markdown page with the same title does not steal a person ref") {
     withSite(): (site, target) =>
       val from: Page = pageNamed(site, "Entities")
-      val person: Link = resolve("alter-rebbe", Some(EntityKind.Person), from).get
+      val person: ResolvedLink = resolve("alter-rebbe", Some(EntityKind.Person), from).get
       assert(person.url == "/people/alter-rebbe.html")
       val page: String = html(target, "doc.html")
       assert(page.contains("""href="/people/alter-rebbe.html""""), page)
@@ -511,7 +511,7 @@ final class EntitySpec extends AnyFunSuite:
   test("wiki link still finds an entity by file name") {
     withSite(): (site, target) =>
       val home: Page = pageNamed(site, "Home")
-      val link: Link = resolve("кагал", None, home).get
+      val link: ResolvedLink = resolve("кагал", None, home).get
       assert(link.url == "/orgs/кагал.html")
       val page: String = html(target, "index.html")
       assert(page.contains("""href="/orgs/кагал.html""""), page)

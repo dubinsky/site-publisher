@@ -10,7 +10,7 @@ object AuthoredTransclusion:
     case UnresolvedFragment
     case NonAuthored
 
-  def apply(link: Link, href: String): Source =
+  def apply(link: ResolvedLink, href: String): Source =
     val requested: Option[String] = Strings.splitFirst(href, '#')._2.map(_.trim).filter(_.nonEmpty)
     val page0: Page = link.page.real
     val owner: Option[(FullMarkupPage, Region)] = page0 match

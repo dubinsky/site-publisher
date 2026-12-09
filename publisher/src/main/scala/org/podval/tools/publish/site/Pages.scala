@@ -5,7 +5,7 @@ import org.podval.store.{Store, Stores}
 import org.podval.tools.publish.markup.{EntityKind, EntityListSpec, PageErrorKind, PageErrorReporter}
 import org.podval.tools.publish.page.{Alias, Alternates, CollectionIndex, DirectoryPage,
   EmbeddedAsset, EntityListPage, EntityLists, EntityListsContent, FacsimilePage, FacsimilePages, Feed, FrontMatter,
-  GraphJson, GraphPage, Link, MapPage, MarkupPage, MentionsJson, Page, PageParticipation,
+  GraphJson, GraphPage, ResolvedLink, MapPage, MarkupPage, MentionsJson, Page, PageParticipation,
   PageRegistry, PageResolver, PageScanner, PageSource, PlaceMap, Robots,
   SearchJson, SearchPage, Sitemap, StoreBind, StoreIndexPage, StoreIndexes, StoreTree,
   YearIndexPage}
@@ -52,7 +52,7 @@ final class Pages(private[publish] val site: Site):
     ref: String,
     kind: Option[EntityKind],
     from: Page
-  ): Option[Link] = resolver.resolve(ref, kind, from)
+  ): Option[ResolvedLink] = resolver.resolve(ref, kind, from)
 
   def resolveAsset(
     element: Xml.Element,
