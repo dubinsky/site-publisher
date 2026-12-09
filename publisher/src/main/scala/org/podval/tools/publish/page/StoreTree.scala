@@ -58,7 +58,7 @@ object StoreTree:
               case StoreAxis.Resolved(_, selector) =>
                 val by: By[Store] = By(selector, kids.map(node))
                 Seq(by) ++ aliases(Some(by))
-              case StoreAxis.Unknown(_) =>
+              case StoreAxis.Unknown(_) | StoreAxis.Bad(_) =>
                 kids.map(node) ++ aliases(None)
               case StoreAxis.Absent =>
                 content match

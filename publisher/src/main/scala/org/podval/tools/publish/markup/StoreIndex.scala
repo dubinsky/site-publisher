@@ -45,8 +45,9 @@ final case class StoreIndex(
   parts: Seq[CollectionPart] = Seq.empty,
   axis: Option[StoreIndex.Axis] = None,
   @Modifier.transient() listings: Seq[StoreListing] = Seq.empty,
+  @Modifier.transient() parsedSelector: StoreIndex.ParsedSelector = StoreIndex.ParsedSelector.Absent,
   // Not a listing row: a file-less `<by>` still has to be reported.
-  @Modifier.transient() selectorFailures: Seq[String] = Seq.empty,
+  @Modifier.transient() laterSelectorFailures: Seq[String] = Seq.empty,
   // Tag field: the wrapper is `<collection>` or `<store>`.
   isCollection: Boolean = false
 ) derives CanEqual:
@@ -93,20 +94,27 @@ object StoreIndex:
 
     override def unsafeDecode(element: Xml.Element): StoreIndex =
       val raw: StoreIndex = derivedCodec.unsafeDecode(element)
-      val firstBy: Option[String] =
-        element.childElements.find(_.isNamed("by")).flatMap(_.get("selector"))
-      val axis: Option[Axis] = parseSelector(firstBy) match
+      val axisElement: Option[Xml.Element] =
+        element.childElements.find(_.isNamed("by"))
+      val parsed: ParsedSelector = parseSelector(axisElement.flatMap(_.get("selector")))
+      val axis: Option[Axis] = parsed match
         case ParsedSelector.Good(file) => Some(Axis(Some(file)))
         case ParsedSelector.Absent | ParsedSelector.Bad(_) => None
-      val failures: Seq[String] = element.gather(
+      // Not by text: a second `<by>` with the same bad selector still counts.
+      val laterFailures: Seq[String] = element.gather(
         gatherElement = el =>
-          if !el.isNamed("by") then None
+          if !el.isNamed("by") || axisElement.exists(_ eq el) then None
           else parseSelector(el.get("selector")) match
             case ParsedSelector.Bad(text) => Some(text)
             case ParsedSelector.Absent | ParsedSelector.Good(_) => None,
         stopAtCode = false
       ).distinct
-      raw.copy(axis = axis, listings = listedFiles(element), selectorFailures = failures)
+      raw.copy(
+        axis = axis,
+        parsedSelector = parsed,
+        listings = listedFiles(element),
+        laterSelectorFailures = laterFailures
+      )
 
     override def encodeNamed(name: String, value: StoreIndex): Xml.Element =
       val derived: Xml.Element = derivedCodec.encodeNamed(name, value)
@@ -154,10 +162,16 @@ object StoreIndex:
             appended
         encoded.setChildren(kept ++ withAxis)
 
-  private enum ParsedSelector derives CanEqual:
+  private[publish] enum ParsedSelector derives CanEqual:
     case Absent
     case Good(file: StoreFile)
     case Bad(text: String)
+
+  private[publish] object ParsedSelector:
+    given schema: Schema[ParsedSelector] = Schema[Unit].transform(
+      to = _ => throw IllegalArgumentException("ParsedSelector is transient"),
+      from = _ => throw IllegalArgumentException("ParsedSelector is transient")
+    )
 
   // `StoreFile.parse` does not trim. Empty after trim is absent, not an error.
   private def parseSelector(raw: Option[String]): ParsedSelector =

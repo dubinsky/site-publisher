@@ -248,7 +248,8 @@ final class TeiMarkupSpec extends AnyFunSuite:
     val bad: Seq[StoreListing.BadSelector] =
       index.listings.collect { case row: StoreListing.BadSelector => row }
     assert(bad.map(row => (row.file.name, row.selector)) == Seq(("derzhavin.xml", "a/b")), bad)
-    assert(index.selectorFailures == Seq("a/b"), index.selectorFailures)
+    assert(index.parsedSelector == StoreIndex.ParsedSelector.Bad("a/b"), index.parsedSelector)
+    assert(index.laterSelectorFailures.isEmpty, index.laterSelectorFailures)
     assert(index.selector.isEmpty, index.selector)
     val encoded: String = XmlWriterConfig.Plain.render(StoreIndex.codec.encode(index))
     assert(!encoded.contains("derzhavin.xml"), encoded)
@@ -267,7 +268,10 @@ final class TeiMarkupSpec extends AnyFunSuite:
     val members: Seq[StoreListing.Member] = StoreListing.members(index.listings)
     assert(members.map(_.selector.map(_.name)) == Seq(Some("book")), members)
     assert(index.selector.exists(_.name == "book"), index.selector)
-    assert(index.selectorFailures.isEmpty, index.selectorFailures)
+    index.parsedSelector match
+      case StoreIndex.ParsedSelector.Good(file) => assert(file.name == "book", file.name)
+      case other => fail(other.toString)
+    assert(index.laterSelectorFailures.isEmpty, index.laterSelectorFailures)
   }
 
   test("a whitespace selector is absent and is not an error") {
@@ -282,7 +286,20 @@ final class TeiMarkupSpec extends AnyFunSuite:
     assert(members.map(_.file.name) == Seq("derzhavin.xml"), members)
     assert(members.map(_.selector.map(_.name)) == Seq(None), members)
     assert(index.selector.isEmpty, index.selector)
-    assert(index.selectorFailures.isEmpty, index.selectorFailures)
+    assert(index.parsedSelector == StoreIndex.ParsedSelector.Absent, index.parsedSelector)
+    assert(index.laterSelectorFailures.isEmpty, index.laterSelectorFailures)
+  }
+
+  test("a whitespace first by stays absent when a later selector is bad") {
+    val index: StoreIndex = StoreIndex(parse(
+      """<store>
+        |  <by selector="   "/>
+        |  <by selector="a/b"/>
+        |</store>""".stripMargin
+    )).get
+    assert(index.parsedSelector == StoreIndex.ParsedSelector.Absent, index.parsedSelector)
+    assert(index.laterSelectorFailures == Seq("a/b"), index.laterSelectorFailures)
+    assert(index.selector.isEmpty, index.selector)
   }
 
   test("the same bad selector text is one failure and not a member") {
@@ -298,14 +315,16 @@ final class TeiMarkupSpec extends AnyFunSuite:
     )).get
     assert(StoreListing.members(index.listings).isEmpty, index.listings)
     assert(index.listings.collect { case row: StoreListing.BadSelector => row.file.name } == Seq("a.xml", "b.xml"))
-    assert(index.selectorFailures == Seq("a/b"), index.selectorFailures)
+    assert(index.parsedSelector == StoreIndex.ParsedSelector.Bad("a/b"), index.parsedSelector)
+    assert(index.laterSelectorFailures == Seq("a/b"), index.laterSelectorFailures)
     assert(index.selector.isEmpty, index.selector)
   }
 
   test("a bare bad by records the selector and adds no listing row") {
     val index: StoreIndex = StoreIndex(parse("""<store><by selector=".."/></store>""")).get
     assert(index.listings.isEmpty, index.listings)
-    assert(index.selectorFailures == Seq(".."), index.selectorFailures)
+    assert(index.parsedSelector == StoreIndex.ParsedSelector.Bad(".."), index.parsedSelector)
+    assert(index.laterSelectorFailures.isEmpty, index.laterSelectorFailures)
     assert(index.selector.isEmpty, index.selector)
   }
 
@@ -317,8 +336,14 @@ final class TeiMarkupSpec extends AnyFunSuite:
     assert(again.selector.exists(_.name == "book"), again.selector)
     assert(index.listings.isEmpty, index.listings)
     assert(again.listings.isEmpty, again.listings)
-    assert(index.selectorFailures.isEmpty, index.selectorFailures)
-    assert(again.selectorFailures.isEmpty, again.selectorFailures)
+    index.parsedSelector match
+      case StoreIndex.ParsedSelector.Good(file) => assert(file.name == "book", file.name)
+      case other => fail(other.toString)
+    again.parsedSelector match
+      case StoreIndex.ParsedSelector.Good(file) => assert(file.name == "book", file.name)
+      case other => fail(other.toString)
+    assert(index.laterSelectorFailures.isEmpty, index.laterSelectorFailures)
+    assert(again.laterSelectorFailures.isEmpty, again.laterSelectorFailures)
     assert(encoded.contains("""selector="book""""), encoded)
   }
 

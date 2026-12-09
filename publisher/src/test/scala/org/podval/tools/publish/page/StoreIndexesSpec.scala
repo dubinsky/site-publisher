@@ -2,7 +2,7 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
 import org.podval.store.selector
-import org.podval.tools.publish.markup.IndexLabel
+import org.podval.tools.publish.markup.{IndexLabel, StoreListing}
 import org.podval.tools.publish.site.{CollectionAliases, Path, Site, SiteOptions}
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
@@ -562,6 +562,85 @@ final class StoreIndexesSpec extends AnyFunSuite:
       assert(plain.store.get.isInstanceOf[CollectionContent])
       assert(plain.store.get.axis == StoreAxis.Absent)
       assert(StoreTree.by(plain).map(_.selector) == Some(site.terms.selector("document")))
+  }
+
+  test("a bad selector on a collection is not By(document)") {
+    openSite(Map(
+      "_site_config.yml" -> refConfig,
+      "fund.xml" ->
+        """<collection>
+          |  <by selector="a/b"/>
+          |</collection>
+          |""".stripMargin,
+      "fund/one.xml" ->
+        """<TEI>
+          |  <teiHeader>
+          |    <fileDesc><titleStmt><title>t</title></titleStmt></fileDesc>
+          |    <profileDesc>
+          |      <creation><date when="1798-08-11">11 августа 1798</date></creation>
+          |    </profileDesc>
+          |  </teiHeader>
+          |  <text xml:lang="ru"><body><p>hello</p></body></text>
+          |</TEI>
+          |""".stripMargin
+    )): site =>
+      site.generate()
+      val errors: String = html(site.targetDirectory, "errors.html")
+      val sentence: String = "selector 'a/b' is not a file name"
+      assert(errors.split(java.util.regex.Pattern.quote(sentence), -1).length - 1 == 1, errors)
+      assert(errors.contains(s"$sentence (/fund.xml)"), errors)
+      val fund: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == "/fund.xml")).get
+      assert(fund.store.get.axis == StoreAxis.Bad("a/b"), fund.store.get.axis)
+      assert(StoreTree.by(fund).isEmpty)
+      assert(fund.store.get.boundChildren.exists(_.sourcePath.exists(_.toString == "/fund/one.xml")))
+      val one: Page =
+        site.pages.pages.find(_.sourcePath.exists(_.toString == "/fund/one.xml")).get
+      val documentWord: String = site.terms.word("document")(using site.languageSpec)
+      val oneHtml: String = html(site.targetDirectory, one.publishedPath.toString.stripPrefix("/"))
+      val at: Int = oneHtml.indexOf("""class="store-current"""")
+      assert(at >= 0, oneHtml)
+      val heading: String = oneHtml.substring(at, oneHtml.indexOf("</l>", at))
+      assert(!heading.contains(documentWord), heading)
+      val address: String = ArchivePath.addressLabel(one)
+      assert(address.nonEmpty, address)
+      assert(!address.contains(documentWord), address)
+  }
+
+  test("a later bad selector does not replace a resolved book axis") {
+    openSite(Map(
+      "_site_config.yml" -> refConfig,
+      "_terms.xml" ->
+        """<Terms>
+          |  <term id="book" selector="yes">
+          |    <name lang="en" n="book" plural="books"/>
+          |  </term>
+          |</Terms>
+          |""".stripMargin,
+      "shelf.xml" ->
+        """<collection>
+          |  <by selector="book"/>
+          |  <by selector="a/b">
+          |    <file>one.xml</file>
+          |  </by>
+          |</collection>
+          |""".stripMargin
+    )): site =>
+      site.generate()
+      val errors: String = html(site.targetDirectory, "errors.html")
+      val sentence: String = "selector 'a/b' is not a file name"
+      assert(errors.split(java.util.regex.Pattern.quote(sentence), -1).length - 1 == 1, errors)
+      val shelf: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == "/shelf.xml")).get
+      val store: StoreContent = shelf.store.get
+      store.axis match
+        case StoreAxis.Resolved(file, selector) =>
+          assert(file.name == "book", file.name)
+          assert(selector.id == "book", selector.id)
+        case other => fail(other.toString)
+      assert(StoreTree.by(shelf).exists(_.selector.id == "book"))
+      assert(StoreListing.members(store.listings).isEmpty, store.listings)
+      val bad: Seq[StoreListing.BadSelector] =
+        store.listings.collect { case row: StoreListing.BadSelector => row }
+      assert(bad.map(row => (row.file.name, row.selector)) == Seq(("one.xml", "a/b")), bad)
   }
 
   test("a year re-home does not add a second unknown axis") {

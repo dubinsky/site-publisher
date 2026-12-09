@@ -117,9 +117,12 @@ object Content:
         catch case error: XmlError => return failXml(error)
       val label: IndexLabel =
         resolveLabel(source, merged.ref, merged.plural, authored = merged.names.nonEmpty)
-      val axis: StoreAxis = merged.selector match
-        case None => StoreAxis.Absent
-        case Some(file) =>
+      val axis: StoreAxis = merged.parsedSelector match
+        case StoreIndex.ParsedSelector.Absent =>
+          StoreAxis.Absent
+        case StoreIndex.ParsedSelector.Bad(text) =>
+          StoreAxis.Bad(text)
+        case StoreIndex.ParsedSelector.Good(file) =>
           source.page.site.terms.forName(file.name) match
             case Some(term) => StoreAxis.Resolved(file, Selector(term.id, term.names))
             case None =>
@@ -136,7 +139,13 @@ object Content:
           val detail: String = s"store file '$text' is not a file name"
           if !recorded(PageErrorKind.FileName, detail) then
             source.error(PageErrorKind.FileName, detail)
-        merged.selectorFailures.foreach: text =>
+        val failedSelectors: Seq[String] =
+          val axisText: Seq[String] = merged.parsedSelector match
+            case StoreIndex.ParsedSelector.Bad(text) => Seq(text)
+            case StoreIndex.ParsedSelector.Absent | StoreIndex.ParsedSelector.Good(_) =>
+              Seq.empty
+          (axisText ++ merged.laterSelectorFailures).distinct
+        failedSelectors.foreach: text =>
           val detail: String = s"selector '$text' is not a file name"
           if !recorded(PageErrorKind.FileName, detail) then
             source.error(PageErrorKind.FileName, detail)

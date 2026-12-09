@@ -1201,7 +1201,7 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
       val target: File = site.targetDirectory
       val closed = site.pages.pages.find(_.sourcePath.exists(_.toString == "/closed.xml")).get
       val store = closed.store.get
-      assert(store.axis == StoreAxis.Absent, store.axis)
+      assert(store.axis == StoreAxis.Bad("a/b"), store.axis)
       assert(store.hasMembershipList)
       assert(store.resolvedPaths(closed.sourcePath.get).isEmpty, store.resolvedPaths(closed.sourcePath.get))
       assert(!site.pages.pages.exists(_.sourcePath.exists(_.toString == "/closed/zebra.md")))
@@ -1232,7 +1232,7 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
       val target: File = site.targetDirectory
       val closed = site.pages.pages.find(_.sourcePath.exists(_.toString == "/closed.xml")).get
       val store = closed.store.get
-      assert(store.axis == StoreAxis.Absent, store.axis)
+      assert(store.axis == StoreAxis.Bad(".."), store.axis)
       assert(store.resolvedPaths(closed.sourcePath.get).isEmpty, store.resolvedPaths(closed.sourcePath.get))
       assert(!site.pages.pages.exists(_.sourcePath.exists(_.toString == "/closed/zebra.md")))
       assert(!site.pages.pages.exists(_.path.toString == "/zebra.html"))
@@ -1243,6 +1243,21 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
       assert(occurrences(errors, "selector '..' is not a file name") == 1, errors)
       assert(!errors.contains("store file 'zebra.md'"), errors)
       assert(!errors.contains("unresolved store include 'zebra.md'"), errors)
+  }
+
+  test("two identical bad selectors are one file-name row") {
+    readerSite(Map(
+      "_site_config.yml" -> readerConfig,
+      "index.md" -> "Home.\n",
+      "closed.xml" ->
+        """<store>
+          |  <by selector="a/b"/>
+          |  <by selector="a/b"/>
+          |</store>
+          |""".stripMargin
+    )): site =>
+      val errors: String = readerHtml(site.targetDirectory, "errors.html")
+      assert(occurrences(errors, "selector 'a/b' is not a file name") == 1, errors)
   }
 
   test("a bare bad by does not close the store directory") {
