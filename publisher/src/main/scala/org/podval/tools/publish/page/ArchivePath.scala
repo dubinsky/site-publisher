@@ -35,7 +35,7 @@ object ArchivePath:
     * or a parent directory segment that is a known selector (`archive/` → archive/архив). */
   private[page] def selectorName(page: Page): Option[String] =
     // A catalog directory named `name` is not the list's selector.
-    if page.isInstanceOf[EntityListPage] then None
+    if page.isEntityList then None
     else page.parent.flatMap: parent =>
       val parentIndex: Option[StoreContent] = parent.store
       StoreTree.by(parent).map(_.selector.id)
@@ -53,9 +53,7 @@ object ArchivePath:
 
   private[page] def pageDisplayName(page: Page): String =
     StoreTree.storeName(page).map(_.lexicon).getOrElse:
-      page match
-        case _: EntityListPage => page.title
-        case _ => page.titleFromPath
+      if page.isEntityList then page.title else page.titleFromPath
 
   /** Ancestors `addressLabel` would use, plus this collection. Not for documents. */
   private[page] def collectionAddress(page: Page): String =

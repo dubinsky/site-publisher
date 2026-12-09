@@ -112,6 +112,8 @@ abstract class Page(
 
   final def isDirectory: Boolean = this.isInstanceOf[DirectoryPage]
 
+  final def isEntityList: Boolean = this.isInstanceOf[EntityListPage]
+
   def source: Option[PageSource] = None
 
   // Note: not final: overridden in AssetWithSourcePath

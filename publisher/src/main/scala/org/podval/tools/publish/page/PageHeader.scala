@@ -50,7 +50,7 @@ object PageHeader:
 
   private def isCollector(page: Page): Boolean =
     page.store.isDefined ||
-      page.isInstanceOf[EntityListPage] ||
+      page.isEntityList ||
       (StoreTree.ancestors(page).nonEmpty && !page.doc.exists(_.isMarkupProse))
 
   def pageHeader(page: MarkupPage): Xml.Element = pageHeader(page, page)
@@ -137,7 +137,7 @@ object PageHeader:
       documentLangGroup(page, resolvedFragment(page, bodyEl).getChildren, block = true)
     val byLabel: Xml.Nodes =
       // `By("name")` on a list page is the member hop. The heading is the list title.
-      if page.isInstanceOf[EntityListPage] then Seq.empty
+      if page.isEntityList then Seq.empty
       else StoreTree.by(page).filterNot(_.selector.names.hasName("document")).toSeq.map: by =>
         Xml.element("l").addClass("store-by").setText(
           s"${selectorDisplayName(by.selector, page.site.languageSpec)}:"
