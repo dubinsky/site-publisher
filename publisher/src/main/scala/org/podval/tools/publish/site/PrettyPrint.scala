@@ -68,9 +68,9 @@ object PrettyPrint:
       warn(source, directory, "path realpath is outside the source directory")
       counts.incOutside
     else
-      val pathString: String = if path.isEmpty then "/" else path.mkString("/", "/", "/")
       Files.list(directory).foldLeft(counts): (acc, child) =>
-        val ignored: Boolean = source.ignore.isIgnored(s"$pathString${child.getName}", child.isDirectory)
+        val ignored: Boolean =
+          source.ignore.isIgnored(source.ignore.relativePath(path, child.getName), child.isDirectory)
         if ignored then
           source.log.debug(s"Ignored: $child")
           acc

@@ -42,6 +42,10 @@ final class Ignore private (
   private val ignoreNode: IgnoreNode = new IgnoreNode()
   ignoreNode.parse(ByteArrayInputStream(rules.getBytes))
 
+  def relativePath(segments: Seq[String], name: String): String =
+    val prefix: String = if segments.isEmpty then "/" else segments.mkString("/", "/", "/")
+    prefix + name
+
   def isIgnored(path: String, isDirectory: Boolean): Boolean =
     given CanEqual[MatchResult, MatchResult] = CanEqual.derived
     ignoreNode.isIgnored(path, isDirectory) == MatchResult.IGNORED

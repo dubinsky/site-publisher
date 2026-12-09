@@ -18,8 +18,6 @@ private[publish] final class PageScanner(
     externalIndex: Option[ForMarkup],
     listedIn: Option[(Path, Set[Path])]
   ): Unit =
-    val pathString: String = if path.isEmpty then "/" else path.mkString("/", "/", "/")
-
     def toPath(sourcePath: Path): (Path, Option[LocalDate]) =
       site.posts.path(sourcePath) match
         case Some((published, day)) => (published, Some(day))
@@ -28,7 +26,8 @@ private[publish] final class PageScanner(
     val (files: List[File], directories: List[File]) = Files
       .list(directory)
       .filterNot(file =>
-        val isIgnored: Boolean = site.ignore.isIgnored(s"$pathString${file.getName}", file.isDirectory)
+        val isIgnored: Boolean =
+          site.ignore.isIgnored(site.ignore.relativePath(path, file.getName), file.isDirectory)
         if isIgnored then site.log.debug(s"Ignored: $file")
         isIgnored
       )
