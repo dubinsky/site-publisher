@@ -11,12 +11,13 @@ export function run() {
   var noMatches = root.getAttribute("data-none") || "";
   var couldNotLoad = root.getAttribute("data-load-failed") || "";
   var overflow = root.getAttribute("data-overflow") || "";
-  var kinds = {
-    document: root.getAttribute("data-kind-document") || "",
-    name: root.getAttribute("data-kind-name") || "",
-    note: root.getAttribute("data-kind-note") || "",
-    collection: root.getAttribute("data-kind-collection") || ""
-  };
+  var kinds = {};
+  var kindPrefix = "data-kind-";
+  for (var i = 0; i < root.attributes.length; i++) {
+    var attr = root.attributes[i];
+    if (attr.name.indexOf(kindPrefix) === 0)
+      kinds[attr.name.substring(kindPrefix.length)] = attr.value;
+  }
   var params = new URLSearchParams(location.search);
   var q = params.get("q") || "";
   var year = params.get("year") || "";

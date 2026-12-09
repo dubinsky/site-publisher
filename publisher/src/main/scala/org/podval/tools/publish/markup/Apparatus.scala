@@ -7,6 +7,8 @@ private[publish] enum Apparatus derives CanEqual:
     case Del => "del"
     case See => "see"
 
+  def settingName: String = s"apparatus-$token"
+
 private[publish] object Apparatus:
   def fromToken(token: String): Option[Apparatus] =
     values.find(_.token == token)

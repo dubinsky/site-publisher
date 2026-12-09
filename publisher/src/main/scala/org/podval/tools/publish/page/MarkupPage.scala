@@ -257,6 +257,12 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
       langAttr := lang,
       attr("dir") := interfaceDir,
       attr("data-interface-lang") := interfaceCode,
+      attr("data-settings-default-on") := SiteChrome.settingsDefaultOn.mkString(" "),
+      attr("data-settings-default-off") := SiteChrome.settingsDefaultOff.mkString(" "),
+      attr("data-apparatus-modes") := SiteChrome.apparatusModes.mkString(" "),
+      attr("data-color-schemes") := SiteChrome.colorSchemes.mkString(" "),
+      attr("data-hljs-dark") := js.Highlights.dark,
+      attr("data-hljs-media-off") := js.Highlights.mediaNotAll,
       head(
         meta(charset := "utf-8"),
         meta(name := "viewport", contentAttr := "width=device-width, initial-scale=1"),
@@ -290,6 +296,7 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
       )
     ).when(htmlClass.nonEmpty)(className := htmlClass)
      .when(site.config.namedWindows)(attr("data-window-name") := NamedWindows.of(this))
+     .when(apparatusKinds.nonEmpty)(attr("data-apparatus-names") := apparatusKinds.map(_.settingName).mkString(" "))
      .when(apparatusKinds.nonEmpty)(attr("data-apparatus-kinds") := apparatusKinds.map(_.token).mkString(" "))
 
   /** Not site-wide. `Feed.feedMeta` stays on every page; these are the catalog and the person-list page. */

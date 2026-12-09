@@ -9,6 +9,15 @@ import org.podval.xml.dsl
 import org.podval.xml.dsl.{*, given}
 
 object SiteChrome:
+  private val glossaryExpand: String = "glossary-expand"
+  private val abbrExpand: String = "abbr-expand"
+  private val transclusionClean: String = "transclusion-clean"
+  private val facsimileAside: String = "facsimile-aside"
+  val settingsDefaultOff: Seq[String] = Seq(glossaryExpand, transclusionClean)
+  val settingsDefaultOn: Seq[String] = Seq(abbrExpand, facsimileAside)
+  val apparatusModes: Seq[String] = Seq("distinct", "plain", "hidden")
+  val colorSchemes: Seq[String] = Seq("system", "light", "dark")
+
   def header(site: Site, page: MarkupPage): Xml.Element =
     given Language.Spec = site.languageSpec
     val features: ReaderFeatures = site.readerFeatures
@@ -65,8 +74,8 @@ object SiteChrome:
                     label(className := "site-settings-item",
                       input(
                         `type` := "checkbox",
-                        id := "setting-glossary-expand",
-                        attr("data-setting") := "glossary-expand"
+                        id := s"setting-$glossaryExpand",
+                        attr("data-setting") := glossaryExpand
                       ),
                       Messages.text("settings.glossary")
                     )
@@ -75,8 +84,8 @@ object SiteChrome:
                     label(className := "site-settings-item",
                       input(
                         `type` := "checkbox",
-                        id := "setting-abbr-expand",
-                        attr("data-setting") := "abbr-expand",
+                        id := s"setting-$abbrExpand",
+                        attr("data-setting") := abbrExpand,
                         attr("checked") := "checked"
                       ),
                       Messages.text("settings.editorial")
@@ -90,8 +99,8 @@ object SiteChrome:
                     label(className := "site-settings-item",
                       input(
                         `type` := "checkbox",
-                        id := "setting-transclusion-clean",
-                        attr("data-setting") := "transclusion-clean"
+                        id := s"setting-$transclusionClean",
+                        attr("data-setting") := transclusionClean
                       ),
                       Messages.text("settings.transclusion")
                     )
@@ -100,8 +109,8 @@ object SiteChrome:
                     label(className := "site-settings-item",
                       input(
                         `type` := "checkbox",
-                        id := "setting-facsimile-aside",
-                        attr("data-setting") := "facsimile-aside",
+                        id := s"setting-$facsimileAside",
+                        attr("data-setting") := facsimileAside,
                         attr("checked") := "checked"
                       ),
                       Messages.text("settings.facsimile")
@@ -152,9 +161,12 @@ object SiteChrome:
       span(id := "setting-color-scheme-label", className := "site-settings-choice-label", Messages.text("settings.color")),
       div(
         className := "site-settings-radios",
-        colorChoice("system", Messages.text("settings.system"), selected = true),
-        colorChoice("light", Messages.text("settings.light"), selected = false),
-        colorChoice("dark", Messages.text("settings.dark"), selected = false)
+        colorSchemes.map: value =>
+          val text: String = value match
+            case "system" => Messages.text("settings.system")
+            case "light" => Messages.text("settings.light")
+            case "dark" => Messages.text("settings.dark")
+          colorChoice(value, text, selected = value == colorSchemes.head)
       )
     )
 
@@ -169,7 +181,7 @@ object SiteChrome:
     )
 
   private def apparatusSetting(site: Site, kind: Apparatus, groupLabel: String): Xml.Element =
-    val setting: String = s"apparatus-${kind.token}"
+    val setting: String = kind.settingName
     div(
       className := "site-settings-choice",
       role := "radiogroup",
@@ -179,13 +191,13 @@ object SiteChrome:
       span(id := s"setting-$setting-label", className := "site-settings-choice-label", groupLabel),
       div(
         className := "site-settings-radios",
-        Seq("distinct", "plain", "hidden").map: value =>
+        apparatusModes.map: value =>
           label(
             input(
               `type` := "radio",
               attr("name") := setting,
               attr("value") := value
-            ).when(value == "distinct")(attr("checked") := "checked"),
+            ).when(value == apparatusModes.head)(attr("checked") := "checked"),
             apparatusLabel(site, kind, value)
           )
       )

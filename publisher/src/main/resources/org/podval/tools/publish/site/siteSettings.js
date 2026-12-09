@@ -1,12 +1,18 @@
 (function () {
   var html = document.documentElement;
-  var keys = ["glossary-expand", "transclusion-clean"];
+  function words(attribute) {
+    return (html.getAttribute(attribute) || "").split(/\s+/).filter(Boolean);
+  }
+  var defaultOff = words("data-settings-default-off");
   /* Checked unless the browser stored "0". The off state is a class, so no script still expands. */
-  var defaultOn = ["abbr-expand", "facsimile-aside"];
-  var apparatusNames = ["apparatus-add", "apparatus-del", "apparatus-see"];
-  var apparatusPresent = (html.getAttribute("data-apparatus-kinds") || "").split(/\s+/).filter(Boolean);
+  var defaultOn = words("data-settings-default-on");
+  var apparatusModes = words("data-apparatus-modes");
+  var colorSchemes = words("data-color-schemes");
+  var presentApparatus = (html.getAttribute("data-apparatus-names") || "").split(/\s+/).filter(Boolean);
+  // Kept so a page with no apparatus menu still names this attribute.
+  html.getAttribute("data-apparatus-kinds");
   function apparatusOn(name) {
-    return apparatusPresent.indexOf(name.replace("apparatus-", "")) !== -1;
+    return presentApparatus.indexOf(name) !== -1;
   }
   var schemeKey = "color-scheme";
 
@@ -17,9 +23,12 @@
     try { localStorage.setItem(key, value); } catch (e) {}
   }
 
+  function storedOrHead(list, value) {
+    return list.slice(1).indexOf(value) !== -1 ? value : list[0];
+  }
+
   function preference() {
-    var value = storageGet(schemeKey);
-    return value === "light" || value === "dark" ? value : "system";
+    return storedOrHead(colorSchemes, storageGet(schemeKey));
   }
 
   function resolvedDark() {
@@ -29,9 +38,11 @@
   }
 
   function applyHighlight(dark) {
+    var hljsDark = html.getAttribute("data-hljs-dark");
+    var mediaOff = html.getAttribute("data-hljs-media-off");
     document.querySelectorAll("link[data-hljs-theme]").forEach(function (link) {
-      var isDark = link.getAttribute("data-hljs-theme") === "dark";
-      link.media = isDark === dark ? "all" : "not all";
+      var isDark = link.getAttribute("data-hljs-theme") === hljsDark;
+      link.media = isDark === dark ? "all" : mediaOff;
     });
   }
 
@@ -47,14 +58,14 @@
   }
 
   try {
-    keys.forEach(function (k) {
+    defaultOff.forEach(function (k) {
       if (storageGet(k) === "1") html.classList.add(k);
     });
     defaultOn.forEach(function (k) {
       if (storageGet(k) === "0") html.classList.add(k + "-off");
     });
   } catch (e) {}
-  apparatusNames.forEach(function (name) {
+  presentApparatus.forEach(function (name) {
     if (apparatusOn(name)) applyApparatus(name, storageGet(name));
   });
   applyScheme(false);
@@ -76,7 +87,7 @@
   }
 
   function apparatusMode(value) {
-    return value === "plain" || value === "hidden" ? value : "distinct";
+    return storedOrHead(apparatusModes, value);
   }
 
   function init() {
@@ -99,7 +110,7 @@
       });
     });
 
-    apparatusNames.forEach(function (name) {
+    presentApparatus.forEach(function (name) {
       if (!apparatusOn(name)) return;
       var radios = document.querySelectorAll('input[name="' + name + '"]');
       if (!radios.length) return;

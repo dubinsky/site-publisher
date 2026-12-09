@@ -6,16 +6,17 @@ import scala.util.Using
 import java.nio.charset.StandardCharsets
 
 final class ApparatusSpec extends AnyFunSuite:
-  test("siteSettings.js apparatusNames is apparatus- plus the tokens, in menu order") {
+  test("apparatus setting names are the prefixed tokens, in menu order") {
+    assert(
+      List(Apparatus.Add, Apparatus.Del, Apparatus.See).map(_.settingName) ==
+        List("apparatus-add", "apparatus-del", "apparatus-see")
+    )
     val path: String = "/org/podval/tools/publish/site/siteSettings.js"
     val stream = getClass.getResourceAsStream(path)
     assert(stream != null, s"missing classpath resource $path")
     val script: String =
       Using.resource(stream)(in => new String(in.readAllBytes(), StandardCharsets.UTF_8))
-    val declared: Option[String] =
-      """apparatusNames\s*=\s*\[([^\]]*)\]""".r.findFirstMatchIn(script).map(_.group(1))
-    assert(declared.isDefined, "apparatusNames array is missing")
-    val names: List[String] =
-      """"([^"]*)"""".r.findAllMatchIn(declared.get).map(_.group(1)).toList
-    assert(names == List(Apparatus.Add, Apparatus.Del, Apparatus.See).map(kind => s"apparatus-${kind.token}"))
+    assert(script.contains("""getAttribute("data-apparatus-names")"""))
+    assert("""apparatusNames\s*=""".r.findFirstIn(script).isEmpty)
+    assert(script.contains("""getAttribute("data-apparatus-kinds")"""))
   }
