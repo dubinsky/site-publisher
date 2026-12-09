@@ -435,18 +435,18 @@ final class StoreIndexesSpec extends AnyFunSuite:
         val page: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == s"/$file")).get
         assert(labelOf(page) == IndexLabel.Rejected(phrase))
 
-    fails("plural.xml", """<store plural="yes"/>""", "plural without ref")(_.store.get.index.label)
+    fails("plural.xml", """<store plural="yes"/>""", "plural without ref")(_.store.get.label)
     fails("lists.xml", """<entityLists plural="yes"/>""", "plural without ref")(page =>
       page.doc.flatMap(_.asEntityLists).get.index.label
     )
-    fails("ref-only.xml", """<store ref="book"/>""", "ref without plural")(_.store.get.index.label)
+    fails("ref-only.xml", """<store ref="book"/>""", "ref without plural")(_.store.get.label)
     fails(
       "named.xml",
       """<store ref="book" plural="yes"><name lang="en" n="books"/></store>""",
       "ref with names"
-    )(_.store.get.index.label)
-    fails("missing.xml", """<store ref="nope" plural="yes"/>""", "Unknown term: nope")(_.store.get.index.label)
-    fails("rooted.xml", """<store ref="book" plural="yes" n="books"/>""", "ref with names")(_.store.get.index.label)
+    )(_.store.get.label)
+    fails("missing.xml", """<store ref="nope" plural="yes"/>""", "Unknown term: nope")(_.store.get.label)
+    fails("rooted.xml", """<store ref="book" plural="yes" n="books"/>""", "ref with names")(_.store.get.label)
   }
 
   test("a store with no ref is NoLabel and records no bad label") {
@@ -456,7 +456,7 @@ final class StoreIndexesSpec extends AnyFunSuite:
     )): site =>
       site.generate()
       val page: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == "/plain.xml")).get
-      assert(page.store.get.index.label == IndexLabel.NoLabel)
+      assert(page.store.get.label == IndexLabel.NoLabel)
       assert(!html(site.targetDirectory, "errors.html").contains("""id="bad-label""""))
   }
 
@@ -543,7 +543,7 @@ final class StoreIndexesSpec extends AnyFunSuite:
       assert(errors.split(java.util.regex.Pattern.quote(sentence), -1).length - 1 == 1, errors)
       assert(errors.contains(s"$sentence (/fund.xml)"), errors)
       val fund: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == "/fund.xml")).get
-      assert(fund.store.get.index.selector.exists(_.name == "missing-axis"))
+      assert(fund.store.get.selector.exists(_.name == "missing-axis"))
       assert(fund.store.get.axis == StoreAxis.Unknown("missing-axis"))
       assert(StoreTree.by(fund).isEmpty)
       assert(fund.store.get.boundChildren.exists(_.sourcePath.exists(_.toString == "/fund/missing-axis/one.xml")))
@@ -560,8 +560,8 @@ final class StoreIndexesSpec extends AnyFunSuite:
       assert(address.nonEmpty, address)
       assert(!address.contains(documentWord), address)
       val plain: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == "/plain.xml")).get
-      assert(plain.store.get.isCollection)
-      assert(plain.store.get.index.selector.isEmpty)
+      assert(plain.store.get.isInstanceOf[CollectionContent])
+      assert(plain.store.get.selector.isEmpty)
       assert(plain.store.get.axis == StoreAxis.Absent)
       assert(StoreTree.by(plain).map(_.selector) == Some(site.terms.selector("document")))
   }

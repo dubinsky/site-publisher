@@ -40,11 +40,10 @@ object ArchivePath:
       val parentIndex: Option[StoreContent] = parent.store
       StoreTree.by(parent).map(_.selector.id)
         .orElse:
-          Option.when(
-            parentIndex.exists(store =>
-              store.isCollection && store.index.selector.isEmpty && store.axis.resolved.isEmpty
-            )
-          )("document")
+          Option.when(parentIndex.exists {
+            case collection: CollectionContent => collection.axis == StoreAxis.Absent
+            case _: PlainStore => false
+          })("document")
         .orElse:
           val segment: String =
             if parent.isDirectory && parent.path.path.length > 1

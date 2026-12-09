@@ -9,8 +9,8 @@ object ContentKind:
       case Some(_: DocumentContent) => ContentKind.TeiDocument
       case Some(_: EntityContent) => ContentKind.Entity
       case Some(_: EntityListsContent) => ContentKind.EntityLists
-      case Some(store: StoreContent) if store.isCollection => ContentKind.Collection
-      case Some(_: StoreContent) => ContentKind.Store
+      case Some(_: CollectionContent) => ContentKind.Collection
+      case Some(_: PlainStore) => ContentKind.Store
       case _ if page.isPost => ContentKind.Post
       case _ if page.isDirectory => ContentKind.Directory
       case _ => ContentKind.Note

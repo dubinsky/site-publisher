@@ -3,8 +3,8 @@ package org.podval.tools.publish.page
 import org.podval.metadata.{Language, Name, Term}
 import org.podval.store.Selector
 import org.podval.tools.publish.markup.{CollectionPart, DocumentHeader, EntityKind, EntityListSpec, Footnote, Geo,
-  GeoResult, Ids, IndexLabel, Markup, PageErrorKind, PageType, Pb, StoreIndex, StoreListing, TeiMarkup, Toc,
-  WikiBlocks}
+  GeoResult, Ids, IndexLabel, Markup, PageErrorKind, PageType, Pb, StoreFile, StoreIndex, StoreListing, TeiMarkup,
+  Toc, WikiBlocks}
 import org.podval.tools.publish.site.Path
 import org.podval.xml.{Xml, XmlAttribute, XmlElement, XmlError}
 
@@ -19,16 +19,20 @@ sealed abstract class Content:
   def bibliographyDefinitions: Map[String, Xml.Nodes] = Map.empty
   def localFeatures: LocalFeatures = LocalFeatures.empty
 
-  /** Collection index layout (`html.wide`). True only for `StoreContent.isCollection`. */
+  /** Collection index layout (`html.wide`). True only for `CollectionContent`. */
   final def wide: Boolean = this match
-    case store: StoreContent => store.isCollection
+    case store: StoreContent => store match
+      case _: CollectionContent => true
+      case _: PlainStore => false
     case _ => false
 
   def listTitle: Option[String] = None
 
   /** No `ul.page-list`. Collection or entity-lists. */
   final def suppressDirectoryListing: Boolean = this match
-    case store: StoreContent => store.isCollection
+    case store: StoreContent => store match
+      case _: CollectionContent => true
+      case _: PlainStore => false
     case _: EntityListsContent => true
     case _ => false
 
@@ -108,8 +112,7 @@ object Content:
         catch case error: XmlError => return failXml(error)
       val label: IndexLabel =
         resolveLabel(source, merged.ref, merged.plural, authored = merged.names.nonEmpty)
-      val decoded: StoreIndex.Decoded = StoreIndex.decoded(merged, label)
-      val axis: StoreAxis = decoded.selector match
+      val axis: StoreAxis = merged.selector match
         case None => StoreAxis.Absent
         case Some(file) =>
           source.page.site.terms.forName(file.name) match
@@ -119,7 +122,7 @@ object Content:
               if firstReading && !recorded(PageErrorKind.UnknownAxis, detail) then
                 source.error(PageErrorKind.UnknownAxis, detail)
               StoreAxis.Unknown(file.name)
-      val store: StoreContent = new StoreContent(decoded, axis)
+      val store: StoreContent = StoreContent.decoded(merged, label, axis)
       if firstReading then
         (store.title.toSeq ++ store.description.toSeq ++ store.body.toSeq).foreach: fragment =>
           TeiMarkup.reportSourceErrors(fragment, source, namesWithoutRef = true)
@@ -128,11 +131,11 @@ object Content:
           val detail: String = s"store file '$text' is not a file name"
           if !recorded(PageErrorKind.FileName, detail) then
             source.error(PageErrorKind.FileName, detail)
-        store.index.selectorFailures.foreach: text =>
+        merged.selectorFailures.foreach: text =>
           val detail: String = s"selector '$text' is not a file name"
           if !recorded(PageErrorKind.FileName, detail) then
             source.error(PageErrorKind.FileName, detail)
-        store.pageType match
+        merged.pageType match
           case PageType.Unknown(token) =>
             val detail: String = s"unknown pageType '$token'"
             if !recorded(PageErrorKind.FileName, detail) then
@@ -296,23 +299,21 @@ final class MalformedContent extends Content:
     isTerminal: Boolean
   ): Option[Xml.Element] = None
 
-final class StoreContent(
-  val index: StoreIndex.Decoded,
+sealed abstract class StoreContent(
+  val label: IndexLabel,
+  val listings: Seq[StoreListing],
+  val names: Seq[Name],
+  val title: Option[Xml.Element],
+  val description: Option[Xml.Element],
+  val body: Option[Xml.Element],
+  /** Harvested TEI `@alias`; wrap emits `org.podval.store.Alias`. */
+  val alias: Option[String],
+  val selector: Option[StoreFile],
   val axis: StoreAxis
 ) extends Content:
-  def pluralTerm: Option[Term] = index.label match
+  def pluralTerm: Option[Term] = label match
     case IndexLabel.PluralTerm(term) => Some(term)
     case IndexLabel.NoLabel | IndexLabel.Rejected(_) => None
-  def listings: Seq[StoreListing] = index.listings
-  def names: Seq[Name] = index.names
-  def title: Option[Xml.Element] = index.title
-  def description: Option[Xml.Element] = index.description
-  def body: Option[Xml.Element] = index.body
-  def isCollection: Boolean = index.isCollection
-  /** Harvested TEI `@alias`; wrap emits `org.podval.store.Alias`. */
-  def alias: Option[String] = index.alias
-  def parts: Seq[CollectionPart] = index.parts
-  def pageType: PageType = index.pageType
 
   /** Any listing row closes the directory, including a file under a bad selector.
     * A whitespace `<file>` and a file-less `<by>` add no row.
@@ -326,7 +327,7 @@ final class StoreContent(
   /** Title, description, and body as stored. No `convertFragment`, no citation hrefs. */
   override val localFeatures: LocalFeatures =
     val marks: NodeFeatures = NodeFeatures.fromElements(
-      index.title.toSeq ++ index.description.toSeq ++ index.body.toSeq,
+      title.toSeq ++ description.toSeq ++ body.toSeq,
       recordCitations = false
     )
     LocalFeatures(glossary = false, published = marks, teiHeaderOnly = NodeFeatures.empty)
@@ -335,8 +336,36 @@ final class StoreContent(
   def setBoundChildren(children: List[Page]): Unit = boundChildrenVar = children
   def boundChildren: List[Page] = boundChildrenVar
 
-  override def xml: Xml.Element =
-    Xml.element(if isCollection then "collection" else "store")
+object StoreContent:
+  def decoded(raw: StoreIndex, label: IndexLabel, axis: StoreAxis): StoreContent =
+    val selector: Option[StoreFile] = raw.selector
+    val title: Option[Xml.Element] = StoreIndex.selectTitle(raw.titles)
+    if raw.isCollection then
+      new CollectionContent(
+        label, raw.listings, raw.names, title,
+        raw.description, raw.body, raw.alias, selector, axis,
+        raw.parts, raw.pageType
+      )
+    else
+      new PlainStore(
+        label, raw.listings, raw.names, title,
+        raw.description, raw.body, raw.alias, selector, axis
+      )
+
+final class CollectionContent(
+  label: IndexLabel,
+  listings: Seq[StoreListing],
+  names: Seq[Name],
+  title: Option[Xml.Element],
+  description: Option[Xml.Element],
+  body: Option[Xml.Element],
+  alias: Option[String],
+  selector: Option[StoreFile],
+  axis: StoreAxis,
+  val parts: Seq[CollectionPart],
+  val pageType: PageType
+) extends StoreContent(label, listings, names, title, description, body, alias, selector, axis):
+  override def xml: Xml.Element = Xml.element("collection")
 
   override def markupBody(
     pageContent: PageContent,
@@ -346,14 +375,32 @@ final class StoreContent(
     val prose: Option[Xml.Element] =
       pageContent.source.page.storeProse
         .flatMap(_.content.markupContent(sectionId = None, isTerminal = true))
-    val generated: Option[Xml.Element] =
-      if !isCollection then None
-      else Some(CollectionIndex.generate(pageContent.source.page, this))
-    (prose, generated) match
-      case (None, other) => other
-      case (Some(paragraphs), None) => Some(paragraphs)
-      case (Some(paragraphs), Some(table)) =>
-        Some(Xml.element(XmlElement.Div).setChildren(Seq(paragraphs, table)))
+    val generated: Xml.Element = CollectionIndex.generate(pageContent.source.page, this)
+    prose match
+      case None => Some(generated)
+      case Some(paragraphs) =>
+        Some(Xml.element(XmlElement.Div).setChildren(Seq(paragraphs, generated)))
+
+final class PlainStore(
+  label: IndexLabel,
+  listings: Seq[StoreListing],
+  names: Seq[Name],
+  title: Option[Xml.Element],
+  description: Option[Xml.Element],
+  body: Option[Xml.Element],
+  alias: Option[String],
+  selector: Option[StoreFile],
+  axis: StoreAxis
+) extends StoreContent(label, listings, names, title, description, body, alias, selector, axis):
+  override def xml: Xml.Element = Xml.element("store")
+
+  override def markupBody(
+    pageContent: PageContent,
+    sectionId: Option[String],
+    isTerminal: Boolean
+  ): Option[Xml.Element] =
+    pageContent.source.page.storeProse
+      .flatMap(_.content.markupContent(sectionId = None, isTerminal = true))
 
 final class EntityListsContent(
   val title: Option[Xml.Element],

@@ -20,7 +20,7 @@ object PageHeader:
     * Home and collection-document exclusions apply only to notes. The rendered page is `showsCitation`. */
   private[publish] def offersCitation(page: MarkupPage): Boolean =
     page.doc.exists(_.publishesTei) ||
-      page.store.exists(_.isCollection) ||
+      page.store.exists { case _: CollectionContent => true; case _: PlainStore => false } ||
       page.doc.exists(_.entityKind.isDefined) ||
       isSiteNote(page)
 

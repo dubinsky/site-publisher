@@ -65,11 +65,13 @@ object StoreTree:
                 Seq(by) ++ aliases(Some(by))
               case StoreAxis.Unknown(_) =>
                 kids.map(node) ++ aliases(None)
-              case StoreAxis.Absent if content.isCollection =>
-                val by: By[Store] = By(page.site.terms.selector("document"), kids.map(node))
-                Seq(by) ++ aliases(Some(by))
               case StoreAxis.Absent =>
-                kids.map(node) ++ aliases(None)
+                content match
+                  case _: CollectionContent =>
+                    val by: By[Store] = By(page.site.terms.selector("document"), kids.map(node))
+                    Seq(by) ++ aliases(Some(by))
+                  case _: PlainStore =>
+                    kids.map(node) ++ aliases(None)
           case None =>
             page.doc.flatMap(_.asEntityLists).map: lists =>
               val prefix: Seq[String] = EntityLists.prefix(page)
@@ -153,11 +155,15 @@ object StoreTree:
 
   /** Not `page.content`: `PageSource.cache` is still building it. */
   private[publish] def collectionPageType(page: Page): PageType =
-    ancestors(page).reverse.flatMap(_.store).find(_.isCollection).map(_.pageType)
-      .getOrElse(PageType.Manuscript)
+    ancestors(page).reverse.flatMap(_.store).collectFirst {
+      case collection: CollectionContent => collection.pageType
+    }.getOrElse(PageType.Manuscript)
 
   private[publish] def isCollectionDocument(page: Page): Boolean =
-    page.store.isEmpty && ancestors(page).exists(_.store.exists(_.isCollection))
+    page.store.isEmpty && ancestors(page).exists(_.store.exists {
+      case _: CollectionContent => true
+      case _: PlainStore => false
+    })
 
   private[publish] def chain(page: Page): Seq[Page] =
     ancestors(page) ++ (if page.store.isDefined then Seq(page) else Seq.empty)

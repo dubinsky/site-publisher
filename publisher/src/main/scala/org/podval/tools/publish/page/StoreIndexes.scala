@@ -14,7 +14,7 @@ object StoreIndexes:
   val yearsSuffix: String = "years"
 
   def isRootStore(page: Page): Boolean =
-    page.store.exists(!_.isCollection) &&
+    page.store.exists { case _: PlainStore => true; case _: CollectionContent => false } &&
       page.sourcePath.exists(_.path.length == 1)
 
   def pagePath(root: Page, suffix: String): Path =
@@ -50,7 +50,8 @@ object StoreIndexes:
   private def treeItem(page: Page, stack: List[Page]): Xml.Element =
     val nested: Seq[Xml.Element] =
       if stack.contains(page) then Seq.empty
-      else if page.store.exists(!_.isCollection) && StoreTree.childPages(page).nonEmpty then
+      else if page.store.exists { case _: PlainStore => true; case _: CollectionContent => false } &&
+        StoreTree.childPages(page).nonEmpty then
         Seq(treeIndex(page, stack))
       else Seq.empty
     li(treeLink(page), nested)
@@ -98,7 +99,10 @@ object StoreIndexes:
     if path.isEmpty then next else s"$path${ArchivePath.join}$next"
 
   def collectionOf(page: Page): Option[Page] =
-    (StoreTree.ancestors(page) :+ page).findLast(_.store.exists(_.isCollection))
+    (StoreTree.ancestors(page) :+ page).findLast(_.store.exists {
+      case _: CollectionContent => true
+      case _: PlainStore => false
+    })
 
   def documentsUnder(root: Page, pages: Seq[Page]): Seq[Page] =
     pages.filter: page =>
@@ -112,8 +116,8 @@ object StoreIndexes:
     def walk(page: Page, stack: List[Page]): Seq[Page] =
       if stack.contains(page) then Nil
       else page.store match
-        case Some(store) if store.isCollection => Seq(page)
-        case Some(_) =>
+        case Some(_: CollectionContent) => Seq(page)
+        case Some(_: PlainStore) =>
           val entered: List[Page] = page :: stack
           StoreTree.childPages(page).flatMap(child => walk(child, entered))
         case None => Seq.empty

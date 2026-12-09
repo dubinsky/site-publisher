@@ -324,7 +324,7 @@ final class MentionsJsonSpec extends AnyFunSuite:
 
   private def collection(site: Site, fileName: String): Page =
     val found: Seq[Page] = site.pages.pages.filter: page =>
-      page.sourcePath.exists(_.fileName == fileName) && page.store.exists(_.isCollection)
+      page.sourcePath.exists(_.fileName == fileName) && page.store.exists(_.isInstanceOf[CollectionContent])
     assert(found.length == 1, found.map(_.path))
     found.head
 

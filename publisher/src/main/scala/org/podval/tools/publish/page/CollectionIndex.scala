@@ -27,7 +27,7 @@ object CollectionIndex:
     Column(Messages.text("doc.transcriber"), "transcriber")
   )
 
-  def generate(page: Page, store: StoreContent): Xml.Element =
+  def generate(page: Page, store: CollectionContent): Xml.Element =
     given Language.Spec = page.site.languageSpec
     val originals: Seq[Page] = listingOriginals(page)
     val parts: Seq[(Option[Xml.Element], Seq[Page])] = splitParts(page, store.parts, originals)
@@ -47,7 +47,11 @@ object CollectionIndex:
     )
 
   def listingChildren(store: StoreContent, children: List[Page]): List[Page] =
-    if store.isCollection then children.filterNot(page => isTranslation(page) || isReading(page)) else children
+    store match
+      case _: CollectionContent =>
+        children.filterNot(page => isTranslation(page) || isReading(page))
+      case _: PlainStore =>
+        children
 
   def originalsUnder(directory: DirectoryPage): List[Page] =
     directory.site.pages.pages
@@ -127,7 +131,7 @@ object CollectionIndex:
         directory.storeChildren.getOrElse(originalsUnder(directory))
       case _ => Seq.empty
 
-  private def documentRow(store: StoreContent, document: Page): Xml.Element =
+  private def documentRow(store: CollectionContent, document: Page): Xml.Element =
     val header: Option[DocumentHeader] = document.doc.flatMap(_.documentHeader)
     val cells: Seq[Xml.Element] = Seq(
       cell("description", convertedNodes(document, header.flatMap(_.description).fold(Seq.empty)(_.getChildren))),
@@ -174,7 +178,7 @@ object CollectionIndex:
       case many => many.reduce((left, right) => left ++ Seq(Xml.text(" ")) ++ right)
 
   /** Document total and one closed disclosure per non-zero leaf count, on one line above the table. */
-  private def counts(site: Site, store: StoreContent, originals: Seq[Page])(using Language.Spec): Seq[Xml.Node] =
+  private def counts(site: Site, store: CollectionContent, originals: Seq[Page])(using Language.Spec): Seq[Xml.Node] =
     val ordered: Seq[Page] = originals.sortBy(baseName)
     val headers: Seq[(Page, DocumentHeader)] = ordered.flatMap: document =>
       document.doc.flatMap(_.documentHeader).map(document -> _)
@@ -215,7 +219,7 @@ object CollectionIndex:
         Xml.element(XmlElement.P).setChildren(spaced(links))
       ))
 
-  private def leafLink(store: StoreContent, document: Page, n: String): Xml.Element =
+  private def leafLink(store: CollectionContent, document: Page, n: String): Xml.Element =
     NamedWindows.setXmlTarget(
       Xml.element(XmlElement.A)
         .setHref(s"${document.publishedPath}#${Pb.pageId(n)}")

@@ -204,13 +204,13 @@ final class CitationSpec extends AnyFunSuite:
       assert(!ld.contains("Config Author"), ld)
 
       val fund: Page = site.pages.pages.find(_.publishedPath.toString == "/archive/niab/fund/2640/index.html").get
-      assert(fund.store.exists(store => !store.isCollection))
+      assert(fund.store.exists(_.isInstanceOf[PlainStore]))
       val fundHtml: String = html(target, "archive/niab/fund/2640/index.html")
       assert(buttons(fundHtml) == 0, fundHtml)
       assert(!fundHtml.contains("z:archiveLocation"), fundHtml)
 
       val book: Page = site.pages.pages.find(_.store.exists(_.alias.contains("dubnov"))).get
-      assert(book.store.exists(_.isCollection))
+      assert(book.store.exists(_.isInstanceOf[CollectionContent]))
       assert(!book.publishedPath.toString.contains("/dubnov/"), book.publishedPath.toString)
       val bookHtml: String = html(target, book.publishedPath.toString.stripPrefix("/"))
       assert(buttons(bookHtml) == 1, bookHtml)

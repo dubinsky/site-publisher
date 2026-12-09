@@ -29,8 +29,7 @@ object StoreListing:
   )
 
 /** TEI `store` / `collection`. `listings` are `<file>` names.
-  * Bind (before wrap) and wrap (`StoreTree`) read `Decoded`; header chrome and collection
-  * listings use the wrapped tree. Collection `part`s and `pageType` feed `CollectionIndex`. */
+  * Collection `part`s and `pageType` feed `CollectionIndex`. */
 @Modifier.config(XmlCodec.IgnoreUnknown, "")
 final case class StoreIndex(
   ref: Option[String] = None,
@@ -71,42 +70,6 @@ object StoreIndex:
 
   object Axis:
     given schema: Schema[Axis] = Schema.derived
-
-  final case class Decoded(
-    label: IndexLabel,
-    n: Option[String],
-    alias: Option[String],
-    pageType: PageType,
-    names: Seq[Name],
-    titles: Seq[Xml.Element],
-    description: Option[Xml.Element],
-    body: Option[Xml.Element],
-    parts: Seq[CollectionPart],
-    axis: Option[Axis],
-    isCollection: Boolean,
-    listings: Seq[StoreListing],
-    selectorFailures: Seq[String]
-  ) derives CanEqual:
-    def selector: Option[StoreFile] = axis.flatMap(_.selector)
-
-    def title: Option[Xml.Element] = StoreIndex.selectTitle(titles)
-
-  def decoded(raw: StoreIndex, label: IndexLabel): Decoded =
-    Decoded(
-      label = label,
-      n = raw.n,
-      alias = raw.alias,
-      pageType = raw.pageType,
-      names = raw.names,
-      titles = raw.titles,
-      description = raw.description,
-      body = raw.body,
-      parts = raw.parts,
-      axis = raw.axis,
-      isCollection = raw.isCollection,
-      listings = raw.listings,
-      selectorFailures = raw.selectorFailures
-    )
 
   given schema: Schema[StoreIndex] = Schema.derived
 

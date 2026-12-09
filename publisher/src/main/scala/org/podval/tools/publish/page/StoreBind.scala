@@ -25,13 +25,15 @@ private[publish] object StoreBind:
               listed.flatMap(_.sourcePath.map(_.path)),
               isAuthoredDirectory
             )
-          else if store.isCollection then
-            page match
-              case directory: DirectoryPage =>
-                val originals: List[Page] = CollectionIndex.originalsUnder(directory)
-                store.setBoundChildren(originals)
-                directory.setStoreChildren(originals)
-              case _ =>
+          else store match
+            case _: CollectionContent =>
+              page match
+                case directory: DirectoryPage =>
+                  val originals: List[Page] = CollectionIndex.originalsUnder(directory)
+                  store.setBoundChildren(originals)
+                  directory.setStoreChildren(originals)
+                case _ =>
+            case _: PlainStore =>
       case _ =>
 
     // Stack, not a seen-set: a page reached again after the walk returns is a second parent.
