@@ -3,7 +3,7 @@ package org.podval.tools.publish.page
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup.{Messages, PageErrorKind}
 import org.podval.tools.publish.site.{Path, Site}
-import org.podval.tools.publish.util.{Date, Icon}
+import org.podval.tools.publish.util.Icon
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
 import java.time.LocalDate
@@ -14,9 +14,15 @@ final case class PostName(date: LocalDate, title: Option[String])
 object PostName:
   def parse(stem: String): Either[String, PostName] =
     if stem.length < 10 then Left("Date is too short")
-    else Date.parse(stem.take(10)).map: parsed =>
-      val title: Option[String] = if stem.length > 11 then Some(stem.drop(11).trim) else None
-      PostName(parsed.localDate, title)
+    else localDate(stem.take(10).trim) match
+      case None => Left("Date is too short")
+      case Some(date) =>
+        val title: Option[String] = if stem.length > 11 then Some(stem.drop(11).trim) else None
+        Right(PostName(date, title))
+
+private def localDate(text: String): Option[LocalDate] =
+  try Some(LocalDate.parse(text))
+  catch case _: DateTimeParseException => None
 
 object Posts:
   def path(date: LocalDate, title: String): Path = Path(
@@ -26,10 +32,9 @@ object Posts:
     title
   )
 
-  def date(path: Path): Option[LocalDate] = if path.path.length != 4 then None else
-    val dateString = s"${path.path(0)}-${path.path(1)}-${path.path(2)}"
-    try Some(LocalDate.parse(dateString))
-    catch case e: DateTimeParseException => None
+  def date(path: Path): Option[LocalDate] =
+    if path.path.length != 4 then None
+    else localDate(s"${path.path(0)}-${path.path(1)}-${path.path(2)}")
 
 final class Posts(site: Site) extends SyntheticMarkupPage(site, Path("posts").html):
   override def participation: PageParticipation = PageParticipation(listedInDirectory = true)

@@ -148,6 +148,7 @@ final class PermalinkSpec extends AnyFunSuite:
   test("Posts.date agrees with the path Posts.path just built") {
     val day: LocalDate = LocalDate.parse("2026-06-01")
     assert(Posts.date(Posts.path(day, "slug")).contains(day))
+    assert(Posts.date(Path("2026", "13", "40", "slug")).isEmpty)
   }
 
   test("permalink decodes absolute, relative, and blank") {
