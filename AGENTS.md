@@ -15,6 +15,15 @@ Do not put design essays in the README or author syntax in the Design section.
 
 - Prefer making changes that keep the core small and plugin-free.
 - Do not point tests at a real site.
+- This repo's gate is `./gradlew check`.
+  It runs the tests and `checkReadmeVersion`.
+- Publisher tests are `:org.podval.tools.publisher:test`.
+  The project directory is `publisher/`.
+  A root `--tests` filter also selects the plugin project and reports that no tests match.
+- A publisher `:test` `EOFException` while reading previous failed classes comes from a corrupt
+  `publisher/build/test-results/test/binary/results-generic.bin`.
+  Delete that `test-results/test` directory and rerun.
+  That is not a test failure.
 
 ## Local checkouts
 
