@@ -69,8 +69,11 @@ object FrontMatter:
   def read(scalar: String): PermalinkRead =
     val trimmed: String = scalar.trim
     if trimmed.isEmpty then PermalinkRead.Blank
-    else if Href.parse(trimmed).absolute then PermalinkRead.Absolute(Path.root.resolveAlias(trimmed))
-    else PermalinkRead.Relative(trimmed)
+    else
+      val href: Href = Href.parse(trimmed)
+      if href.absolute then
+        PermalinkRead.Absolute(Path.root.resolveFrom(href).withExtension(Path.htmlExtension))
+      else PermalinkRead.Relative(trimmed)
 
   // Scalar, not the record `Schema.derived` would write for `Path`.
   private def pathCodec: YamlCodec[Path] = new YamlCodec[Path]:
