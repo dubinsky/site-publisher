@@ -77,13 +77,16 @@ object StoreIndex:
   given schema: Schema[StoreIndex] = Schema.derived
 
   private val rootTag: XmlTag[Boolean] = XmlTag(
-    isCollection => if isCollection then "collection" else "store",
-    {
-      case "collection" => Some(true)
-      case "store" => Some(false)
-      case _ => None
-    },
-    Seq("store", "collection")
+    isCollection =>
+      if isCollection then XmlRoot.TeiFileRoot.Collection.localName
+      else XmlRoot.TeiFileRoot.Store.localName,
+    name =>
+      XmlRoot.TeiFileRoot.values.find(_.localName == name) match
+        case Some(XmlRoot.TeiFileRoot.Collection) => Some(true)
+        case Some(XmlRoot.TeiFileRoot.Store) => Some(false)
+        case Some(XmlRoot.TeiFileRoot.Document | XmlRoot.TeiFileRoot.EntityLists) => None
+        case None => None,
+    Seq(XmlRoot.TeiFileRoot.Store.localName, XmlRoot.TeiFileRoot.Collection.localName)
   )
 
   private val derivedCodec: XmlCodec[StoreIndex] =

@@ -1,6 +1,6 @@
 package org.podval.tools.publish.page
 
-import org.podval.tools.publish.markup.{EntityKind, EntityList, EntityListSpec}
+import org.podval.tools.publish.markup.{EntityKind, EntityList, EntityListSpec, XmlRoot}
 import org.podval.tools.publish.path.Path
 import org.podval.xml.{Xml, XmlElement}
 import java.text.Collator
@@ -50,7 +50,7 @@ object EntityLists:
         val children: Xml.Nodes =
           if keptLists.isEmpty then Seq.empty
           else Seq(tocXml(keptLists.map(_._1), page))
-        Xml.element("entityLists").setChildren(children)
+        Xml.element(XmlRoot.TeiFileRoot.EntityLists.localName).setChildren(children)
 
   def listPages(
     catalog: Page,

@@ -389,7 +389,7 @@ final class CollectionContent(
   val parts: Seq[CollectionPart],
   val pageType: PageType
 ) extends StoreContent(label, listings, names, title, description, body, alias, axis):
-  override def xml: Xml.Element = Xml.element("collection")
+  override def xml: Xml.Element = Xml.element(XmlRoot.TeiFileRoot.Collection.localName)
 
   override def markupBody(
     pageContent: PageContent,
@@ -415,7 +415,7 @@ final class PlainStore(
   alias: StoreIndex.ParsedAlias,
   axis: StoreAxis
 ) extends StoreContent(label, listings, names, title, description, body, alias, axis):
-  override def xml: Xml.Element = Xml.element("store")
+  override def xml: Xml.Element = Xml.element(XmlRoot.TeiFileRoot.Store.localName)
 
   override def markupBody(
     pageContent: PageContent,
@@ -429,7 +429,7 @@ final class EntityListsContent(
   val title: Option[Xml.Element],
   val index: EntityListSpec.Decoded
 ) extends Content:
-  override def xml: Xml.Element = Xml.element("entityLists")
+  override def xml: Xml.Element = Xml.element(XmlRoot.TeiFileRoot.EntityLists.localName)
 
   override def markupBody(
     pageContent: PageContent,

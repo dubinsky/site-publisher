@@ -136,19 +136,23 @@ object TeiMarkup extends Markup(
     tei2Html.is(element, XmlElement.Title)
 
   private def documentTitle(root: Xml.Element): Option[Xml.Element] =
-    root.getName.qName match
-      case "TEI" =>
+    XmlRoot.of(root.getName.localName) match
+      case Some(XmlRoot.Tei) =>
         pickTitle(
           root.childrenNamed("teiHeader")
             .flatMap(_.childrenNamed("fileDesc"))
             .flatMap(_.childrenNamed("titleStmt"))
             .flatMap(_.childElements.filter(isTeiTitle))
         )
-      case "store" | "collection" | "entityLists" =>
+      case Some(XmlRoot.Store) | Some(XmlRoot.EntityList) =>
         pickTitle(root.childElements.filter(isTeiTitle))
-      case "div" if root.hasClass("store") || root.hasClass("collection") =>
+      case Some(XmlRoot.Entity(_)) =>
+        None
+      case Some(XmlRoot.DocBook) =>
+        None
+      case None if root.getName.qName == "div" && (root.hasClass("store") || root.hasClass("collection")) =>
         pickTitle(root.childElements.filter(isTeiTitle))
-      case _ =>
+      case None =>
         None
 
   private def pickTitle(candidates: Seq[Xml.Element]): Option[Xml.Element] =
@@ -235,9 +239,14 @@ object TeiMarkup extends Markup(
         case None => Xml.Rewrite.Keep(element)
     Footnote.finish(converted, report, localTables = false)
 
-  private def convertStoreChrome(element: Xml.Element): Xml.Element = element.getName.localName match
-    case "store" | "collection" => element.setChildren(Seq.empty)
-    case _ => element
+  private def convertStoreChrome(element: Xml.Element): Xml.Element =
+    XmlRoot.of(element.getName.localName) match
+      case Some(XmlRoot.Store) => element.setChildren(Seq.empty)
+      case Some(XmlRoot.Tei) => element
+      case Some(XmlRoot.EntityList) => element
+      case Some(XmlRoot.Entity(_)) => element
+      case Some(XmlRoot.DocBook) => element
+      case None => element
 
   private def copyRows(element: Xml.Element): Xml.Element =
     element.get("rows").map(_.trim).flatMap(_.toIntOption) match

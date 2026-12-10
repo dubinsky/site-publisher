@@ -39,4 +39,10 @@ object EntityListSpec:
     Index.codec.decode(xml).fold(err => throw err, identity)
 
   def harvest(xml: Xml.Element): Option[Index] =
-    Option.when(xml.isNamed("entityLists"))(fromRoot(xml))
+    XmlRoot.of(xml.getName.localName) match
+      case Some(XmlRoot.EntityList) => Some(fromRoot(xml))
+      case Some(XmlRoot.Store) => None
+      case Some(XmlRoot.Tei) => None
+      case Some(XmlRoot.Entity(_)) => None
+      case Some(XmlRoot.DocBook) => None
+      case None => None
