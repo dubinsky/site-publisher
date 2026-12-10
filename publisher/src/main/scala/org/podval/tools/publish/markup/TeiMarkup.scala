@@ -171,34 +171,33 @@ object TeiMarkup extends Markup(
       Section.markHeaded(element, tei2Html.is(_, XmlElement.Head))
 
   private def convertSpecial(element: Xml.Element, errorReporter: PageErrorReporter): Xml.Element =
-    val stripped: Xml.Element = dropIncludes(element)
-    stripped.getName.qName match
+    element.getName.qName match
       case "row" =>
-        stripped.renameKeepingClass("tr")
+        element.renameKeepingClass("tr")
 
       case "cell" =>
-        copyRows(stripped.copyAttribute("cols", "colspan")).renameKeepingClass("td")
+        copyRows(element.copyAttribute("cols", "colspan")).renameKeepingClass("td")
 
       case "graphic" =>
-        stripped.copyAttribute("url", "src").renameKeepingClass("img")
+        element.copyAttribute("url", "src").renameKeepingClass("img")
 
       case "ref" | "ptr" =>
-        teiHref(stripped).fold(stripped.renameKeepingClass("a"))(value =>
-          stripped.setHref(value).renameKeepingClass("a")
+        teiHref(element).fold(element.renameKeepingClass("a"))(value =>
+          element.setHref(value).renameKeepingClass("a")
         )
 
       case "term" =>
-        teiHref(stripped).fold(stripped)(value => stripped.setHref(value).renameKeepingClass("a"))
+        teiHref(element).fold(element)(value => element.setHref(value).renameKeepingClass("a"))
 
       case name if isEntityName(name) =>
-        val ref: Option[String] = stripped.get("ref").map(_.trim).filter(_.nonEmpty)
-        ref.fold(stripped)(_ => stripped.copyAttribute("ref", "href").renameKeepingClass("a"))
+        val ref: Option[String] = element.get("ref").map(_.trim).filter(_.nonEmpty)
+        ref.fold(element)(_ => element.copyAttribute("ref", "href").renameKeepingClass("a"))
 
       case name if isEntityList(name) =>
-        convertEntityList(stripped)
+        convertEntityList(element)
 
       case _ =>
-        stripped
+        element
 
   /** Xml2Html + TEI specials for a store header fragment (`title`, `abstract`).
     * Date, gap, unclear, and hand tips are a second walk: the first re-enters the tip span and would
@@ -258,9 +257,6 @@ object TeiMarkup extends Markup(
       case (Some(certainty), None) => s"$reading (cert: $certainty)"
       case (None, Some(why)) => s"$reading (reason: $why)"
       case (Some(certainty), Some(why)) => s"$reading (cert: $certainty; reason: $why)"
-
-  private def dropIncludes(element: Xml.Element): Xml.Element =
-    element.setChildren(element.getChildren.filterNot(node => node.asElement.exists(_.isInclude)))
 
   private def teiHref(element: Xml.Element): Option[String] =
     element.getHref

@@ -7,6 +7,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- HTML conversion leaves an `xi:include` in the tree.
+  Store membership is `<file>` text.
+  The publisher does not expand XInclude.
 - A well-formed store or entity-lists file that the codec rejects is a `malformed XML` page error.
   Generation continues instead of the build throwing on that file.
 - A bad `ref` / `plural` pair is `IndexLabel.Rejected`.

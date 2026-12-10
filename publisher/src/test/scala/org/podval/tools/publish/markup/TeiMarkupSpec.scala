@@ -46,6 +46,19 @@ final class TeiMarkupSpec extends AnyFunSuite:
   private def render(element: Xml.Element): String =
     HtmlXmlWriterConfig.render(element).replaceAll("\\s+", " ").replace("= ", "=")
 
+  test("xi:include stays in the converted tree") {
+    val xml: Xml.Element = process(
+      """<TEI xmlns:xi="http://www.w3.org/2001/XInclude">
+        |  <text><body><p>Before<xi:include href="other.xml"/>After</p></body></text>
+        |</TEI>""".stripMargin
+    )
+    val dumped: String = render(xml)
+    assert(dumped.contains("Before"), dumped)
+    assert(dumped.contains("After"), dumped)
+    assert(xml.gather(el => Option.when(el.isInclude)(el)).nonEmpty, dumped)
+    assert(dumped.contains("other.xml"), dumped)
+  }
+
   test("titleStmt title is extracted as tei-title; teiHeader stays") {
     val Markup.Processed(xml, title) = processResult(
       """<TEI>

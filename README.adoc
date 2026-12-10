@@ -735,6 +735,8 @@ A `collection` index sets `class="wide"` on `<html>` so the content `.wrapper` i
 width.
 Store indexes and documents under the collection do not.
 `<file>` text is a file name, an ordered child reference, not an inclusion: the target is not inlined.
+An `xi:include` is not a child reference.
+The publisher does not expand it, and HTML conversion leaves the element in the tree.
 The indexed directory is the store file's own path, or its parent when the file is named `index`.
 Inside `<by selector="S">`, the file is `indexed/S/name`, unless the indexed directory already ends with `S`, in which
 case it is `indexed/name`.
