@@ -4,7 +4,7 @@ import org.podval.metadata.{Language, Name, Term}
 import org.podval.store.Selector
 import org.podval.tools.publish.markup.{CollectionPart, DocumentHeader, EntityKind, EntityListSpec, Footnote, Geo,
   GeoResult, Ids, IndexLabel, Markup, PageErrorKind, PageType, StoreIndex, StoreListing, TeiMarkup,
-  Toc, WikiBlocks, teiFlag}
+  Toc, WikiBlocks}
 import org.podval.tools.publish.site.Path
 import org.podval.xml.{Xml, XmlAttribute, XmlElement, XmlError}
 
@@ -210,7 +210,7 @@ object Content:
                 val expected: String = expectedEntityFileName(display)
                 val id: String = source.sourcePath.fileName
                 // `@stable` keeps a published id when the heading differs. `1` matches `@missing`.
-                if expected != id && !teiFlag(xml.get("stable")) then
+                if expected != id && !DocumentHeader.teiFlag(xml.get("stable")) then
                   source.error(PageErrorKind.MisnamedEntity, s"should be named '$expected'")
             val processed: Markup.Processed = source.markup.process(xml, source)
             (processed.title, EntityContent(kind, role, displayName, geo, PageContent.prepareAuthored(source, processed.body)))

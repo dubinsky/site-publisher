@@ -91,6 +91,11 @@ object DocumentHeader:
   private[publish] def editorRole(element: Xml.Element, role: String): Boolean =
     element.get(XmlAttribute.Role).contains(role)
 
+  private[publish] def teiFlag(value: Option[String]): Boolean =
+    value.exists: v =>
+      val t: String = v.trim
+      t == "true" || t == "1"
+
   private def editors(titleStmt: Option[Xml.Element], role: String): Seq[Xml.Element] =
     titleStmt.toSeq.flatMap(children(_, "editor")).filter(editorRole(_, role))
 
