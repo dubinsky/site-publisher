@@ -144,7 +144,10 @@ final class Site(options: SiteOptions) extends HeadContribution:
     kind: PageErrorKind,
     message: String,
     cause: Option[Throwable] = None
-  ): Unit = errors.error(PageError(sourcePath, kind, message, cause))
+  ): Unit =
+    val causeMessage: Option[String] =
+      cause.map(error => String.valueOf(error.getMessage))
+    errors.error(PageError(sourcePath, kind, message, causeMessage))
 
   // Logging
   Logging.configureLogBack(options.logLevel)

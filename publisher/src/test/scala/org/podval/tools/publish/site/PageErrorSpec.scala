@@ -1,6 +1,7 @@
 package org.podval.tools.publish.site
 
 import org.podval.tools.publish.markup.PageErrorKind
+import org.podval.tools.publish.path.Path
 import org.scalatest.funsuite.AnyFunSuite
 
 final class PageErrorSpec extends AnyFunSuite:
@@ -14,4 +15,17 @@ final class PageErrorSpec extends AnyFunSuite:
     assert(PageErrorKind.all == PageErrorKind.values.toList)
     assert(PageErrorKind.all.map(_.id).distinct.size == PageErrorKind.all.size)
     assert(PageErrorKind.all.forall(_.id.nonEmpty))
+  }
+
+  test("message is the logged sentence, with the cause text and the trailing space") {
+    val path: Path = Path(Seq("bad"), Some("md"))
+    val withCause: PageError = PageError(
+      path,
+      PageErrorKind.MalformedXml,
+      "malformed XML (Markdown)",
+      Some("Input length = 1")
+    )
+    val without: PageError = withCause.copy(causeMessage = None)
+    assert(withCause.message == "malformed XML: malformed XML (Markdown) (/bad.md) Input length = 1")
+    assert(without.message == "malformed XML: malformed XML (Markdown) (/bad.md) ")
   }

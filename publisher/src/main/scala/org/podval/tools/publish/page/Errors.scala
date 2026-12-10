@@ -22,8 +22,8 @@ final class Errors(
   def error(pageError: PageError): Unit =
     errorsVar = errorsVar.appended(pageError)
     if treatErrorsAsWarnings
-    then site.log.warn(pageError.getMessage)
-    else site.log.error(pageError.getMessage)
+    then site.log.warn(pageError.message)
+    else site.log.error(pageError.message)
 
   def recorded(sourcePath: Path, kind: PageErrorKind): Boolean =
     errorsVar.exists(error => (error.kind eq kind) && error.sourcePath == sourcePath)
@@ -53,7 +53,7 @@ final class Errors(
           className := "kind",
           id := kind.id,
           h2(kind.toString),
-          ul(byKind(kind).map(error => li(error.getMessage)))
+          ul(byKind(kind).map(error => li(error.message)))
         )
       )
     )
