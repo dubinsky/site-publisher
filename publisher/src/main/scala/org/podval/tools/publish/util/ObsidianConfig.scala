@@ -30,3 +30,14 @@ object ObsidianConfig:
               Strings.isDriveLetterSegment(segment)
       if relative then Right(segments)
       else Left(s"daily-notes.json folder is not a relative path: $trimmed")
+
+  def packageVersion(cls: Class[?]): String =
+    Option(cls.getPackage.getImplementationVersion).map(_.trim).filter(_.nonEmpty).getOrElse("unknown")
+
+  def requireDailyNotes(directory: File, version: String): Option[Seq[String]] =
+    dailyNotesFolder(directory) match
+      case Left(message) =>
+        throw IllegalArgumentException(
+          s"Malformed daily notes (org.podval.tools.publisher $version): $message"
+        )
+      case Right(segments) => segments

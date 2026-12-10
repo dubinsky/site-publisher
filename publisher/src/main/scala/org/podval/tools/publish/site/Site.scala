@@ -379,19 +379,10 @@ object Site:
     require(path.startsWith("/"), path)
     s"https://${domain.written}$path"
 
-  def publisherVersion: String =
-    Option(classOf[Site].getPackage.getImplementationVersion)
-      .map(_.trim)
-      .filter(_.nonEmpty)
-      .getOrElse("unknown")
+  def publisherVersion: String = ObsidianConfig.packageVersion(classOf[Site])
 
   def requireDailyNotes(directory: File): Option[Seq[String]] =
-    ObsidianConfig.dailyNotesFolder(directory) match
-      case Left(message) =>
-        throw IllegalArgumentException(
-          s"Malformed daily notes (org.podval.tools.publisher ${publisherVersion}): $message"
-        )
-      case Right(segments) => segments
+    ObsidianConfig.requireDailyNotes(directory, publisherVersion)
 
   /** Built-in catalog, plus `{source}/_terms.xml` when that file exists. A bad file throws. */
   private[site] def loadTerms(directory: File): TermCatalog =

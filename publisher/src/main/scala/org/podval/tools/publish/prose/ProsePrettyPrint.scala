@@ -1,7 +1,6 @@
 package org.podval.tools.publish.prose
 
 import org.podval.tools.publish.page.FrontMatter
-import org.podval.tools.publish.site.PrettyPrint
 import org.podval.tools.publish.util.{Files, Options}
 import org.slf4j.LoggerFactory
 import java.io.File
