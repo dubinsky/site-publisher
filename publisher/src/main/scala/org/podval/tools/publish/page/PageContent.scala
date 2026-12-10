@@ -5,7 +5,6 @@ import org.podval.tools.publish.markup
 import org.podval.tools.publish.markup.{Bibliography, BibliographyItem, Citation, DocumentHeader, EntityKind, Footnote,
   Glossary, Ids, LanguageCode, PageErrorKind, PageErrorReporter, Pb, Section, Tip, Toc, Transclusion, WikiBlocks,
   WikiLink}
-import org.podval.tools.publish.site.LinkTarget
 import org.podval.tools.publish.util.IdGenerator
 import org.podval.xml.{Xml, XmlElement}
 import java.io.File
@@ -136,6 +135,14 @@ object PageContent:
       )
     )
 
+  private def withInternalClass(element: Xml.Element, source: PageSource): Xml.Element =
+    if element.isA && !Section.isPermalink(element) then
+      element.getHref.fold(element): href =>
+        if source.page.site.classifyLink(href, source).internal then
+          element.add(markup.Link.InternalLinkClass)
+        else element
+    else element
+
   /** Section ids (before TOC), bare-anchor ids and internal-link marks (before backlinks), wiki embed. */
   private def prepareElement(
     element: Xml.Element,
@@ -150,11 +157,7 @@ object PageContent:
       result = result.setId(ids.generate())
 
     // This has to happen before calculating backlinks.
-    if result.isA && !Section.isPermalink(result) then result.getHref.foreach: href =>
-      source.page.site.classifyLink(href, source) match
-        case LinkTarget.Site =>
-          result = result.add(markup.Link.InternalLinkClass)
-        case _ => ()
+    result = withInternalClass(result, source)
 
     // Embed
     if result.isA && WikiLink.isTranscluded(result) then result.getHref.foreach: href =>
@@ -300,12 +303,7 @@ final class PageContent private(
     resolved
 
   private def markInternalLink(element: Xml.Element): Xml.Element =
-    if element.isA && !Section.isPermalink(element) then
-      element.getHref.fold(element): href =>
-        source.page.site.classifyLink(href, source) match
-          case LinkTarget.Site => element.add(markup.Link.InternalLinkClass)
-          case _ => element
-    else element
+    PageContent.withInternalClass(element, source)
 
   private lazy val bibliography: Bibliography =
     val sourceFile: File = source.page.site.sourceFile(source.sourcePath)

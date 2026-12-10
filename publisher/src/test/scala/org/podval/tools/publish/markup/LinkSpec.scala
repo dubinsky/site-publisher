@@ -383,6 +383,44 @@ final class LinkSpec extends AnyFunSuite:
       NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
   }
 
+  test("an unparseable href stays internal") {
+    val path: NioPath = NioFiles.createTempDirectory("site-publisher-unparsed")
+    try
+      val dir: File = path.toFile
+      Files.write(
+        File(dir, "_site_config.yml"),
+        """title: Unparsed Href
+          |description: a space in an href stays internal
+          |domain: link.test
+          |author: Test
+          |email: test@link.test
+          |""".stripMargin
+      )
+      Files.write(
+        File(dir, "index.html"),
+        """<h1>Home</h1>
+          |<p><a href="foo bar">Bad</a></p>
+          |""".stripMargin
+      )
+      val target: File = File(dir, "_site")
+      Site(SiteOptions(
+        sourceDirectoryPath = dir.getAbsolutePath,
+        targetDirectoryNameOpt = Some(target.getAbsolutePath),
+        treatErrorsAsWarnings = true,
+        logLevel = Level.WARN
+      )).generate()
+      val page: String = Files.read(File(target, "index.html"))
+      val link: String = tagContaining(page, """href="foo bar"""")
+      assert(link.contains("internal-link"), link)
+      assert(link.contains("unresolved-link"), link)
+      val errors: String = Files.read(File(target, "errors.html"))
+      assert(errors.contains("unresolved"), errors)
+      assert(errors.contains("foo bar"), errors)
+      assert(!errors.contains("spurious external"), errors)
+    finally
+      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
+  }
+
   private def tagContaining(html: String, needle: String): String =
     val at: Int = html.indexOf(needle)
     require(at >= 0, html)

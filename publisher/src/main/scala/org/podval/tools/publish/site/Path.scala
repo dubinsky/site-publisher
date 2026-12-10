@@ -57,12 +57,13 @@ final case class Path(
   def resolveAlias(alias: String): Path =
     resolveFrom(alias).withExtension(HtmlMarkup.extension)
 
+  def resolveFrom(href: String): Path = resolveFrom(Href.parse(href))
+
   // Join a file href (`index.html`, `./x.html`, `/a/b.html`) to this page's directory.
   // Wiki names (`notes`, `book/book`) are not resolved here.
-  def resolveFrom(href: String): Path =
-    val parsed: Href = Href.parse(href)
-    val base: Seq[String] = if parsed.absolute || path.isEmpty then Seq.empty else path.init
-    Path(Path.normalize(base ++ parsed.segments), parsed.extension)
+  def resolveFrom(href: Href): Path =
+    val base: Seq[String] = if href.absolute || path.isEmpty then Seq.empty else path.init
+    Path(Path.normalize(base ++ href.segments), href.extension)
 
   def indexedDirectory: Seq[String] =
     if fileName == Path.indexSegment then path.init else path

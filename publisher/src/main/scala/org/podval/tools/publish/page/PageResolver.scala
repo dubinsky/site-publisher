@@ -152,7 +152,7 @@ private[publish] final class PageResolver(
     val href: Href = Href.parse(pathString)
     val path: Path =
       if pathString.isEmpty then Path.root
-      else if href.absolute || href.relativeFile then from.path.resolveFrom(pathString)
+      else if href.absolute || href.relativeFile then from.path.resolveFrom(href)
       else href.path
 
     val to: Option[Page] =
@@ -195,21 +195,25 @@ private[publish] final class PageResolver(
         val pathString: String = pathStringRaw.trim
         val isWiki: Boolean = AssetRef.isWikiEmbed(element)
         val stripped: Xml.Element = AssetRef.clearWikiEmbed(element)
-        from.site.classifyLink(pathString, errorReporter) match
-          case LinkTarget.Site =>
-            val (pathOnly, _) = pathString.span(_ != '?')
-            val href: Href = Href.parse(pathOnly)
-            if !href.asset then stripped
-            else lookupAsset(href, pathOnly, from, isWiki) match
-              case None =>
-                if reportMissing then
-                  errorReporter.error(PageErrorKind.MissingAsset, s"missing asset '$ref'")
-                stripped.add(AssetRef.UnresolvedClass)
-              case Some(page) =>
-                val url: String = page.path.toString + fragment.fold("")(f => s"#$f")
-                stripped.set(attr, url)
-          case _ =>
-            stripped
+        val classified: LinkTarget = from.site.classifyLink(pathString, errorReporter)
+        if !classified.internal then stripped
+        else
+          val carried: Href = classified match
+            case LinkTarget.Site(href) => href
+            case LinkTarget.Unparsed(href) => href
+            case LinkTarget.SameHost(_) | LinkTarget.OffSite(_) =>
+              throw IllegalStateException("Defect: internal link has no href")
+          val (pathOnly, _) = pathString.span(_ != '?')
+          val href: Href = if pathString.contains('?') then Href.parse(pathOnly) else carried
+          if !href.asset then stripped
+          else lookupAsset(href, pathOnly, from, isWiki) match
+            case None =>
+              if reportMissing then
+                errorReporter.error(PageErrorKind.MissingAsset, s"missing asset '$ref'")
+              stripped.add(AssetRef.UnresolvedClass)
+            case Some(page) =>
+              val url: String = page.path.toString + fragment.fold("")(f => s"#$f")
+              stripped.set(attr, url)
 
   private def lookupAsset(href: Href, pathString: String, from: Page, isWiki: Boolean): Option[Page] =
     val absolute: Boolean = href.absolute || (isWiki && pathString.contains("/"))

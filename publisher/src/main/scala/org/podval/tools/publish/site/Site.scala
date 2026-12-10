@@ -103,13 +103,13 @@ final class Site(options: SiteOptions) extends HeadContribution:
       Option(uri.getHost) match
         case Some(host) if sameSiteHost(host) =>
           errorReporter.error(PageErrorKind.SelfLink, raw)
-          LinkTarget.SameHost
+          LinkTarget.SameHost(raw)
         case None if uri.getScheme == null =>
-          LinkTarget.Site
+          LinkTarget.Site(Href.parse(raw))
         case _ =>
-          LinkTarget.OffSite
+          LinkTarget.OffSite(raw)
     catch case _: URISyntaxException =>
-      LinkTarget.Site
+      LinkTarget.Unparsed(Href.parse(raw))
 
   // Terms before pages: store axes and catalog titles resolve while pages load.
   val terms: TermCatalog = Site.loadTerms(sourceDirectory)
