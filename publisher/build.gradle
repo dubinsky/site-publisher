@@ -43,7 +43,7 @@ dependencies {
   implementation 'org.asciidoctor:asciidoctorj:3.0.1'
   implementation 'com.microsoft.playwright:playwright:1.65.2'
   implementation 'org.apache.pdfbox:pdfbox:3.0.8'
-  implementation 'org.eclipse.jgit:org.eclipse.jgit:7.8.1.202611041320-r'
+  implementation 'org.eclipse.jgit:org.eclipse.jgit:8.0.0.202612020050-r'
   implementation 'org.slf4j:slf4j-api:2.0.20'
   implementation 'ch.qos.logback:logback-classic:1.6.8'
   implementation 'de.undercouch:citeproc-java:3.5.3'
