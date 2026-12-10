@@ -254,22 +254,19 @@ object TeiDate:
 
   private def parseValue(name: String, raw: String): Either[String, Precision] =
     if raw.contains("..") then Left(s"`..` is not a W3C temporal value ($name=$raw)")
-    else parseNumbers(name, raw) match
-      case Left("Not a date") => Left(s"Not a date ($name=$raw)")
-      case Left(message) => Left(message)
-      case Right(Seq(year)) => Right(Precision.Year(year))
-      case Right(Seq(year, month)) => Right(Precision.YearMonth(year, month))
-      case Right(Seq(year, month, day)) => Right(Precision.Day(year, month, day))
-      case Right(numbers) => throw new IllegalStateException(numbers.mkString("-"))
-
-  private def parseNumbers(name: String, raw: String): Either[String, Seq[Int]] =
-    // limit -1 keeps a trailing empty piece; the default split would drop it and accept `1800-11-`.
-    val parts: Seq[String] = raw.split("-", -1).toSeq
-    if parts.isEmpty || parts.exists(_.isEmpty) then Left(s"Too few dashes in '$name': $raw")
-    else if parts.length > 3 then Left(s"Too many dashes in '$name': $raw")
     else
-      try Right(parts.map(_.toInt))
-      catch case _: NumberFormatException => Left("Not a date")
+      // limit -1 keeps a trailing empty piece; the default split would drop it and accept `1800-11-`.
+      val parts: Seq[String] = raw.split("-", -1).toSeq
+      if parts.isEmpty || parts.exists(_.isEmpty) then Left(s"Too few dashes in '$name': $raw")
+      else
+        try
+          parts match
+            case Seq(year) => Right(Precision.Year(year.toInt))
+            case Seq(year, month) => Right(Precision.YearMonth(year.toInt, month.toInt))
+            case Seq(year, month, day) =>
+              Right(Precision.Day(year.toInt, month.toInt, day.toInt))
+            case _ => Left(s"Too many dashes in '$name': $raw")
+        catch case _: NumberFormatException => Left(s"Not a date ($name=$raw)")
 
   /** One place a date occupies in a year. Month `0` means the date names no month.
     * `groupsDay` is true only for one exact day, so a range does not join that day's line. */
