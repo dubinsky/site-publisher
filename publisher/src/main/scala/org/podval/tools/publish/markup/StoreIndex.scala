@@ -111,10 +111,20 @@ object StoreIndex:
             case ParsedSelector.Absent | ParsedSelector.Good(_) => None,
         stopAtCode = false
       ).distinct
+      val parsedAlias: ParsedAlias =
+        raw.alias.map(_.trim).filter(_.nonEmpty) match
+          case None => ParsedAlias.Absent
+          case Some(text) =>
+            StoreFile.parse(text) match
+              case Left(rejected) => ParsedAlias.Bad(rejected)
+              case Right(file) =>
+                Files.nameAndExtension(file.name) match
+                  case (_, Some(_)) => ParsedAlias.Bad(file.name)
+                  case (_, None) => ParsedAlias.Good(file)
       raw.copy(
         axis = axis,
         parsedSelector = parsed,
-        parsedAlias = parseAlias(raw.alias),
+        parsedAlias = parsedAlias,
         listings = listedFiles(element),
         laterSelectorFailures = laterFailures
       )
@@ -195,17 +205,6 @@ object StoreIndex:
         StoreFile.parse(text) match
           case Right(file) => ParsedSelector.Good(file)
           case Left(rejected) => ParsedSelector.Bad(rejected)
-
-  private def parseAlias(raw: Option[String]): ParsedAlias =
-    raw.map(_.trim).filter(_.nonEmpty) match
-      case None => ParsedAlias.Absent
-      case Some(text) =>
-        StoreFile.parse(text) match
-          case Left(rejected) => ParsedAlias.Bad(rejected)
-          case Right(file) =>
-            Files.nameAndExtension(file.name) match
-              case (_, Some(_)) => ParsedAlias.Bad(file.name)
-              case (_, None) => ParsedAlias.Good(file)
 
   // Include elements contribute nothing. Empty text is not a member.
   // A slash, `.`, or `..` is rejected, not resolved.

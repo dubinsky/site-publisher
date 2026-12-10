@@ -192,8 +192,7 @@ final class Pages(private[publish] val site: Site):
 
   private def installCollectionAliases(): Unit =
     StoreTree.aliasPages(siteStore).foreach: (segment, target) =>
-      val shortHtml: Path = Path(segment).html
-      installAliasKey(Seq(segment), shortHtml, target, "collection alias", segment)
+      installAliasKey(Seq(segment), target, "collection alias", segment)
     pages.foreach: page =>
       if page.doc.exists(_.asEntityLists.isDefined) then
         val segs: Seq[String] = EntityLists.prefix(page)
@@ -339,14 +338,14 @@ final class Pages(private[publish] val site: Site):
     installPrefixAlias(name, target, "store index alias")
 
   private def installPrefixAlias(name: String, target: Page, what: String): Unit =
-    val short: Path = Path.fromHref(name)
-    installAliasKey(short.path, short.html, target, what, name)
+    installAliasKey(Path.fromHref(name).path, target, what, name)
 
-  private def installAliasKey(key: Seq[String], shortHtml: Path, target: Page, what: String, display: String): Unit =
+  private def installAliasKey(key: Seq[String], target: Page, what: String, display: String): Unit =
     val source: Path = target.sourcePath.getOrElse(target.path)
     if key.isEmpty then
       site.error(source, PageErrorKind.Unresolved, s"$what is empty")
     else
+      val shortHtml: Path = Path(key*).html
       aliasByPrefix.get(key) match
         case Some(existing) if existing.real == target.real =>
           ()
