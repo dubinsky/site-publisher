@@ -1,6 +1,6 @@
 package org.podval.tools.publish.page
 
-import org.podval.tools.publish.markup.{FrontMatter, PageErrorKind}
+import org.podval.tools.publish.markup.{CategoryTarget, FrontMatter, PageErrorKind}
 import org.podval.tools.publish.prose.{AsciiDocProse, FrontMatterFence, MarkdownProse, PrettyPrint, ProseFailure,
   ProseOptions}
 import org.podval.tools.publish.site.{Site, SiteOptions}
@@ -107,11 +107,31 @@ final class FrontMatterSpec extends AnyFunSuite:
     )
     assert(frontMatter.title.contains("Hello"))
     assert(frontMatter.tags == List("yaml", "markdown", "test"))
-    assert(frontMatter.categories == List("important"))
+    assert(frontMatter.categories == List(CategoryTarget.Ref("important", "important")))
     assert(frontMatter.date.map(_.localDate).contains(LocalDate.of(2026, 3, 22)))
     assert(frontMatter.bibliography.isEmpty)
     assert(frontMatter.csl.isEmpty)
     assert(!frontMatter.asset)
+  }
+
+  test("a blank category is dropped and a wiki scalar is stored whole") {
+    val (frontMatter, _) = parse(
+      """---
+        |categories:
+        |  - ""
+        |  - "   "
+        |  - "[[Books|library]]"
+        |  - "[[]]"
+        |---
+        |body
+        |""".stripMargin
+    )
+    assert(frontMatter.categories == List(
+      CategoryTarget.Ref("[[Books|library]]", "Books"),
+      CategoryTarget.Unparsed("[[]]")
+    ))
+    val again: FrontMatter = FrontMatter.parse(parts(frontMatter.write)._1).toOption.get
+    assert(again.categories == frontMatter.categories)
   }
 
   test("asset flag") {

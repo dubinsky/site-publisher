@@ -1,7 +1,7 @@
 package org.podval.tools.publish.site
 
 import org.podval.metadata.Language
-import org.podval.tools.publish.markup.{Messages, PageErrorKind, WikiLink}
+import org.podval.tools.publish.markup.{CategoryTarget, Messages, PageErrorKind}
 import org.podval.tools.publish.page.{AuthoredHarvest, FullMarkupPage, MarkupPage, NamedWindows, Page}
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
@@ -25,16 +25,16 @@ final class Categories:
   def resolve(site: Site): Unit =
     membershipVar = site.pages.pages.flatMap:
       case from: MarkupPage =>
-        val own: List[String] =
+        val own: List[CategoryTarget] =
           AuthoredHarvest.ownFrontMatter(from).toList.flatMap(_.categories)
-        val inline: List[String] =
+        val inline: List[CategoryTarget] =
           AuthoredHarvest.inlineFrontMatter(from).toList.flatMap(_.categories)
         val (afterOwn, seen) = own.foldLeft((List.empty[CategoryLink], Set.empty[Page])):
-          case ((acc, seen), raw) =>
-            Categories.accept(site, from, raw, fromInline = false, acc, seen)
+          case ((acc, seen), target) =>
+            Categories.accept(site, from, target, fromInline = false, acc, seen)
         val (afterInline, _) = inline.foldLeft((afterOwn, seen)):
-          case ((acc, seen), raw) =>
-            Categories.accept(site, from, raw, fromInline = true, acc, seen)
+          case ((acc, seen), target) =>
+            Categories.accept(site, from, target, fromInline = true, acc, seen)
         afterInline
       case _ =>
         Nil
@@ -67,16 +67,16 @@ object Categories:
   private def accept(
     site: Site,
     from: MarkupPage,
-    raw: String,
+    target: CategoryTarget,
     fromInline: Boolean,
     acc: List[CategoryLink],
     seen: Set[Page]
   ): (List[CategoryLink], Set[Page]) =
-    linkTarget(raw) match
-      case None =>
-        if raw.trim.nonEmpty then unresolved(site, from, raw)
+    target match
+      case CategoryTarget.Unparsed(raw) =>
+        unresolved(site, from, raw)
         (acc, seen)
-      case Some(ref) =>
+      case CategoryTarget.Ref(raw, ref) =>
         site.pages.resolve(ref, None, from) match
           case None =>
             unresolved(site, from, raw)
@@ -92,12 +92,3 @@ object Categories:
       PageErrorKind.Unresolved,
       s"unresolved category '$raw'"
     )
-
-  /** Wiki target inside a `categories` value: `[[Note]]`, `[[Note|label]]`, `![[Note]]`, or a bare name. */
-  private[site] def linkTarget(raw: String): Option[String] =
-    val trimmed: String = raw.trim
-    if trimmed.isEmpty then None
-    else WikiLink.parseTarget(trimmed).map(_.ref).orElse:
-      val bracket: Boolean =
-        trimmed.endsWith("]]") && (trimmed.startsWith("[[") || trimmed.startsWith("![["))
-      Option.unless(bracket)(trimmed)

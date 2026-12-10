@@ -1,6 +1,6 @@
 package org.podval.tools.publish.site
 
-import org.podval.tools.publish.markup.WikiLink
+import org.podval.tools.publish.markup.{CategoryTarget, WikiLink}
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
 import org.slf4j.event.Level
@@ -56,15 +56,16 @@ final class CategorySpec extends AnyFunSuite:
     page.substring(start, end)
 
   test("category value keeps the wiki target and drops a display alias") {
-    assert(Categories.linkTarget("[[Books]]").contains("Books"))
-    assert(Categories.linkTarget("[[Books|library]]").contains("Books"))
-    assert(Categories.linkTarget("  Books  ").contains("Books"))
-    assert(Categories.linkTarget("[[Books#Favorites]]").contains("Books#Favorites"))
-    assert(Categories.linkTarget("![[Books]]").contains("Books"))
-    assert(Categories.linkTarget("![[Books|library]]").contains("Books"))
-    assert(Categories.linkTarget("").isEmpty)
-    assert(Categories.linkTarget("[[]]").isEmpty)
-    assert(Categories.linkTarget("![[]]").isEmpty)
+    assert(CategoryTarget.decode("[[Books]]").contains(CategoryTarget.Ref("[[Books]]", "Books")))
+    assert(CategoryTarget.decode("[[Books|library]]").contains(CategoryTarget.Ref("[[Books|library]]", "Books")))
+    assert(CategoryTarget.decode("  Books  ").contains(CategoryTarget.Ref("  Books  ", "Books")))
+    assert(CategoryTarget.decode("[[Books#Favorites]]").contains(CategoryTarget.Ref("[[Books#Favorites]]", "Books#Favorites")))
+    assert(CategoryTarget.decode("![[Books]]").contains(CategoryTarget.Ref("![[Books]]", "Books")))
+    assert(CategoryTarget.decode("![[Books|library]]").contains(CategoryTarget.Ref("![[Books|library]]", "Books")))
+    assert(CategoryTarget.decode("").isEmpty)
+    assert(CategoryTarget.decode("   ").isEmpty)
+    assert(CategoryTarget.decode("[[]]").contains(CategoryTarget.Unparsed("[[]]")))
+    assert(CategoryTarget.decode("![[]]").contains(CategoryTarget.Unparsed("![[]]")))
     val transcluded: WikiLink.Target = WikiLink.parseTarget("![[Note]]").get
     assert(transcluded.transclude)
     assert(transcluded.ref == "Note")

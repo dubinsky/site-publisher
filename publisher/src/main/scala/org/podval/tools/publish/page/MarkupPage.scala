@@ -2,7 +2,8 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.js
-import org.podval.tools.publish.markup.{Apparatus, LanguageClass, LanguageCode, Messages, TeiHtmlXmlWriterConfig}
+import org.podval.tools.publish.markup.{Apparatus, CategoryTarget, LanguageClass, LanguageCode, Messages,
+  TeiHtmlXmlWriterConfig}
 import org.podval.tools.publish.path.Path
 import org.podval.tools.publish.site.{Seo, Site}
 import org.podval.tools.publish.util.Icon
@@ -85,7 +86,7 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
   final def tags: List[String] =
     AuthoredHarvest.ownFrontMatter(this).toList.flatMap(_.tags)
 
-  final def categories: List[String] =
+  final def categories: List[CategoryTarget] =
     AuthoredHarvest.ownFrontMatter(this).toList.flatMap(_.categories)
 
   final def author: Option[String] =

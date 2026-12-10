@@ -38,7 +38,7 @@ object FrontMatter:
     author: Option[String] = None,
     lang: Option[LanguageCode] = None,
     tags: List[String] = List.empty,
-    categories: List[String] = List.empty,
+    categories: List[CategoryTarget] = List.empty,
     aliases: List[String] = List.empty,
     permalink: Option[Path] = None,
     post: Boolean = false,
@@ -102,6 +102,7 @@ object FrontMatter:
     .instance(TypeId.of[Icon.Style], Icon.Style.codec)
     .instance(TypeId.of[Path], pathCodec)
     .instance(TypeId.of[LanguageCode], LanguageCode.codec)
+    .instance(TypeId.of[CategoryTarget], CategoryTarget.codec)
     .derive
 
   private def knownEntries(fields: Fields): Chunk[(Yaml, Yaml)] =
@@ -154,7 +155,11 @@ object FrontMatter:
       // A relative scalar must not reach `YamlCodec[Path]`: that error is malformed front matter.
       val (yaml, permalinkError, absolute) = takePermalink(YamlBlank.nullBlankLang(YamlReader.read(input)))
       val decoded: Fields = codec.decodeValue(yaml)
-      val fields: Fields = absolute.fold(decoded)(path => decoded.copy(permalink = Some(path)))
+      val kept: Fields = decoded.copy(categories = decoded.categories.filter:
+        case CategoryTarget.Ref(raw, _) => raw.trim.nonEmpty
+        case CategoryTarget.Unparsed(raw) => raw.trim.nonEmpty
+      )
+      val fields: Fields = absolute.fold(kept)(path => kept.copy(permalink = Some(path)))
       val extraKeys: Chunk[(Yaml, Yaml)] = yaml match
         case Yaml.Mapping(entries) => entries.filter(_._1 match
           case Yaml.Scalar(key, _) => !fieldNamesMangled.contains(key)
