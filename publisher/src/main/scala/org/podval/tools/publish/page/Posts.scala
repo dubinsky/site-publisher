@@ -15,15 +15,14 @@ final case class PostName(date: LocalDate, title: Option[String])
 object PostName:
   def parse(stem: String): Either[String, PostName] =
     if stem.length < 10 then Left("Date is too short")
-    else localDate(stem.take(10).trim) match
-      case None => Left("Date is too short")
-      case Some(date) =>
-        val title: Option[String] = if stem.length > 11 then Some(stem.drop(11).trim) else None
-        Right(PostName(date, title))
+    else localDate(stem.take(10).trim).map: date =>
+      val title: Option[String] = if stem.length > 11 then Some(stem.drop(11).trim) else None
+      PostName(date, title)
 
-private def localDate(text: String): Option[LocalDate] =
-  try Some(LocalDate.parse(text))
-  catch case _: DateTimeParseException => None
+private def localDate(text: String): Either[String, LocalDate] =
+  try Right(LocalDate.parse(text))
+  catch case error: DateTimeParseException =>
+    Left(Option(error.getMessage).getOrElse(error.getClass.getName))
 
 object Posts:
   def path(date: LocalDate, title: String): Path = Path(
@@ -35,7 +34,7 @@ object Posts:
 
   def date(path: Path): Option[LocalDate] =
     if path.path.length != 4 then None
-    else localDate(s"${path.path(0)}-${path.path(1)}-${path.path(2)}")
+    else localDate(s"${path.path(0)}-${path.path(1)}-${path.path(2)}").toOption
 
 final class Posts(site: Site) extends SyntheticMarkupPage(site, Path("posts").html):
   override def participation: PageParticipation = PageParticipation(listedInDirectory = true)
@@ -119,11 +118,11 @@ final class Posts(site: Site) extends SyntheticMarkupPage(site, Path("posts").ht
     if !isPost && !isDaily then None else
       val fileName: String = sourcePath.fileName
       PostName.parse(fileName) match
-        case Left(_) =>
+        case Left(failure) =>
           site.error(
             sourcePath,
             PageErrorKind.FileName,
-            s"Post and daily note names must start with date: $fileName"
+            s"Post and daily note names must start with date: $fileName ($failure)"
           )
           None
         case Right(parsed) =>
