@@ -1,6 +1,6 @@
 package org.podval.tools.publish.page
 
-import org.podval.tools.publish.markup.{DocumentHeader, TeiCalendar, TeiXmlWriterConfig}
+import org.podval.tools.publish.markup.{DocumentHeader, LanguageCode, TeiCalendar, TeiXmlWriterConfig}
 import org.podval.tools.publish.site.{Hostname, HttpUrl, Site, SiteCredit}
 import org.podval.xml.{Xml, XmlAttribute, XmlDocument, XmlName}
 
@@ -25,7 +25,7 @@ object TeiStamp:
         raw.setChildren(pre ++ Seq(stampedHeader(elem(raw, "teiHeader"), raw, page)))
 
   private def stampedHeader(header: Xml.Element, root: Xml.Element, page: FullMarkupPage): Xml.Element =
-    val lang: Option[String] = DocumentHeader.harvest(root).flatMap(_.lang)
+    val lang: Option[LanguageCode] = DocumentHeader.harvest(root).flatMap(_.lang)
     val profile: Option[Xml.Element] = stampedProfile(header, root, page, lang)
     val rest: Seq[Xml.Node] = without(header, Set("fileDesc", "profileDesc", "revisionDesc"))
     header.setChildren(
@@ -46,7 +46,7 @@ object TeiStamp:
     header: Xml.Element,
     root: Xml.Element,
     page: FullMarkupPage,
-    lang: Option[String]
+    lang: Option[LanguageCode]
   ): Option[Xml.Element] =
     val additions: Seq[Xml.Element] =
       langUsage(root, lang).toSeq ++ calendarDesc(root, page.site.config.teiDefaultCalendar).toSeq
@@ -93,10 +93,10 @@ object TeiStamp:
     val paras: Seq[Xml.Element] = path.toSeq ++ facsimiles.toSeq
     Option.when(paras.nonEmpty)(elem(root, "sourceDesc", paras))
 
-  private def langUsage(root: Xml.Element, lang: Option[String]): Option[Xml.Element] =
-    lang.map(_.trim).filter(_.nonEmpty).map: code =>
+  private def langUsage(root: Xml.Element, lang: Option[LanguageCode]): Option[Xml.Element] =
+    lang.map: code =>
       elem(root, "langUsage", Seq(
-        elem(root, "language", Seq(Xml.text(code))).set("ident", code)
+        elem(root, "language", Seq(Xml.text(code.authored))).set("ident", code.authored)
       ))
 
   private def calendarDesc(root: Xml.Element, calendar: Option[TeiCalendar]): Option[Xml.Element] =

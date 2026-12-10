@@ -21,8 +21,8 @@ object PageContent:
     storeCascade(
       source,
       frontMatter,
-      xmlLang = LanguageCode.parse(DocumentHeader.textXmlLang(xml)),
-      bare = LanguageCode.parse(DocumentHeader.textBareLang(xml)),
+      xmlLang = DocumentHeader.textXmlLang(xml),
+      bare = DocumentHeader.textBareLang(xml),
       teiRoot = xml.isNamed("TEI")
     )
     val (title: Option[Xml.Element], doc: Content) = Content.parse(source, xml, firstReading)
@@ -440,7 +440,7 @@ final class PageContent private(
             result = result.setText(WikiLink.linkText(element, linkTo.title))
           if attachTips then
             val chrome: Option[(String, String)] = linkTo.page match
-              case markup: MarkupPage => Tip.chrome(markup.lang, source.page.lang)
+              case markup: MarkupPage => Tip.chrome(markup.languageCode, source.page.languageCode)
               case _ => None
             glossaryTip(linkTo) match
               case Some(definition) =>

@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
-import org.podval.tools.publish.markup.{DocumentHeader, Footnote, LanguageCode, Messages}
+import org.podval.tools.publish.markup.{DocumentHeader, LanguageCode, Messages}
 import org.podval.xml.{CssClass, Xml, XmlAttribute, XmlElement}
 
 object DocumentHeaderTable:
@@ -12,7 +12,7 @@ object DocumentHeaderTable:
     page.doc.flatMap(_.documentHeader).filter(meta => !meta.isEmpty && StoreTree.isCollectionDocument(page)).flatMap: meta =>
       val description: Xml.Element =
         val cell: Xml.Element = valueTd(convertedNodes(page, meta.description.fold(Seq.empty[Xml.Node])(_.getChildren)))
-        meta.description.flatMap(xmlLang).fold(cell)(cell.set(XmlAttribute.Lang, _))
+        meta.description.flatMap(xmlLang).fold(cell)(code => cell.set(XmlAttribute.Lang, code.authored))
       val rows: Seq[Xml.Element] = Seq(
         headerRow(Messages.text("doc.description"), description),
         headerRow(Messages.text("doc.date"), keptCell(page, dateCell(Some(meta)))),
@@ -50,14 +50,14 @@ object DocumentHeaderTable:
       else
         val (group, rest) = nodes.span(node => !node.asText.contains(nameJoin))
         group +: (if rest.isEmpty then Seq.empty else groups(rest.drop(1)))
-    val langs: Seq[Option[String]] = groups(value).map: group =>
-      val found: Seq[Option[String]] = group.flatMap(_.asElement).map(htmlLang)
+    val langs: Seq[Option[LanguageCode]] = groups(value).map: group =>
+      val found: Seq[Option[LanguageCode]] = group.flatMap(_.asElement).map(htmlLang)
       found.flatten.distinct match
         case Seq(code) if found.forall(_.isDefined) => Some(code)
         case _ => None
     if !containsLang(value) then withUnmarkedDocumentLang(page, cell, value)
     else langs.flatten.distinct match
-      case Seq(code) if langs.forall(_.isDefined) => cell.set(XmlAttribute.Lang, code)
+      case Seq(code) if langs.forall(_.isDefined) => cell.set(XmlAttribute.Lang, code.authored)
       case _ => cell.setChildren(value.map: node =>
         node.asElement match
           case Some(el) if !el.isNamed("span") => withContentDir(el)
@@ -99,23 +99,23 @@ object DocumentHeaderTable:
     rest(text)
 
   /** Same string `copyContentLang` copies. */
-  private def xmlLang(element: Xml.Element): Option[String] =
-    element.get(XmlAttribute.XmlLang).map(_.trim).filter(_.nonEmpty)
+  private def xmlLang(element: Xml.Element): Option[LanguageCode] =
+    LanguageCode.parse(element.get(XmlAttribute.XmlLang))
 
-  private def htmlLang(element: Xml.Element): Option[String] =
-    element.get(XmlAttribute.Lang).map(_.trim).filter(_.nonEmpty)
+  private def htmlLang(element: Xml.Element): Option[LanguageCode] =
+    LanguageCode.parse(element.get(XmlAttribute.Lang))
 
   private def containsLang(nodes: Xml.Nodes): Boolean =
     nodes.exists(node => node.asElement.exists(el => htmlLang(el).isDefined || containsLang(el.getChildren)))
 
-  /** Inline `lang` does not isolate. Direction is `Footnote.contentDir`. */
+  /** Inline `lang` does not isolate. */
   private def withContentDir(element: Xml.Element): Xml.Element =
-    htmlLang(element).fold(element)(code => element.set("dir", Footnote.contentDir(code)))
+    htmlLang(element).fold(element)(code => element.set("dir", code.direction))
 
   /** A discarded `author`, `editor`, or dateless `date` keeps its `xml:lang` on a span. */
   private def discardedChildren(element: Xml.Element): Xml.Nodes =
     xmlLang(element).fold(element.getChildren): code =>
-      Seq(Xml.element(XmlElement.Span).set(XmlAttribute.XmlLang, code).setChildren(element.getChildren))
+      Seq(Xml.element(XmlElement.Span).set(XmlAttribute.XmlLang, code.authored).setChildren(element.getChildren))
 
   private def dirWhereKept(nodes: Xml.Nodes): Xml.Nodes =
     def walk(nodes: Xml.Nodes): Xml.Nodes =
@@ -123,7 +123,7 @@ object DocumentHeaderTable:
         val walked: Xml.Element = el.setChildren(walk(el.getChildren))
         xmlLang(walked) match
           case Some(code) if walked.isNamed("span") =>
-            walked.set(XmlAttribute.Lang, code).set("dir", Footnote.contentDir(code))
+            walked.set(XmlAttribute.Lang, code.authored).set("dir", code.direction)
           case _ if walked.isNamed("date") => withContentDir(walked)
           case _ => walked
       })

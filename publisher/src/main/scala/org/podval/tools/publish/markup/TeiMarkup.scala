@@ -520,5 +520,5 @@ object TeiMarkup extends Markup(
       val correlationId: String = correlationIds.generate()
       val marker: Option[String] = element.get("n")
       // `copyContentLang` has already turned `xml:lang` into HTML `lang`. The `note` element is dropped.
-      val contentLang: Option[String] = element.get(XmlAttribute.Lang).map(_.trim).filter(_.nonEmpty)
+      val contentLang: Option[LanguageCode] = LanguageCode.parse(element.get(XmlAttribute.Lang))
       Footnote.pair(correlationId, element.getChildren, marker, which, contentLang)

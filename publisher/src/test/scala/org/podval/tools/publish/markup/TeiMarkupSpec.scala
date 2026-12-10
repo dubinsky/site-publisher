@@ -832,7 +832,7 @@ final class TeiMarkupSpec extends AnyFunSuite:
         |  </body></text>
         |</TEI>""".stripMargin
     )).get
-    assert(header.lang.contains("he"), header.lang)
+    assert(header.lang.exists(_.authored == "he"), header.lang)
     assert(header.pbs.map(_.n) == Seq(Some("001-1"), Some("001-2")), header.pbs.map(_.n))
     assert(!header.pbs.head.isMissing, header.pbs.head)
     assert(header.pbs.last.isMissing && header.pbs.last.isEmpty, header.pbs.last)

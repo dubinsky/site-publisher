@@ -117,16 +117,15 @@ object Footnote:
     content: Xml.Nodes,
     marker: Option[String] = None,
     series: FootnoteSeries = FootnoteSeries.End,
-    contentLang: Option[String] = None
+    contentLang: Option[LanguageCode] = None
   ): Xml.Element =
     val span: Xml.Element = Xml
       .element(XmlElement.Span)
       .add(BodyClass)
       .set(CorrelationId, correlationId)
       .setChildren(content)
-    val coded: Option[String] = contentLang.map(_.trim).filter(_.nonEmpty)
     putMarker(
-      markSeries(coded.fold(span)(span.set(XmlAttribute.Lang, _)), series),
+      markSeries(contentLang.fold(span)(code => span.set(XmlAttribute.Lang, code.authored)), series),
       marker
     )
 
@@ -135,16 +134,12 @@ object Footnote:
     children: Xml.Nodes,
     marker: Option[String] = None,
     series: FootnoteSeries = FootnoteSeries.End,
-    contentLang: Option[String] = None
+    contentLang: Option[LanguageCode] = None
   ): Seq[Xml.Element] =
     Seq(
       link(correlationId, marker, series),
       body(correlationId, children, marker, series, contentLang)
     )
-
-  /** Raw `xml:lang` or `lang`, not a catalog code. */
-  private[publish] def contentDir(lang: String): String =
-    LanguageCode.parseToken(lang).direction
 
   private def markSeries(element: Xml.Element, series: FootnoteSeries): Xml.Element =
     series match
@@ -160,8 +155,8 @@ object Footnote:
   private def readMarker(element: Xml.Element): Option[String] =
     element.get(Marker).map(_.trim).filter(_.nonEmpty)
 
-  private def readContentLang(element: Xml.Element): Option[String] =
-    element.get(XmlAttribute.Lang).map(_.trim).filter(_.nonEmpty)
+  private def readContentLang(element: Xml.Element): Option[LanguageCode] =
+    LanguageCode.parse(element.get(XmlAttribute.Lang))
 
   def linkIds(xml: Xml.Element): Seq[String] = xml.gather(element =>
     Option.when(isLink(element))(getCorrelationId(element))
@@ -360,7 +355,7 @@ object Footnote:
                 else
                   // The note's own language wins. Otherwise the tip takes the interface when the two differ.
                   val chrome: Option[(String, String)] =
-                    footnote.contentLang.map(_.trim).filter(_.nonEmpty).map(code => (code, contentDir(code)))
+                    footnote.contentLang.map(code => (code.authored, code.direction))
                       .orElse(report.interfaceChrome)
                   tip.attachTip(numbered, content, chrome)
 
@@ -714,7 +709,7 @@ final class Footnote(
   parentBodyId: Option[String] = None,
   marker: Option[String] = None,
   val series: FootnoteSeries = FootnoteSeries.End,
-  val contentLang: Option[String] = None
+  val contentLang: Option[LanguageCode] = None
 ):
   // Blank is absent. `remapped` copies this so chunks and transclusion keep it.
   private val authoredMarker: Option[String] = marker.map(_.trim).filter(_.nonEmpty)
@@ -769,8 +764,8 @@ final class Footnote(
       .setChildren(kids)
     val withScope: Xml.Element = scopeName.fold(result)(result.set(Footnote.ScopeAttr, _))
     val marked: Xml.Element = Footnote.markSeries(withScope, series)
-    contentLang.map(_.trim).filter(_.nonEmpty).fold(marked): code =>
-      marked.set(XmlAttribute.Lang, code).set("dir", Footnote.contentDir(code))
+    contentLang.fold(marked): code =>
+      marked.set(XmlAttribute.Lang, code.authored).set("dir", code.direction)
 
   private def backLink: Xml.Element = Footnote.markSeries(
     Xml

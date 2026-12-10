@@ -13,7 +13,7 @@ final class DocumentHeader(
   val addressee: Option[Xml.Element],
   val transcribers: Seq[Xml.Element],
   val translators: Seq[Xml.Element],
-  val lang: Option[String],
+  val lang: Option[LanguageCode],
   val pbs: Seq[Pb],
   /** Non-whitespace text outside `teiHeader`. A stub of page breaks alone is false. */
   val hasBodyText: Boolean
@@ -57,20 +57,20 @@ object DocumentHeader:
         case None => node.isCharacters
     xml.getChildren.exists(walk)
 
-  private def textLang(xml: Xml.Element): Option[String] =
+  private def textLang(xml: Xml.Element): Option[LanguageCode] =
     textXmlLang(xml).orElse(textBareLang(xml))
 
   /** `text/@xml:lang` only. `text/@lang` is a second signal, not this value. */
-  private[publish] def textXmlLang(xml: Xml.Element): Option[String] =
+  private[publish] def textXmlLang(xml: Xml.Element): Option[LanguageCode] =
     textAttribute(xml, XmlAttribute.XmlLang)
 
   /** `text/@lang` only. Not an inner `xml:lang` and not `code/@lang`. */
-  private[publish] def textBareLang(xml: Xml.Element): Option[String] =
+  private[publish] def textBareLang(xml: Xml.Element): Option[LanguageCode] =
     textAttribute(xml, XmlAttribute.Lang)
 
-  private def textAttribute(xml: Xml.Element, attribute: XmlAttribute): Option[String] =
+  private def textAttribute(xml: Xml.Element, attribute: XmlAttribute): Option[LanguageCode] =
     if !xml.isNamed("TEI") then None
-    else child(xml, "text").flatMap(_.get(attribute)).map(_.trim).filter(_.nonEmpty)
+    else LanguageCode.parse(child(xml, "text").flatMap(_.get(attribute)))
 
   /** `correspAction/@type="received"`, otherwise `persName/@role="addressee"`. */
   private def addresseeOf(profileDesc: Xml.Element): Option[Xml.Element] =

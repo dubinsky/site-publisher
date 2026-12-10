@@ -37,7 +37,8 @@ final class Tip(prefix: String):
     node.asElement.exists(_.has(TipClass))
 
 object Tip:
-  /** `lang` and `dir` when the tip's language differs from the page it sits on.
-    * Direction is `Footnote.contentDir`, the same split as `base.css`. */
-  def chrome(tipLang: String, hostLang: String): Option[(String, String)] =
-    Option.when(tipLang != hostLang)((tipLang, Footnote.contentDir(tipLang)))
+  /** Comparison and direction use the catalog token. */
+  def chrome(tip: LanguageCode, host: LanguageCode): Option[(String, String)] =
+    Option.when(tip.code != host.code):
+      val token: LanguageCode = LanguageCode.parseToken(tip.code)
+      (token.authored, token.direction)

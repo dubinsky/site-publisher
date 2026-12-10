@@ -604,6 +604,80 @@ final class PageLanguageSpec extends AnyFunSuite:
     }
   }
 
+  test("he-IL text language stamps the authored token and the note keeps it") {
+    withFiles(Map(
+      "_site_config.yml" -> siteConfig,
+      "leaf.xml" -> tei(
+        "he-IL",
+        body = """<p><note place="end" xml:lang="he-IL">עברית</note></p>"""
+      )
+    )): (_, target) =>
+      val doc: String = html(target, "leaf.html")
+      val root: String = openTag(doc, "<html")
+      assert(root.contains("""lang="he""""), root)
+      val tip: String = tagBefore(doc, "עברית", 0)
+      assert(tip.contains("""class="footnote-tip""""), tip)
+      assert(tip.contains("""lang="he-IL""""), tip)
+      assert(tip.contains("""dir="rtl""""), tip)
+      val listAt: Int = doc.indexOf("""class="footnotes"""")
+      val note: String = tagBefore(doc, "עברית", listAt)
+      assert(note.contains("""class="footnote""""), note)
+      assert(note.contains("""lang="he-IL""""), note)
+      assert(note.contains("""dir="rtl""""), note)
+      val stamped: String = html(target, "leaf.xml")
+      assert(stamped.contains("""ident="he-IL""""), stamped)
+  }
+
+  test("glossary token he_IL emits catalog tip chrome from a Russian page") {
+    withFiles(Map(
+      "_site_config.yml" -> siteConfig,
+      "ru-reader.md" ->
+        """---
+          |title: Russian reader
+          |---
+          |See [[he-terms#pasuk]].
+          |""".stripMargin,
+      "he-terms.md" ->
+        """---
+          |title: Hebrew terms
+          |lang: he_IL
+          |---
+          |pasuk
+          |: פסוק שלם.
+          |
+          |{:.glossary}
+          |""".stripMargin
+    )): (_, target) =>
+      val page: String = html(target, "ru-reader.html")
+      val tip: String = tagBefore(page, "פסוק שלם", 0)
+      assert(tip.contains("""class="glossary-tip""""), tip)
+      assert(tip.contains("""lang="he""""), tip)
+      assert(tip.contains("""dir="rtl""""), tip)
+  }
+
+  test("note xml:lang he_IL keeps the authored token and ltr") {
+    withFiles(Map(
+      "_site_config.yml" -> siteConfig,
+      "leaf.xml" -> tei(
+        "ru",
+        body = """<p><note place="end" xml:lang="he_IL">עברית</note></p>"""
+      )
+    )): (_, target) =>
+      val doc: String = html(target, "leaf.html")
+      val root: String = openTag(doc, "<html")
+      assert(root.contains("""lang="ru""""), root)
+      assert(root.contains("""dir="ltr""""), root)
+      val tip: String = tagBefore(doc, "עברית", 0)
+      assert(tip.contains("""class="footnote-tip""""), tip)
+      assert(tip.contains("""lang="he_IL""""), tip)
+      assert(tip.contains("""dir="ltr""""), tip)
+      val listAt: Int = doc.indexOf("""class="footnotes"""")
+      val note: String = tagBefore(doc, "עברית", listAt)
+      assert(note.contains("""class="footnote""""), note)
+      assert(note.contains("""lang="he_IL""""), note)
+      assert(note.contains("""dir="ltr""""), note)
+  }
+
   test("front matter lang decodes known, raw, and blank") {
     val known: FrontMatter = FrontMatter.parse(Some("lang: ru\n")).toOption.get
     assert(known.lang.contains(LanguageCode.Known(Language.Russian, "ru")))

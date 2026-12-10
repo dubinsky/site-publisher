@@ -425,7 +425,7 @@ object TransclusionExpand:
       result = rewriteAsset(result, sourcePage)
       result = rewritePb(result, prefix, ids, sourcePage)
       result
-    val chrome: Option[(String, String)] = Tip.chrome(sourcePage.lang, host.source.page.lang)
+    val chrome: Option[(String, String)] = Tip.chrome(sourcePage.languageCode, host.source.page.languageCode)
     // attachTip wraps the link. Walking back into that link wraps it again.
     mapDirect(
       rewritten,
