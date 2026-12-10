@@ -2,6 +2,7 @@ package org.podval.tools.publish.site
 
 import org.podval.tools.publish.markup.HtmlMarkup
 import org.podval.tools.publish.page.FacsimilePages
+import org.podval.tools.publish.path.Path
 import org.podval.tools.publish.util.{Files, Json}
 import java.io.File
 

@@ -1,7 +1,9 @@
 package org.podval.tools.publish.page
 
 import org.podval.tools.publish.markup.{AsciiDocMarkup, MarkdownMarkup, Markup, PageErrorKind, TeiMarkup, XmlMarkup}
-import org.podval.tools.publish.site.{Pages, Path, Site}
+import org.podval.tools.publish.path.Path
+import org.podval.tools.publish.prose.FrontMatter
+import org.podval.tools.publish.site.{Pages, Site}
 import org.podval.tools.publish.util.Files
 import java.io.File
 import java.time.LocalDate

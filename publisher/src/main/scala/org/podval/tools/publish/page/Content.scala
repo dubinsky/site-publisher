@@ -5,7 +5,7 @@ import org.podval.store.Selector
 import org.podval.tools.publish.markup.{CollectionPart, DocumentHeader, EntityKind, EntityListSpec, Footnote, Geo,
   GeoResult, Ids, IndexLabel, Markup, PageErrorKind, PageType, StoreIndex, StoreListing, TeiMarkup,
   Toc, WikiBlocks}
-import org.podval.tools.publish.site.Path
+import org.podval.tools.publish.path.Path
 import org.podval.xml.{Xml, XmlAttribute, XmlElement, XmlError}
 
 /** Kind of a source page. At most one of store / entity-lists / TEI document / entity / markup. */
@@ -343,7 +343,7 @@ sealed abstract class StoreContent(
 
   def resolvedPaths(sourcePath: Path): Seq[Path] =
     StoreListing.members(listings).map: member =>
-      sourcePath.resolveStoreFile(member.file, member.selector)
+      sourcePath.resolveStoreFile(member.file.name, member.selector.map(_.name))
 
   /** Title, description, and body as stored. No `convertFragment`, no citation hrefs. */
   override val localFeatures: LocalFeatures =

@@ -1,7 +1,8 @@
 package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
-import org.podval.tools.publish.site.{CollectionAliases, FileName, Path, Site, SiteOptions}
+import org.podval.tools.publish.path.Path
+import org.podval.tools.publish.site.{CollectionAliases, FileName, Site, SiteOptions}
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
 import org.slf4j.event.Level

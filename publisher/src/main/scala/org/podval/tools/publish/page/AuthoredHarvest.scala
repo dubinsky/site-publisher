@@ -1,5 +1,7 @@
 package org.podval.tools.publish.page
 
+import org.podval.tools.publish.prose.FrontMatter
+
 object AuthoredHarvest:
   /** Trees whose links and transclusions are harvested. Not generated listing XML. */
   def linkContents(page: Page): Seq[PageContent] = page match

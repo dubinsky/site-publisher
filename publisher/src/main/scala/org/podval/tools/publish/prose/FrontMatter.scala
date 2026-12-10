@@ -1,8 +1,7 @@
-package org.podval.tools.publish.page
+package org.podval.tools.publish.prose
 
 import org.podval.tools.publish.markup.LanguageCode
-import org.podval.tools.publish.prose.{FrontMatterFence, ProseFailure}
-import org.podval.tools.publish.site.{Href, Path}
+import org.podval.tools.publish.path.{Href, Path}
 import org.podval.tools.publish.util.{Date, Icon, SchemaUtil, YamlBlank}
 import zio.blocks.chunk.Chunk
 import zio.blocks.schema.yaml.{Yaml, YamlCodec, YamlFormat, YamlReader, YamlTag, YamlWriter}
@@ -74,7 +73,6 @@ object FrontMatter:
     else PermalinkRead.Relative(trimmed)
 
   // Scalar, not the record `Schema.derived` would write for `Path`.
-  // `read` is the only `Href.parse`, including if something else calls this codec.
   private def pathCodec: YamlCodec[Path] = new YamlCodec[Path]:
     def encodeValue(path: Path): Yaml = Yaml.Scalar(path.toString)
 

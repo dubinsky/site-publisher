@@ -1,7 +1,6 @@
 package org.podval.tools.publish.prose
 
 import org.podval.tools.publish.markup.{DocBookMarkup, EntityKind, Markup, TeiMarkup, XmlMarkup}
-import org.podval.tools.publish.page.FrontMatter
 import org.podval.tools.publish.util.{Files, Ignore, ObsidianConfig}
 import org.podval.xml.{Xml, XmlParser, XmlWriterConfig}
 import org.slf4j.Logger

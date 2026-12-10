@@ -1,11 +1,12 @@
 package org.podval.tools.publish.markup
 
+import org.podval.tools.publish.path.Path
 import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlElement}
 import java.io.File
 
 object HtmlMarkup extends Markup(
   name = "HTML",
-  extension = "html",
+  extension = Path.htmlExtension,
   rendersToXml = false,
   xmlWriterConfig = HtmlXmlWriterConfig,
 ):

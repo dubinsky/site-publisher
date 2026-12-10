@@ -2,7 +2,8 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup.{Messages, PageErrorKind}
-import org.podval.tools.publish.site.{Path, Site}
+import org.podval.tools.publish.path.Path
+import org.podval.tools.publish.site.Site
 import org.podval.tools.publish.util.Icon
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}

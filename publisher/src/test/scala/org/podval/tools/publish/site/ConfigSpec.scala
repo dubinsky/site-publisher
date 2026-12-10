@@ -2,6 +2,7 @@ package org.podval.tools.publish.site
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup.{LanguageCode, TeiCalendar}
+import org.podval.tools.publish.path.Path
 import org.scalatest.funsuite.AnyFunSuite
 import java.time.ZoneId
 

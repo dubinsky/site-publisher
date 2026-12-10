@@ -2,6 +2,7 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup.LanguageCode
+import org.podval.tools.publish.prose.FrontMatter
 import org.podval.tools.publish.site.{Site, SiteOptions}
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite

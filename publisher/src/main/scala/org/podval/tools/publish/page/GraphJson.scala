@@ -1,6 +1,7 @@
 package org.podval.tools.publish.page
 
-import org.podval.tools.publish.site.{Path, Site, TransclusionEdge}
+import org.podval.tools.publish.path.Path
+import org.podval.tools.publish.site.{Site, TransclusionEdge}
 import org.podval.tools.publish.util.{Icon, Json}
 
 final class GraphJson(site: Site) extends SyntheticAsset(site, GraphJson.path):

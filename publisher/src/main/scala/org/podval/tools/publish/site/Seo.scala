@@ -3,6 +3,7 @@ package org.podval.tools.publish.site
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup.LanguageCode
 import org.podval.tools.publish.page.{CitationRecord, MarkupPage, Page, PageHeader}
+import org.podval.tools.publish.path.Path
 import org.podval.tools.publish.util.Json
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}

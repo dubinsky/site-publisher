@@ -1,6 +1,7 @@
 package org.podval.tools.publish.site
 
 import org.podval.tools.publish.markup.Markup
+import org.podval.tools.publish.path.Path
 
 final case class ExcludePrefix private (
   written: String,
@@ -8,6 +9,10 @@ final case class ExcludePrefix private (
 ) derives CanEqual
 
 object ExcludePrefix:
+  /** Source-path prefix test shared by the graph and search. `archive` matches `archive/…`, not a published alias. */
+  def excludes(prefixes: Seq[ExcludePrefix], source: Path): Boolean =
+    prefixes.exists(prefix => source.path.startsWith(prefix.segments))
+
   private[site] def parse(field: String, raw: String): Either[String, ExcludePrefix] =
     val segments: Seq[String] = segmentsOf(raw)
     if segments.isEmpty then Left(s"$field entry is blank")

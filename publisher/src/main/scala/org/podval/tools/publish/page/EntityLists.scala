@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
 import org.podval.tools.publish.markup.{EntityKind, EntityList, EntityListSpec}
-import org.podval.tools.publish.site.Path
+import org.podval.tools.publish.path.Path
 import org.podval.xml.{Xml, XmlElement}
 import java.text.Collator
 

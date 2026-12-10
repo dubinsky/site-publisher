@@ -2,7 +2,7 @@ package org.podval.tools.publish.markup
 
 import de.undercouch.citeproc.bibtex.{BibTeXConverter, BibTeXItemDataProvider}
 import org.asciidoctor.Asciidoctor
-import org.podval.tools.publish.page.FrontMatter
+import org.podval.tools.publish.prose.FrontMatter
 import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlParser, XmlElement}
 import org.scalatest.funsuite.AnyFunSuite
 import zio.blocks.chunk.Chunk

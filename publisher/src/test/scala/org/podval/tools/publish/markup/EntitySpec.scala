@@ -3,7 +3,8 @@ package org.podval.tools.publish.markup
 import org.eclipse.jgit.api.{Git as JGit}
 import org.eclipse.jgit.lib.PersonIdent
 import org.podval.tools.publish.page.{ResolvedLink, Page, StoreTree}
-import org.podval.tools.publish.site.{Path, Site, SiteOptions}
+import org.podval.tools.publish.path.Path
+import org.podval.tools.publish.site.{Site, SiteOptions}
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
 import org.slf4j.event.Level

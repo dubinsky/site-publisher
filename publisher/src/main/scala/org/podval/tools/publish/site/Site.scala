@@ -4,6 +4,7 @@ import org.podval.metadata.{Language, Term, TermCatalog}
 import org.podval.tools.publish.js.HeadContribution
 import org.podval.tools.publish.markup.{Apparatus, AsciiDocMarkup, Link, PageErrorKind, PageErrorReporter,
   TeiCalendar, Terms}
+import org.podval.tools.publish.path.{Href, LinkTarget, Path}
 import org.podval.tools.publish.prose.ProseOptions
 import org.podval.tools.publish.layout.SiteLayout
 import org.podval.tools.publish.page.{AuthoredHarvest, EmbeddedAsset, Errors, MarkupPage, PageContent, PdfPage,

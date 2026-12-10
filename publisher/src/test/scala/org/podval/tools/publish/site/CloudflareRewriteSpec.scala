@@ -1,6 +1,7 @@
 package org.podval.tools.publish.site
 
 import org.podval.metadata.Language
+import org.podval.tools.publish.path.Path
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
 import java.io.File

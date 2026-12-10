@@ -2,7 +2,8 @@ package org.podval.tools.publish.markup
 
 import org.podval.store.selector
 import org.podval.tools.publish.page.{DirectoryPage, EntityListPage, Page, StoreTree}
-import org.podval.tools.publish.site.{CollectionAliases, Path, Site, SiteOptions}
+import org.podval.tools.publish.path.Path
+import org.podval.tools.publish.site.{CollectionAliases, Site, SiteOptions}
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
 import org.slf4j.event.Level

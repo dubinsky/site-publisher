@@ -3,7 +3,8 @@ package org.podval.tools.publish.page
 import org.podval.store.{Store, Stores}
 import org.podval.tools.publish.markup
 import org.podval.tools.publish.markup.{AssetRef, EntityKind, HtmlMarkup, PageErrorKind, PageErrorReporter, TeiMarkup}
-import org.podval.tools.publish.site.{Href, LinkTarget, Pages, Path, PathMatch, Site}
+import org.podval.tools.publish.path.{Href, LinkTarget, Path, PathMatch}
+import org.podval.tools.publish.site.{Pages, Site}
 import org.podval.tools.publish.util.Strings
 import org.podval.xml.Xml
 

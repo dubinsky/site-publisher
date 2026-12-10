@@ -1,6 +1,7 @@
 package org.podval.tools.publish.site
 
 import org.podval.tools.publish.markup.StoreFile
+import org.podval.tools.publish.path.{Href, Path, PathMatch}
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
 
@@ -109,24 +110,24 @@ final class PathSpec extends AnyFunSuite:
 
   test("resolveStoreFile joins a file name under the selector") {
     assert(Path("archive").indexedDirectory == Seq("archive"))
-    assert(Path("archive").resolveStoreFile(storeFile("books.xml"), Some(storeFile("archive"))).toString ==
+    assert(Path("archive").resolveStoreFile("books.xml", Some("archive")).toString ==
       "/archive/books.xml")
-    assert(Path("archive", "books").resolveStoreFile(storeFile("derzhavin.xml"), Some(storeFile("book"))).toString ==
+    assert(Path("archive", "books").resolveStoreFile("derzhavin.xml", Some("book")).toString ==
       "/archive/books/book/derzhavin.xml")
-    assert(Path("archive", "rgada").resolveStoreFile(storeFile("VII.xml"), Some(storeFile("category"))).toString ==
+    assert(Path("archive", "rgada").resolveStoreFile("VII.xml", Some("category")).toString ==
       "/archive/rgada/category/VII.xml")
     assert(Path("manual", "index").indexedDirectory == Seq("manual"))
-    assert(Path("manual", "index").resolveStoreFile(storeFile("about.md"), None).toString == "/manual/about.md")
-    assert(Path("stores").resolveStoreFile(storeFile("zebra.md"), Some(storeFile("note"))).toString ==
+    assert(Path("manual", "index").resolveStoreFile("about.md", None).toString == "/manual/about.md")
+    assert(Path("stores").resolveStoreFile("zebra.md", Some("note")).toString ==
       "/stores/note/zebra.md")
-    assert(Path("archive").resolveStoreFile(storeFile("books.xml"), None).toString == "/archive/books.xml")
-    assert(Path("archive", "books").resolveStoreFile(storeFile("255.2"), Some(storeFile("book"))).toString ==
+    assert(Path("archive").resolveStoreFile("books.xml", None).toString == "/archive/books.xml")
+    assert(Path("archive", "books").resolveStoreFile("255.2", Some("book")).toString ==
       "/archive/books/book/255.2")
   }
 
   test("selectorSegment drops only a repeated last segment") {
-    assert(Path.selectorSegment(Some(storeFile("book")), Seq("archive")) == Some("book"))
-    assert(Path.selectorSegment(Some(storeFile("archive")), Seq("archive")).isEmpty)
+    assert(Path.selectorSegment(Some("book"), Seq("archive")) == Some("book"))
+    assert(Path.selectorSegment(Some("archive"), Seq("archive")).isEmpty)
   }
 
   test("StoreFile.parse rejects empty, slash, and dot names") {
@@ -166,35 +167,30 @@ final class PathSpec extends AnyFunSuite:
   test("exclude prefixes keep dotted segments and strip only a markup extension") {
     def prefix(raw: String): ExcludePrefix = ExcludePrefix.parse("exclude", raw).toOption.get
     val topic: Path = Path(Seq("notes", "my.topic"), Some("md"))
-    assert(Path.excludedBy(Seq(prefix("notes/my.topic")), topic))
-    assert(Path.excludedBy(Seq(prefix("notes/my.topic.md")), topic))
-    assert(Path.excludedBy(Seq(prefix("notes/my.topic.MD")), topic))
-    assert(Path.excludedBy(Seq(prefix("notes/my.topic.markdown")), topic))
-    assert(Path.excludedBy(Seq(prefix("/notes/my.topic")), topic))
-    assert(Path.excludedBy(Seq(prefix(" notes//my.topic ")), topic))
-    assert(!Path.excludedBy(Seq(prefix("notes/my")), topic))
+    assert(ExcludePrefix.excludes(Seq(prefix("notes/my.topic")), topic))
+    assert(ExcludePrefix.excludes(Seq(prefix("notes/my.topic.md")), topic))
+    assert(ExcludePrefix.excludes(Seq(prefix("notes/my.topic.MD")), topic))
+    assert(ExcludePrefix.excludes(Seq(prefix("notes/my.topic.markdown")), topic))
+    assert(ExcludePrefix.excludes(Seq(prefix("/notes/my.topic")), topic))
+    assert(ExcludePrefix.excludes(Seq(prefix(" notes//my.topic ")), topic))
+    assert(!ExcludePrefix.excludes(Seq(prefix("notes/my")), topic))
     val dotted: Path = Path(Seq("dubnov", "255.2"))
-    assert(Path.excludedBy(Seq(prefix("dubnov/255.2")), dotted))
-    assert(!Path.excludedBy(Seq(prefix("dubnov/255")), dotted))
+    assert(ExcludePrefix.excludes(Seq(prefix("dubnov/255.2")), dotted))
+    assert(!ExcludePrefix.excludes(Seq(prefix("dubnov/255")), dotted))
     val yml: Path = Path(Seq("dir", "foo"), Some("yml"))
-    assert(!Path.excludedBy(Seq(prefix("dir/foo.yml")), yml))
-    assert(Path.excludedBy(Seq(prefix("dir/foo")), yml))
+    assert(!ExcludePrefix.excludes(Seq(prefix("dir/foo.yml")), yml))
+    assert(ExcludePrefix.excludes(Seq(prefix("dir/foo")), yml))
     val literal: Path = Path(Seq("notes", "foo.yml"))
-    assert(Path.excludedBy(Seq(prefix("notes/foo.yml")), literal))
-    assert(!Path.excludedBy(Seq(prefix("notes/foo")), literal))
-    assert(Path.excludedBy(Seq(prefix("notes/page.adoc")), Path(Seq("notes", "page"), Some("adoc"))))
-    assert(Path.excludedBy(Seq(prefix("notes/page.asciidoc")), Path(Seq("notes", "page"))))
-    assert(Path.excludedBy(Seq(prefix("notes/page.xml")), Path(Seq("notes", "page"), Some("xml"))))
-    assert(Path.excludedBy(Seq(prefix("notes/page.html")), Path(Seq("notes", "page"), Some("html"))))
+    assert(ExcludePrefix.excludes(Seq(prefix("notes/foo.yml")), literal))
+    assert(!ExcludePrefix.excludes(Seq(prefix("notes/foo")), literal))
+    assert(ExcludePrefix.excludes(Seq(prefix("notes/page.adoc")), Path(Seq("notes", "page"), Some("adoc"))))
+    assert(ExcludePrefix.excludes(Seq(prefix("notes/page.asciidoc")), Path(Seq("notes", "page"))))
+    assert(ExcludePrefix.excludes(Seq(prefix("notes/page.xml")), Path(Seq("notes", "page"), Some("xml"))))
+    assert(ExcludePrefix.excludes(Seq(prefix("notes/page.html")), Path(Seq("notes", "page"), Some("html"))))
     val dot: Path = Path(Seq("notes", ".", "my.topic"))
-    assert(Path.excludedBy(Seq(prefix("notes/./my.topic")), dot))
-    assert(!Path.excludedBy(Seq(prefix("notes/my.topic")), dot))
+    assert(ExcludePrefix.excludes(Seq(prefix("notes/./my.topic")), dot))
+    assert(!ExcludePrefix.excludes(Seq(prefix("notes/my.topic")), dot))
     val parent: Path = Path(Seq("notes", "..", "my.topic"))
-    assert(Path.excludedBy(Seq(prefix("notes/../my.topic")), parent))
-    assert(!Path.excludedBy(Seq(prefix("my.topic")), parent))
+    assert(ExcludePrefix.excludes(Seq(prefix("notes/../my.topic")), parent))
+    assert(!ExcludePrefix.excludes(Seq(prefix("my.topic")), parent))
   }
-
-  private def storeFile(name: String): StoreFile =
-    StoreFile.parse(name) match
-      case Right(file) => file
-      case Left(rejected) => fail(rejected)

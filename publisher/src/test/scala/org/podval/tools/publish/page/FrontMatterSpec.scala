@@ -1,8 +1,8 @@
 package org.podval.tools.publish.page
 
 import org.podval.tools.publish.markup.PageErrorKind
-import org.podval.tools.publish.prose.{AsciiDocProse, FrontMatterFence, MarkdownProse, PrettyPrint, ProseFailure,
-  ProseOptions}
+import org.podval.tools.publish.prose.{AsciiDocProse, FrontMatter, FrontMatterFence, MarkdownProse, PrettyPrint,
+  ProseFailure, ProseOptions}
 import org.podval.tools.publish.site.{Site, SiteOptions}
 import org.scalatest.funsuite.AnyFunSuite
 import org.slf4j.event.Level

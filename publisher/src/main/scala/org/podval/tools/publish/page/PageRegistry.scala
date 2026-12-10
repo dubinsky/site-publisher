@@ -1,6 +1,6 @@
 package org.podval.tools.publish.page
 
-import org.podval.tools.publish.site.Path
+import org.podval.tools.publish.path.Path
 
 private[publish] final class PageRegistry:
   private var pagesVar: List[Page] = List.empty

@@ -4,11 +4,13 @@ import org.podval.metadata.Names
 import org.podval.store.{Store, Stores}
 import org.podval.tools.publish.markup.{EntityKind, EntityListSpec, PageErrorKind, PageErrorReporter}
 import org.podval.tools.publish.page.{Alias, Alternates, DirectoryPage,
-  EmbeddedAsset, EntityListPage, EntityLists, EntityListsContent, FacsimilePage, FacsimilePages, Feed, FrontMatter,
+  EmbeddedAsset, EntityListPage, EntityLists, EntityListsContent, FacsimilePage, FacsimilePages, Feed,
   GraphJson, GraphPage, ResolvedLink, MapPage, MarkupPage, MentionsJson, Page, PageParticipation,
   PageRegistry, PageResolver, PageScanner, PageSource, PlaceMap, Robots,
   SearchJson, SearchPage, Sitemap, StoreBind, StoreIndexPage, StoreIndexes, StoreTree,
   YearIndexPage}
+import org.podval.tools.publish.path.{Path, PathMatch}
+import org.podval.tools.publish.prose.FrontMatter
 import org.podval.xml.Xml
 
 final class Pages(private[publish] val site: Site):

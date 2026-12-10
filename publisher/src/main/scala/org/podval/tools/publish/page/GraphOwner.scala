@@ -1,6 +1,6 @@
 package org.podval.tools.publish.page
 
-import org.podval.tools.publish.site.{ExcludePrefix, Path}
+import org.podval.tools.publish.site.ExcludePrefix
 import scala.annotation.tailrec
 
 object GraphOwner:
@@ -17,4 +17,4 @@ object GraphOwner:
     of(page).filter(_ == page).filter: owner =>
       owner.sourcePath.isDefined &&
         !(owner.isDirectory && !owner.hasSyntheticContent) &&
-        !owner.sourcePath.exists(source => Path.excludedBy(excludePathPrefixes, source))
+        !owner.sourcePath.exists(source => ExcludePrefix.excludes(excludePathPrefixes, source))

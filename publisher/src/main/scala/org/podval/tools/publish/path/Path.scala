@@ -1,6 +1,5 @@
-package org.podval.tools.publish.site
+package org.podval.tools.publish.path
 
-import org.podval.tools.publish.markup.{HtmlMarkup, StoreFile}
 import java.io.File
 
 final case class Path(
@@ -12,14 +11,14 @@ final case class Path(
   override def equals(obj: Any): Boolean = obj.asInstanceOf[Matchable] match
     case that: Path => this.path == that.path && this.extension == that.extension
     case _ => false
-    
+
   override def toString: String = path.mkString("/", "/", extensionString)
 
   /** No leading slash. Config encode and the "not found" sentence. */
-  private[site] def configSpelling: String = path.mkString("/") + extensionString
+  private[publish] def configSpelling: String = path.mkString("/") + extensionString
 
   def add(segment: String): Path = copy(path = path :+ segment)
-  
+
   def extensionString: String = extension match
     case None => ""
     case Some(extension) => s".$extension"
@@ -30,7 +29,7 @@ final case class Path(
     else this.copy(extension = Some(extension))
 
   def withoutHtml: Path =
-    if this.extension.contains(HtmlMarkup.extension)
+    if this.extension.contains(Path.htmlExtension)
     then this.copy(extension = None)
     else this
 
@@ -39,15 +38,15 @@ final case class Path(
     * `archive-index.html` is a different file name and stays.
     */
   def publicPath: String =
-    if path.nonEmpty && fileName == Path.indexSegment && extension.contains(HtmlMarkup.extension) then
+    if path.nonEmpty && fileName == Path.indexSegment && extension.contains(Path.htmlExtension) then
       val directory: String = copy(path = indexedDirectory, extension = None).toString
       if directory.endsWith("/") then directory else s"$directory/"
     else toString
-    
-  def html: Path = withExtension(HtmlMarkup.extension)
+
+  def html: Path = withExtension(Path.htmlExtension)
 
   def file(directory: File): File = file(directory, path)
-  
+
   @scala.annotation.tailrec
   private def file(directory: File, path: Seq[String]): File =
     if path.isEmpty then directory
@@ -55,7 +54,7 @@ final case class Path(
     else file(File(directory, path.head), path.tail)
 
   def resolveAlias(alias: String): Path =
-    resolveFrom(alias).withExtension(HtmlMarkup.extension)
+    resolveFrom(alias).withExtension(Path.htmlExtension)
 
   def resolveFrom(href: String): Path = resolveFrom(Href.parse(href))
 
@@ -68,11 +67,11 @@ final case class Path(
   def indexedDirectory: Seq[String] =
     if fileName == Path.indexSegment then path.init else path
 
-  /** `file` is one file name. A slash does not reach here.
+  /** One file name. A slash does not reach here.
     * `selector` is an extra segment unless `indexedDirectory` already ends with it.
     */
-  def resolveStoreFile(file: StoreFile, selector: Option[StoreFile]): Path =
-    val extra: Path = Path.fromHref(file.name)
+  def resolveStoreFile(fileName: String, selector: Option[String]): Path =
+    val extra: Path = Path.fromHref(fileName)
     val indexed: Seq[String] = indexedDirectory
     val prefix: Seq[String] = Path.selectorSegment(selector, indexed).toSeq
     Path(Path.normalize(indexed ++ prefix ++ extra.path), extra.extension)
@@ -81,12 +80,10 @@ object Path:
   /** Last segment of a directory page. Not a language and not a reading. */
   val indexSegment: String = "index"
 
+  val htmlExtension: String = "html"
+
   given Ordering[Path] = (left: Path, right: Path) =>
     Ordering.Implicits.seqOrdering[Seq, String].compare(left.path, right.path)
-
-  /** Source-path prefix test shared by the graph and search. `archive` matches `archive/…`, not a published alias. */
-  def excludedBy(prefixes: Seq[ExcludePrefix], source: Path): Boolean =
-    prefixes.exists(prefix => source.path.startsWith(prefix.segments))
 
   val root: Path = new Path(Seq.empty, None)
 
@@ -95,8 +92,8 @@ object Path:
   def fromHref(href: String): Path = Href.parse(href).path
 
   /** Dropped only when its name is the last indexed segment. */
-  def selectorSegment(selector: Option[StoreFile], indexed: Seq[String]): Option[String] =
-    selector.map(_.name).filterNot(indexed.lastOption.contains)
+  def selectorSegment(selector: Option[String], indexed: Seq[String]): Option[String] =
+    selector.filterNot(indexed.lastOption.contains)
 
   // Drop `.`; `..` pops a segment. Extra `..` at site root is ignored (does not escape).
   // PageResolver lives in `page` and resolves the same paths.

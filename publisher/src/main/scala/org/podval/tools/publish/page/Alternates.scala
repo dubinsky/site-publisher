@@ -2,7 +2,8 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup.{LanguageCode, PageErrorKind}
-import org.podval.tools.publish.site.{FileName, Path, Site}
+import org.podval.tools.publish.path.Path
+import org.podval.tools.publish.site.{FileName, Site}
 
 /** Other readings of one page. Two inputs: a `{base}-{xx}` sibling, and a site-root language directory.
   * The original is neither. A lone suffix or directory file is not a cluster.

@@ -1,7 +1,8 @@
 package org.podval.tools.publish.page
 
 import org.podval.tools.publish.markup.{PageErrorKind, StoreFile, StoreListing}
-import org.podval.tools.publish.site.{FileName, Pages, Path}
+import org.podval.tools.publish.path.Path
+import org.podval.tools.publish.site.{FileName, Pages}
 
 private[publish] object StoreBind:
   def run(pages: Pages): Unit =
@@ -108,7 +109,7 @@ private[publish] object StoreBind:
     isAuthoredDirectory: Seq[String] => Boolean
   ): Set[Seq[String]] =
     selectors.distinct.flatMap: sel =>
-      Path.selectorSegment(Some(sel), indexed).flatMap: segment =>
+      Path.selectorSegment(Some(sel.name), indexed).flatMap: segment =>
         val hop: Seq[String] = indexed :+ segment
         Option.when(childSources.exists(_.startsWith(hop)) && !isAuthoredDirectory(hop))(hop)
     .toSet

@@ -1,6 +1,7 @@
 package org.podval.tools.publish.site
 
 import org.podval.tools.publish.markup.PageErrorKind
+import org.podval.tools.publish.path.Path
 
 final class PageError(
   val sourcePath: Path,

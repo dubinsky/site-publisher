@@ -1,6 +1,5 @@
-package org.podval.tools.publish.site
+package org.podval.tools.publish.path
 
-import org.podval.tools.publish.markup.HtmlMarkup
 import org.podval.tools.publish.util.{Files, Media}
 
 final case class Href(
@@ -10,7 +9,7 @@ final case class Href(
   extension: Option[String]
 ) derives CanEqual:
   def relativeFile: Boolean =
-    !absolute && (segments.headOption.exists(_.startsWith(".")) || extension.contains(HtmlMarkup.extension))
+    !absolute && (segments.headOption.exists(_.startsWith(".")) || extension.contains(Path.htmlExtension))
 
   def asset: Boolean = extension.exists(Media.isAsset)
 
