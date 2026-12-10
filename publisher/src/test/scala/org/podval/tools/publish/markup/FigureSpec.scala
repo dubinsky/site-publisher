@@ -39,19 +39,89 @@ final class FigureSpec extends AnyFunSuite:
   private def imgs(xml: Xml.Element): Seq[Xml.Element] =
     xml.gather(element => Option.when(element.isElement(XmlElement.Img))(element)).toSeq
 
-  test("FlexMark leaves Obsidian |WIDTH in the alt; no img width or height") {
+  test("Obsidian |WIDTH and |WIDTHxHEIGHT in a Markdown alt set img width and height") {
     val xml: Xml.Element = fromMarkdown("![A square|320](pixel.svg)\n")
     val dumped: String = render(xml)
     val found: Seq[Xml.Element] = imgs(xml)
     assert(found.size == 1, dumped)
-    assert(found.head.get(XmlAttribute.Alt).contains("A square|320"), dumped)
-    assert(found.head.get("width").isEmpty, dumped)
+    assert(figures(xml).size == 1, dumped)
+    assert(found.head.get(XmlAttribute.Alt).contains("A square"), dumped)
+    assert(found.head.get("width").contains("320"), dumped)
     assert(found.head.get("height").isEmpty, dumped)
     val both: Xml.Element = fromMarkdown("![A square|320x240](pixel.svg)\n")
     val bothImg: Xml.Element = imgs(both).head
-    assert(bothImg.get(XmlAttribute.Alt).contains("A square|320x240"), render(both))
-    assert(bothImg.get("width").isEmpty, render(both))
-    assert(bothImg.get("height").isEmpty, render(both))
+    assert(bothImg.get(XmlAttribute.Alt).contains("A square"), render(both))
+    assert(bothImg.get("width").contains("320"), render(both))
+    assert(bothImg.get("height").contains("240"), render(both))
+    val upper: Xml.Element = fromMarkdown("![A square|320X240](pixel.svg)\n")
+    val upperImg: Xml.Element = imgs(upper).head
+    assert(upperImg.get("width").contains("320"), render(upper))
+    assert(upperImg.get("height").contains("240"), render(upper))
+  }
+
+  test("Markdown |0, |320x0, a digits-only alt, and a non-size suffix stay alt text") {
+    def altOf(source: String): Xml.Element = imgs(fromMarkdown(source)).head
+    val zero: Xml.Element = altOf("![A square|0](pixel.svg)\n")
+    assert(zero.get(XmlAttribute.Alt).contains("A square|0"), render(zero))
+    assert(zero.get("width").isEmpty, render(zero))
+    val flat: Xml.Element = altOf("![A square|320x0](pixel.svg)\n")
+    assert(flat.get(XmlAttribute.Alt).contains("A square|320x0"), render(flat))
+    assert(flat.get("width").isEmpty, render(flat))
+    assert(flat.get("height").isEmpty, render(flat))
+    val bare: Xml.Element = altOf("![250](pixel.svg)\n")
+    assert(bare.get(XmlAttribute.Alt).contains("250"), render(bare))
+    assert(bare.get("width").isEmpty, render(bare))
+  }
+
+  test("Markdown image size splits on the last pipe, including inside a link") {
+    val last: Xml.Element = fromMarkdown("![A|extra|100](pixel.svg)\n")
+    val lastImg: Xml.Element = imgs(last).head
+    assert(lastImg.get(XmlAttribute.Alt).contains("A|extra"), render(last))
+    assert(lastImg.get("width").contains("100"), render(last))
+    assert(lastImg.get("height").isEmpty, render(last))
+    val empty: Xml.Element = fromMarkdown("![|100](pixel.svg)\n")
+    val emptyImg: Xml.Element = imgs(empty).head
+    assert(emptyImg.get(XmlAttribute.Alt).isEmpty, render(empty))
+    assert(emptyImg.get("width").contains("100"), render(empty))
+    val inline: Xml.Element = fromMarkdown("See ![A|100](pixel.svg) here.\n")
+    val inlineDumped: String = render(inline)
+    assert(figures(inline).isEmpty, inlineDumped)
+    val inlineImg: Xml.Element = imgs(inline).head
+    assert(inlineImg.get(XmlAttribute.Alt).contains("A"), inlineDumped)
+    assert(inlineImg.get("width").contains("100"), inlineDumped)
+    val linked: Xml.Element = fromMarkdown("[![A|320](pixel.svg)](page)\n")
+    val linkedDumped: String = render(linked)
+    assert(figures(linked).size == 1, linkedDumped)
+    val linkedImg: Xml.Element = imgs(linked).head
+    assert(linkedImg.get(XmlAttribute.Alt).contains("A"), linkedDumped)
+    assert(linkedImg.get("width").contains("320"), linkedDumped)
+    val inSentence: Xml.Element = fromMarkdown("See [![A|100](pixel.svg)](page) here.\n")
+    val sentenceDumped: String = render(inSentence)
+    assert(figures(inSentence).isEmpty, sentenceDumped)
+    assert(imgs(inSentence).head.get("width").contains("100"), sentenceDumped)
+    assert(imgs(inSentence).head.get(XmlAttribute.Alt).contains("A"), sentenceDumped)
+  }
+
+  test("Markdown image size keeps the title caption") {
+    val xml: Xml.Element = fromMarkdown("![A|320](pixel.svg \"cap\")\n")
+    val dumped: String = render(xml)
+    assert(figures(xml).size == 1, dumped)
+    assert(dumped.contains("cap"), dumped)
+    assert(imgs(xml).head.get("width").contains("320"), dumped)
+    assert(imgs(xml).head.get(XmlAttribute.Alt).contains("A"), dumped)
+    assert(!dumped.contains("""title="cap""""), dumped)
+  }
+
+  test("HTML alt with a pipe is not an image size") {
+    val xml: Xml.Element = HtmlMarkup.process(
+      parse("""<div><p><img src="pixel.svg" alt="A square|320"/></p></div>"""),
+      PageErrorReporter.Silent
+    ).body
+    val dumped: String = render(xml)
+    val found: Xml.Element = imgs(xml).head
+    assert(found.get(XmlAttribute.Alt).contains("A square|320"), dumped)
+    assert(found.get("width").isEmpty, dumped)
+    assert(found.get("height").isEmpty, dumped)
   }
 
   test("Asciidoctor image:: width and height survive convert") {

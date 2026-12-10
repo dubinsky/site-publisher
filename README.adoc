@@ -438,6 +438,7 @@ also, TODO Obsidian plugin needs to be installed.
 Wiki links (`+++[[…]]+++`, including `+++[[note|text]]+++` and `+++[[#id]]+++`) are native Obsidian.
 Block ids: `^id` at the end of a paragraph, or on its own line after a list, table, quote, or code block (blank line
 before the id).
+The id is letters, digits, and dashes (`[A-Za-z0-9-]+`).
 Link with `+++[[note#^id]]+++`.
 
 Obsidian embeds of **pages** (`+++![[note]]+++`, `+++![[note#heading]]+++`, `+++![[note#^block]]+++`) copy that authored
@@ -1606,7 +1607,10 @@ An unplaced `note` is unchanged.
 `@n`, when non-blank, is the marker at the call site and in the list.
 Order and fragment ids stay on the generated series.
 The same marker may appear on more than one note.
-Obsidian inline `^[…]` footnotes are unsupported.
+Obsidian inline `^[…]` is written at the call site.
+The published page lists it with the other notes.
+A note inside that note is one level of letters.
+A `|` inside `^[…]` in a table cell stays in the note.
 
 AsciiDoc:: inline note, or a named definition reused with an empty macro: A `footnote:[…]` in a table cell is written at
            the call site; the published page lists it under the table.
@@ -1619,13 +1623,16 @@ and again footnote:fn[Same note.] later footnote:fn[].
 
 Markdown:: FlexMark: use `[^id]` in the text; define `[^id]:` later.
            Obsidian supports that form natively (https://help.obsidian.md/syntax#Footnotes[Help: Footnotes]).
-           Obsidian also has inline `^[…]` footnotes; this publisher does not.
+           Obsidian inline `^[…]` is written at the call site and listed with the other notes.
+           A `^[…]` and a `[^id]` number in source order.
            A `[^id]` in a table cell uses the same `[^id]:` body at the file end; the published page moves it under the
            table.
+           A `|` inside `^[…]` in a table cell stays in the note.
 +
 [source,markdown]
 ----
 See this [^note] and again [^note].
+See this too ^[Written here.]
 
 [^note]: A note.
 ----
@@ -2202,14 +2209,18 @@ Local `src` values are resolved to a site path (`/pixel.svg`); a missing file is
 Wiki `+++![[image]]+++` also finds a unique file of that name anywhere in the source tree.
 
 Markdown:: a `![alt](src)` on its own line; optional `"title"` is the caption.
-           FlexMark does not turn Obsidian `|WIDTH` / `|WIDTHxHEIGHT` in the alt into `img` `width`/`height` (the size
-           stays in `alt`).
+           Obsidian `|WIDTH` or `|WIDTHxHEIGHT` after the last `|` in the alt becomes `width`/`height` on every `<img>`,
+           including one inside a link.
+           `|0` and `|320x0` stay in the alt.
+           `![250](src)` is alt text.
            Obsidian `+++![[image]]+++` embeds stay `<img>` (resolved later); `|WIDTH` or `|WIDTHxHEIGHT` on that wiki
            embed do become `width`/`height`.
 +
 [source,markdown]
 ----
 ![A square](pixel.svg "A Markdown figure")
+![A square|320](pixel.svg)
+![A square|320x240](pixel.svg)
 ![[pixel.svg|320]]
 ![[pixel.svg|320x240]]
 ----

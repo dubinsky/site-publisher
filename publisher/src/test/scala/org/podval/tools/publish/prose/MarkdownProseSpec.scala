@@ -148,6 +148,28 @@ final class MarkdownProseSpec extends AnyFunSuite:
     assert(!preorder(meta).contains("HtmlBlock") || preorder(meta).contains("HtmlBlock"))
   }
 
+  test("an inline footnote is one atom and is not rewrapped") {
+    val source: String =
+      "See this ^[A long note that would otherwise wrap across the width limit if it were plain text in the paragraph]. Next sentence.\n"
+    val narrow: ProseOptions = ProseOptions(width = 20, sentencePerLine = false)
+    val once: String = format(source, narrow)
+    val open: Int = once.indexOf("^[")
+    val close: Int = once.indexOf(']', open)
+    assert(open >= 0 && close > open, once)
+    assert(!once.substring(open, close).contains('\n'), once)
+    assert(format(once, narrow) == once)
+    assert(!preorder(source).contains("FootnoteBlock"))
+    assert(preorder(source) == preorder(once))
+  }
+
+  test("a newline inside an inline footnote stays inside the brackets") {
+    val source: String = "See ^[first\nsecond].\n"
+    val once: String = format(source)
+    assert(once.contains("^[first\nsecond]"), once)
+    assert(format(once) == once)
+    assert(!preorder(source).contains("FootnoteBlock"))
+  }
+
   test("footnotes and definition terms") {
     val source: String = "See [^n] and more. Next.\n\n[^n]: Hello world. Next note.\n\nTerm\n: Hello world. Next def.\n"
     val once: String = format(source)

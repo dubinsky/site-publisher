@@ -21,20 +21,23 @@ object WikiLink:
   private val imageSizeBoth = raw"(\d+)[xX](\d+)".r
   private val imageSizeWidth = raw"(\d+)".r
 
+  // Obsidian pixels: positive digits, optional `x`/`X` height. `|0` and `|320x0` are not sizes.
+  private[markup] def pixelSize(text: String): Option[PixelSize] =
+    text match
+      case imageSizeBoth(width, height) =>
+        (width.toIntOption.filter(_ > 0), height.toIntOption.filter(_ > 0)) match
+          case (Some(w), Some(h)) => Some(PixelSize(w, Some(h), text))
+          case _ => None
+      case imageSizeWidth(width) =>
+        width.toIntOption.filter(_ > 0).map(w => PixelSize(w, None, text))
+      case _ =>
+        None
+
   def fromStored(transclude: Boolean, ref: String, label: Option[String]): Target =
     val (path: String, fragmentRaw: Option[String]) = Strings.splitFirst(ref, '#')
     val fragment: Option[String] = fragmentRaw.filter(_.nonEmpty)
     val token: Option[String] = label.map(_.trim).filter(text => text.nonEmpty && text != ref)
-    val pixels: Option[PixelSize] = token.flatMap: text =>
-      text match
-        case imageSizeBoth(width, height) =>
-          (width.toIntOption.filter(_ > 0), height.toIntOption.filter(_ > 0)) match
-            case (Some(w), Some(h)) => Some(PixelSize(w, Some(h), text))
-            case _ => None
-        case imageSizeWidth(width) =>
-          width.toIntOption.filter(_ > 0).map(w => PixelSize(w, None, text))
-        case _ =>
-          None
+    val pixels: Option[PixelSize] = token.flatMap(pixelSize)
     val title: Option[String] = if pixels.nonEmpty then None else token
     Target(transclude, path, fragment, pixels, title)
 

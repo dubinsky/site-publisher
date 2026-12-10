@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- Obsidian inline footnotes `^[…]` are footnotes.
+  They number in source order with `[^id]`.
+  A block id is only `[A-Za-z0-9-]+`.
+- Obsidian `|WIDTH` and `|WIDTHxHEIGHT` in a Markdown image alt set `img` `width` and `height`, including on a linked image.
+  `![250](url)` stays alt text.
+  `|0` and `|320x0` stay in the alt.
 - HTML conversion leaves an `xi:include` in the tree.
   Store membership is `<file>` text.
   The publisher does not expand XInclude.

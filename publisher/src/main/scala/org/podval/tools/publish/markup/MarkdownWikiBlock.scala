@@ -46,9 +46,12 @@ object MarkdownWikiBlock:
     else blockIdIn(element.getText.trim).collect:
       case (before, id) if before.isEmpty => id
 
+  // Obsidian: letters, digits, and dashes only. `^[Note.]` is an inline footnote, not an id.
+  private val blockId = "[A-Za-z0-9-]+".r
+
   private def blockIdIn(text: String): Option[(String, String)] =
     val (before: String, id: Option[String]) = Strings.split(text, '^')
-    id.map(_.trim).filter(_.nonEmpty).flatMap: id =>
+    id.map(_.trim).filter(blockId.matches).flatMap: id =>
       Option.unless(before.nonEmpty && !Character.isWhitespace(before.last))((before, id))
 
   private def isStructuredBlock(element: Xml.Element): Boolean =
