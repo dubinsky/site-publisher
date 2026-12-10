@@ -2,9 +2,10 @@ package org.podval.tools.publish.prose
 
 import org.podval.tools.publish.markup.{DocBookMarkup, EntityKind, Markup, TeiMarkup, XmlMarkup}
 import org.podval.tools.publish.util.{Files, Ignore, ObsidianConfig}
-import org.podval.xml.{Xml, XmlParser, XmlWriterConfig}
+import org.podval.xml.{Xml, XmlParser}
 import org.slf4j.Logger
 import java.io.File
+import java.nio.charset.CharacterCodingException
 import java.nio.file.Path as NioPath
 
 /** Rewrite authored TEI, DocBook, Markdown, and AsciiDoc sources in place. Does not load the page graph. */
@@ -39,10 +40,27 @@ object PrettyPrint:
     proseOptions: ProseOptions
   )
 
-  /** v1 returns the dialect config. `rootLocalName` is the switch for a later per-kind config. */
-  def writerConfig(markup: Markup, rootLocalName: String): XmlWriterConfig =
-    rootLocalName match
-      case _ => markup.xmlWriterConfig
+  private[prose] final case class Prepared(
+    pass: FrontMatter.Pass,
+    markup: Either[CharacterCodingException, String],
+    failed: Option[(File, CharacterCodingException)]
+  )
+
+  private[prose] def prepared(file: File): Prepared =
+    val markup = Files.readUtf8(file)
+    val stem: String = Files.nameAndExtension(file.getName)._1
+    val side: Option[File] = FrontMatter.standAloneExtensions
+      .map(ext => new File(file.getParentFile, s"$stem.$ext"))
+      .find(_.isFile)
+    val sideRead = side.map(Files.readUtf8)
+    val pass: FrontMatter.Pass = FrontMatter.passThrough(markup, sideRead)
+    val failed = pass match
+      case FrontMatter.Pass.BadUtf8 =>
+        side.zip(sideRead).collect:
+          case (sideFile, Left(error)) => (sideFile, error)
+        .orElse(markup.left.toOption.map(error => (file, error)))
+      case _ => None
+    Prepared(pass, markup, failed)
 
   private def walk(
     source: Source,
@@ -67,7 +85,7 @@ object PrettyPrint:
           acc.plus(file(source, root, child))
 
   private def file(source: Source, root: NioPath, child: File): Counts =
-    val (name, extension) = Files.nameAndExtension(child.getName)
+    val extension: Option[String] = Files.nameAndExtension(child.getName)._2
     SourceKind.classify[Nothing](extension) match
       case SourceKind.Other =>
         Counts()
@@ -76,32 +94,22 @@ object PrettyPrint:
           warn(source, child, "path realpath is outside the source directory")
           Counts().incConsidered.incOutside
         else
-          val markupRead = Files.readUtf8(child)
-          val sideFile: Option[File] = sidecar(child, name)
-          val sideRead = sideFile.map(Files.readUtf8)
-          FrontMatter.passThrough(markupRead, sideRead) match
+          val ready: Prepared = prepared(child)
+          ready.pass match
             case FrontMatter.Pass.BadUtf8 =>
-              val reported =
-                sideFile.zip(sideRead).collect:
-                  case (side, Left(error)) => (side, error)
-                .orElse(markupRead.left.toOption.map(error => (child, error)))
-              reported.foreach: (failed, error) =>
+              ready.failed.foreach: (failed, error) =>
                 warn(source, failed, error.getMessage)
               Counts().incConsidered.incBadUtf8
             case FrontMatter.Pass.Asset =>
               source.log.debug(s"asset pass-through: ${relative(source, child)}")
               Counts()
             case FrontMatter.Pass.Format =>
-              markupRead match
-                case Right(text) => format(source, child, kind, text)
-                case Left(error) =>
-                  warn(source, child, error.getMessage)
-                  Counts().incConsidered.incBadUtf8
-
-  private def sidecar(child: File, name: String): Option[File] =
-    FrontMatter.standAloneExtensions
-      .map(ext => new File(child.getParentFile, s"$name.$ext"))
-      .find(_.isFile)
+              format(
+                source,
+                child,
+                kind,
+                ready.markup.getOrElse(throw IllegalStateException("Defect: format pass has no text"))
+              )
 
   private def format(source: Source, file: File, kind: SourceKind[Nothing], text: String): Counts =
     val relativePath: String = relative(source, file)
@@ -147,7 +155,7 @@ object PrettyPrint:
             val localName: String = document.root.getName.localName
             SourceKind.classify(Some(XmlMarkup.extension), Some(localName), Markup.forElement) match
               case SourceKind.Xml(markup) =>
-                val rendered: String = writerConfig(markup, localName).render(document)
+                val rendered: String = markup.xmlWriterConfig.render(document)
                 val output: String = rawPrefix + rendered
                 finish(source, file, relativePath, text, output, kindOf(markup, document.root))
               case _ =>

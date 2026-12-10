@@ -54,13 +54,8 @@ object ProsePrettyPrint:
           true
 
   private def formatFile(file: File, options: ProseOptions, prose: ProseFormatter): Boolean =
-    val markupRead = Files.readUtf8(file)
-    val stem: String = Files.nameAndExtension(file.getName)._1
-    val side: Option[File] = FrontMatter.standAloneExtensions
-      .map(ext => new File(file.getParentFile, s"$stem.$ext"))
-      .find(_.isFile)
-    val sideRead = side.map(Files.readUtf8)
-    FrontMatter.passThrough(markupRead, sideRead) match
+    val ready: PrettyPrint.Prepared = PrettyPrint.prepared(file)
+    ready.pass match
       case FrontMatter.Pass.BadUtf8 =>
         skip(file.getPath, "bad-utf8")
         true
@@ -68,20 +63,17 @@ object ProsePrettyPrint:
         skip(file.getPath, "asset")
         true
       case FrontMatter.Pass.Format =>
-        markupRead match
-          case Left(_) =>
-            skip(file.getPath, "bad-utf8")
+        val text: String =
+          ready.markup.getOrElse(throw IllegalStateException("Defect: format pass has no text"))
+        prose.format(text, options) match
+          case Left(failure) =>
+            skip(file.getPath, failure.reason)
             true
-          case Right(text) =>
-            prose.format(text, options) match
-              case Left(failure) =>
-                skip(file.getPath, failure.reason)
-                true
-              case Right(output) =>
-                if output != text then Files.replaceUtf8(file, output)
-                val verb: String = if output == text then "unchanged" else "wrote"
-                println(s"$verb ${file.getPath}")
-                false
+          case Right(output) =>
+            if output != text then Files.replaceUtf8(file, output)
+            val verb: String = if output == text then "unchanged" else "wrote"
+            println(s"$verb ${file.getPath}")
+            false
 
   def isMemory(file: File, home: NioPath): Boolean =
     val root: NioPath = home.resolve(".grok").resolve("memory-v2")
