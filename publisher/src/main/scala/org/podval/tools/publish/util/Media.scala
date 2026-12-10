@@ -1,8 +1,21 @@
 package org.podval.tools.publish.util
 
 object Media:
-  private val imageExtensions: Set[String] = Set("jpg", "jpeg", "png", "gif", "webp", "svg", "ico")
-  def isImage(extension: String): Boolean = imageExtensions.contains(extension.toLowerCase)
+  private val imageMediaTypes: Map[String, String] = Map(
+    "jpg" -> "image/jpeg",
+    "jpeg" -> "image/jpeg",
+    "png" -> "image/png",
+    "gif" -> "image/gif",
+    "webp" -> "image/webp",
+    "svg" -> "image/svg+xml",
+    "ico" -> "image/x-icon"
+  )
+
+  def imageMediaType(extension: String): Option[String] =
+    imageMediaTypes.get(extension.toLowerCase)
+
+  def isImage(extension: String): Boolean =
+    imageMediaType(extension).isDefined
 
   private val audioExtensions: Set[String] = Set("ogg", "mp3", "wav", "m4a")
   def isAudio(extension: String): Boolean = audioExtensions.contains(extension.toLowerCase)

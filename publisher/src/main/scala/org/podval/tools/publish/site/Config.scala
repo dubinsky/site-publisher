@@ -276,18 +276,7 @@ object Config:
             Files.nameAndExtension(parts.last) match
               case (_, None) => Left(s"favicon has no image suffix: $value")
               case (_, Some(extension)) =>
-                val lower: String = extension.toLowerCase
-                val mediaType: Option[String] =
-                  if !Media.isImage(lower) then None
-                  else lower match
-                    case "jpg" | "jpeg" => Some("image/jpeg")
-                    case "png" => Some("image/png")
-                    case "gif" => Some("image/gif")
-                    case "webp" => Some("image/webp")
-                    case "svg" => Some("image/svg+xml")
-                    case "ico" => Some("image/x-icon")
-                    case _ => None
-                mediaType match
+                Media.imageMediaType(extension) match
                   case None => Left(s"favicon is not an image: $value")
                   case Some(media) => Right(Some(Favicon("/" + parts.mkString("/"), media)))
 
