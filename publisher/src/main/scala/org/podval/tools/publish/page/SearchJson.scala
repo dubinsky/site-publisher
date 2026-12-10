@@ -19,7 +19,7 @@ object SearchJson:
   private final class Record(
     val href: String,
     val title: String,
-    val kind: String,
+    val kind: SearchKind,
     val date: String,
     val years: Seq[Int],
     val archive: String,
@@ -87,7 +87,7 @@ object SearchJson:
     Record(
       href = page.publishedPath.toString,
       title = page.title,
-      kind = kind.token,
+      kind = kind,
       date = date,
       years = years,
       archive = archive,
@@ -133,7 +133,7 @@ object SearchJson:
     val fields: Seq[(String, String)] = Seq(
       "href" -> Json.string(record.href),
       "title" -> Json.string(record.title),
-      "kind" -> Json.string(record.kind),
+      "kind" -> Json.string(record.kind.token),
       "date" -> Json.string(record.date),
       "years" -> Json.arr(record.years.map(_.toString)),
       "archive" -> Json.string(record.archive),
