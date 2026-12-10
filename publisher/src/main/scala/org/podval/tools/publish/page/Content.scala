@@ -140,9 +140,9 @@ object Content:
           if !recorded(PageErrorKind.FileName, detail) then
             source.error(PageErrorKind.FileName, detail)
         val failedSelectors: Seq[String] =
-          val axisText: Seq[String] = merged.parsedSelector match
-            case StoreIndex.ParsedSelector.Bad(text) => Seq(text)
-            case StoreIndex.ParsedSelector.Absent | StoreIndex.ParsedSelector.Good(_) =>
+          val axisText: Seq[String] = axis match
+            case StoreAxis.Bad(text) => Seq(text)
+            case StoreAxis.Absent | StoreAxis.Resolved(_, _) | StoreAxis.Unknown(_) =>
               Seq.empty
           (axisText ++ merged.laterSelectorFailures).distinct
         failedSelectors.foreach: text =>
