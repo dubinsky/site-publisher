@@ -7,11 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- `paginate-posts` below 1 is a configuration error.
+  Omitting the key still turns paging off.
 - A pull-request build uses `GITHUB_HEAD_REF` for the GitHub icon when HEAD is detached.
 - Obsidian inline footnotes `^[…]` are footnotes.
   They number in source order with `[^id]`.
   A block id is only `[A-Za-z0-9-]+`.
-- Obsidian `|WIDTH` and `|WIDTHxHEIGHT` in a Markdown image alt set `img` `width` and `height`, including on a linked image.
+- Obsidian `|WIDTH` and `|WIDTHxHEIGHT` in a Markdown image alt set `img` `width` and `height`, including on a linked
+  image.
   `![250](url)` stays alt text.
   `|0` and `|320x0` stay in the alt.
 - HTML conversion leaves an `xi:include` in the tree.

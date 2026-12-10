@@ -1182,7 +1182,8 @@ In `_site_config.yml`:
 paginate-posts: 10
 ----
 
-Omitted or less than 1 is off.
+Omitted is off.
+A count less than 1 is a configuration error.
 Page 1 stays `/posts.html`; further batches are `/posts/2.html`, `/posts/3.html`.
 A `nav.pagination` sits under the list.
 

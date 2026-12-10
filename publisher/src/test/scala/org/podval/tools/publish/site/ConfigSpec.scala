@@ -609,3 +609,29 @@ final class ConfigSpec extends AnyFunSuite:
       )
       assert(message == expected, s"$raw -> $message")
   }
+
+  test("paginate-posts below 1 is rejected and a missing key stays off") {
+    val omitted: Config = decode(required)
+    assert(omitted.paginatePosts.isEmpty)
+    val omittedYaml: String = Config.encodeToString(omitted)
+    assert(!omittedYaml.split('\n').exists(_.contains("paginate-posts")), omittedYaml)
+
+    val nulled: Config = decode(required + "paginate-posts: null\n")
+    assert(nulled.paginatePosts.isEmpty)
+    val nulledYaml: String = Config.encodeToString(nulled)
+    assert(!nulledYaml.split('\n').exists(_.contains("paginate-posts")), nulledYaml)
+
+    val ten: Config = decode(required + "paginate-posts: 10\n")
+    assert(ten.paginatePosts == Some(10))
+    val tenYaml: String = Config.encodeToString(ten)
+    assert(tenYaml.split('\n').contains("paginate-posts: 10"), tenYaml)
+    assert(decode(tenYaml).paginatePosts == Some(10))
+
+    assert(decode(required + "paginate-posts: 1\n").paginatePosts == Some(1))
+    assert(decode(required + "paginate-posts: \"10\"\n").paginatePosts == Some(10))
+
+    assert(decodeError(required + "paginate-posts: 0\n") == "paginate-posts must be at least 1: 0")
+    assert(decodeError(required + "paginate-posts: -3\n") == "paginate-posts must be at least 1: -3")
+    assert(decodeError(required + "paginate-posts: 1.5\n") == "Invalid int value: 1.5")
+    assert(decodeError(required + "paginate-posts: ten\n") == "Invalid int value: ten")
+  }

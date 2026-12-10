@@ -188,6 +188,9 @@ object Config:
         searchPrefixes <- fields.search.excludePathPrefixes.foldLeft[Either[String, List[ExcludePrefix]]](Right(Nil)):
           (acc, raw) =>
             acc.flatMap(parsed => ExcludePrefix.parse("search.exclude-path-prefixes", raw).map(parsed :+ _))
+        paginatePosts <- fields.paginatePosts match
+          case Some(n) if n < 1 => Left(s"paginate-posts must be at least 1: $n")
+          case other => Right(other)
       yield Config(
         title = fields.title.trim,
         description = fields.description,
@@ -200,7 +203,7 @@ object Config:
         attribution = attribution,
         license = license,
         googleAnalytics = googleAnalytics,
-        paginatePosts = fields.paginatePosts,
+        paginatePosts = paginatePosts,
         headerPages = headerPages,
         home = home,
         facsimilesUrl = facsimilesUrl,

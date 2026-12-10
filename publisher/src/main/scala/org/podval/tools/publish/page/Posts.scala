@@ -56,8 +56,7 @@ final class Posts(site: Site) extends SyntheticMarkupPage(site, Path("posts").ht
     .sortBy(_.date)
     .reverse
 
-  /** `paginate-posts` in `_site_config.yml`; omitted or &lt; 1 is off. */
-  def pageSize: Option[Int] = site.config.paginatePosts.filter(_ >= 1)
+  def pageSize: Option[Int] = site.config.paginatePosts
 
   def pager: Seq[Page] = this +: paged
 
