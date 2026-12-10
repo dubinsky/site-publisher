@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- A TEI `store` or `collection` `@alias` is one file name.
+  A slash, `.`, `..`, or a dotted suffix such as `col.v2` is `file name: alias '…' is not a file name`.
+  The collection still publishes, and no prefix is installed.
+  `file.1` stays the whole prefix.
+  A blank or whitespace-only `@alias` installs no prefix and records no error.
+  The attribute stays in the file as written.
 - `paginate-posts` below 1 is a configuration error.
   Omitting the key still turns paging off.
 - A pull-request build uses `GITHUB_HEAD_REF` for the GitHub icon when HEAD is detached.

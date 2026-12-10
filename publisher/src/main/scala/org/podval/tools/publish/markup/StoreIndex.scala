@@ -1,6 +1,7 @@
 package org.podval.tools.publish.markup
 
 import org.podval.metadata.{Language, Name}
+import org.podval.tools.publish.util.Files
 import org.podval.xml.{Xml, XmlAttribute, XmlCodec, XmlTag}
 import XmlCodec.given
 import zio.blocks.schema.{Modifier, Schema}
@@ -36,6 +37,7 @@ final case class StoreIndex(
   plural: Boolean = false,
   n: Option[String] = None,
   alias: Option[String] = None,
+  @Modifier.transient() parsedAlias: StoreIndex.ParsedAlias = StoreIndex.ParsedAlias.Absent,
   @Modifier.config(XmlCodec.Attribute, "")
   pageType: PageType = PageType.Manuscript,
   names: Seq[Name] = Seq.empty,
@@ -112,6 +114,7 @@ object StoreIndex:
       raw.copy(
         axis = axis,
         parsedSelector = parsed,
+        parsedAlias = parseAlias(raw.alias),
         listings = listedFiles(element),
         laterSelectorFailures = laterFailures
       )
@@ -173,6 +176,17 @@ object StoreIndex:
       from = _ => throw IllegalArgumentException("ParsedSelector is transient")
     )
 
+  private[publish] enum ParsedAlias derives CanEqual:
+    case Absent
+    case Good(file: StoreFile)
+    case Bad(text: String)
+
+  private[publish] object ParsedAlias:
+    given schema: Schema[ParsedAlias] = Schema[Unit].transform(
+      to = _ => throw IllegalArgumentException("ParsedAlias is transient"),
+      from = _ => throw IllegalArgumentException("ParsedAlias is transient")
+    )
+
   // `StoreFile.parse` does not trim. Empty after trim is absent, not an error.
   private def parseSelector(raw: Option[String]): ParsedSelector =
     raw.map(_.trim).filter(_.nonEmpty) match
@@ -181,6 +195,17 @@ object StoreIndex:
         StoreFile.parse(text) match
           case Right(file) => ParsedSelector.Good(file)
           case Left(rejected) => ParsedSelector.Bad(rejected)
+
+  private def parseAlias(raw: Option[String]): ParsedAlias =
+    raw.map(_.trim).filter(_.nonEmpty) match
+      case None => ParsedAlias.Absent
+      case Some(text) =>
+        StoreFile.parse(text) match
+          case Left(rejected) => ParsedAlias.Bad(rejected)
+          case Right(file) =>
+            Files.nameAndExtension(file.name) match
+              case (_, Some(_)) => ParsedAlias.Bad(file.name)
+              case (_, None) => ParsedAlias.Good(file)
 
   // Include elements contribute nothing. Empty text is not a member.
   // A slash, `.`, or `..` is rejected, not resolved.

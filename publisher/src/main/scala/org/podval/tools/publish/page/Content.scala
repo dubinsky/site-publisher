@@ -149,6 +149,13 @@ object Content:
           val detail: String = s"selector '$text' is not a file name"
           if !recorded(PageErrorKind.FileName, detail) then
             source.error(PageErrorKind.FileName, detail)
+        merged.parsedAlias match
+          case StoreIndex.ParsedAlias.Bad(text) =>
+            val detail: String = s"alias '$text' is not a file name"
+            if !recorded(PageErrorKind.FileName, detail) then
+              source.error(PageErrorKind.FileName, detail)
+          case StoreIndex.ParsedAlias.Absent | StoreIndex.ParsedAlias.Good(_) =>
+            ()
         merged.pageType match
           case PageType.Unknown(token) =>
             val detail: String = s"unknown pageType '$token'"
@@ -324,8 +331,8 @@ sealed abstract class StoreContent(
   val title: Option[Xml.Element],
   val description: Option[Xml.Element],
   val body: Option[Xml.Element],
-  /** Harvested TEI `@alias`; wrap emits `org.podval.store.Alias`. */
-  val alias: Option[String],
+  /** Harvested TEI `@alias`. Only `Good` is wrapped as `org.podval.store.Alias`. */
+  val alias: StoreIndex.ParsedAlias,
   val axis: StoreAxis
 ) extends Content:
   def isCollection: Boolean = this match
@@ -363,13 +370,13 @@ object StoreContent:
     if raw.isCollection then
       new CollectionContent(
         label, raw.listings, raw.names, title,
-        raw.description, raw.body, raw.alias, axis,
+        raw.description, raw.body, raw.parsedAlias, axis,
         raw.parts, raw.pageType
       )
     else
       new PlainStore(
         label, raw.listings, raw.names, title,
-        raw.description, raw.body, raw.alias, axis
+        raw.description, raw.body, raw.parsedAlias, axis
       )
 
 final class CollectionContent(
@@ -379,7 +386,7 @@ final class CollectionContent(
   title: Option[Xml.Element],
   description: Option[Xml.Element],
   body: Option[Xml.Element],
-  alias: Option[String],
+  alias: StoreIndex.ParsedAlias,
   axis: StoreAxis,
   val parts: Seq[CollectionPart],
   val pageType: PageType
@@ -407,7 +414,7 @@ final class PlainStore(
   title: Option[Xml.Element],
   description: Option[Xml.Element],
   body: Option[Xml.Element],
-  alias: Option[String],
+  alias: StoreIndex.ParsedAlias,
   axis: StoreAxis
 ) extends StoreContent(label, listings, names, title, description, body, alias, axis):
   override def xml: Xml.Element = Xml.element("store")

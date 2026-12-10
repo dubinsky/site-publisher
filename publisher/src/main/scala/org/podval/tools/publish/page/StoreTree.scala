@@ -2,7 +2,7 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.{Language, Name, Names}
 import org.podval.store.{Alias as StoreAlias, By, Path, Store, Stores, selector}
-import org.podval.tools.publish.markup.PageType
+import org.podval.tools.publish.markup.{PageType, StoreIndex}
 
 /** `org.podval.store` view of pages. A `PageNode` is the store; `Page` is not. */
 object StoreTree:
@@ -50,10 +50,15 @@ object StoreTree:
             val kids: Seq[Page] = content.boundChildren
             def aliases(hop: Option[Store]): Seq[StoreAlias] =
               kids.flatMap: child =>
-                child.store.flatMap(_.alias).map: aliasName =>
+                val segment: Option[String] =
+                  child.store.map(_.alias) match
+                    case Some(StoreIndex.ParsedAlias.Good(file)) => Some(file.name)
+                    case Some(StoreIndex.ParsedAlias.Absent | StoreIndex.ParsedAlias.Bad(_)) | None =>
+                      None
+                segment.map: name =>
                   val target: Path =
                     hop.fold(Path(Seq(node(child))))(h => Path(Seq(h, node(child))))
-                  StoreAlias(Names(aliasName), target)
+                  StoreAlias(Names(name), target)
             content.axis match
               case StoreAxis.Resolved(_, selector) =>
                 val by: By[Store] = By(selector, kids.map(node))
@@ -117,8 +122,11 @@ object StoreTree:
     val entityLists: Seq[PageNode] =
       pages.filter(_.doc.exists(_.asEntityLists.isDefined)).map(node)
     val aliases: Seq[Store] = unparented.flatMap: wrapped =>
-      pageOf(wrapped).flatMap(_.store).flatMap(_.alias).map: name =>
-        StoreAlias(Names(name), Path(Seq(wrapped)))
+      pageOf(wrapped).flatMap(_.store).map(_.alias) match
+        case Some(StoreIndex.ParsedAlias.Good(file)) =>
+          Some(StoreAlias(Names(file.name), Path(Seq(wrapped))))
+        case Some(StoreIndex.ParsedAlias.Absent | StoreIndex.ParsedAlias.Bad(_)) | None =>
+          None
     val kids: Seq[Store] = unparented ++ entityLists ++ aliases
     new Stores[Store]:
       override def names: Names = siteNames

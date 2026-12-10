@@ -191,8 +191,9 @@ final class Pages(private[publish] val site: Site):
       .orElse(Option.when(requested.extension.isEmpty)(find(requested.html, PathMatch.Full, kind = None)).flatten)
 
   private def installCollectionAliases(): Unit =
-    StoreTree.aliasPages(siteStore).foreach: (name, target) =>
-      installPrefixAlias(name, target, "collection alias")
+    StoreTree.aliasPages(siteStore).foreach: (segment, target) =>
+      val shortHtml: Path = Path(segment).html
+      installAliasKey(Seq(segment), shortHtml, target, "collection alias", segment)
     pages.foreach: page =>
       if page.doc.exists(_.asEntityLists.isDefined) then
         val segs: Seq[String] = EntityLists.prefix(page)
@@ -338,9 +339,11 @@ final class Pages(private[publish] val site: Site):
     installPrefixAlias(name, target, "store index alias")
 
   private def installPrefixAlias(name: String, target: Page, what: String): Unit =
-    val source: Path = target.sourcePath.getOrElse(target.path)
     val short: Path = Path.fromHref(name)
-    val key: Seq[String] = short.path
+    installAliasKey(short.path, short.html, target, what, name)
+
+  private def installAliasKey(key: Seq[String], shortHtml: Path, target: Page, what: String, display: String): Unit =
+    val source: Path = target.sourcePath.getOrElse(target.path)
     if key.isEmpty then
       site.error(source, PageErrorKind.Unresolved, s"$what is empty")
     else
@@ -351,23 +354,23 @@ final class Pages(private[publish] val site: Site):
           site.error(
             source,
             PageErrorKind.Duplicate,
-            s"$what '$name' collides with $existing"
+            s"$what '$display' collides with $existing"
           )
         case None =>
-          get(short.html) match
+          get(shortHtml) match
             case Some(other) if other.real == target.real =>
               aliasByPrefix = aliasByPrefix.updated(key, other match
                 case alias: Alias => alias
-                case _ => new Alias(site, target.real, short.html)
+                case _ => new Alias(site, target.real, shortHtml)
               )
             case Some(other) =>
               site.error(
                 source,
                 PageErrorKind.Duplicate,
-                s"$what '$name' collides with $other"
+                s"$what '$display' collides with $other"
               )
             case None =>
-              aliasByPrefix = aliasByPrefix.updated(key, new Alias(site, target.real, short.html))
+              aliasByPrefix = aliasByPrefix.updated(key, new Alias(site, target.real, shortHtml))
 
   private def resolveEntityLists(): Unit =
     pages.foreach: page =>

@@ -1,5 +1,6 @@
 package org.podval.tools.publish.page
 
+import org.podval.tools.publish.markup.StoreIndex
 import org.podval.tools.publish.site.{Site, SiteOptions}
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
@@ -180,7 +181,11 @@ final class CitationSpec extends AnyFunSuite:
 
   test("a collection copies its address and a fund, a book, search, and a name list do not share it") {
     withSite: (site, target) =>
-      val casePage: Page = site.pages.pages.find(_.store.exists(_.alias.contains("niab57"))).get
+      val casePage: Page = site.pages.pages.find(_.store.exists(content =>
+        content.alias match
+          case StoreIndex.ParsedAlias.Good(file) => file.name == "niab57"
+          case StoreIndex.ParsedAlias.Absent | StoreIndex.ParsedAlias.Bad(_) => false
+      )).get
       assert(casePage.publishedPath.toString == "/archive/niab/fund/2640/inventory/1/case/57/index.html")
       assert(ArchivePath.collectionAddress(casePage) == address)
       val caseHtml: String = html(target, "archive/niab/fund/2640/inventory/1/case/57/index.html")
@@ -209,7 +214,11 @@ final class CitationSpec extends AnyFunSuite:
       assert(buttons(fundHtml) == 0, fundHtml)
       assert(!fundHtml.contains("z:archiveLocation"), fundHtml)
 
-      val book: Page = site.pages.pages.find(_.store.exists(_.alias.contains("dubnov"))).get
+      val book: Page = site.pages.pages.find(_.store.exists(content =>
+        content.alias match
+          case StoreIndex.ParsedAlias.Good(file) => file.name == "dubnov"
+          case StoreIndex.ParsedAlias.Absent | StoreIndex.ParsedAlias.Bad(_) => false
+      )).get
       assert(book.store.exists(_.isInstanceOf[CollectionContent]))
       assert(!book.publishedPath.toString.contains("/dubnov/"), book.publishedPath.toString)
       val bookHtml: String = html(target, book.publishedPath.toString.stripPrefix("/"))

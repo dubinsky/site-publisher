@@ -403,10 +403,71 @@ final class TeiMarkupSpec extends AnyFunSuite:
   test("store and collection harvest optional alias") {
     val store: StoreIndex = StoreIndex(parse("""<store alias="rgada"><title>x</title></store>""")).get
     assert(store.alias.contains("rgada"))
+    store.parsedAlias match
+      case StoreIndex.ParsedAlias.Good(file) => assert(file.name == "rgada")
+      case StoreIndex.ParsedAlias.Absent | StoreIndex.ParsedAlias.Bad(_) =>
+        fail(store.parsedAlias.toString)
     assert(!store.isCollection)
     val collection: StoreIndex = StoreIndex(parse("""<collection n="3140"><title>x</title></collection>""")).get
     assert(collection.alias.isEmpty)
+    assert(collection.parsedAlias == StoreIndex.ParsedAlias.Absent)
     assert(collection.isCollection)
+
+    val empty: StoreIndex = StoreIndex(parse("""<store alias=""/>""")).get
+    assert(empty.alias.contains(""))
+    assert(empty.parsedAlias == StoreIndex.ParsedAlias.Absent)
+    val spaces: StoreIndex = StoreIndex(parse("""<store alias="   "/>""")).get
+    assert(spaces.alias.contains("   "))
+    assert(spaces.parsedAlias == StoreIndex.ParsedAlias.Absent)
+
+    val padded: StoreIndex = StoreIndex(parse("""<store alias="  rgada  "/>""")).get
+    assert(padded.alias.contains("  rgada  "))
+    padded.parsedAlias match
+      case StoreIndex.ParsedAlias.Good(file) => assert(file.name == "rgada")
+      case StoreIndex.ParsedAlias.Absent | StoreIndex.ParsedAlias.Bad(_) =>
+        fail(padded.parsedAlias.toString)
+
+    Seq("file.1", "255.2", "foo.", ".svg", "lvia1799-2", "col.v2.3").foreach: name =>
+      val index: StoreIndex = StoreIndex(parse(s"""<store alias="$name"/>""")).get
+      assert(index.alias.contains(name), index.alias)
+      index.parsedAlias match
+        case StoreIndex.ParsedAlias.Good(file) => assert(file.name == name, index.parsedAlias)
+        case StoreIndex.ParsedAlias.Absent | StoreIndex.ParsedAlias.Bad(_) =>
+          fail(index.parsedAlias.toString)
+
+    Seq(".", "..", "a/b", "col.v2", "file.svg", "a.b.c").foreach: name =>
+      val index: StoreIndex = StoreIndex(parse(
+        s"""<collection alias="$name"><title>kept</title></collection>"""
+      )).get
+      assert(index.isCollection)
+      assert(index.titles.exists(_.getText.contains("kept")), index.titles.map(_.getText))
+      assert(index.alias.contains(name), index.alias)
+      index.parsedAlias match
+        case StoreIndex.ParsedAlias.Bad(text) => assert(text == name, index.parsedAlias)
+        case StoreIndex.ParsedAlias.Absent | StoreIndex.ParsedAlias.Good(_) =>
+          fail(index.parsedAlias.toString)
+  }
+
+  test("alias encode keeps the raw attribute") {
+    val padded: StoreIndex = StoreIndex(parse("""<store alias="  rgada  "/>""")).get
+    val paddedEncoded: String = XmlWriterConfig.Plain.render(StoreIndex.codec.encode(padded))
+    assert(paddedEncoded.contains("  rgada  "), paddedEncoded)
+    val paddedAgain: StoreIndex = StoreIndex(parse(paddedEncoded)).get
+    assert(paddedAgain.alias.contains("  rgada  "), paddedAgain.alias)
+    paddedAgain.parsedAlias match
+      case StoreIndex.ParsedAlias.Good(file) => assert(file.name == "rgada")
+      case StoreIndex.ParsedAlias.Absent | StoreIndex.ParsedAlias.Bad(_) =>
+        fail(paddedAgain.parsedAlias.toString)
+
+    val dotted: StoreIndex = StoreIndex(parse("""<store alias="col.v2"/>""")).get
+    val dottedEncoded: String = XmlWriterConfig.Plain.render(StoreIndex.codec.encode(dotted))
+    assert(dottedEncoded.contains("""alias="col.v2""""), dottedEncoded)
+    val again: StoreIndex = StoreIndex(parse(dottedEncoded)).get
+    assert(again.alias.contains("col.v2"), again.alias)
+    again.parsedAlias match
+      case StoreIndex.ParsedAlias.Bad(text) => assert(text == "col.v2")
+      case StoreIndex.ParsedAlias.Absent | StoreIndex.ParsedAlias.Good(_) =>
+        fail(again.parsedAlias.toString)
   }
 
   test("collection harvests parts and pageType") {

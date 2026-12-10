@@ -2,7 +2,7 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
 import org.podval.store.selector
-import org.podval.tools.publish.markup.{IndexLabel, StoreListing}
+import org.podval.tools.publish.markup.{IndexLabel, StoreIndex, StoreListing}
 import org.podval.tools.publish.path.Path
 import org.podval.tools.publish.site.{CollectionAliases, Site, SiteOptions}
 import org.podval.tools.publish.util.Files
@@ -186,7 +186,11 @@ final class StoreIndexesSpec extends AnyFunSuite:
       assert(derzhavinResolved.hop.map(_.selector) == Some(site.terms.selector("book")))
       assert(StoreTree.by(derzhavinResolved.page).map(_.selector) == Some(site.terms.selector("document")))
       assert(derzhavinResolved.hop.map(_.selector) != StoreTree.by(derzhavinResolved.page).map(_.selector))
-      val rgada = root.store.flatMap(_.boundChildren.find(_.store.flatMap(_.alias).contains("rgada")))
+      val rgada = root.store.flatMap(_.boundChildren.find(_.store.exists(content =>
+        content.alias match
+          case StoreIndex.ParsedAlias.Good(file) => file.name == "rgada"
+          case StoreIndex.ParsedAlias.Absent | StoreIndex.ParsedAlias.Bad(_) => false
+      )))
       assert(rgada.isDefined)
       assert(tree.resolve("/rgada").last.names.hasName("РГАДА"))
       val booksPage = StoreTree.pageOf(tree.resolve("/books").last).get
@@ -515,6 +519,30 @@ final class StoreIndexesSpec extends AnyFunSuite:
       assert(errors.split(java.util.regex.Pattern.quote(sentence), -1).length - 1 == 1, errors)
   }
 
+  test("a year re-home records one bad alias and one bad selector") {
+    withSite(Map(
+      "archive/rgada/900.xml" ->
+        """<TEI>
+          |  <teiHeader>
+          |    <fileDesc><titleStmt><title>t</title></titleStmt></fileDesc>
+          |    <profileDesc>
+          |      <creation><date when="1798-08-11">11 августа 1798</date></creation>
+          |    </profileDesc>
+          |  </teiHeader>
+          |  <text xml:lang="ru"><body><p>hello</p></body></text>
+          |</TEI>
+          |""".stripMargin,
+      "archive-years.xml" -> """<store alias="col.v2"><by selector="a/b"/></store>"""
+    )): (_, target) =>
+      val years: String = html(target, "archive-years.html")
+      assert(years.contains("""class="year-index""""), years)
+      val errors: String = html(target, "errors.html")
+      val aliasSentence: String = "alias 'col.v2' is not a file name"
+      val selectorSentence: String = "selector 'a/b' is not a file name"
+      assert(errors.split(java.util.regex.Pattern.quote(aliasSentence), -1).length - 1 == 1, errors)
+      assert(errors.split(java.util.regex.Pattern.quote(selectorSentence), -1).length - 1 == 1, errors)
+  }
+
   test("an unknown axis on a collection is not By(document)") {
     openSite(Map(
       "_site_config.yml" -> refConfig,
@@ -607,6 +635,84 @@ final class StoreIndexesSpec extends AnyFunSuite:
       val address: String = ArchivePath.addressLabel(one)
       assert(address.nonEmpty, address)
       assert(!address.contains(documentWord), address)
+  }
+
+  test("an alias is one file-name segment") {
+    openSite(Map(
+      "_site_config.yml" -> refConfig,
+      "keep.xml" -> """<collection alias="file.1"/>""",
+      "pad.xml" -> """<collection alias="  col  "/>""",
+      "strip.xml" -> """<collection alias="col.v2"><title>Strip</title></collection>""",
+      "slash.xml" -> """<collection alias="a/b"/>""",
+      "dot.xml" -> """<collection alias="."/>""",
+      "dots.xml" -> """<collection alias=".."/>""",
+      "blank.xml" -> """<collection alias=""/>""",
+      "nest.xml" -> "<store><file>child.xml</file></store>",
+      "nest/child.xml" -> """<collection alias="   "/>"""
+    )): site =>
+      site.generate()
+      def page(source: String): Page =
+        site.pages.pages.find(_.sourcePath.exists(_.toString == source)).get
+      val errors: String = html(site.targetDirectory, "errors.html")
+      def times(sentence: String): Int =
+        errors.split(java.util.regex.Pattern.quote(sentence), -1).length - 1
+      val table: Seq[CollectionAliases.Entry] = CollectionAliases.entries(site.pages)
+      def rows(source: String): Seq[String] = errors.split("<li>").filter(_.contains(source)).toSeq
+
+      val keep: Page = page("/keep.xml")
+      keep.store.get.alias match
+        case StoreIndex.ParsedAlias.Good(file) => assert(file.name == "file.1")
+        case StoreIndex.ParsedAlias.Absent | StoreIndex.ParsedAlias.Bad(_) =>
+          fail(keep.store.get.alias.toString)
+      assert(table.exists(_.from == Seq("file.1")), table.map(_.from).toString)
+      assert(!table.exists(_.from == Seq("file")), table.map(_.from).toString)
+      assert(site.pages.rewriteRequest(Path.fromHref("/file.1")).contains(keep.path))
+      assert(site.pages.rewriteRequest(Path.fromHref("/file")).isEmpty)
+
+      val pad: Page = page("/pad.xml")
+      pad.store.get.alias match
+        case StoreIndex.ParsedAlias.Good(file) => assert(file.name == "col")
+        case StoreIndex.ParsedAlias.Absent | StoreIndex.ParsedAlias.Bad(_) =>
+          fail(pad.store.get.alias.toString)
+      val col: Seq[CollectionAliases.Entry] = table.filter(_.from == Seq("col"))
+      assert(col.map(_.index) == Seq(pad.path), table.map(entry => entry.from -> entry.index).toString)
+      assert(rows("/pad.xml").forall(row => !row.contains("file name:") && !row.contains("collides")), errors)
+
+      val strip: Page = page("/strip.xml")
+      assert(strip.path.file(site.targetDirectory).isFile, strip.path.toString)
+      strip.store.get.alias match
+        case StoreIndex.ParsedAlias.Bad(text) => assert(text == "col.v2")
+        case StoreIndex.ParsedAlias.Absent | StoreIndex.ParsedAlias.Good(_) =>
+          fail(strip.store.get.alias.toString)
+      assert(!table.exists(_.from == Seq("col.v2")), table.map(_.from).toString)
+      assert(site.pages.rewriteRequest(Path.fromHref("/col")).contains(pad.path))
+      assert(site.pages.rewriteRequest(Path.fromHref("/col.v2")).isEmpty)
+      assert(rows("/strip.xml").forall(!_.contains("collides")), errors)
+      assert(times("alias 'col.v2' is not a file name") == 1, errors)
+      assert(rows("/strip.xml").forall(!_.contains("malformed XML")), errors)
+
+      Seq("/slash.xml" -> "a/b", "/dot.xml" -> ".", "/dots.xml" -> "..").foreach: (source, text) =>
+        val bad: Page = page(source)
+        bad.store.get.alias match
+          case StoreIndex.ParsedAlias.Bad(found) => assert(found == text)
+          case StoreIndex.ParsedAlias.Absent | StoreIndex.ParsedAlias.Good(_) =>
+            fail(bad.store.get.alias.toString)
+        assert(times(s"alias '$text' is not a file name") == 1, errors)
+      Seq(".", "..", "a", "b").foreach: segment =>
+        assert(!table.exists(_.from == Seq(segment)), table.map(_.from).toString)
+        assert(site.pages.rewriteRequest(Path.fromHref("/" + segment)).isEmpty)
+
+      page("/blank.xml").store.get.alias match
+        case StoreIndex.ParsedAlias.Absent => ()
+        case other => fail(other.toString)
+      assert(rows("/blank.xml").forall(!_.contains("alias '")), errors)
+
+      val nest: Page = page("/nest.xml")
+      assert(nest.store.get.boundChildren.exists(_.sourcePath.exists(_.toString == "/nest/child.xml")))
+      page("/nest/child.xml").store.get.alias match
+        case StoreIndex.ParsedAlias.Absent => ()
+        case other => fail(other.toString)
+      assert(!errors.contains("collection alias is empty"), errors)
   }
 
   test("a later bad selector does not replace a resolved book axis") {

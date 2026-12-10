@@ -137,6 +137,13 @@ final class PathSpec extends AnyFunSuite:
         case Right(_) => fail(name)
   }
 
+  test("StoreFile.parse accepts a dotted name") {
+    Seq("col.v2", "file.1", "file.svg").foreach: name =>
+      StoreFile.parse(name) match
+        case Right(file) => assert(file.name == name)
+        case Left(rejected) => fail(rejected)
+  }
+
   test("nameAndExtension keeps a leading dot, an empty suffix, and digits in the name") {
     assert(Files.nameAndExtension(".svg") == (".svg", None))
     assert(Files.nameAndExtension(".well-known") == (".well-known", None))
