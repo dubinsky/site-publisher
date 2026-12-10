@@ -18,7 +18,7 @@ import ProseLayout.Token
 
 /** Reflow Markdown by splicing Flexmark offsets back into the original text. */
 object MarkdownProse extends ProseFormatter:
-  override def kind: ProseKind = ProseKind.Markdown
+  override def count: PrettyPrint.Counts = PrettyPrint.Counts(markdown = 1)
 
   override def format(source: String, options: ProseOptions): Either[ProseFailure, String] =
     FrontMatterFence.withoutFence(source).flatMap: (prefix, body) =>

@@ -125,15 +125,12 @@ object PrettyPrint:
     text: String,
     prose: ProseFormatter
   ): Counts =
-    val kind: Counts = prose.kind match
-      case ProseKind.Markdown => Counts(markdown = 1)
-      case ProseKind.AsciiDoc => Counts(asciidoc = 1)
     prose.format(text, source.proseOptions) match
       case Left(failure) =>
         warn(source, file, failure.reason)
         Counts().incConsidered.incMalformed
       case Right(output) =>
-        finish(source, file, relativePath, text, output, kind)
+        finish(source, file, relativePath, text, output, prose.count)
 
   private def formatXml(source: Source, file: File, relativePath: String, text: String): Counts =
     peelFrontMatter(text) match

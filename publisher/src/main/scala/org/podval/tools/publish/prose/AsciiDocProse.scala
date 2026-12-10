@@ -7,7 +7,7 @@ import scala.jdk.CollectionConverters.*
 
 /** Reflow AsciiDoc by matching parsed lines back onto the original file. */
 object AsciiDocProse extends ProseFormatter:
-  override def kind: ProseKind = ProseKind.AsciiDoc
+  override def count: PrettyPrint.Counts = PrettyPrint.Counts(asciidoc = 1)
 
   private val logRecords = new java.util.ArrayList[LogRecord]
   private given CanEqual[Severity, Severity] = CanEqual.derived
