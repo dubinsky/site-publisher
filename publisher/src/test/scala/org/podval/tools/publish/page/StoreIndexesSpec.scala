@@ -544,7 +544,9 @@ final class StoreIndexesSpec extends AnyFunSuite:
       assert(errors.split(java.util.regex.Pattern.quote(sentence), -1).length - 1 == 1, errors)
       assert(errors.contains(s"$sentence (/fund.xml)"), errors)
       val fund: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == "/fund.xml")).get
-      assert(fund.store.get.axis == StoreAxis.Unknown("missing-axis"))
+      fund.store.get.axis match
+        case StoreAxis.Unknown(file) => assert(file.name == "missing-axis")
+        case other => fail(other.toString)
       assert(StoreTree.by(fund).isEmpty)
       assert(fund.store.get.boundChildren.exists(_.sourcePath.exists(_.toString == "/fund/missing-axis/one.xml")))
       val one: Page =

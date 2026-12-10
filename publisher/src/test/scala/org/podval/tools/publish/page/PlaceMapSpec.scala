@@ -234,7 +234,9 @@ final class PlaceMapSpec extends AnyFunSuite:
       assert(!errors.contains("Unknown term:"), errors)
       assert(!errors.contains("Not a selector:"), errors)
       val inv: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == "/inv.xml")).get
-      assert(inv.store.get.axis == StoreAxis.Unknown("missing-axis"))
+      inv.store.get.axis match
+        case StoreAxis.Unknown(file) => assert(file.name == "missing-axis")
+        case other => fail(other.toString)
       assert(StoreTree.by(inv).isEmpty)
       val one: Page =
         site.pages.pages.find(_.sourcePath.exists(_.toString == "/inv/missing-axis/one.xml")).get
@@ -258,7 +260,9 @@ final class PlaceMapSpec extends AnyFunSuite:
       val sentence: String = "unknown axis: 'case' is not a selector"
       assert(errors.split(java.util.regex.Pattern.quote(sentence), -1).length - 1 == 1, errors)
       val inv: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == "/inv.xml")).get
-      assert(inv.store.get.axis == StoreAxis.Unknown("case"))
+      inv.store.get.axis match
+        case StoreAxis.Unknown(file) => assert(file.name == "case")
+        case other => fail(other.toString)
   }
 
   test("an unparseable place geo is bad-geo and is omitted from the map") {

@@ -129,7 +129,7 @@ object Content:
               val detail: String = s"'${file.name}' is not a selector"
               if firstReading && !recorded(PageErrorKind.UnknownAxis, detail) then
                 source.error(PageErrorKind.UnknownAxis, detail)
-              StoreAxis.Unknown(file.name)
+              StoreAxis.Unknown(file)
       val store: StoreContent = StoreContent.decoded(merged, label, axis)
       if firstReading then
         (store.title.toSeq ++ store.description.toSeq ++ store.body.toSeq).foreach: fragment =>
