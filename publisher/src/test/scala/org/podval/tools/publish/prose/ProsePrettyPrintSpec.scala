@@ -14,6 +14,20 @@ final class ProsePrettyPrintSpec extends AnyFunSuite:
     if Files.exists(dir) then
       Files.walk(dir).sorted(java.util.Comparator.reverseOrder()).forEach(Files.delete)
 
+  // `File.listFiles` is not creation order. Fail unless `earlier` is actually ahead of `later`.
+  private def requireListedBefore(dir: Path, earlier: String, later: String)(
+    writeEarlierFirst: Boolean => Unit
+  ): Unit =
+    writeEarlierFirst(true)
+    val firstTry: List[String] = org.podval.tools.publish.util.Files.list(dir.toFile).map(_.getName)
+    val placed: Boolean =
+      val earlierAt: Int = firstTry.indexOf(earlier)
+      val laterAt: Int = firstTry.indexOf(later)
+      earlierAt >= 0 && laterAt >= 0 && earlierAt < laterAt
+    if !placed then writeEarlierFirst(false)
+    val names: List[String] = org.podval.tools.publish.util.Files.list(dir.toFile).map(_.getName)
+    assert(names.indexOf(earlier) >= 0 && names.indexOf(earlier) < names.indexOf(later), names)
+
   test("an unchanged file is not replaced") {
     withDir: dir =>
       val file: Path = dir.resolve("a.md")
@@ -56,18 +70,25 @@ final class ProsePrettyPrintSpec extends AnyFunSuite:
 
   test("a directory reflows a file named in _site_ignore") {
     withDir: dir =>
-      val skip: Path = dir.resolve("skip.md")
-      Files.writeString(skip, "Hello world. Next.\n")
-      val keep: Path = dir.resolve("keep.md")
-      Files.writeString(keep, "Hello world. Next.\n")
-      Files.writeString(dir.resolve("_site_ignore"), "skip.md\n")
-      val open: Path = dir.resolve("open.md")
       val malformed: String = "+++\ntitle\nHello.\n"
-      Files.writeString(open, malformed)
+      requireListedBefore(dir, "_site_ignore", "skip.md"): ignoreFirst =>
+        List("_site_ignore", "open.md", "skip.md", "keep.md").foreach(name => Files.deleteIfExists(dir.resolve(name)))
+        if ignoreFirst then
+          Files.writeString(dir.resolve("_site_ignore"), "skip.md\n")
+          Files.writeString(dir.resolve("open.md"), malformed)
+          Files.writeString(dir.resolve("skip.md"), "Hello world. Next.\n")
+          Files.writeString(dir.resolve("keep.md"), "Hello world. Next.\n")
+        else
+          Files.writeString(dir.resolve("skip.md"), "Hello world. Next.\n")
+          Files.writeString(dir.resolve("keep.md"), "Hello world. Next.\n")
+          Files.writeString(dir.resolve("_site_ignore"), "skip.md\n")
+          Files.writeString(dir.resolve("open.md"), malformed)
+      val names: List[String] = org.podval.tools.publish.util.Files.list(dir.toFile).map(_.getName)
+      assert(names.indexOf("_site_ignore") < names.indexOf("keep.md"), names)
       assert(ProsePrettyPrint.run(Array(dir.toString)) == 1)
-      assert(Files.readString(skip).contains("Hello world.\nNext."))
-      assert(Files.readString(keep).contains("Hello world.\nNext."))
-      assert(Files.readString(open) == malformed)
+      assert(Files.readString(dir.resolve("skip.md")).contains("Hello world.\nNext."))
+      assert(Files.readString(dir.resolve("keep.md")).contains("Hello world.\nNext."))
+      assert(Files.readString(dir.resolve("open.md")) == malformed)
   }
 
   test("a bad sidecar byte skips the prose file") {
@@ -79,6 +100,10 @@ final class ProsePrettyPrintSpec extends AnyFunSuite:
       Files.writeString(other, "Hello world. Next.\n")
       val bad: Path = dir.resolve("bad.md")
       Files.write(bad, Array[Byte](0xff.toByte))
+      val names: List[String] = org.podval.tools.publish.util.Files.list(dir.toFile).map(_.getName)
+      val otherAt: Int = names.indexOf("other.md")
+      val skipAt: Int = List("note.md", "note.yml", "bad.md").map(names.indexOf).filter(_ >= 0).min
+      assert(skipAt < otherAt, names)
       assert(ProsePrettyPrint.run(Array(dir.toString)) == 1)
       assert(Files.readString(note) == "Hello world. Next.\n")
       assert(Files.readString(other).contains("Hello world.\nNext."))
@@ -98,29 +123,66 @@ final class ProsePrettyPrintSpec extends AnyFunSuite:
 
   test("a directory reflows markdown and leaves xml bytes unchanged") {
     withDir: dir =>
-      val note: Path = dir.resolve("note.md")
-      Files.writeString(note, "Hello world. Next.\n")
       val xml: String =
         """<tei:TEI xmlns:tei="http://www.tei-c.org/ns/1.0"><tei:p>ok</tei:p></tei:TEI>
           |""".stripMargin
-      // Created last so a walk that stops at the first skip leaves the note unwritten.
-      val xmlFile: Path = dir.resolve("note.xml")
-      Files.writeString(xmlFile, xml)
+      requireListedBefore(dir, "note.xml", "note.md"): xmlFirst =>
+        Files.deleteIfExists(dir.resolve("note.xml"))
+        Files.deleteIfExists(dir.resolve("note.md"))
+        if xmlFirst then
+          Files.writeString(dir.resolve("note.xml"), xml)
+          Files.writeString(dir.resolve("note.md"), "Hello world. Next.\n")
+        else
+          Files.writeString(dir.resolve("note.md"), "Hello world. Next.\n")
+          Files.writeString(dir.resolve("note.xml"), xml)
       assert(ProsePrettyPrint.run(Array(dir.toString)) == 1)
-      assert(Files.readString(note).contains("Hello world.\nNext."))
-      assert(Files.readString(xmlFile) == xml)
+      assert(Files.readString(dir.resolve("note.md")).contains("Hello world.\nNext."))
+      assert(Files.readString(dir.resolve("note.xml")) == xml)
   }
 
   test("a directory skips an asset sidecar and still reflows a sibling") {
     withDir: dir =>
-      val other: Path = dir.resolve("other.md")
-      Files.writeString(other, "Hello world. Next.\n")
-      val note: Path = dir.resolve("note.md")
-      Files.writeString(note, "Hello world. Next.\n")
-      Files.writeString(dir.resolve("note.yml"), "asset: true\n")
+      requireListedBefore(dir, "note.md", "other.md"): noteFirst =>
+        List("note.md", "note.yml", "other.md").foreach(name => Files.deleteIfExists(dir.resolve(name)))
+        if noteFirst then
+          Files.writeString(dir.resolve("note.md"), "Hello world. Next.\n")
+          Files.writeString(dir.resolve("note.yml"), "asset: true\n")
+          Files.writeString(dir.resolve("other.md"), "Hello world. Next.\n")
+        else
+          Files.writeString(dir.resolve("other.md"), "Hello world. Next.\n")
+          Files.writeString(dir.resolve("note.md"), "Hello world. Next.\n")
+          Files.writeString(dir.resolve("note.yml"), "asset: true\n")
       assert(ProsePrettyPrint.run(Array(dir.toString)) == 1)
-      assert(Files.readString(note) == "Hello world. Next.\n")
-      assert(Files.readString(other).contains("Hello world.\nNext."))
+      assert(Files.readString(dir.resolve("note.md")) == "Hello world. Next.\n")
+      assert(Files.readString(dir.resolve("other.md")).contains("Hello world.\nNext."))
+  }
+
+  test("a directory does not follow a symlink out of the directory") {
+    val outside: Path = Files.createTempDirectory("prose-pretty-outside")
+    try
+      val note: Path = outside.resolve("note.md")
+      val other: Path = outside.resolve("other.md")
+      Files.writeString(note, "Hello world. Next.\n")
+      Files.writeString(other, "Hello world. Next.\n")
+      withDir: dir =>
+        requireListedBefore(dir, "out", "inside.md"): outFirst =>
+          List("out", "link.md", "inside.md").foreach(name => Files.deleteIfExists(dir.resolve(name)))
+          if outFirst then
+            Files.createSymbolicLink(dir.resolve("out"), outside)
+            Files.createSymbolicLink(dir.resolve("link.md"), note)
+            Files.writeString(dir.resolve("inside.md"), "Hello world. Next.\n")
+          else
+            Files.writeString(dir.resolve("inside.md"), "Hello world. Next.\n")
+            Files.createSymbolicLink(dir.resolve("out"), outside)
+            Files.createSymbolicLink(dir.resolve("link.md"), note)
+        assert(ProsePrettyPrint.run(Array(dir.toString)) == 1)
+        assert(Files.isSymbolicLink(dir.resolve("out")))
+        assert(Files.isSymbolicLink(dir.resolve("link.md")))
+        assert(Files.readString(note) == "Hello world. Next.\n")
+        assert(Files.readString(other) == "Hello world. Next.\n")
+        assert(Files.readString(dir.resolve("inside.md")).contains("Hello world.\nNext."))
+    finally
+      delete(outside)
   }
 
   test("a named text file and an asset sidecar fail") {

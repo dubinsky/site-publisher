@@ -23,20 +23,35 @@ object ProsePrettyPrint:
         Console.err.println("usage: pretty-print [--width=N] [--sentence-per-line=true|false] FILE...")
         2
       case Right(prose) =>
-        val skipped: Boolean = options.positionals.map(path => visit(new File(path), prose, home)).exists(identity)
+        val skipped: Boolean = options.positionals.map: path =>
+          val file: File = new File(path)
+          val root: NioPath =
+            try
+              val absolute: NioPath = file.getAbsoluteFile.toPath
+              if file.exists then absolute.toRealPath() else absolute
+            catch case _: java.io.IOException =>
+              file.getAbsoluteFile.toPath
+          visit(file, prose, home, root)
+        .exists(identity)
         if skipped then 1 else 0
 
   /** @return true when a considered file was skipped. */
-  private def visit(file: File, options: ProseOptions, home: NioPath): Boolean =
+  private def visit(file: File, options: ProseOptions, home: NioPath, root: NioPath): Boolean =
     if !file.exists then
       skip(file.getPath, "unreadable")
+      true
+    else if (
+      try !file.toPath.toRealPath().startsWith(root)
+      catch case _: java.io.IOException => true
+    ) then
+      skip(file.getPath, "outside")
       true
     else if isMemory(file, home) then
       skip(file.getPath, "memory")
       true
     else if file.isDirectory then
       Files.list(file).foldLeft(false): (skipped, child) =>
-        val childSkipped: Boolean = visit(child, options, home)
+        val childSkipped: Boolean = visit(child, options, home, root)
         skipped || childSkipped
     else
       val extension: Option[String] = Files.nameAndExtension(file.getName)._2
