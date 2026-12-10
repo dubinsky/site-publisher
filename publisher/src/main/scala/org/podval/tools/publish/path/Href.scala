@@ -19,17 +19,13 @@ final case class Href(
     if absolute || relativeFile then PathMatch.Full else PathMatch.Suffix
 
 enum LinkTarget derives CanEqual:
-  /** No host and no scheme. `href` is `Href.parse` of the same string. */
+  /** No host and no scheme. */
   case Site(href: Href)
-  /** Host equals the site domain, ignoring case. `raw` is the string passed in. */
+  /** Host equals the site domain, ignoring case. */
   case SameHost(raw: String)
   /** A scheme, or a host that is not this site. */
   case OffSite(raw: String)
-  /**
-   * `java.net.URI` threw `URISyntaxException`.
-   * Same published treatment as `Site`: internal class, then ordinary resolution.
-   * `href` is still `Href.parse` of the same string. `Href.parse` does not fail.
-   */
+  /** `java.net.URI` threw `URISyntaxException`. */
   case Unparsed(href: Href)
 
   def internal: Boolean = this match

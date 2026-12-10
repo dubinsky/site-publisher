@@ -204,8 +204,8 @@ private[publish] final class PageResolver(
             case LinkTarget.Unparsed(href) => href
             case LinkTarget.SameHost(_) | LinkTarget.OffSite(_) =>
               throw IllegalStateException("Defect: internal link has no href")
-          val (pathOnly, _) = pathString.span(_ != '?')
-          val href: Href = if pathString.contains('?') then Href.parse(pathOnly) else carried
+          val (pathOnly, query) = pathString.span(_ != '?')
+          val href: Href = if query.isEmpty then carried else Href.parse(pathOnly)
           if !href.asset then stripped
           else lookupAsset(href, pathOnly, from, isWiki) match
             case None =>

@@ -291,7 +291,7 @@ final class PageContent private(
   /** Resolve `a@href` in already-converted XML (collector header titles). */
   def resolveConverted(xml: Xml.Element): Xml.Element =
     val resolved: Xml.Element = resolveLinks(
-      xml.transform(markInternalLink, stopAtCode = false),
+      xml.transform(element => PageContent.withInternalClass(element, source), stopAtCode = false),
       isChunked = false,
       attachTips = false,
       inCopy = false,
@@ -302,9 +302,6 @@ final class PageContent private(
     // Store title, abstract, body, and document-header cells never pass through `renderAuthored`.
     source.page.site.externalLinks.check(resolved, source)
     resolved
-
-  private def markInternalLink(element: Xml.Element): Xml.Element =
-    PageContent.withInternalClass(element, source)
 
   private lazy val bibliography: Bibliography =
     val sourceFile: File = source.page.site.sourceFile(source.sourcePath)
