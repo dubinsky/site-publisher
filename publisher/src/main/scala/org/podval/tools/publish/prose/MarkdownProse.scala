@@ -42,6 +42,7 @@ object MarkdownProse extends ProseFormatter:
     List(
       DefinitionExtension.create,
       FootnoteExtension.create,
+      MarkdownInlineFootnote,
       StrikethroughExtension.create,
       TablesExtension.create,
       TaskListExtension.create

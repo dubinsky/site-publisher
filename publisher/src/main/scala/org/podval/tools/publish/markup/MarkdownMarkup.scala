@@ -2,7 +2,8 @@ package org.podval.tools.publish.markup
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.prose.{MarkdownProse, ProseFormatter}
-import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlElement}
+import org.podval.tools.publish.util.Strings
+import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlAttribute, XmlElement}
 import org.podval.xml.XmlNode.convertElements
 import scala.jdk.CollectionConverters.SeqHasAsJava
 import com.vladsch.flexmark.html.HtmlRenderer
@@ -53,11 +54,27 @@ object MarkdownMarkup extends Markup(
       result
     )
     HtmlMarkup.process(
-      convertTocPlaceholders(convert(MarkdownCite.convertElement(
+      applyImageSizes(convertTocPlaceholders(convert(MarkdownCite.convertElement(
         Footnote.unwrapLeftovers(result, el => el.isElement(XmlElement.Div) && el.hasClass("footnotes"))
-      ))),
+      )))),
       errorReporter
     )
+
+  // FlexMark keeps `Alt|100` in the alt. Split on the last `|` and reuse the wiki-embed size rules.
+  private def applyImageSizes(element: Xml.Element): Xml.Element =
+    element.transform: el =>
+      if el.isElement(XmlElement.Img) then sizeFromAlt(el) else el
+
+  private def sizeFromAlt(img: Xml.Element): Xml.Element =
+    img.get(XmlAttribute.Alt).fold(img): alt =>
+      val (before, suffix) = Strings.split(alt, '|')
+      suffix.map(_.trim).filter(_.nonEmpty).flatMap(WikiLink.pixelSize) match
+        case None => img
+        case Some(size) =>
+          img
+            .set(XmlAttribute.Alt, before.trim)
+            .set("width", size.width.toString)
+            .set("height", size.height.map(_.toString))
 
   private[markup] def convert(xml: Xml.Element)(using spec: Language.Spec = Language.English.toSpec): Xml.Element =
     xml.transform((element: Xml.Element) =>

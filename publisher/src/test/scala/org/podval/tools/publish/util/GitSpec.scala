@@ -42,6 +42,20 @@ final class GitSpec extends AnyFunSuite:
       githubRefName = Some("v1"),
       originHead = Some("master")
     ).contains("master"))
+    assert(Git.branchName(
+      fullBranch = Some("0123456789abcdef"),
+      githubRef = Some("refs/pull/28/merge"),
+      githubRefName = Some("28/merge"),
+      originHead = Some("master"),
+      githubHeadRef = Some("cursor/feature")
+    ).contains("cursor/feature"))
+    assert(Git.branchName(
+      fullBranch = Some("0123456789abcdef"),
+      githubRef = Some("refs/pull/28/merge"),
+      githubRefName = Some("28/merge"),
+      originHead = Some("master"),
+      githubHeadRef = Some("  ")
+    ).contains("master"))
     assert(Git.branchName(None, None, None, None).isEmpty)
   }
 
