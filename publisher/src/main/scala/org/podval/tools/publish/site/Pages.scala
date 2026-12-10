@@ -140,7 +140,7 @@ final class Pages(private[publish] val site: Site):
     alternatesVar = Alternates.build(site)
     Page.reportReadings(site)
 
-    site.errors.throwIfErrors()
+    site.errorLog.throwIfErrors()
 
   private def installHome(): Unit =
     site.config.home.foreach: home =>

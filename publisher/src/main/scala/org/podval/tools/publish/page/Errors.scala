@@ -7,38 +7,15 @@ import org.podval.tools.publish.util.Icon
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
 
-final class Errors(
-  site: Site,
-  treatErrorsAsWarnings: Boolean
-) extends SyntheticMarkupPage(site, Path("errors").html):
+final class Errors(site: Site) extends SyntheticMarkupPage(site, Path("errors").html):
   override def participation: PageParticipation = PageParticipation(listedInDirectory = true)
 
   override def titleDefault: String = "Errors"
   override protected def descriptionDefault: Option[String] = Some("Site errors by kind")
   override protected def iconDefault: Icon = Icon.errors
 
-  private var errorsVar: List[PageError] = List.empty
-
-  def error(pageError: PageError): Unit =
-    errorsVar = errorsVar.appended(pageError)
-    if treatErrorsAsWarnings
-    then site.log.warn(pageError.message)
-    else site.log.error(pageError.message)
-
-  def recorded(sourcePath: Path, kind: PageErrorKind): Boolean =
-    errorsVar.exists(error => (error.kind eq kind) && error.sourcePath == sourcePath)
-
-  def recorded(sourcePath: Path, kind: PageErrorKind, detail: String): Boolean =
-    errorsVar.exists(error =>
-      (error.kind eq kind) && error.sourcePath == sourcePath && error.detail == detail
-    )
-
-  def throwIfErrors(): Unit =
-    if !treatErrorsAsWarnings && errorsVar.nonEmpty then
-      throw new IllegalStateException("There were errors")
-    
   override protected def syntheticContent: Xml.Element =
-    val byKind: Map[PageErrorKind, List[PageError]] = errorsVar.groupBy(_.kind)
+    val byKind: Map[PageErrorKind, List[PageError]] = site.errorLog.entries.groupBy(_.kind)
     val kinds: List[PageErrorKind] = PageErrorKind.all.intersect(byKind.keys.toList)
     val toc: Xml.Element = ul(
       className := "site-errors-toc",
@@ -57,4 +34,4 @@ final class Errors(
         )
       )
     )
-    
+

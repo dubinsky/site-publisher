@@ -308,11 +308,11 @@ final class PageContent private(
     (frontMatter.bibliography, frontMatter.csl) match
       case (Some(name), Some(_)) if !File(documentDirectory, name).isFile =>
         val detail: String = s"missing bibliography '$name'"
-        if !source.page.site.errors.recorded(source.sourcePath, PageErrorKind.MissingBibliography, detail) then
+        if !source.page.site.errorLog.recorded(source.sourcePath, PageErrorKind.MissingBibliography, detail) then
           source.error(PageErrorKind.MissingBibliography, detail)
       case (None, Some(style)) =>
         val detail: String = s"missing bibliography file for csl '$style'"
-        if !source.page.site.errors.recorded(source.sourcePath, PageErrorKind.MissingBibliography, detail) then
+        if !source.page.site.errorLog.recorded(source.sourcePath, PageErrorKind.MissingBibliography, detail) then
           source.error(PageErrorKind.MissingBibliography, detail)
       case _ => ()
     Bibliography.load(

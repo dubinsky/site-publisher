@@ -270,7 +270,7 @@ final class FrontMatterSpec extends AnyFunSuite:
         val page: MarkupPage = markup(stem)
         assert(page.markupContent(sectionId = None, isTerminal = true).isEmpty)
         assert(page.content.get.frontMatter.title.isEmpty)
-        assert(site.errors.recorded(
+        assert(site.errorLog.recorded(
           page.sourcePath.get,
           PageErrorKind.MalformedFrontMatter,
           s"Malformed FrontMatter: $reason"
@@ -282,7 +282,7 @@ final class FrontMatterSpec extends AnyFunSuite:
       val open: MarkupPage = markup("open")
       assert(open.content.get.frontMatter.title.isEmpty)
       assert(open.markupContent(sectionId = None, isTerminal = true).exists(_.getText.contains("Visible sentence stays.")))
-      assert(!site.errors.recorded(open.sourcePath.get, PageErrorKind.MalformedFrontMatter))
+      assert(!site.errorLog.recorded(open.sourcePath.get, PageErrorKind.MalformedFrontMatter))
     finally
       if NioFiles.exists(dir) then
         NioFiles.walk(dir).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete)

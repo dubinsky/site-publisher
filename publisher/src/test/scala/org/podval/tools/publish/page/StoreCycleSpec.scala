@@ -51,7 +51,7 @@ final class StoreCycleSpec extends AnyFunSuite:
       val errors: String = Files.read(File(target, "errors.html"))
       once(errors, "store cycle: /index.xml -> /index.xml")
       val index: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == "/index.xml")).get
-      assert(site.errors.recorded(index.sourcePath.get, PageErrorKind.StoreCycle, "/index.xml -> /index.xml"))
+      assert(site.errorLog.recorded(index.sourcePath.get, PageErrorKind.StoreCycle, "/index.xml -> /index.xml"))
       val treeFile: File = File(target, "index-collections.html")
       assert(treeFile.isFile, treeFile.toString)
       once(Files.read(treeFile), """href="/index.html"""")
@@ -87,7 +87,7 @@ final class StoreCycleSpec extends AnyFunSuite:
       val index: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == "/top/mid/index.xml")).get
       val top: Page = site.pages.pages.find(_.sourcePath.exists(_.toString == "/top.xml")).get
       assert(top.store.get.boundChildren.contains(index))
-      assert(site.errors.recorded(
+      assert(site.errorLog.recorded(
         index.sourcePath.get,
         PageErrorKind.StoreCycle,
         "/top/mid/index.xml -> /top/mid/index.xml"

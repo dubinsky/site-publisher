@@ -133,7 +133,8 @@ final class Site(options: SiteOptions) extends HeadContribution:
   val externalLinks: ExternalLinks = ExternalLinks(this)
 
   // Errors
-  val errors: Errors = Errors(this, treatErrorsAsWarnings = options.treatErrorsAsWarnings)
+  val errorLog: PageErrorLog = PageErrorLog(this, options.treatErrorsAsWarnings)
+  val errors: Errors = Errors(this)
 
   // One pass at the end of load. siteHeader and the html attribute both read it.
   private var readerFeaturesVar: ReaderFeatures = ReaderFeatures.empty
@@ -147,7 +148,7 @@ final class Site(options: SiteOptions) extends HeadContribution:
   ): Unit =
     val causeMessage: Option[String] =
       cause.map(error => String.valueOf(error.getMessage))
-    errors.error(PageError(sourcePath, kind, message, causeMessage))
+    errorLog.error(PageError(sourcePath, kind, message, causeMessage))
 
   // Logging
   Logging.configureLogBack(options.logLevel)

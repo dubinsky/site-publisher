@@ -103,7 +103,7 @@ object Content:
     firstReading: Boolean
   ): (Option[Xml.Element], Content) =
     def recorded(kind: PageErrorKind, detail: String): Boolean =
-      source.page.site.errors.recorded(source.sourcePath, kind, detail)
+      source.page.site.errorLog.recorded(source.sourcePath, kind, detail)
 
     def failXml(error: XmlError): (Option[Xml.Element], Content) =
       val detail: String = s"malformed XML (${source.markup.name})"
@@ -200,7 +200,7 @@ object Content:
             val texts: Seq[String] =
               xml.gather(el => Option.when(el.isNamed("geo"))(el.getText.trim)).filter(_.nonEmpty).toSeq
             val parsed: Seq[GeoResult] = texts.map(Geo.parse)
-            if firstReading && !source.page.site.errors.recorded(source.sourcePath, PageErrorKind.BadGeo) then
+            if firstReading && !source.page.site.errorLog.recorded(source.sourcePath, PageErrorKind.BadGeo) then
               parsed.collectFirst { case GeoResult.Bad(text) => text }.foreach: text =>
                 source.error(PageErrorKind.BadGeo, s"bad geo: $text")
             parsed.collectFirst { case GeoResult.Point(point) => point } match
@@ -232,7 +232,7 @@ object Content:
   ): IndexLabel =
     def reject(text: String): IndexLabel =
       // A year/tree/flat re-home parses this file again. Keep the scan's row.
-      if !source.page.site.errors.recorded(source.sourcePath, PageErrorKind.BadLabel) then
+      if !source.page.site.errorLog.recorded(source.sourcePath, PageErrorKind.BadLabel) then
         source.error(PageErrorKind.BadLabel, text)
       IndexLabel.Rejected
     if plural && ref.isEmpty then reject("plural without ref")
