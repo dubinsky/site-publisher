@@ -1,7 +1,6 @@
 package org.podval.tools.publish.prose
 
 import org.podval.tools.publish.util.{Files, Options}
-import org.slf4j.LoggerFactory
 import java.io.File
 import java.nio.file.Path as NioPath
 import scala.util.Try
@@ -36,14 +35,9 @@ object ProsePrettyPrint:
       skip(file.getPath, "memory")
       true
     else if file.isDirectory then
-      val counts: PrettyPrint.Counts = PrettyPrint.walkDirectory(
-        file,
-        options,
-        includeDrafts = false,
-        LoggerFactory.getLogger(PrettyPrint.getClass)
-      )
-      counts.malformed > 0 || counts.badUtf8 > 0 || counts.outside > 0 ||
-        counts.xmlSpace > 0 || counts.internalSubset > 0 || counts.unknownRoot > 0
+      Files.list(file).foldLeft(false): (skipped, child) =>
+        val childSkipped: Boolean = visit(child, options, home)
+        skipped || childSkipped
     else
       val extension: Option[String] = Files.nameAndExtension(file.getName)._2
       SourceKind.classify[Nothing](extension) match

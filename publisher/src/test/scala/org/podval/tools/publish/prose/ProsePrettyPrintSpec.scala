@@ -46,27 +46,28 @@ final class ProsePrettyPrintSpec extends AnyFunSuite:
       assert(Files.readString(file) == "Hello world. Next.\n")
   }
 
-  test("a directory walk skips README.md and a named README still reflows") {
+  test("a directory reflows README.md") {
     withDir: dir =>
       val readme: Path = dir.resolve("README.md")
       Files.writeString(readme, "Hello world. Next.\n")
-      Files.writeString(dir.resolve("_site_ignore"), "\n")
       assert(ProsePrettyPrint.run(Array(dir.toString)) == 0)
-      assert(Files.readString(readme) == "Hello world. Next.\n")
-      assert(ProsePrettyPrint.run(Array(readme.toString)) == 0)
       assert(Files.readString(readme).contains("Hello world.\nNext."))
   }
 
-  test("a directory honors _site_ignore and a malformed file fails") {
+  test("a directory reflows a file named in _site_ignore") {
     withDir: dir =>
+      val skip: Path = dir.resolve("skip.md")
+      Files.writeString(skip, "Hello world. Next.\n")
+      val keep: Path = dir.resolve("keep.md")
+      Files.writeString(keep, "Hello world. Next.\n")
       Files.writeString(dir.resolve("_site_ignore"), "skip.md\n")
-      Files.writeString(dir.resolve("skip.md"), "Hello world. Next.\n")
-      Files.writeString(dir.resolve("keep.md"), "Hello world. Next.\n")
-      assert(ProsePrettyPrint.run(Array(dir.toString)) == 0)
-      assert(Files.readString(dir.resolve("skip.md")) == "Hello world. Next.\n")
-      assert(Files.readString(dir.resolve("keep.md")).contains("Hello world.\nNext."))
-      Files.writeString(dir.resolve("open.md"), "+++\ntitle\nHello.\n")
+      val open: Path = dir.resolve("open.md")
+      val malformed: String = "+++\ntitle\nHello.\n"
+      Files.writeString(open, malformed)
       assert(ProsePrettyPrint.run(Array(dir.toString)) == 1)
+      assert(Files.readString(skip).contains("Hello world.\nNext."))
+      assert(Files.readString(keep).contains("Hello world.\nNext."))
+      assert(Files.readString(open) == malformed)
   }
 
   test("a bad sidecar byte skips the prose file") {
@@ -85,14 +86,41 @@ final class ProsePrettyPrintSpec extends AnyFunSuite:
       assert(Files.readAllBytes(bad).sameElements(Array[Byte](0xff.toByte)))
   }
 
-  test("a directory walk leaves _drafts unread") {
+  test("a directory reflows _drafts") {
     withDir: dir =>
       val drafts: Path = dir.resolve("_drafts")
       Files.createDirectories(drafts)
       val note: Path = drafts.resolve("note.md")
       Files.writeString(note, "Hello world. Next.\n")
       assert(ProsePrettyPrint.run(Array(dir.toString)) == 0)
+      assert(Files.readString(note).contains("Hello world.\nNext."))
+  }
+
+  test("a directory reflows markdown and leaves xml bytes unchanged") {
+    withDir: dir =>
+      val note: Path = dir.resolve("note.md")
+      Files.writeString(note, "Hello world. Next.\n")
+      val xml: String =
+        """<tei:TEI xmlns:tei="http://www.tei-c.org/ns/1.0"><tei:p>ok</tei:p></tei:TEI>
+          |""".stripMargin
+      // Created last so a walk that stops at the first skip leaves the note unwritten.
+      val xmlFile: Path = dir.resolve("note.xml")
+      Files.writeString(xmlFile, xml)
+      assert(ProsePrettyPrint.run(Array(dir.toString)) == 1)
+      assert(Files.readString(note).contains("Hello world.\nNext."))
+      assert(Files.readString(xmlFile) == xml)
+  }
+
+  test("a directory skips an asset sidecar and still reflows a sibling") {
+    withDir: dir =>
+      val other: Path = dir.resolve("other.md")
+      Files.writeString(other, "Hello world. Next.\n")
+      val note: Path = dir.resolve("note.md")
+      Files.writeString(note, "Hello world. Next.\n")
+      Files.writeString(dir.resolve("note.yml"), "asset: true\n")
+      assert(ProsePrettyPrint.run(Array(dir.toString)) == 1)
       assert(Files.readString(note) == "Hello world. Next.\n")
+      assert(Files.readString(other).contains("Hello world.\nNext."))
   }
 
   test("a named text file and an asset sidecar fail") {
