@@ -19,7 +19,7 @@ final class Config private (
   val favicon: Option[Config.Favicon] = None,
   val attribution: Option[Config.Attribution] = None,
   val license: Option[Config.License] = None,
-  val googleAnalytics: Option[String] = None,
+  val googleAnalytics: Option[GoogleAnalyticsId] = None,
   val paginatePosts: Option[Int] = None,
   val headerPages: List[Path] = List.empty,
   val home: Option[Path] = None,
@@ -78,7 +78,7 @@ object Config:
     val excludePathPrefixes: List[String] = List.empty
   )
 
-  // Timezone, calendar, and hostnames stay strings so a bad value is an `Either`,
+  // Timezone, calendar, hostnames, and the measurement id stay strings so a bad value is an `Either`,
   // not a throw inside `Schema.transform`.
   private final class Fields(
     val title: String,
@@ -123,7 +123,7 @@ object Config:
       AttributionYaml(attribution.name, attribution.domain.map(_.written))
     ),
     license = config.license.map(license => LicenseYaml(license.name, license.link.map(_.written))),
-    googleAnalytics = config.googleAnalytics,
+    googleAnalytics = config.googleAnalytics.map(_.written),
     paginatePosts = config.paginatePosts,
     headerPages = config.headerPages.map(_.configSpelling),
     home = config.home.map(_.configSpelling),
@@ -169,7 +169,9 @@ object Config:
               case None => Right(Some(License(raw.name)))
               case Some(link) =>
                 HttpUrl.parse("license.link", link).map(url => Some(License(raw.name, Some(url))))
-        googleAnalytics <- googleAnalyticsId(fields.googleAnalytics)
+        googleAnalytics <- fields.googleAnalytics.fold[Either[String, Option[GoogleAnalyticsId]]](Right(None))(raw =>
+          GoogleAnalyticsId.parse(raw).map(Some(_))
+        )
         favicon <- favicon(fields.favicon)
         home <- fields.home match
           case None => Right(None)
@@ -288,14 +290,6 @@ object Config:
                 mediaType match
                   case None => Left(s"favicon is not an image: $value")
                   case Some(media) => Right(Some(Favicon("/" + parts.mkString("/"), media)))
-
-  private def googleAnalyticsId(raw: Option[String]): Either[String, Option[String]] =
-    raw match
-      case None => Right(None)
-      case Some(value) =>
-        val trimmed: String = value.trim
-        if trimmed.isEmpty then Left("google-analytics is blank")
-        else Right(Some(trimmed))
 
   private def licenseError(license: Option[LicenseYaml]): Option[String] = license.flatMap: license =>
     if license.name.trim.isEmpty then Some("license.name is blank")

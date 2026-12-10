@@ -58,7 +58,15 @@ final class ConfigSpec extends AnyFunSuite:
     assert(decode(required).googleAnalytics.isEmpty)
     assert(decodeError(required + "google-analytics: \"   \"\n") == "google-analytics is blank")
     assert(decodeError(required + "google-analytics: \"\"\n") == "google-analytics is blank")
-    assert(decode(required + "google-analytics: \"  G-XXXX  \"\n").googleAnalytics.contains("G-XXXX"))
+    val padded: Config = decode(required + "google-analytics: \"  G-32JBCGFJ1T  \"\n")
+    assert(padded.googleAnalytics.exists(_.written == "G-32JBCGFJ1T"))
+    val yaml: String = Config.encodeToString(padded)
+    assert(yaml.contains("G-32JBCGFJ1T"), yaml)
+    assert(decode(yaml).googleAnalytics.exists(_.written == "G-32JBCGFJ1T"))
+    val notId: String = "google-analytics is not a measurement id"
+    assert(decodeError(required + "google-analytics: \"  G-XXXX  \"\n") == notId)
+    assert(decodeError(required + "google-analytics: \"G-32jbcgfj1t\"\n") == notId)
+    assert(decodeError(required + "google-analytics: \"G-32JBCGFJ1!\"\n") == notId)
   }
 
   test("facsimiles-url maps from kebab-case") {

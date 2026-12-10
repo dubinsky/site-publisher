@@ -160,7 +160,7 @@ final class Site(options: SiteOptions) extends HeadContribution:
   log.debug(s"ignore rules:\n" + ignore.rules)
 
   // Google Analytics
-  val googleAnalytics: Option[String] = if !options.production then None else config.googleAnalytics
+  val googleAnalytics: Option[GoogleAnalyticsId] = if !options.production then None else config.googleAnalytics
 
   lazy val license: Option[Xml.Element] = credit.licenseName.map: name =>
     link(

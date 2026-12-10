@@ -248,7 +248,7 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
         Some(js.MathJax),
         Some(js.FontAwesome),
         Option.when(languages.contains(LanguageClass.mermaid))(js.Pele),
-        site.googleAnalytics.map(js.GoogleAnalytics(_))
+        site.googleAnalytics.map(id => js.GoogleAnalytics(id.written))
       ).flatten ++ extraLibraries
 
     val headContributions: List[js.HeadContribution] = libraries :+ site
