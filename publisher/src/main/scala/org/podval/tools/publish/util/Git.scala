@@ -77,15 +77,18 @@ object Git:
     else if trimmed.contains("://") then webFromUri(trimmed)
     else webFromScp(trimmed)
 
-  /** Branch of HEAD, else `GITHUB_REF_NAME` when Actions has detached `refs/heads/…`, else `origin/HEAD`. */
+  /** Branch of HEAD, else `GITHUB_REF_NAME` when Actions has detached `refs/heads/…`,
+    * else `GITHUB_HEAD_REF` on a pull request, else `origin/HEAD`. */
   def branchName(
     fullBranch: Option[String],
     githubRef: Option[String],
     githubRefName: Option[String],
-    originHead: Option[String]
+    originHead: Option[String],
+    githubHeadRef: Option[String] = None
   ): Option[String] =
     fullBranch.flatMap(localBranch)
       .orElse(actionsBranch(githubRef, githubRefName))
+      .orElse(githubHeadRef.map(_.trim).filter(_.nonEmpty))
       .orElse(originHead.map(_.trim).filter(_.nonEmpty))
 
   /** Encode each segment. Slashes stay, so a branch name `feature/foo` is still two segments. */
@@ -159,7 +162,8 @@ object Git:
         fullBranch = full,
         githubRef = sys.env.get("GITHUB_REF"),
         githubRefName = sys.env.get("GITHUB_REF_NAME"),
-        originHead = originDefaultBranch(repo)
+        originHead = originDefaultBranch(repo),
+        githubHeadRef = sys.env.get("GITHUB_HEAD_REF")
       )
     catch case NonFatal(_) => None
 

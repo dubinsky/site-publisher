@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- A pull-request build uses `GITHUB_HEAD_REF` for the GitHub icon when HEAD is detached.
 - Obsidian inline footnotes `^[…]` are footnotes.
   They number in source order with `[^id]`.
   A block id is only `[A-Za-z0-9-]+`.
