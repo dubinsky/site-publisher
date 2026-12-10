@@ -229,3 +229,109 @@ final class CitationSpec extends AnyFunSuite:
       assert(buttons(listHtml) == 0, listHtml)
       assert(!listHtml.contains("z:archiveLocation"), listHtml)
   }
+
+  private def generate(extra: Map[String, String])(body: (Site, File) => Unit): Unit =
+    val path: NioPath = NioFiles.createTempDirectory("site-publisher-missing-bib")
+    try
+      val dir: File = path.toFile
+      val sources: Map[String, String] = Map(
+        "_site_config.yml" ->
+          """title: Citations
+            |description: missing bibliography
+            |domain: cite.test
+            |author: Test
+            |email: test@cite.test
+            |lang: en
+            |""".stripMargin,
+        "index.md" -> "Home.\n"
+      ) ++ extra
+      sources.foreach: (relative, content) =>
+        Files.write(File(dir, relative), content)
+      val target: File = File(dir, "_site")
+      val site: Site = Site(SiteOptions(
+        sourceDirectoryPath = dir.getAbsolutePath,
+        targetDirectoryNameOpt = Some(target.getAbsolutePath),
+        logLevel = Level.WARN
+      ))
+      site.generate()
+      body(site, target)
+    finally
+      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
+
+  private def times(haystack: String, needle: String): Int =
+    haystack.split(java.util.regex.Pattern.quote(needle), -1).length - 1
+
+  test("a missing bibliography file is a page error and cites stay unresolved") {
+    generate(Map(
+      "cite.md" ->
+        """---
+          |bibliography: nope.bib
+          |csl: apa
+          |---
+          |See [@knuth79].
+          |""".stripMargin
+    )): (_, target) =>
+      val errors: String = html(target, "errors.html")
+      val sentence: String = "missing bibliography: missing bibliography 'nope.bib'"
+      assert(times(errors, sentence) == 1, errors)
+      assert(errors.contains("""id="missing-bibliography""""), errors)
+      assert(errors.contains("""id="unknown-citation""""), errors)
+      assert(errors.contains("unknown citation 'knuth79'"), errors)
+      val page: String = html(target, "cite.html")
+      assert(page.contains("unresolved-citation"), page)
+      assert(!page.contains("""class="bibliography""""), page)
+      assert(!page.contains("csl-bib-body"), page)
+  }
+
+  test("csl without a bibliography file is a page error and generate returns") {
+    generate(Map(
+      "cite.md" ->
+        """---
+          |csl: apa
+          |---
+          |Body.
+          |""".stripMargin
+    )): (_, target) =>
+      val errors: String = html(target, "errors.html")
+      val sentence: String = "missing bibliography: missing bibliography file for csl 'apa'"
+      assert(times(errors, sentence) == 1, errors)
+      assert(errors.contains("""id="missing-bibliography""""), errors)
+  }
+
+  test("neither bibliography nor csl is a missing-bibliography error") {
+    generate(Map(
+      "cite.md" -> "Body.\n"
+    )): (_, target) =>
+      val errors: String = html(target, "errors.html")
+      assert(!errors.contains("missing-bibliography"), errors)
+  }
+
+  test("a chunked page records a missing bibliography once") {
+    generate(Map(
+      "cite.md" ->
+        """---
+          |title: Chunked
+          |chunk: true
+          |chunk-depth: 2
+          |bibliography: nope.bib
+          |csl: apa
+          |---
+          |Preamble of the chunked document.
+
+          |## Alpha
+
+          |Alpha preamble, before subsections.
+
+          |### Alpha One
+
+          |First leaf.
+          |""".stripMargin
+    )): (_, target) =>
+      val chunk: File = File(target, "cite/Alpha.html")
+      val listed: String = Option(File(target, "cite").list()).map(_.mkString(", ")).getOrElse("no cite directory")
+      assert(chunk.isFile, listed)
+      val errors: String = html(target, "errors.html")
+      val sentence: String = "missing bibliography: missing bibliography 'nope.bib'"
+      assert(times(errors, sentence) == 1, errors)
+      assert(errors.contains("""id="missing-bibliography""""), errors)
+  }

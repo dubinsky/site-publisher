@@ -305,8 +305,19 @@ final class PageContent private(
 
   private lazy val bibliography: Bibliography =
     val sourceFile: File = source.page.site.sourceFile(source.sourcePath)
+    val documentDirectory: File = sourceFile.getParentFile
+    (frontMatter.bibliography, frontMatter.csl) match
+      case (Some(name), Some(_)) if !File(documentDirectory, name).isFile =>
+        val detail: String = s"missing bibliography '$name'"
+        if !source.page.site.errors.recorded(source.sourcePath, PageErrorKind.MissingBibliography, detail) then
+          source.error(PageErrorKind.MissingBibliography, detail)
+      case (None, Some(style)) =>
+        val detail: String = s"missing bibliography file for csl '$style'"
+        if !source.page.site.errors.recorded(source.sourcePath, PageErrorKind.MissingBibliography, detail) then
+          source.error(PageErrorKind.MissingBibliography, detail)
+      case _ => ()
     Bibliography.load(
-      documentDirectory = sourceFile.getParentFile,
+      documentDirectory = documentDirectory,
       bibliography = frontMatter.bibliography,
       csl = frontMatter.csl,
       lang = Some(source.page.lang),
