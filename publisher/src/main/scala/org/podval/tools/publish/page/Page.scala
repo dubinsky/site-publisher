@@ -132,17 +132,17 @@ abstract class Page(
 
   /** The `+reg` sibling of this page, same extension and parent. A reading has none. */
   final def readingOf: Option[MarkupPage] =
-    sourcePath.filter(source => !FileName(source.fileName).reading).flatMap: source =>
+    sourcePath.filter(_ => !parsedFileName.reading).flatMap: source =>
       val readingPath: Path =
-        Path(source.path.init :+ (source.fileName + FileName.readingSuffix), source.extension)
+        Path(source.path.init :+ (parsedFileName.stem + FileName.readingSuffix), source.extension)
       site.pages.pages.collectFirst:
         case candidate: MarkupPage if candidate.sourcePath.contains(readingPath) => candidate
 
   /** The sibling this reading transcribes. Not the translation's unsuffixed original. */
   final def originalOfReading: Option[Page] =
-    sourcePath.filter(source => FileName(source.fileName).reading).flatMap: source =>
+    sourcePath.filter(_ => parsedFileName.reading).flatMap: source =>
       val originalPath: Path =
-        Path(source.path.init :+ FileName(source.fileName).transcribed.stem, source.extension)
+        Path(source.path.init :+ parsedFileName.transcribed.stem, source.extension)
       site.pages.pages.find(_.sourcePath.contains(originalPath))
 
   final def content: Option[PageContent] = source.map(_.content)
