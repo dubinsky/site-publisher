@@ -4,7 +4,7 @@ import org.podval.metadata.{Language, Name, Term}
 import org.podval.store.Selector
 import org.podval.tools.publish.markup.{CollectionPart, DocumentHeader, EntityKind, EntityListSpec, Footnote, Geo,
   GeoResult, Ids, IndexLabel, Markup, PageErrorKind, PageType, StoreIndex, StoreListing, TeiMarkup,
-  Toc, WikiBlocks}
+  Toc, WikiBlocks, XmlRoot}
 import org.podval.tools.publish.path.Path
 import org.podval.xml.{Xml, XmlAttribute, XmlElement, XmlError}
 
@@ -111,60 +111,60 @@ object Content:
         source.error(PageErrorKind.MalformedXml, detail, Some(error))
       (None, new MalformedContent)
 
-    if TeiMarkup.isStoreRoot(xml) then
-      val merged: StoreIndex =
-        try StoreIndex.fromRoot(xml)
-        catch case error: XmlError => return failXml(error)
-      val label: IndexLabel =
-        resolveLabel(source, merged.ref, merged.plural, authored = merged.names.nonEmpty)
-      val axis: StoreAxis = merged.parsedSelector match
-        case StoreIndex.ParsedSelector.Absent =>
-          StoreAxis.Absent
-        case StoreIndex.ParsedSelector.Bad(text) =>
-          StoreAxis.Bad(text)
-        case StoreIndex.ParsedSelector.Good(file) =>
-          source.page.site.terms.forName(file.name) match
-            case Some(term) => StoreAxis.Resolved(file, Selector(term.id, term.names))
-            case None =>
-              val detail: String = s"'${file.name}' is not a selector"
-              if firstReading && !recorded(PageErrorKind.UnknownAxis, detail) then
-                source.error(PageErrorKind.UnknownAxis, detail)
-              StoreAxis.Unknown(file)
-      val store: StoreContent = StoreContent.decoded(merged, label, axis)
-      if firstReading then
-        (store.title.toSeq ++ store.description.toSeq ++ store.body.toSeq).foreach: fragment =>
-          TeiMarkup.reportSourceErrors(fragment, source, namesWithoutRef = true)
-        // A re-home parses again with `firstReading` true. Keep the detail the scan stored.
-        StoreListing.rejected(store.listings).foreach: text =>
-          val detail: String = s"store file '$text' is not a file name"
-          if !recorded(PageErrorKind.FileName, detail) then
-            source.error(PageErrorKind.FileName, detail)
-        val failedSelectors: Seq[String] =
-          val axisText: Seq[String] = axis match
-            case StoreAxis.Bad(text) => Seq(text)
-            case StoreAxis.Absent | StoreAxis.Resolved(_, _) | StoreAxis.Unknown(_) =>
-              Seq.empty
-          (axisText ++ merged.laterSelectorFailures).distinct
-        failedSelectors.foreach: text =>
-          val detail: String = s"selector '$text' is not a file name"
-          if !recorded(PageErrorKind.FileName, detail) then
-            source.error(PageErrorKind.FileName, detail)
-        merged.parsedAlias match
-          case StoreIndex.ParsedAlias.Bad(text) =>
-            val detail: String = s"alias '$text' is not a file name"
+    XmlRoot.of(xml.getName.localName) match
+      case Some(XmlRoot.Store) =>
+        val merged: StoreIndex =
+          try StoreIndex.fromRoot(xml)
+          catch case error: XmlError => return failXml(error)
+        val label: IndexLabel =
+          resolveLabel(source, merged.ref, merged.plural, authored = merged.names.nonEmpty)
+        val axis: StoreAxis = merged.parsedSelector match
+          case StoreIndex.ParsedSelector.Absent =>
+            StoreAxis.Absent
+          case StoreIndex.ParsedSelector.Bad(text) =>
+            StoreAxis.Bad(text)
+          case StoreIndex.ParsedSelector.Good(file) =>
+            source.page.site.terms.forName(file.name) match
+              case Some(term) => StoreAxis.Resolved(file, Selector(term.id, term.names))
+              case None =>
+                val detail: String = s"'${file.name}' is not a selector"
+                if firstReading && !recorded(PageErrorKind.UnknownAxis, detail) then
+                  source.error(PageErrorKind.UnknownAxis, detail)
+                StoreAxis.Unknown(file)
+        val store: StoreContent = StoreContent.decoded(merged, label, axis)
+        if firstReading then
+          (store.title.toSeq ++ store.description.toSeq ++ store.body.toSeq).foreach: fragment =>
+            TeiMarkup.reportSourceErrors(fragment, source, namesWithoutRef = true)
+          // A re-home parses again with `firstReading` true. Keep the detail the scan stored.
+          StoreListing.rejected(store.listings).foreach: text =>
+            val detail: String = s"store file '$text' is not a file name"
             if !recorded(PageErrorKind.FileName, detail) then
               source.error(PageErrorKind.FileName, detail)
-          case StoreIndex.ParsedAlias.Absent | StoreIndex.ParsedAlias.Good(_) =>
-            ()
-        merged.pageType match
-          case PageType.Unknown(token) =>
-            val detail: String = s"unknown pageType '$token'"
-            if !recorded(PageErrorKind.UnknownPageType, detail) then
-              source.error(PageErrorKind.UnknownPageType, detail)
-          case PageType.Book | PageType.Manuscript => ()
-      (store.title, store)
-    else xml.getName.localName match
-      case "entityLists" =>
+          val failedSelectors: Seq[String] =
+            val axisText: Seq[String] = axis match
+              case StoreAxis.Bad(text) => Seq(text)
+              case StoreAxis.Absent | StoreAxis.Resolved(_, _) | StoreAxis.Unknown(_) =>
+                Seq.empty
+            (axisText ++ merged.laterSelectorFailures).distinct
+          failedSelectors.foreach: text =>
+            val detail: String = s"selector '$text' is not a file name"
+            if !recorded(PageErrorKind.FileName, detail) then
+              source.error(PageErrorKind.FileName, detail)
+          merged.parsedAlias match
+            case StoreIndex.ParsedAlias.Bad(text) =>
+              val detail: String = s"alias '$text' is not a file name"
+              if !recorded(PageErrorKind.FileName, detail) then
+                source.error(PageErrorKind.FileName, detail)
+            case StoreIndex.ParsedAlias.Absent | StoreIndex.ParsedAlias.Good(_) =>
+              ()
+          merged.pageType match
+            case PageType.Unknown(token) =>
+              val detail: String = s"unknown pageType '$token'"
+              if !recorded(PageErrorKind.UnknownPageType, detail) then
+                source.error(PageErrorKind.UnknownPageType, detail)
+            case PageType.Book | PageType.Manuscript => ()
+        (store.title, store)
+      case Some(XmlRoot.EntityList) =>
         val harvested: EntityListSpec.Index =
           try EntityListSpec.fromRoot(xml)
           catch case error: XmlError => return failXml(error)
@@ -184,46 +184,44 @@ object Content:
           index = index
         )
         (lists.title, lists)
-      case "TEI" =>
+      case Some(XmlRoot.Tei) =>
         val header: DocumentHeader = DocumentHeader.fromRoot(xml)
         if firstReading then
           TeiMarkup.reportSourceErrors(xml, source, namesWithoutRef = true)
         val mentions: Seq[NameMention] = NameMentions.harvest(xml)
         val processed: Markup.Processed = source.markup.process(xml, source)
         (processed.title, DocumentContent(header, mentions, PageContent.prepareAuthored(source, processed.body)))
-      case name =>
-        EntityKind.forElement(name) match
-          case Some(kind) =>
-            val role: Option[String] = xml.get(XmlAttribute.Role).map(_.trim).filter(_.nonEmpty)
-            val displayName: Option[String] = entityName(xml, kind)
-            val geo: GeoResult =
-              if kind != EntityKind.Place then GeoResult.Absent
-              else
-                val texts: Seq[String] =
-                  xml.gather(el => Option.when(el.isNamed("geo"))(el.getText.trim)).filter(_.nonEmpty).toSeq
-                val parsed: Seq[GeoResult] = texts.map(Geo.parse)
-                if firstReading && !source.page.site.errors.recorded(source.sourcePath, PageErrorKind.BadGeo) then
-                  parsed.collectFirst { case GeoResult.Bad(text) => text }.foreach: text =>
-                    source.error(PageErrorKind.BadGeo, s"bad geo: $text")
-                parsed.collectFirst { case GeoResult.Point(point) => point } match
-                  case Some(point) => GeoResult.Point(point)
-                  case None =>
-                    parsed.collectFirst { case GeoResult.Bad(text) => text } match
-                      case Some(text) => GeoResult.Bad(text)
-                      case None => GeoResult.Absent
-            if firstReading then
-              TeiMarkup.reportSourceErrors(xml, source, namesWithoutRef = false)
-              displayName.foreach: display =>
-                val expected: String = expectedEntityFileName(display)
-                val id: String = source.sourcePath.fileName
-                // `@stable` keeps a published id when the heading differs. `1` matches `@missing`.
-                if expected != id && !DocumentHeader.teiFlag(xml.get("stable")) then
-                  source.error(PageErrorKind.MisnamedEntity, s"should be named '$expected'")
-            val processed: Markup.Processed = source.markup.process(xml, source)
-            (processed.title, EntityContent(kind, role, displayName, geo, PageContent.prepareAuthored(source, processed.body)))
-          case None =>
-            val processed: Markup.Processed = source.markup.process(xml, source)
-            (processed.title, MarkupContent(PageContent.prepareAuthored(source, processed.body)))
+      case Some(XmlRoot.Entity(kind)) =>
+        val role: Option[String] = xml.get(XmlAttribute.Role).map(_.trim).filter(_.nonEmpty)
+        val displayName: Option[String] = entityName(xml, kind)
+        val geo: GeoResult =
+          if kind != EntityKind.Place then GeoResult.Absent
+          else
+            val texts: Seq[String] =
+              xml.gather(el => Option.when(el.isNamed("geo"))(el.getText.trim)).filter(_.nonEmpty).toSeq
+            val parsed: Seq[GeoResult] = texts.map(Geo.parse)
+            if firstReading && !source.page.site.errors.recorded(source.sourcePath, PageErrorKind.BadGeo) then
+              parsed.collectFirst { case GeoResult.Bad(text) => text }.foreach: text =>
+                source.error(PageErrorKind.BadGeo, s"bad geo: $text")
+            parsed.collectFirst { case GeoResult.Point(point) => point } match
+              case Some(point) => GeoResult.Point(point)
+              case None =>
+                parsed.collectFirst { case GeoResult.Bad(text) => text } match
+                  case Some(text) => GeoResult.Bad(text)
+                  case None => GeoResult.Absent
+        if firstReading then
+          TeiMarkup.reportSourceErrors(xml, source, namesWithoutRef = false)
+          displayName.foreach: display =>
+            val expected: String = expectedEntityFileName(display)
+            val id: String = source.sourcePath.fileName
+            // `@stable` keeps a published id when the heading differs. `1` matches `@missing`.
+            if expected != id && !DocumentHeader.teiFlag(xml.get("stable")) then
+              source.error(PageErrorKind.MisnamedEntity, s"should be named '$expected'")
+        val processed: Markup.Processed = source.markup.process(xml, source)
+        (processed.title, EntityContent(kind, role, displayName, geo, PageContent.prepareAuthored(source, processed.body)))
+      case Some(XmlRoot.DocBook) | None =>
+        val processed: Markup.Processed = source.markup.process(xml, source)
+        (processed.title, MarkupContent(PageContent.prepareAuthored(source, processed.body)))
 
   /** `ref` and `plural` are a pair. Decode has no source path, so the page error carries it. */
   private def resolveLabel(

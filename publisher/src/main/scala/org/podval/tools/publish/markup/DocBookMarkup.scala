@@ -14,9 +14,7 @@ object DocBookMarkup extends Markup(
 ):
   private[publish] val db2Html: Xml2Html = Xml2Html("db")
 
-  override def rootElements: Set[String] = Set(
-    "article", "book", "chapter", "appendix", "part", "set", "preface", "refentry", "topic"
-  )
+  override def rootElements: Set[String] = XmlRoot.docBookLocalNames
 
   private val sectionElements: Set[String] = Set(
     "section", "sect1", "sect2", "sect3", "sect4", "sect5", "simplesect",

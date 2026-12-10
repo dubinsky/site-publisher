@@ -16,10 +16,7 @@ object TeiMarkup extends Markup(
   private[publish] val tei2Html: Xml2Html = Xml2Html("tei")
 
   override def rootElements: Set[String] =
-    Set("TEI", "store", "collection", "entityLists") ++ EntityKind.values.map(_.element).toSet
-
-  def isStoreRoot(element: Xml.Element): Boolean =
-    element.isNamed("store") || element.isNamed("collection")
+    XmlRoot.teiLocalNames ++ EntityKind.values.map(_.element).toSet
 
   /** First-parse TEI source checks. `namesWithoutRef` is for documents and store
     * title/abstract/body, not entity-file name elements (those are the definition). */

@@ -1,6 +1,6 @@
 package org.podval.tools.publish.prose
 
-import org.podval.tools.publish.markup.{DocBookMarkup, EntityKind, Markup, TeiMarkup, XmlMarkup}
+import org.podval.tools.publish.markup.{Markup, XmlMarkup, XmlRoot}
 import org.podval.tools.publish.util.{Files, Ignore, ObsidianConfig}
 import org.podval.xml.{Xml, XmlParser}
 import org.slf4j.Logger
@@ -157,7 +157,7 @@ object PrettyPrint:
               case SourceKind.Xml(markup) =>
                 val rendered: String = markup.xmlWriterConfig.render(document)
                 val output: String = rawPrefix + rendered
-                finish(source, file, relativePath, text, output, kindOf(markup, document.root))
+                finish(source, file, relativePath, text, output, kindOf(document.root))
               case _ =>
                 warn(source, file, s"unknown root ${document.root.getName.qName}")
                 Counts().incConsidered.incUnknownRoot
@@ -188,13 +188,17 @@ object PrettyPrint:
       val end: Int = body.indexOf('>', start)
       end >= 0 && body.substring(start, end).contains('[')
 
-  private def kindOf(markup: Markup, root: Xml.Element): Counts =
-    if markup eq DocBookMarkup then Counts(docbook = 1)
-    else if TeiMarkup.isStoreRoot(root) then Counts(store = 1)
-    else if root.isNamed("entityLists") then Counts(entityList = 1)
-    else if root.isNamed("TEI") then Counts(tei = 1)
-    else if EntityKind.forElement(root.getName.localName).isDefined then Counts(entity = 1)
-    else Counts(tei = 1)
+  private def kindOf(root: Xml.Element): Counts =
+    XmlRoot.of(root.getName.localName) match
+      case Some(XmlRoot.Tei) => Counts(tei = 1)
+      case Some(XmlRoot.Store) => Counts(store = 1)
+      case Some(XmlRoot.EntityList) => Counts(entityList = 1)
+      case Some(XmlRoot.Entity(_)) => Counts(entity = 1)
+      case Some(XmlRoot.DocBook) => Counts(docbook = 1)
+      case None =>
+        throw IllegalStateException(
+          s"Defect: ${root.getName.localName} passed Markup.forElement but has no XmlRoot"
+        )
 
   private def inside(root: NioPath, file: File): Boolean =
     try file.toPath.toRealPath().startsWith(root)

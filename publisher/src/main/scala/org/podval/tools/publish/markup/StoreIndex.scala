@@ -237,4 +237,4 @@ object StoreIndex:
     )
 
   def apply(xml: Xml.Element): Option[StoreIndex] =
-    Option.when(TeiMarkup.isStoreRoot(xml))(fromRoot(xml))
+    Option.when(XmlRoot.of(xml.getName.localName).contains(XmlRoot.Store))(fromRoot(xml))

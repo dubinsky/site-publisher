@@ -1,6 +1,6 @@
 package org.podval.tools.publish.page
 
-import org.podval.tools.publish.markup.{AsciiDocMarkup, MarkdownMarkup, Markup, PageErrorKind, TeiMarkup, XmlMarkup}
+import org.podval.tools.publish.markup.{AsciiDocMarkup, MarkdownMarkup, Markup, PageErrorKind, XmlMarkup, XmlRoot}
 import org.podval.tools.publish.path.Path
 import org.podval.tools.publish.prose.FrontMatter
 import org.podval.tools.publish.site.{Pages, Site}
@@ -184,7 +184,7 @@ private[publish] final class PageScanner(
             firstReading = false,
             recordErrors = false
           ) match
-            case MarkupRead.Parsed(_, element) if TeiMarkup.isStoreRoot(element) =>
+            case MarkupRead.Parsed(_, element) if XmlRoot.of(element.getName.localName).contains(XmlRoot.Store) =>
               if prose.length == 1 then Some((xml, Some(prose.head)))
               else
                 site.error(
