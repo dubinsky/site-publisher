@@ -1,6 +1,6 @@
 import { languageCodes } from "./language-codes.js";
 
-// Mirrors org.podval.tools.publish.site.CollectionAliases.rewrite / Path.fromHref / FacsimilePages.inboundRemainder / FileName.
+// Mirrors org.podval.tools.publish.site.CollectionAliases.rewrite / Path.fromHref / FacsimilePages.inboundRemainder / org.podval.tools.publish.path.FileName.
 
 const languageCodeSet = new Set(languageCodes);
 

@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
-import org.podval.tools.publish.path.Path
-import org.podval.tools.publish.site.{FileName, Site}
+import org.podval.tools.publish.path.{FileName, Path}
+import org.podval.tools.publish.site.Site
 import org.podval.tools.publish.util.{Files, Icon}
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}

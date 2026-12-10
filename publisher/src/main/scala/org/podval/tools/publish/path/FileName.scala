@@ -1,4 +1,4 @@
-package org.podval.tools.publish.site
+package org.podval.tools.publish.path
 
 import org.podval.metadata.Language
 

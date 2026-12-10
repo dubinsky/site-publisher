@@ -2,9 +2,8 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup.{LanguageCode, Markup, PageErrorKind, PageErrorReporter, PageType}
-import org.podval.tools.publish.path.Path
+import org.podval.tools.publish.path.{FileName, Path}
 import org.podval.tools.publish.prose.FrontMatter
-import org.podval.tools.publish.site.FileName
 import org.podval.xml.Xml
 import scala.ref.SoftReference
 
