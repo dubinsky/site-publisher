@@ -1,6 +1,6 @@
 package org.podval.tools.publish.page
 
-import org.podval.tools.publish.prose.FrontMatter
+import org.podval.tools.publish.markup.FrontMatter
 
 object AuthoredHarvest:
   /** Trees whose links and transclusions are harvested. Not generated listing XML. */

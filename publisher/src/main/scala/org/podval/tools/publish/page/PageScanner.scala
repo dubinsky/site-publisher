@@ -1,8 +1,9 @@
 package org.podval.tools.publish.page
 
-import org.podval.tools.publish.markup.{AsciiDocMarkup, MarkdownMarkup, Markup, PageErrorKind, XmlMarkup, XmlRoot}
+import org.podval.tools.publish.markup.{AsciiDocMarkup, FrontMatter, MarkdownMarkup, Markup, PageErrorKind, XmlMarkup,
+  XmlRoot}
 import org.podval.tools.publish.path.Path
-import org.podval.tools.publish.prose.FrontMatter
+import org.podval.tools.publish.prose.FrontMatterFence
 import org.podval.tools.publish.site.{Pages, Site}
 import org.podval.tools.publish.util.Files
 import java.io.File
@@ -163,7 +164,7 @@ private[publish] final class PageScanner(
       markupSorted.headOption.exists: head =>
         val markupRead = Files.readUtf8(head.file(site.sourceDirectory))
         val sideRead = standAlone.map(path => Files.readUtf8(path.file(site.sourceDirectory)))
-        FrontMatter.passThrough(markupRead, sideRead) == FrontMatter.Pass.Asset
+        FrontMatterFence.passThrough(markupRead, sideRead) == FrontMatterFence.Pass.Asset
     val sidecarChoice: Option[(Path, Option[Path])] =
       if assetStem then None
       else

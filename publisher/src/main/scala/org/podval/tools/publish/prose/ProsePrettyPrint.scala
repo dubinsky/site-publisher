@@ -56,13 +56,13 @@ object ProsePrettyPrint:
   private def formatFile(file: File, options: ProseOptions, prose: ProseFormatter): Boolean =
     val ready: PrettyPrint.Prepared = PrettyPrint.prepared(file)
     ready.pass match
-      case FrontMatter.Pass.BadUtf8 =>
+      case FrontMatterFence.Pass.BadUtf8 =>
         skip(file.getPath, "bad-utf8")
         true
-      case FrontMatter.Pass.Asset =>
+      case FrontMatterFence.Pass.Asset =>
         skip(file.getPath, "asset")
         true
-      case FrontMatter.Pass.Format =>
+      case FrontMatterFence.Pass.Format =>
         val text: String =
           ready.markup.getOrElse(throw IllegalStateException("Defect: format pass has no text"))
         prose.format(text, options) match

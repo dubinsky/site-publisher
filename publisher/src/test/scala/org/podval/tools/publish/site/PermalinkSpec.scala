@@ -2,7 +2,7 @@ package org.podval.tools.publish.site
 
 import org.podval.tools.publish.page.Posts
 import org.podval.tools.publish.path.Path
-import org.podval.tools.publish.prose.FrontMatter
+import org.podval.tools.publish.markup.FrontMatter
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
 import org.slf4j.event.Level

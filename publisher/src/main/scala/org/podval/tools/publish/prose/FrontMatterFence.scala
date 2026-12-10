@@ -1,5 +1,8 @@
 package org.podval.tools.publish.prose
 
+import org.podval.tools.publish.markup.FrontMatter
+import java.nio.charset.CharacterCodingException
+
 object FrontMatterFence:
   final case class Fence(
     rawPrefix: String,
@@ -56,3 +59,33 @@ object FrontMatterFence:
       interior = raw.substring(marker.length, end),
       body = raw.drop(cut)
     )
+
+  def split(input: String): Either[ProseFailure, (Option[String], String)] =
+    scan(input) match
+      case Scan.Failed(failure) => Left(failure)
+      case Scan.NoFence => Right((None, input))
+      case Scan.Yaml(closed) =>
+        val pad: Int = closed.interior.count(_ == '\n') + 2
+        Right((Some(closed.interior), "\n" * pad + closed.body))
+
+  enum Pass derives CanEqual:
+    case Asset
+    case BadUtf8
+    case Format
+
+  def passThrough(
+    markup: Either[CharacterCodingException, String],
+    sidecar: Option[Either[CharacterCodingException, String]]
+  ): Pass = (markup, sidecar) match
+    case (_, Some(Left(_))) => Pass.BadUtf8
+    case (Left(_), _) => Pass.BadUtf8
+    case (Right(markupText), Some(Right(sideText))) =>
+      // Sidecar `asset: true` and no internal front matter: copy the file, do not process it.
+      // A directory `index` so marked stays a `DirectoryPage` (`passThrough`); write copies the file.
+      // Internal `---` plus a sidecar stays markup so `AmbiguousFrontMatter` is reported when the file is read.
+      val noInternalFence: Boolean = split(markupText) match
+        case Right((None, _)) => true
+        case _ => false
+      if FrontMatter.parse(Some(sideText)).toOption.exists(_.asset) && noInternalFence then Pass.Asset
+      else Pass.Format
+    case _ => Pass.Format

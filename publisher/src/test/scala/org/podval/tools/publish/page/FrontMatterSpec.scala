@@ -1,8 +1,8 @@
 package org.podval.tools.publish.page
 
-import org.podval.tools.publish.markup.PageErrorKind
-import org.podval.tools.publish.prose.{AsciiDocProse, FrontMatter, FrontMatterFence, MarkdownProse, PrettyPrint,
-  ProseFailure, ProseOptions}
+import org.podval.tools.publish.markup.{FrontMatter, PageErrorKind}
+import org.podval.tools.publish.prose.{AsciiDocProse, FrontMatterFence, MarkdownProse, PrettyPrint, ProseFailure,
+  ProseOptions}
 import org.podval.tools.publish.site.{Site, SiteOptions}
 import org.scalatest.funsuite.AnyFunSuite
 import org.slf4j.event.Level
@@ -14,7 +14,7 @@ final class FrontMatterSpec extends AnyFunSuite:
   private given CanEqual[LocalDate, LocalDate] = CanEqual.derived
 
   private def parts(input: String): (Option[String], String) =
-    FrontMatter.split(input) match
+    FrontMatterFence.split(input) match
       case Right(split) => split
       case Left(failure) => fail(failure.reason)
 
@@ -212,7 +212,7 @@ final class FrontMatterSpec extends AnyFunSuite:
 
     def agree(raw: String, failure: ProseFailure): Unit =
       assert(FrontMatterFence.withoutFence(raw) == Left(failure))
-      assert(FrontMatter.split(raw) == Left(failure))
+      assert(FrontMatterFence.split(raw) == Left(failure))
       assert(PrettyPrint.peelFrontMatter(raw) == Left(failure))
       assert(MarkdownProse.format(raw, options) == Left(failure))
       assert(MarkdownProse.blockPreorder(raw) == Left(failure))
@@ -226,10 +226,10 @@ final class FrontMatterSpec extends AnyFunSuite:
     assert(PrettyPrint.peelFrontMatter(eof) == Right((eof, "")))
     val interior: Option[String] = parts(eof)._1
     assert(FrontMatter.parse(interior).toOption.get.title.contains("T"))
-    assert(FrontMatter.split(openYaml) == Right((None, openYaml)))
+    assert(FrontMatterFence.split(openYaml) == Right((None, openYaml)))
     assert(FrontMatterFence.withoutFence(openYaml) == Right(("", openYaml)))
     assert(PrettyPrint.peelFrontMatter(openYaml) == Right(("", openYaml)))
-    assert(FrontMatter.split(rule) == Right((None, rule)))
+    assert(FrontMatterFence.split(rule) == Right((None, rule)))
     assert(FrontMatterFence.withoutFence("---\n---") == Right(("---\n---", "")))
   }
 

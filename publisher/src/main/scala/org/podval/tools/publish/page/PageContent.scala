@@ -3,9 +3,8 @@ package org.podval.tools.publish.page
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup
 import org.podval.tools.publish.markup.{Bibliography, BibliographyItem, Citation, DocumentHeader, EntityKind, Footnote,
-  Glossary, Ids, LanguageCode, PageErrorKind, PageErrorReporter, Pb, Section, Tip, Toc, Transclusion, WikiBlocks,
-  WikiLink}
-import org.podval.tools.publish.prose.FrontMatter
+  FrontMatter, Glossary, Ids, LanguageCode, PageErrorKind, PageErrorReporter, Pb, Section, Tip, Toc, Transclusion,
+  WikiBlocks, WikiLink}
 import org.podval.tools.publish.util.IdGenerator
 import org.podval.xml.{Xml, XmlElement}
 import java.io.File

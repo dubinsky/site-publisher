@@ -1,13 +1,11 @@
-package org.podval.tools.publish.prose
+package org.podval.tools.publish.markup
 
-import org.podval.tools.publish.markup.LanguageCode
 import org.podval.tools.publish.path.{Href, Path}
 import org.podval.tools.publish.util.{Date, Icon, SchemaUtil, YamlBlank}
 import zio.blocks.chunk.Chunk
 import zio.blocks.schema.yaml.{Yaml, YamlCodec, YamlFormat, YamlReader, YamlTag, YamlWriter}
 import zio.blocks.schema.{NameMapper, Schema}
 import zio.blocks.typeid.TypeId
-import java.nio.charset.CharacterCodingException
 import scala.util.control.NonFatal
 
 // `extraKeys`, `modifiedTime`, `absent`, and `permalinkError` are case-class fields so `equals` and `copy` keep them.
@@ -126,39 +124,6 @@ object FrontMatter:
   private def extraValue(extraKeys: Chunk[(Yaml, Yaml)], name: String): Option[Yaml] =
     extraKeys.collectFirst:
       case (Yaml.Scalar(key, _), value) if key == name => value
-
-  def split(input: String): Either[ProseFailure, (Option[String], String)] =
-    FrontMatterFence.scan(input) match
-      case FrontMatterFence.Scan.Failed(failure) => Left(failure)
-      case FrontMatterFence.Scan.NoFence => Right((None, input))
-      case FrontMatterFence.Scan.Yaml(closed) =>
-        val pad: Int = closed.interior.count(_ == '\n') + 2
-        Right((Some(closed.interior), "\n" * pad + closed.body))
-
-  enum Pass derives CanEqual:
-    case Asset
-    case BadUtf8
-    case Format
-
-  def passThrough(
-    markup: Either[CharacterCodingException, String],
-    sidecar: Option[Either[CharacterCodingException, String]]
-  ): Pass = (markup, sidecar) match
-    case (_, Some(Left(_))) => Pass.BadUtf8
-    case (Left(_), _) => Pass.BadUtf8
-    case (Right(markupText), Some(Right(sideText))) if isAssetPassThrough(markupText, Some(sideText)) =>
-      Pass.Asset
-    case _ => Pass.Format
-
-  /** Sidecar `asset: true` and no internal front matter: copy the file, do not process it.
-    * A directory `index` so marked stays a `DirectoryPage` (`passThrough`); write copies the file.
-    * Internal `---` plus a sidecar stays markup so `AmbiguousFrontMatter` is reported when the file is read.
-    */
-  def isAssetPassThrough(markup: String, sidecar: Option[String]): Boolean =
-    sidecar.exists(text => parse(Some(text)).toOption.exists(_.asset)) &&
-      (split(markup) match
-        case Right((None, _)) => true
-        case _ => false)
 
   def parse(input: Option[String]): Either[String, FrontMatter] =
     input.fold(Right(absent)): input =>

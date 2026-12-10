@@ -1,6 +1,6 @@
 package org.podval.tools.publish.prose
 
-import org.podval.tools.publish.markup.{Markup, XmlMarkup, XmlRoot}
+import org.podval.tools.publish.markup.{FrontMatter, Markup, XmlMarkup, XmlRoot}
 import org.podval.tools.publish.util.{Files, Ignore, ObsidianConfig}
 import org.podval.xml.{Xml, XmlParser}
 import org.slf4j.Logger
@@ -41,7 +41,7 @@ object PrettyPrint:
   )
 
   private[prose] final case class Prepared(
-    pass: FrontMatter.Pass,
+    pass: FrontMatterFence.Pass,
     markup: Either[CharacterCodingException, String],
     failed: Option[(File, CharacterCodingException)]
   )
@@ -53,9 +53,9 @@ object PrettyPrint:
       .map(ext => new File(file.getParentFile, s"$stem.$ext"))
       .find(_.isFile)
     val sideRead = side.map(Files.readUtf8)
-    val pass: FrontMatter.Pass = FrontMatter.passThrough(markup, sideRead)
+    val pass: FrontMatterFence.Pass = FrontMatterFence.passThrough(markup, sideRead)
     val failed = pass match
-      case FrontMatter.Pass.BadUtf8 =>
+      case FrontMatterFence.Pass.BadUtf8 =>
         side.zip(sideRead).collect:
           case (sideFile, Left(error)) => (sideFile, error)
         .orElse(markup.left.toOption.map(error => (file, error)))
@@ -96,14 +96,14 @@ object PrettyPrint:
         else
           val ready: Prepared = prepared(child)
           ready.pass match
-            case FrontMatter.Pass.BadUtf8 =>
+            case FrontMatterFence.Pass.BadUtf8 =>
               ready.failed.foreach: (failed, error) =>
                 warn(source, failed, error.getMessage)
               Counts().incConsidered.incBadUtf8
-            case FrontMatter.Pass.Asset =>
+            case FrontMatterFence.Pass.Asset =>
               source.log.debug(s"asset pass-through: ${relative(source, child)}")
               Counts()
-            case FrontMatter.Pass.Format =>
+            case FrontMatterFence.Pass.Format =>
               format(
                 source,
                 child,
