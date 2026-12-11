@@ -24,7 +24,9 @@ object MarkdownProse extends ProseFormatter:
   override def format(source: String, options: ProseOptions): Either[ProseFailure, String] =
     FrontMatterFence.withoutFence(source).flatMap: (prefix, body) =>
       val document: Node = parser.parse(body)
-      val edits: List[ProseLayout.Edit] = walk(document, body, options)
+      val spans: List[(Int, Int)] = MarkdownComment.blockCommentSpans(body)
+      val edits: List[ProseLayout.Edit] = walk(document, body, options).filterNot: edit =>
+        spans.exists(span => edit.start < span._2 && span._1 < edit.end)
       ProseLayout.splice(body, edits) match
         case Left(detail) => Left(ProseFailure.Malformed(detail))
         case Right(text) => Right(prefix + text)
@@ -46,6 +48,7 @@ object MarkdownProse extends ProseFormatter:
       MarkdownInlineFootnote,
       StrikethroughExtension.create,
       MarkdownHighlight,
+      MarkdownComment,
       TablesExtension.create,
       TaskListExtension.create
     )
@@ -239,7 +242,8 @@ object MarkdownProse extends ProseFormatter:
 
   private def inlineTokens(node: Node, source: String): List[Token] = node match
     case _: Code | _: Link | _: LinkRef | _: Image | _: ImageRef | _: AutoLink | _: MailLink |
-         _: HtmlInline | _: HtmlInlineComment | _: HtmlEntity | _: WikiLink | _: WikiImage | _: Footnote =>
+         _: HtmlInline | _: HtmlInlineComment | _: HtmlEntity | _: WikiLink | _: WikiImage | _: Footnote |
+         _: MarkdownComment.CommentInline =>
       List(Token.Atom(source.substring(node.getStartOffset, node.getEndOffset)))
     case _: Emphasis | _: StrongEmphasis | _: Strikethrough | _: MarkdownHighlight.Highlight =>
       transparent(node, source)

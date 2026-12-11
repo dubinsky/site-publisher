@@ -667,3 +667,542 @@ final class MarkdownSpec extends AnyFunSuite:
     assert(found.head.getText.contains("kept"), keptDump)
     assert(kept.gather(element => Option.when(Strike.is(element))(element)).isEmpty, keptDump)
   }
+
+  private def processed(source: String): Markup.Processed =
+    MarkdownMarkup.process(parse(source), PageErrorReporter.Silent)
+
+  private def visibleOf(element: Xml.Element): String =
+    PlainText.visible(element, skipNotes = false, skipTips = false)
+
+  private def ofKind(xml: Xml.Element)(kind: Xml.Element => Boolean): Seq[Xml.Element] =
+    xml.gather(element => Option.when(kind(element))(element)).toSeq
+
+  private def headingNodes(result: Markup.Processed): Seq[Xml.Element] =
+    val inBody: Seq[Xml.Element] = ofKind(result.body)(element =>
+      HtmlMarkup.headerLevel(element).exists(level => (1 to 6).contains(level))
+    )
+    result.title.toSeq ++ inBody
+
+  private def headingIs(result: Markup.Processed, text: String): Boolean =
+    headingNodes(result).exists(heading => visibleOf(heading) == text)
+
+  private def dump(result: Markup.Processed): String =
+    render(result.body) + result.title.fold("")(title => render(title))
+
+  test("an inline %%comment%% is omitted and the paragraph stays") {
+    val xml: Xml.Element = process("See %%inline%% here.\n")
+    val dumped: String = render(xml)
+    val paras: Seq[Xml.Element] = ofKind(xml)(_.isElement(XmlElement.P))
+    assert(paras.size == 1, dumped)
+    assert(paras.head.getText.contains("See"), dumped)
+    assert(paras.head.getText.contains("here"), dumped)
+    assert(!xml.getText.contains("inline"), dumped)
+    assert(!xml.getText.contains("%%"), dumped)
+    assert(!dumped.contains("<!--"), dumped)
+  }
+
+  test("a heading keeps its text and drops an inline comment") {
+    val result: Markup.Processed = processed("# Title %%note%%\n")
+    val dumped: String = dump(result)
+    assert(result.title.exists(title => visibleOf(title) == "Title"), dumped)
+    assert(result.title.forall(title => !title.getId.exists(_.contains("note"))), dumped)
+    assert(result.title.forall(title => !title.xmlId.exists(_.contains("note"))), dumped)
+    assert(!result.body.getText.contains("note"), dumped)
+    assert(ofKind(result.body)(Section.is).isEmpty, dumped)
+  }
+
+  test("a heading that is only a comment is dropped") {
+    val result: Markup.Processed = processed("# %%only%%\n")
+    val dumped: String = dump(result)
+    assert(result.title.isEmpty, dumped)
+    assert(headingNodes(result).isEmpty, dumped)
+    assert(ofKind(result.body)(Section.is).isEmpty, dumped)
+    assert(!result.body.getText.contains("only"), dumped)
+    assert(!dumped.contains("%%"), dumped)
+  }
+
+  test("an empty ATX heading is dropped") {
+    val result: Markup.Processed = processed("## \n")
+    val dumped: String = dump(result)
+    assert(result.title.isEmpty, dumped)
+    assert(headingNodes(result).isEmpty, dumped)
+    assert(ofKind(result.body)(Section.is).isEmpty, dumped)
+  }
+
+  test("an inline comment is omitted in a list item and in bold") {
+    val item: Xml.Element = process("- item %%note%%\n")
+    val itemDump: String = render(item)
+    val items: Seq[Xml.Element] = ofKind(item)(_.isElement(XmlElement.Li))
+    assert(items.size == 1, itemDump)
+    assert(items.head.getText.contains("item"), itemDump)
+    assert(!item.getText.contains("note"), itemDump)
+    assert(!itemDump.contains("%%"), itemDump)
+
+    val bold: Xml.Element = process("**bold %%note%% text**\n")
+    val boldDump: String = render(bold)
+    val strong: Seq[Xml.Element] = ofKind(bold)(_.isElement(XmlElement.Strong))
+    assert(strong.size == 1, boldDump)
+    assert(strong.head.getText.contains("bold"), boldDump)
+    assert(strong.head.getText.contains("text"), boldDump)
+    assert(!bold.getText.contains("note"), boldDump)
+    assert(!boldDump.contains("%%"), boldDump)
+  }
+
+  test("a paragraph that is only a comment emits no p") {
+    val xml: Xml.Element = process("%%inline%%\n")
+    val dumped: String = render(xml)
+    assert(ofKind(xml)(_.isElement(XmlElement.P)).isEmpty, dumped)
+    assert(!xml.getText.contains("inline"), dumped)
+    assert(!dumped.contains("%%"), dumped)
+    assert(!dumped.contains("<!--"), dumped)
+  }
+
+  test("text after a block comment is italic") {
+    val xml: Xml.Element = process("%%comment%% _italic_\n")
+    val dumped: String = render(xml)
+    val em: Seq[Xml.Element] = ofKind(xml)(_.isElement(XmlElement.Em))
+    assert(em.size == 1, dumped)
+    assert(em.head.getText.contains("italic"), dumped)
+    assert(!xml.getText.contains("comment"), dumped)
+    assert(!dumped.contains("%%"), dumped)
+  }
+
+  test("%%c%% # Yes is a heading") {
+    val result: Markup.Processed = processed("%%c%% # Yes\n")
+    val dumped: String = dump(result)
+    assert(result.title.exists(title => visibleOf(title) == "Yes"), dumped)
+    assert(ofKind(result.body)(_.isElement(XmlElement.P)).forall(!_.getText.contains("# Yes")), dumped)
+    assert(!dumped.contains("%%"), dumped)
+  }
+
+  test("%%c%% - item is a list item") {
+    val xml: Xml.Element = process("%%c%% - item\n")
+    val dumped: String = render(xml)
+    val items: Seq[Xml.Element] = ofKind(xml)(_.isElement(XmlElement.Li))
+    assert(items.size == 1, dumped)
+    assert(items.head.getText.contains("item"), dumped)
+    assert(ofKind(xml)(_.isElement(XmlElement.P)).forall(!_.getText.contains("- item")), dumped)
+    assert(!dumped.contains("%%"), dumped)
+  }
+
+  test("%%c%% > quoted is a blockquote") {
+    val xml: Xml.Element = process("%%c%% > quoted\n")
+    val dumped: String = render(xml)
+    val quotes: Seq[Xml.Element] = ofKind(xml)(_.isElement(XmlElement.Blockquote))
+    assert(quotes.size == 1, dumped)
+    assert(quotes.head.getText.contains("quoted"), dumped)
+    assert(ofKind(xml)(_.isElement(XmlElement.P)).forall(!_.getText.contains("> quoted")), dumped)
+    assert(!dumped.contains("%%"), dumped)
+  }
+
+  test("%%c%% --- is a thematic break") {
+    val xml: Xml.Element = process("%%c%% ---\n")
+    val dumped: String = render(xml)
+    assert(ofKind(xml)(_.isElement(XmlElement.Hr)).size == 1, dumped)
+    assert(ofKind(xml)(_.isElement(XmlElement.P)).forall(!_.getText.contains("---")), dumped)
+    assert(!dumped.contains("%%"), dumped)
+  }
+
+  test("%%c%% followed by a fence is a code block") {
+    val xml: Xml.Element = process(
+      """%%c%%
+        |```
+        |code line
+        |```
+        |""".stripMargin
+    )
+    val dumped: String = render(xml)
+    val pres: Seq[Xml.Element] = ofKind(xml)(_.isElement(XmlElement.Pre))
+    assert(pres.size == 1, dumped)
+    assert(pres.head.getText.contains("code line"), dumped)
+    assert(ofKind(xml)(_.isElement(XmlElement.P)).forall(!_.getText.contains("code line")), dumped)
+    assert(!dumped.contains("%%"), dumped)
+  }
+
+  test("%%c%% hello and the next line stay one paragraph") {
+    val xml: Xml.Element = process("%%c%% hello\nworld\n")
+    val dumped: String = render(xml)
+    val paras: Seq[Xml.Element] = ofKind(xml)(_.isElement(XmlElement.P))
+    assert(paras.size == 1, dumped)
+    assert(paras.head.getText.contains("hello"), dumped)
+    assert(paras.head.getText.contains("world"), dumped)
+    assert(!dumped.contains("%%"), dumped)
+  }
+
+  test("%%c%% ==hi== is a mark") {
+    val xml: Xml.Element = process("%%c%% ==hi==\n")
+    val dumped: String = render(xml)
+    val found: Seq[Xml.Element] = marks(xml)
+    assert(found.size == 1, dumped)
+    assert(found.head.getText == "hi", dumped)
+    assert(!xml.getText.contains("%%"), dumped)
+  }
+
+  test("%%c%% ==🔴x== is mark-red and the emoji is absent") {
+    val xml: Xml.Element = process("%%c%% ==🔴x==\n")
+    val dumped: String = render(xml)
+    val found: Seq[Xml.Element] = marks(xml)
+    assert(found.size == 1, dumped)
+    assert(found.head.hasClass("mark-red"), dumped)
+    assert(found.head.getText == "x", dumped)
+    assert(!xml.getText.contains("🔴"), dumped)
+    assert(!dumped.contains("%%"), dumped)
+  }
+
+  test("%%c%% leaves a link reference definition") {
+    val xml: Xml.Element = process("%%c%% [id]: http://example.com\n\n[id]\n")
+    val dumped: String = render(xml)
+    val links: Seq[Xml.Element] = ofKind(xml)(_.isA)
+    assert(links.exists(link =>
+      visibleOf(link) == "id" && link.get(XmlAttribute.Href).exists(_.contains("http://example.com"))
+    ), dumped)
+    assert(!links.exists(link => visibleOf(link).contains("example.com")), dumped)
+    assert(!dumped.contains("%%"), dumped)
+  }
+
+  test("a closed block comment hides its interior and the tail is a heading") {
+    val result: Markup.Processed = processed("%%\nhidden\n%% # Yes\n")
+    val dumped: String = dump(result)
+    assert(!result.body.getText.contains("hidden"), dumped)
+    assert(result.title.exists(title => visibleOf(title) == "Yes"), dumped)
+    assert(!dumped.contains("%%"), dumped)
+  }
+
+  test("a block comment hides a heading in its interior") {
+    val result: Markup.Processed = processed("%%\nhidden\n# Nope\n%%\n\n# Yes\n")
+    val dumped: String = dump(result)
+    assert(!hasText(result, "hidden"), dumped)
+    assert(!hasText(result, "Nope"), dumped)
+    assert(!headingIs(result, "Nope"), dumped)
+    assert(headingIs(result, "Yes"), dumped)
+  }
+
+  test("an unclosed block comment hides the rest of the note") {
+    val result: Markup.Processed = processed("%%\n# Hidden\n")
+    val dumped: String = dump(result)
+    assert(!hasText(result, "Hidden"), dumped)
+    assert(!headingIs(result, "Hidden"), dumped)
+    assert(result.title.isEmpty, dumped)
+  }
+
+  test("an unclosed comment in a list item hides the following heading") {
+    val result: Markup.Processed = processed("- %%\nhidden\n# Nope\n")
+    val dumped: String = dump(result)
+    assert(!hasText(result, "hidden"), dumped)
+    assert(!hasText(result, "Nope"), dumped)
+    assert(!headingIs(result, "Nope"), dumped)
+  }
+
+  test("a continued block comment hides a heading and a wiki link") {
+    val result: Markup.Processed = processed("- item\n    %%\n# Secret\n[[Note]]\n%%\nkept\n")
+    val dumped: String = dump(result)
+    assert(!hasText(result, "Secret"), dumped)
+    assert(!hasText(result, "Note"), dumped)
+    assert(!headingIs(result, "Secret"), dumped)
+    assert(ofKind(result.body)(_.hasClass("wiki-link")).isEmpty, dumped)
+    assert(ofKind(result.body)(_.hasClass("transclude")).isEmpty, dumped)
+    assert(result.body.getText.contains("kept"), dumped)
+    assert(ofKind(result.body)(_.isElement(XmlElement.Li)).nonEmpty, dumped)
+  }
+
+  test("an unclosed continuation comment hides a later heading") {
+    val result: Markup.Processed = processed("- item\n    %%\nhidden\n\n# Nope\n")
+    val dumped: String = dump(result)
+    assert(!hasText(result, "hidden"), dumped)
+    assert(!hasText(result, "Nope"), dumped)
+    assert(!headingIs(result, "Nope"), dumped)
+  }
+
+  test("%%c%% # Yes on a list continuation is a heading inside the item") {
+    val result: Markup.Processed = processed("- item\n    %%c%% # Yes\n")
+    val dumped: String = dump(result)
+    assert(result.title.isEmpty, dumped)
+    val items: Seq[Xml.Element] = ofKind(result.body)(_.isElement(XmlElement.Li))
+    assert(items.size == 1, dumped)
+    assert(items.head.gather(element =>
+      Option.when(HtmlMarkup.headerLevel(element).exists(level => (1 to 6).contains(level)))(element)
+    ).exists(heading => visibleOf(heading) == "Yes"), dumped)
+    assert(!dumped.contains("%%"), dumped)
+  }
+
+  test("four spaces under an ordered item start an unclosed comment") {
+    val result: Markup.Processed = processed("10. item\n    %%\nhidden\n# Nope\n")
+    val dumped: String = dump(result)
+    assert(!hasText(result, "hidden"), dumped)
+    assert(!hasText(result, "Nope"), dumped)
+    assert(!headingIs(result, "Nope"), dumped)
+    assert(ofKind(result.body)(_.isElement(XmlElement.Li)).exists(_.getText.contains("item")), dumped)
+  }
+
+  test("four spaces under a paren item hide until the closer") {
+    val xml: Xml.Element = process("1) item\n    %%\nhidden\n%%\nkept\n")
+    val dumped: String = render(xml)
+    assert(!xml.getText.contains("hidden"), dumped)
+    assert(xml.getText.contains("kept"), dumped)
+    assert(ofKind(xml)(_.isElement(XmlElement.Li)).exists(_.getText.contains("item")), dumped)
+  }
+
+  test("a nested list marker starts a block comment") {
+    val xml: Xml.Element = process("- outer\n    - %%\n      hidden\n      %%\n      kept\n")
+    val dumped: String = render(xml)
+    assert(!xml.getText.contains("hidden"), dumped)
+    val items: Seq[Xml.Element] = ofKind(xml)(_.isElement(XmlElement.Li))
+    assert(items.exists(_.getText.contains("outer")), dumped)
+    assert(items.exists(_.getText.contains("kept")), dumped)
+  }
+
+  test("an empty item does not continue into four spaces") {
+    def check(source: String): Unit =
+      val result: Markup.Processed = processed(source)
+      val dumped: String = dump(result)
+      assert(headingIs(result, "Yes"), dumped)
+      val pres: Seq[Xml.Element] = ofKind(result.body)(_.isElement(XmlElement.Pre))
+      assert(pres.exists(_.getText.contains("%%")), dumped)
+      assert(!dumped.contains("<!--"), dumped)
+    check("-\n\n    %%\n# Yes\n")
+    check("- \n\n    %%\n# Yes\n")
+  }
+
+  test("six spaces under an item are not a block comment") {
+    val result: Markup.Processed = processed("- item\n      %%\n# Yes\n")
+    val dumped: String = dump(result)
+    assert(result.body.getText.contains("%%"), dumped)
+    assert(headingIs(result, "Yes"), dumped)
+  }
+
+  test("four spaces under an empty ordered item are not a block comment") {
+    val result: Markup.Processed = processed("10.\n\n    %%\n# Yes\n")
+    val dumped: String = dump(result)
+    assert(headingIs(result, "Yes"), dumped)
+    assert(result.body.getText.contains("%%"), dumped)
+  }
+
+  test("an ordered marker whose number is not 1 does not interrupt a paragraph") {
+    val result: Markup.Processed = processed("hello\n2. %%\n# Yes\n")
+    val dumped: String = dump(result)
+    val paras: Seq[Xml.Element] = ofKind(result.body)(_.isElement(XmlElement.P))
+    assert(paras.exists(para => para.getText.contains("hello") && para.getText.contains("2.")), dumped)
+    assert(result.body.getText.contains("%%"), dumped)
+    assert(headingIs(result, "Yes"), dumped)
+  }
+
+  test("an ordered marker whose number is not 1 interrupts an item") {
+    val result: Markup.Processed = processed("- item\n2. %%\n# Nope\n")
+    val dumped: String = dump(result)
+    assert(!hasText(result, "Nope"), dumped)
+    assert(!headingIs(result, "Nope"), dumped)
+  }
+
+  test("four spaces at the start of a note are indented code") {
+    val result: Markup.Processed = processed("hello\n    %%\n# Yes\n")
+    val dumped: String = dump(result)
+    assert(ofKind(result.body)(_.isElement(XmlElement.Pre)).exists(_.getText.contains("%%")), dumped)
+    assert(headingIs(result, "Yes"), dumped)
+  }
+
+  test("- [ ] %% starts a block comment") {
+    val result: Markup.Processed = processed("- [ ] %%\n# Nope\n")
+    val dumped: String = dump(result)
+    assert(!hasText(result, "Nope"), dumped)
+    assert(!headingIs(result, "Nope"), dumped)
+    assert(ofKind(result.body)(_.isElement(XmlElement.Li)).nonEmpty, dumped)
+  }
+
+  test("- [x] %% unclosed hides the rest") {
+    val result: Markup.Processed = processed("- [x] %%\nhidden\n# Nope\n")
+    val dumped: String = dump(result)
+    assert(!hasText(result, "hidden"), dumped)
+    assert(!hasText(result, "Nope"), dumped)
+    assert(!headingIs(result, "Nope"), dumped)
+  }
+
+  test("- [X] %% unclosed hides the interior") {
+    val result: Markup.Processed = processed("- [X] %%\nhidden\n")
+    val dumped: String = dump(result)
+    assert(!hasText(result, "hidden"), dumped)
+    assert(ofKind(result.body)(_.isElement(XmlElement.Li)).nonEmpty, dumped)
+  }
+
+  test("- [ ] %%c%% # Yes is a heading inside the item") {
+    val result: Markup.Processed = processed("- [ ] %%c%% # Yes\n")
+    val dumped: String = dump(result)
+    assert(result.title.isEmpty, dumped)
+    val items: Seq[Xml.Element] = ofKind(result.body)(_.isElement(XmlElement.Li))
+    assert(items.size == 1, dumped)
+    assert(items.head.gather(element =>
+      Option.when(HtmlMarkup.headerLevel(element).exists(level => (1 to 6).contains(level)))(element)
+    ).exists(heading => visibleOf(heading) == "Yes"), dumped)
+    assert(!dumped.contains("%%"), dumped)
+  }
+
+  test("- [ ]%% starts a block comment") {
+    val result: Markup.Processed = processed("- [ ]%%\n# Nope\n")
+    val dumped: String = dump(result)
+    assert(!hasText(result, "Nope"), dumped)
+    assert(!headingIs(result, "Nope"), dumped)
+  }
+
+  test("1. [ ] %% starts a block comment") {
+    val result: Markup.Processed = processed("1. [ ] %%\n# Nope\n")
+    val dumped: String = dump(result)
+    assert(!hasText(result, "Nope"), dumped)
+    assert(!headingIs(result, "Nope"), dumped)
+    assert(ofKind(result.body)(_.isElement(XmlElement.Li)).nonEmpty, dumped)
+  }
+
+  test("- [ ] note %%secret%% is an inline comment") {
+    val result: Markup.Processed = processed("- [ ] note %%secret%%\n# Yes\n")
+    val dumped: String = dump(result)
+    assert(headingIs(result, "Yes"), dumped)
+    assert(!hasText(result, "secret"), dumped)
+    assert(ofKind(result.body)(_.isElement(XmlElement.Li)).exists(_.getText.contains("note")), dumped)
+    assert(!dumped.contains("%%"), dumped)
+  }
+
+  test("two spaces under a task item start a block comment") {
+    val xml: Xml.Element = process("- [ ] item\n  %%\n  hidden\n  %%\n  kept\n")
+    val dumped: String = render(xml)
+    assert(!xml.getText.contains("hidden"), dumped)
+    assert(ofKind(xml)(_.isElement(XmlElement.Li)).exists(_.getText.contains("kept")), dumped)
+    assert(ofKind(xml)(_.isElement(XmlElement.Li)).exists(_.getText.contains("item")), dumped)
+  }
+
+  test("six spaces under a task item are not a block comment") {
+    val result: Markup.Processed = processed("- [ ] item\n      %%\n# Yes\n")
+    val dumped: String = dump(result)
+    assert(result.body.getText.contains("%%"), dumped)
+    assert(headingIs(result, "Yes"), dumped)
+  }
+
+  test("%% inside a fence is not a comment") {
+    val fenced: Xml.Element = process("```\n    %%\n```\n")
+    val fencedDump: String = render(fenced)
+    assert(ofKind(fenced)(_.isElement(XmlElement.Pre)).exists(_.getText.contains("%%")), fencedDump)
+    assert(marks(fenced).isEmpty, fencedDump)
+
+    val result: Markup.Processed = processed("- item\n  ```\n  %%\n  # Secret\n  ```\n")
+    val dumped: String = dump(result)
+    val pres: Seq[Xml.Element] = ofKind(result.body)(_.isElement(XmlElement.Pre))
+    assert(pres.exists(pre => pre.getText.contains("%%") && pre.getText.contains("Secret")), dumped)
+    assert(!headingIs(result, "Secret"), dumped)
+    assert(result.title.isEmpty, dumped)
+  }
+
+  test("a list comment keeps the tail in the item") {
+    val xml: Xml.Element = process("- %%\n  hidden\n  %%\n  kept\n")
+    val dumped: String = render(xml)
+    val items: Seq[Xml.Element] = ofKind(xml)(_.isElement(XmlElement.Li))
+    assert(items.size == 1, dumped)
+    assert(!xml.getText.contains("hidden"), dumped)
+    assert(items.head.getText.contains("kept"), dumped)
+    assert(!dumped.contains("%%"), dumped)
+  }
+
+  test("a quote comment keeps the tail in the quote") {
+    val xml: Xml.Element = process("> %%\n> hidden\n> %%\n> kept\n")
+    val dumped: String = render(xml)
+    val quotes: Seq[Xml.Element] = ofKind(xml)(_.isElement(XmlElement.Blockquote))
+    assert(quotes.size == 1, dumped)
+    assert(!xml.getText.contains("hidden"), dumped)
+    assert(quotes.head.getText.contains("kept"), dumped)
+    assert(!dumped.contains("%%"), dumped)
+  }
+
+  test("an unclosed quote comment hides the following heading") {
+    val result: Markup.Processed = processed("> %%\n# Nope\n")
+    val dumped: String = dump(result)
+    assert(!hasText(result, "Nope"), dumped)
+    assert(!headingIs(result, "Nope"), dumped)
+  }
+
+  test("an unclosed inline comment does not hide the next line") {
+    val result: Markup.Processed = processed("text %%no closer\n# Yes\n")
+    val dumped: String = dump(result)
+    assert(result.body.getText.contains("%%"), dumped)
+    assert(result.body.getText.contains("text"), dumped)
+    assert(headingIs(result, "Yes"), dumped)
+  }
+
+  test("escaped percent signs publish as percent signs") {
+    val xml: Xml.Element = process("See \\%\\% here.\n")
+    val dumped: String = render(xml)
+    assert(xml.getText.contains("%%"), dumped)
+    assert(!xml.getText.contains("\\"), dumped)
+    assert(!dumped.contains("<!--"), dumped)
+  }
+
+  test("percent signs in a code span and a fence stay code") {
+    val inline: Xml.Element = process("See `%%` here.\n")
+    val inlineDump: String = render(inline)
+    assert(ofKind(inline)(_.isElement(XmlElement.Code)).exists(_.getText.contains("%%")), inlineDump)
+    assert(ofKind(inline)(_.isElement(XmlElement.P)).exists(_.getText.contains("See")), inlineDump)
+
+    val result: Markup.Processed = processed(
+      """```
+        |%%
+        |# Secret
+        |```
+        |""".stripMargin
+    )
+    val dumped: String = dump(result)
+    val pres: Seq[Xml.Element] = ofKind(result.body)(_.isElement(XmlElement.Pre))
+    assert(pres.size == 1, dumped)
+    assert(pres.head.getText.contains("%%"), dumped)
+    assert(pres.head.getText.contains("Secret"), dumped)
+    assert(!headingIs(result, "Secret"), dumped)
+    assert(ofKind(result.body)(Section.is).isEmpty, dumped)
+    assert(result.title.isEmpty, dumped)
+  }
+
+  test("a fence inside a block comment is hidden and the tail is a heading") {
+    val result: Markup.Processed = processed("%%\n```\nsecret fence\n```\n%% # Yes\n")
+    val dumped: String = dump(result)
+    assert(!hasText(result, "secret"), dumped)
+    assert(!hasText(result, "fence"), dumped)
+    assert(result.title.exists(title => visibleOf(title) == "Yes"), dumped)
+    assert(ofKind(result.body)(_.isElement(XmlElement.Pre)).isEmpty, dumped)
+  }
+
+  test("four spaces and %% at column 0 are indented code") {
+    val xml: Xml.Element = process("    %%\n    hidden\n")
+    val dumped: String = render(xml)
+    val pres: Seq[Xml.Element] = ofKind(xml)(_.isElement(XmlElement.Pre))
+    assert(pres.size == 1, dumped)
+    assert(pres.head.getText.contains("%%"), dumped)
+    assert(pres.head.getText.contains("hidden"), dumped)
+  }
+
+  test("three spaces and %% start a block comment") {
+    val xml: Xml.Element = process("   %%\nhidden\n   %%\n")
+    val dumped: String = render(xml)
+    assert(!xml.getText.contains("hidden"), dumped)
+    assert(!dumped.contains("%%"), dumped)
+    assert(ofKind(xml)(_.isElement(XmlElement.Pre)).isEmpty, dumped)
+  }
+
+  test("%%a%% %%b%% omits both comments and keeps the next line") {
+    val xml: Xml.Element = process("%%a%% %%b%%\nkept\n")
+    val dumped: String = render(xml)
+    assert(xml.getText.contains("kept"), dumped)
+    assert(!xml.getText.contains("%%"), dumped)
+    assert(!xml.getText.contains("a"), dumped)
+    assert(!xml.getText.contains("b"), dumped)
+    assert(ofKind(xml)(_.isElement(XmlElement.P)).exists(_.getText.contains("kept")), dumped)
+  }
+
+  test("a comment hides a wiki link and a transclusion") {
+    val inline: Xml.Element = process("%%[[Note]]%%\n")
+    val inlineDump: String = render(inline)
+    assert(ofKind(inline)(_.hasClass("wiki-link")).isEmpty, inlineDump)
+    assert(!inline.getText.contains("Note"), inlineDump)
+    assert(!inlineDump.contains("%%"), inlineDump)
+
+    val block: Xml.Element = process("%%\n[[Note]]\n![[Note]]\n%%\n")
+    val blockDump: String = render(block)
+    assert(ofKind(block)(_.hasClass("wiki-link")).isEmpty, blockDump)
+    assert(ofKind(block)(_.hasClass("transclude")).isEmpty, blockDump)
+    assert(!block.getText.contains("Note"), blockDump)
+  }
+
+  private def hasText(result: Markup.Processed, text: String): Boolean =
+    result.body.getText.contains(text) || result.title.exists(_.getText.contains(text))

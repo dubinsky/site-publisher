@@ -317,6 +317,7 @@ Supported markup constructs:
 - <<quotes>>;
 - <<strikethrough>>;
 - <<highlights>>;
+- <<comments>>;
 - <<figures>>;
 - <<pdf-embed>>;
 - <<video>>;
@@ -2295,6 +2296,37 @@ Markdown::
 [source,markdown]
 ----
 See ==remember this== and ==🔴Important== here.
+----
+
+[#comments]
+== Comments
+
+`%%comment%%` is omitted.
+An inline comment is omitted in a paragraph, a heading, a list item, and bold.
+A line that begins with `%%`, after at most three spaces or after a quote or list marker, hides until the next `%%`.
+That includes a list continuation, and it includes blank lines and Markdown between the markers.
+Four spaces and `%%` under `- item` are still the item and start a block comment.
+Four spaces and `%%` at the start of a note are indented code.
+Text after the closer is Markdown.
+`%%c%% # Yes` is a heading, including when that tail sits on the indented continuation, and including
+`- [ ] %%c%% # Yes`.
+`- [ ] %%`, `- [x] %%`, and `- [X] %%` start a block comment.
+`- [ ] note %%secret%%` does not.
+`%%comment%% _italic_` is italic.
+An unclosed block comment hides the rest of the note, including past a list or a blockquote.
+An unclosed inline comment does not.
+`\%\%` or a code span publishes the percent signs.
+The site does not emit an HTML comment.
+
+Markdown::
++
+[source,markdown]
+----
+- item
+    %%
+    hidden
+    %%
+    kept
 ----
 
 [#figures]

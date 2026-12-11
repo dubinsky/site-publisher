@@ -335,3 +335,40 @@ final class MarkdownProseSpec extends AnyFunSuite:
     assert(interior.contains('\n'), once)
     assert(format(once, narrow) == once)
   }
+
+  test("pretty-print keeps an inline comment on one line") {
+    val source: String = "See %%alpha beta gamma delta epsilon zeta eta%% here.\n"
+    val narrow: ProseOptions = ProseOptions(width = 20, sentencePerLine = false)
+    val once: String = format(source, narrow)
+    val open: Int = once.indexOf("%%")
+    val close: Int = if open < 0 then -1 else once.indexOf("%%", open + 2)
+    assert(open >= 0 && close > open, once)
+    assert(!once.substring(open, close).contains('\n'), once)
+    assert(once.contains("%%"), once)
+  }
+
+  test("pretty-print keeps a block comment verbatim and does not see the heading inside") {
+    val source: String = "%%\nThis interior sentence is long enough to wrap here.\n\n# Secret\n%%\n"
+    val narrow: ProseOptions = ProseOptions(width = 20, sentencePerLine = false)
+    assert(format(source, narrow) == source)
+    assert(!preorder(source).contains("Heading"))
+  }
+
+  test("pretty-print keeps a wiki link inside a comment") {
+    val source: String = "Note %%[[Note]] alpha beta gamma%% end\n"
+    val narrow: ProseOptions = ProseOptions(width = 20, sentencePerLine = false)
+    val once: String = format(source, narrow)
+    val open: Int = once.indexOf("%%")
+    val close: Int = if open < 0 then -1 else once.indexOf("%%", open + 2)
+    assert(open >= 0 && close > open, once)
+    assert(once.contains("[[Note]]"), once)
+    assert(!once.substring(open, close).contains('\n'), once)
+    assert(!preorder(source).contains("WikiLink"))
+  }
+
+  test("pretty-print does not reflow a paragraph after an unclosed list comment") {
+    val source: String = "- %%\n  hidden\n\nThis stays put.\n# Nope\n"
+    val once: String = format(source, ProseOptions(width = 10, sentencePerLine = false))
+    assert(once == source, once)
+    assert(once.split('\n').contains("This stays put."), once)
+  }

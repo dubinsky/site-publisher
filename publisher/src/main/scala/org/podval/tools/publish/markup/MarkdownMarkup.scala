@@ -1,7 +1,7 @@
 package org.podval.tools.publish.markup
 
 import org.podval.metadata.Language
-import org.podval.tools.publish.prose.{MarkdownProse, ProseFormatter}
+import org.podval.tools.publish.prose.{MarkdownComment, MarkdownProse, ProseFormatter}
 import org.podval.tools.publish.util.Strings
 import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlAttribute, XmlElement}
 import org.podval.xml.XmlNode.convertElements
@@ -31,7 +31,13 @@ object MarkdownMarkup extends Markup(
     .build
 
   // Note: FlexMark Parser and Renderer do not throw exceptions on invalid syntax and such.
-  private def parseAndRenderMarkdown(content: String): String = renderer.render(parser.parse(content))
+  private def parseAndRenderMarkdown(content: String): String =
+    val spans: List[(Int, Int)] = MarkdownComment.blockCommentSpans(content)
+    val stripped: String =
+      spans.reverse.foldLeft(content): (text, span) =>
+        val (from, until) = span
+        text.substring(0, from) + text.substring(until)
+    renderer.render(parser.parse(stripped))
 
   override def xmlContent(content: String, sourceFile: File): String =
     // Wrap Markdown rendered as HTML in a 'div'.
@@ -53,9 +59,16 @@ object MarkdownMarkup extends Markup(
       result = TeiDate.convert(result, errorReporter)
       result
     )
+    val prepared: Xml.Element = result.transform: element =>
+      val children = element.getChildren.filterNot: node =>
+        node.asElement.exists: child =>
+          HtmlMarkup.headerLevel(child).exists(level => (1 to 6).contains(level)) &&
+            PlainText.visible(child, skipNotes = false, skipTips = false).isEmpty
+      if children.size == element.getChildren.size then element
+      else element.setChildren(children)
     HtmlMarkup.process(
       applyImageSizes(convertTocPlaceholders(convert(MarkdownCite.convertElement(
-        Footnote.unwrapLeftovers(result, el => el.isElement(XmlElement.Div) && el.hasClass("footnotes"))
+        Footnote.unwrapLeftovers(prepared, el => el.isElement(XmlElement.Div) && el.hasClass("footnotes"))
       )))),
       errorReporter
     )
