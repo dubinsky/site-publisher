@@ -2,14 +2,13 @@ package org.podval.tools.publish.prose
 
 import com.vladsch.flexmark.ast.Text
 import com.vladsch.flexmark.html.HtmlRenderer
-import com.vladsch.flexmark.html.renderer.{NodeRenderer, NodeRendererContext, NodeRendererFactory, NodeRenderingHandler}
+import com.vladsch.flexmark.html.renderer.{NodeRenderer, NodeRendererFactory, NodeRenderingHandler}
 import com.vladsch.flexmark.parser.InlineParser
 import com.vladsch.flexmark.parser.Parser
 import com.vladsch.flexmark.parser.core.delimiter.Delimiter
 import com.vladsch.flexmark.parser.delimiter.{DelimiterProcessor, DelimiterRun}
 import com.vladsch.flexmark.util.ast.{DelimitedNode, Node}
 import com.vladsch.flexmark.util.data.{DataHolder, MutableDataHolder}
-import com.vladsch.flexmark.util.html.HtmlWriter
 import com.vladsch.flexmark.util.sequence.BasedSequence
 import java.util.HashSet
 
@@ -118,16 +117,14 @@ object MarkdownHighlight extends Parser.ParserExtension with HtmlRenderer.HtmlRe
       val handlers = new HashSet[NodeRenderingHandler[?]]
       val handler = new NodeRenderingHandler[Highlight](
         classOf[Highlight],
-        (node, context, html) => render(node, context, html)
+        (node, context, html) =>
+          if node.colorClass != null then html.attr("class", node.colorClass)
+          html.withAttr().tag("mark")
+          context.renderChildren(node)
+          html.tag("/mark")
       )
       handlers.add(handler.asInstanceOf[NodeRenderingHandler[?]])
       handlers
-
-    private def render(node: Highlight, context: NodeRendererContext, html: HtmlWriter): Unit =
-      if node.colorClass != null then html.attr("class", node.colorClass)
-      html.withAttr().tag("mark")
-      context.renderChildren(node)
-      html.tag("/mark")
 
   private class Factory extends NodeRendererFactory:
     override def apply(options: DataHolder): NodeRenderer = new Renderer
