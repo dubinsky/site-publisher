@@ -25,6 +25,13 @@ Do not put design essays in the README or author syntax in the Design section.
   Delete that `test-results/test` directory and rerun.
   That is not a test failure.
 
+## Where Gradle runs
+
+Run `./gradlew` from the checkout of this repository that sits next to the `xml` and `podval-gradle` checkouts.
+`settings.gradle` includeBuilds `../podval-gradle` unless `podvalGradleDir` is set.
+The composite manifest includeBuilds `../xml` from this checkout's directory.
+A checkout that is not next to those directories tests a different classpath.
+
 ## Local checkouts
 
 `./gradlew run --args="<source>"` generates a site.
