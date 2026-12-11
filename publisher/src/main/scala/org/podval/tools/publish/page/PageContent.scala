@@ -416,7 +416,7 @@ final class PageContent private(
     // The text node is the label and may be gone. `data-wiki-ref` is the key, not the label.
     val linkRef: String = element.get("data-wiki-ref").filter(_.nonEmpty).getOrElse(ref)
     val kind: Option[EntityKind] = EntityKind.forClass(element)
-    source.page.site.pages.resolve(linkRef, kind, source.page) match
+    source.page.site.pages.resolve(linkRef, kind, source.page, Some(source.sourcePath)) match
       case None =>
         // Report error for the full page only, not for chunks.
         if !isChunked then

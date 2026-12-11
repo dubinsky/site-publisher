@@ -50,8 +50,9 @@ final class Pages(private[publish] val site: Site):
   def resolve(
     ref: String,
     kind: Option[EntityKind],
-    from: Page
-  ): Option[ResolvedLink] = resolver.resolve(ref, kind, from)
+    from: Page,
+    containing: Option[Path] = None
+  ): Option[ResolvedLink] = resolver.resolve(ref, kind, from, containing)
 
   def resolveAsset(
     element: Xml.Element,

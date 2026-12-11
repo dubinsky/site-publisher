@@ -2,6 +2,7 @@ package org.podval.tools.publish.site
 
 import org.podval.tools.publish.markup.{EntityKind, Ids, WikiLink}
 import org.podval.tools.publish.page.{ResolvedLink, MarkupPage}
+import org.podval.tools.publish.path.Path
 import org.podval.xml.Xml
 
 final class BackLink private(
@@ -18,14 +19,15 @@ object BackLink:
     parent: Xml.Element,
     from: MarkupPage,
     ids: Ids,
-    inTeiHeader: Boolean
+    inTeiHeader: Boolean,
+    containing: Path
   ): Option[BackLink] =
     val kind: Option[EntityKind] = EntityKind.forClass(element)
     if WikiLink.isTranscluded(element) then None
     else
       for
         ref <- element.getHref
-        to <- from.site.pages.resolve(ref, kind, from)
+        to <- from.site.pages.resolve(ref, kind, from, Some(containing))
         id <- element.getId
       yield
         val toFrom: ResolvedLink = ResolvedLink(from, fragment = ids.resolve(id), isIntrapage = false)

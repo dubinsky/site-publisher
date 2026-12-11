@@ -41,19 +41,20 @@ final class TransclusionEdges:
       else element.getHref.filterNot(Transclusion.isObsidianBase).map: href =>
         val fromRegion: Region = Region.hostOf(element, content)
         val kind: Option[EntityKind] = EntityKind.forClass(element)
-        val target: TransclusionEdge.Target = from.site.pages.resolve(href, kind, from) match
-          case None =>
-            TransclusionEdge.Target.UnresolvedHref
-          case Some(link) =>
-            AuthoredTransclusion(link, href) match
-              case AuthoredTransclusion.Source.Ok(page, region, _) =>
-                TransclusionEdge.Target.Ok(page, region)
-              case AuthoredTransclusion.Source.UnresolvedFragment =>
-                TransclusionEdge.Target.UnresolvedFragment
-              case AuthoredTransclusion.Source.MissingPage =>
-                TransclusionEdge.Target.MissingPage
-              case AuthoredTransclusion.Source.NonAuthored =>
-                TransclusionEdge.Target.NonAuthored
+        val target: TransclusionEdge.Target =
+          from.site.pages.resolve(href, kind, from, Some(content.source.sourcePath)) match
+            case None =>
+              TransclusionEdge.Target.UnresolvedHref
+            case Some(link) =>
+              AuthoredTransclusion(link, href) match
+                case AuthoredTransclusion.Source.Ok(page, region, _) =>
+                  TransclusionEdge.Target.Ok(page, region)
+                case AuthoredTransclusion.Source.UnresolvedFragment =>
+                  TransclusionEdge.Target.UnresolvedFragment
+                case AuthoredTransclusion.Source.MissingPage =>
+                  TransclusionEdge.Target.MissingPage
+                case AuthoredTransclusion.Source.NonAuthored =>
+                  TransclusionEdge.Target.NonAuthored
         TransclusionEdge(
           fromPage = from,
           fromRegion = fromRegion,

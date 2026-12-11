@@ -171,6 +171,12 @@ final class PathSpec extends AnyFunSuite:
     assert(Href.parse("/clip.mp4").findMode == PathMatch.Full)
   }
 
+  test("Href.parse leaves %20 in a markdown file name") {
+    val href: Href = Href.parse("Home%20Assistant.md")
+    assert(href.extension.contains("md"))
+    assert(href.name == "Home%20Assistant")
+  }
+
   test("exclude prefixes keep dotted segments and strip only a markup extension") {
     def prefix(raw: String): ExcludePrefix = ExcludePrefix.parse("exclude", raw).toOption.get
     val topic: Path = Path(Seq("notes", "my.topic"), Some("md"))

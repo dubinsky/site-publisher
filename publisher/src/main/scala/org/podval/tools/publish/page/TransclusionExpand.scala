@@ -4,11 +4,17 @@ import org.podval.tools.publish.markup.{BibliographyItem, Citation, EntityKind, 
   Pb, Section, Tip, Toc, Transclusion, WikiLink}
 import org.podval.tools.publish.markup.Transclusion.*
 import AuthoredTransclusion.Source
+import org.podval.tools.publish.path.Path
 import org.podval.tools.publish.util.Strings
 import org.podval.xml.{Xml, XmlElement}
 
 object TransclusionExpand:
-  private[publish] def hasInlined(xml: Xml.Element, from: MarkupPage, transclusionsToo: Boolean): Boolean =
+  private[publish] def hasInlined(
+    xml: Xml.Element,
+    from: MarkupPage,
+    transclusionsToo: Boolean,
+    containing: Path
+  ): Boolean =
     if !transclusionsToo then false
     else
       var found: Boolean = false
@@ -17,7 +23,7 @@ object TransclusionExpand:
           if WikiLink.isTranscluded(element) then
             element.getHref.filterNot(Transclusion.isObsidianBase).foreach: href =>
               val kind: Option[EntityKind] = EntityKind.forClass(element)
-              from.site.pages.resolve(href, kind, from).foreach: link =>
+              from.site.pages.resolve(href, kind, from, Some(containing)).foreach: link =>
                 AuthoredTransclusion(link, href) match
                   case Source.Ok(_, _, _) => found = true
                   case _ =>
@@ -185,7 +191,7 @@ object TransclusionExpand:
     val href: String = anchor.getHref.getOrElse("")
     val kind: Option[EntityKind] = EntityKind.forClass(anchor)
     val withHost: List[(Page, Region)] = stack :+ (fromPage, hostRegion)
-    fromPage.site.pages.resolve(href, kind, fromPage) match
+    fromPage.site.pages.resolve(href, kind, fromPage, Some(fromContent.source.sourcePath)) match
       case None =>
         freeze(
           anchor,

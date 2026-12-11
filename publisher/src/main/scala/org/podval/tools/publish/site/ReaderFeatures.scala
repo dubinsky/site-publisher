@@ -3,6 +3,7 @@ package org.podval.tools.publish.site
 import org.podval.tools.publish.markup.Apparatus
 import org.podval.tools.publish.page.{DocumentContent, FacsimilePages, FullMarkupPage, LocalFeatures,
   MarkupPage, NodeFeatures, PageContent, PageSource, StoreTree, TransclusionExpand}
+import org.podval.tools.publish.path.Path
 
 private[publish] final class ReaderFeatures(
   val glossary: Boolean,
@@ -53,7 +54,7 @@ private[publish] object ReaderFeatures:
           case document: DocumentContent => tree.union(document.headerFeatures)
           case _ => tree
       val citation: Boolean = nodes.citations.exists: candidate =>
-        site.pages.resolve(candidate.href, candidate.kind, page).exists: link =>
+        site.pages.resolve(candidate.href, candidate.kind, page, Some(content.source.sourcePath)).exists: link =>
           val hostContent: Option[PageContent] =
             if link.isIntrapage then Some(content) else link.page.content
           val gloss: Boolean = link.fragment.exists: fragment =>
@@ -76,11 +77,14 @@ private[publish] object ReaderFeatures:
       */
     def noteTransclusions(content: PageContent, transclusionsToo: Boolean): Unit =
       val from: MarkupPage = content.source.page
-      if TransclusionExpand.hasInlined(content.xml, from, transclusionsToo) then transclusion = true
+      val containing: Path = content.source.sourcePath
+      if TransclusionExpand.hasInlined(content.xml, from, transclusionsToo, containing) then
+        transclusion = true
       content.footnotes.values.foreach: footnote =>
         footnote.nodes.foreach: node =>
           node.asElement.foreach: element =>
-            if TransclusionExpand.hasInlined(element, from, transclusionsToo = false) then transclusion = true
+            if TransclusionExpand.hasInlined(element, from, transclusionsToo = false, containing) then
+              transclusion = true
 
     def absorbMarkup(page: MarkupPage, transclusionsToo: Boolean): Unit =
       page.content.foreach: content =>

@@ -314,7 +314,8 @@ final class Site(options: SiteOptions) extends HeadContribution:
               parent = parent.get,
               from = markup,
               ids = content.ids,
-              inTeiHeader = element.getId.exists(headerIds.contains)
+              inTeiHeader = element.getId.exists(headerIds.contains),
+              containing = content.source.sourcePath
             )
         )
       )
