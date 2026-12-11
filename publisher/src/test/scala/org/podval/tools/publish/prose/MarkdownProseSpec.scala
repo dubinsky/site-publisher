@@ -117,7 +117,7 @@ final class MarkdownProseSpec extends AnyFunSuite:
     assert(listed.startsWith("- Hello world.\n"))
     assert(listed.contains("\n  Next sentence.\n"))
     val task: String = "- [ ] Hello world. Next.\n"
-    assert(format(task).startsWith("- [ ] Hello world.\n"))
+    assert(format(task) == task)
     val quote: String = "> Hello world. Next.\n"
     val quoted: String = format(quote)
     assert(quoted.startsWith("> Hello world.\n"))
@@ -225,4 +225,98 @@ final class MarkdownProseSpec extends AnyFunSuite:
 
   test("crlf is refused") {
     assert(MarkdownProse.format("Hello.\r\n", options) == Left(ProseFailure.Crlf))
+  }
+
+  test("a box-drawing table stays as authored and a mention still reflows") {
+    val table: String = "Before stays.\n┌──┬──┐\n│ a │ b │\n└──┴──┘\n"
+    assert(format(table) == table)
+    val apart: String = "Hello world. Next.\n\n┌──┐\n│ a │\n└──┘\n"
+    val split: String = format(apart)
+    assert(split.contains("Hello world.\nNext.\n"))
+    assert(split.contains("┌──┐\n│ a │\n└──┘\n"))
+    val mention: String = "The corner glyph ┌ sits in a sentence. Next one.\n"
+    assert(format(mention) == "The corner glyph ┌ sits in a sentence.\nNext one.\n")
+  }
+
+  test("a sentence that starts with a wiki link starts on its own line") {
+    val source: String = "Done today. [[Note]] continues here.\n"
+    val once: String = format(source)
+    assert(once == "Done today.\n[[Note]] continues here.\n")
+    assert(format(once) == once)
+    val lower: String = "Done today. [[note]] continues.\n"
+    assert(format(lower) == "Done today.\n[[note]] continues.\n")
+    val mid: String = "See [[Note]] today. Next sentence.\n"
+    assert(format(mid) == "See [[Note]] today.\nNext sentence.\n")
+    val labeled: String = "Done. (see above) [[Note]] continues.\n"
+    assert(format(labeled) == "Done. (see above)\n[[Note]] continues.\n")
+    assert(preorder(source) == preorder(once))
+  }
+
+  test("a kramdown block IAL stays on its own line") {
+    val after: String = "* TOC\n{:toc}\n"
+    assert(format(after) == after)
+    val before: String = "{:toc}\n* TOC\n"
+    assert(format(before) == before)
+    val collapsed: String = "* TOC {:toc}\n"
+    assert(format(collapsed) == collapsed)
+    val item: String = "* Hello world. Next sentence.\n{:toc}\n"
+    assert(format(item) == "* Hello world.\n  Next sentence.\n{:toc}\n")
+    val numbered: String = "1. TOC\n{:toc}\n"
+    assert(format(numbered) == numbered)
+    val attrs: String = "Hello world. Next.\n{: .note}\n"
+    assert(format(attrs) == "Hello world.\nNext.\n{: .note}\n")
+    val quoted: String = "> Hello world. Next.\n> {:toc}\n"
+    assert(format(quoted) == "> Hello world.\n> Next.\n> {:toc}\n")
+    assert(preorder(after) == preorder(format(after)))
+    assert(preorder(item) == preorder(format(item)))
+  }
+
+  test("an html anchor is one atom") {
+    val source: String = "See <a href=\"https://example.test/a\">two words here</a> now. Next.\n"
+    val narrow: ProseOptions = ProseOptions(width = 24, sentencePerLine = false)
+    val once: String = format(source, narrow)
+    val open: Int = once.indexOf("<a ")
+    val close: Int = once.indexOf("</a>")
+    assert(open >= 0 && close > open, once)
+    assert(!once.substring(open, close).contains('\n'), once)
+    assert(format(once, narrow) == once)
+    val sentences: String = format(source)
+    assert(sentences.contains("<a href=\"https://example.test/a\">two words here</a>"))
+    assert(sentences.contains("now.\nNext.\n"), sentences)
+    val emphasized: String = "See **<a href=\"https://example.test/a\">two words</a>** now.\n"
+    val emph: String = format(emphasized, narrow)
+    val emphOpen: Int = emph.indexOf("<a ")
+    val emphClose: Int = emph.indexOf("</a>")
+    assert(emphOpen >= 0 && emphClose > emphOpen, emph)
+    assert(!emph.substring(emphOpen, emphClose).contains('\n'), emph)
+  }
+
+  test("a task item stays on one physical line") {
+    val unchecked: String = "- [ ] Hello world. Next sentence stays.\n"
+    assert(format(unchecked) == unchecked)
+    val checked: String = "- [x] Hello world. Next sentence stays.\n"
+    assert(format(checked) == checked)
+    val upper: String = "- [X] Hello world. Next.\n"
+    assert(format(upper) == upper)
+    val long: String = "- [ ] " + ("alpha " * 30).trim + ".\n"
+    val once: String = format(long)
+    assert(!once.dropRight(1).contains('\n'), once)
+    assert(format(once) == once)
+    val wrapped: String = "- [ ] alpha alpha\n  alpha alpha.\n"
+    val joined: String = format(wrapped)
+    assert(joined == "- [ ] alpha alpha alpha alpha.\n", joined)
+    val plain: String = "- Hello world. Next sentence.\n"
+    assert(format(plain).contains("\n  Next sentence.\n"))
+    val hard: String = "Hello world.  \n{:toc}\n"
+    assert(format(hard) == hard)
+  }
+
+  test("an unclosed anchor and an abbr still split") {
+    assert(format("See <a href=\"x\">two words. Next.\n") == "See <a href=\"x\">two words.\nNext.\n")
+    val abbr: String = "See <abbr title=\"x\">two words</abbr> now.\n"
+    val once: String = format(abbr, ProseOptions(width = 12, sentencePerLine = false))
+    val open: Int = once.indexOf("<abbr")
+    val close: Int = once.indexOf("</abbr>")
+    assert(open >= 0 && close > open, once)
+    assert(once.substring(open, close).contains('\n'), once)
   }

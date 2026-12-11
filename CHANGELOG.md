@@ -7,6 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- Pretty-print leaves a Unicode box-drawing table as written, and a Kramdown block IAL on its own line.
+  A Markdown task item stays on one physical line.
+  A sentence that starts with a wiki link starts on its own line.
+  A lowercase letter and a period ends a sentence (`82 g.`).
+  An initial (`Jonas E. Smith`) does not.
+  `л.` and `«л. 72»` are not sentence ends.
+  An HTML `<a>` anchor is one atom, including the label.
 - A TEI `store` or `collection` `@alias` is one file name.
   A slash, `.`, `..`, or a dotted suffix such as `col.v2` is `file name: alias '…' is not a file name`.
   The collection still publishes, and no prefix is installed.

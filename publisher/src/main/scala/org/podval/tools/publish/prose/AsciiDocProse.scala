@@ -95,7 +95,8 @@ object AsciiDocProse extends ProseFormatter:
       matchRun(body, starts, parsed, location.getLineNumber).flatMap: (start, end, contentColumn) =>
         val fileLines: List[String] = matchedFileLines(body, starts, location.getLineNumber, parsed.length)
         val tableRow: Boolean = fileLines.exists(_.trim.startsWith("|")) || parsed.exists(_.trim.startsWith("|"))
-        if fileLines.exists(hardBreakLine.matches) || tableRow then None
+        val boxTable: Boolean = fileLines.exists(ProseLayout.hasBoxTable) || parsed.exists(ProseLayout.hasBoxTable)
+        if fileLines.exists(hardBreakLine.matches) || tableRow || boxTable then None
         else
           val joined: String = joinParsed(parsed)
           val tokens = AsciiDocScanner.tokens(joined)

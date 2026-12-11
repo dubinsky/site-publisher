@@ -72,6 +72,29 @@ final class ProseLayoutSpec extends AnyFunSuite:
     assert(lay("We make a good team, you and I. Did you?") == "We make a good team, you and I.\nDid you?")
   }
 
+  test("a lowercase letter and a period ends the sentence") {
+    assert(lay("The mass is 82 g. Next sentence.") == "The mass is 82 g.\nNext sentence.")
+    assert(lay("My name is Jonas E. Smith. Next.") == "My name is Jonas E. Smith.\nNext.")
+  }
+
+  test("лист is not a sentence end") {
+    assert(lay("See «л. 72» today. Next.") == "See «л. 72» today.\nNext.")
+    assert(lay("See л. 72 today. Next.") == "See л. 72 today.\nNext.")
+    assert(lay("Он писал. Дальше.") == "Он писал.\nДальше.")
+  }
+
+  test("a wiki link starts a sentence") {
+    val tokens: List[Token] = List(
+      Word("Done."), Spaces(" "), Token.Atom("[[Note]]"), Spaces(" "), Word("continues.")
+    )
+    assert(ProseLayout.layout(tokens, sentences, 0, "", noLead) == "Done.\n[[Note]] continues.")
+    val labeled: List[Token] = List(
+      Word("Done."), Spaces(" "), Word("(see above)"), Spaces(" "), Token.Atom("[[note]]"),
+      Spaces(" "), Word("continues.")
+    )
+    assert(ProseLayout.layout(labeled, sentences, 0, "", noLead) == "Done. (see above)\n[[note]] continues.")
+  }
+
   test("closers stay on the sentence") {
     val laid: String = ProseLayout.layout(words("""Say "hi." Next. Say end.) Next. Say end?” Next."""), sentences, 0, "", noLead)
     assert(laid.startsWith("Say \"hi.\"\nNext."))

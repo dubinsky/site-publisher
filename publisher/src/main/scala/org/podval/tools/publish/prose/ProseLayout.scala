@@ -7,6 +7,8 @@ object ProseLayout:
     case Atom(text: String)
     case Spaces(text: String)
     case Hard(marker: String)
+    /** A source line that stays intact, not under the continuation prefix. */
+    case Isolated(text: String)
 
   final case class Edit(start: Int, end: Int, text: String)
 
@@ -58,11 +60,29 @@ object ProseLayout:
         column += columns(text)
         lineEmpty = false
 
+    def trimContinuation(): Unit =
+      if lineEmpty && contPrefix.nonEmpty && out.length >= contPrefix.length &&
+        out.endsWith(contPrefix) &&
+        (out.length == contPrefix.length || out.charAt(out.length - contPrefix.length - 1) == '\n')
+      then
+        out.setLength(out.length - contPrefix.length)
+        column = 0
+
+    @scala.annotation.tailrec
     def go(rest: List[Token], hold: Hold): Unit =
       rest match
         case Nil => ()
         case Token.Hard(marker) :: tail =>
           appendText(marker)
+          if tail.nonEmpty then newline()
+          go(tail, Hold.No)
+        case Token.Spaces(_) :: (isolated: Token.Isolated) :: tail =>
+          go(isolated :: tail, hold)
+        case Token.Isolated(text) :: tail =>
+          // A continuation prefix already written for this line would indent the isolated line.
+          trimContinuation()
+          if out.nonEmpty && out.charAt(out.length - 1) != '\n' then out.append('\n')
+          appendText(text)
           if tail.nonEmpty then newline()
           go(tail, Hold.No)
         case Token.Spaces(text) :: tail =>
@@ -90,6 +110,7 @@ object ProseLayout:
     case Token.Atom(text) => text
     case Token.Spaces(text) => text
     case Token.Hard(marker) => marker
+    case Token.Isolated(text) => text
 
   def columns(text: String): Int = text.codePointCount(0, text.length)
 
@@ -105,7 +126,7 @@ object ProseLayout:
     rec(tokens, false)
 
   private def isContent(token: Token): Boolean = token match
-    case Token.Spaces(_) | Token.Hard(_) => false
+    case Token.Spaces(_) | Token.Hard(_) | Token.Isolated(_) => false
     case _ => true
 
   private def glueLeft(token: Token, glue: String): Token = token match
@@ -123,7 +144,7 @@ object ProseLayout:
   /** Visible text through the next hard break. The space being broken is not included. */
   private def remainder(rest: List[Token]): String =
     val (segment, _) = rest.span:
-      case Token.Hard(_) => false
+      case Token.Hard(_) | Token.Isolated(_) => false
       case _ => true
     segment.map(visible).mkString
 
@@ -140,7 +161,8 @@ object ProseLayout:
 
   private val abbreviations: Set[String] = Set(
     "e.g.", "i.e.", "etc.", "vs.", "dr.",
-    "mr.", "mrs.", "ms.", "miss.", "prof.", "sr.", "jr.", "st.", "mt.", "rev."
+    "mr.", "mrs.", "ms.", "miss.", "prof.", "sr.", "jr.", "st.", "mt.", "rev.",
+    "л."
   )
   private val romanNumeral = """(?i)M{0,4}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})""".r
   private val closers: Set[Int] = Set(
@@ -185,7 +207,10 @@ object ProseLayout:
   /** A following `(2)`, `[12]`, `(ii)`, or `(see above)` belongs to the sentence that just ended. */
   private def attachedLabel(rest: List[Token]): Boolean =
     val text: String = remainder(rest).dropWhile(isSpaceChar)
-    (text.startsWith("(") || text.startsWith("[")) && !startsSentence(labelInterior(text))
+    val bare: String = text.dropWhile(isQuoteOrMarkup)
+    // `[[Note]]` is a wiki link. `[12]` is a label.
+    !wikiLink(bare) &&
+      (text.startsWith("(") || text.startsWith("[")) && !startsSentence(labelInterior(text))
 
   private def labelInterior(text: String): String =
     def rec(rest: String, depth: Int): String =
@@ -211,7 +236,11 @@ object ProseLayout:
     nextWord(tail).exists: word =>
       val bare: String = word.dropWhile(isQuoteOrMarkup)
       bare.headOption.exists(ch => ch.isUpper || ch.isDigit) ||
+        wikiLink(bare) ||
         ((bare.startsWith("(") || bare.startsWith("[")) && startsSentence(labelInterior(bare)))
+
+  private def wikiLink(text: String): Boolean =
+    text.startsWith("[[")
 
   private[prose] def sentenceEnd(token: Token, tail: List[Token]): Boolean = token match
     case Token.Word(text, left, right) => endsSentence(left + text + right, nextWord(tail))
@@ -239,12 +268,13 @@ object ProseLayout:
       part.nonEmpty && part.length <= 2 && part.forall(_.isLetter)
 
   /**
-   * A single letter plus a period is an initial (`Jonas E. Smith`).
+   * A single capital plus a period is an initial (`Jonas E. Smith`, `J. R. R. Tolkien`).
+   * A lowercase letter plus a period ends the sentence (`82 g.`).
    * `I.` before a capital is the pronoun closing a sentence (`you and I. Did`).
    * `Albert I. Jones` still splits.
    */
   private def isInitial(core: String, next: Option[String]): Boolean =
-    core.length == 2 && core.last == '.' && core.head.isLetter &&
+    core.length == 2 && core.last == '.' && core.head.isUpper &&
       !(core == "I." && next.exists(word => word.dropWhile(isQuoteOrMarkup).headOption.exists(_.isUpper)))
 
   private def isQuoteOrMarkup(ch: Char): Boolean =
@@ -252,11 +282,29 @@ object ProseLayout:
 
   private def isSpaceChar(ch: Char): Boolean = ch == ' ' || ch == '\t'
 
-  /** Optional leading `(`, then a trailing run of closers. */
+  /** Optional leading `(` or `«`, then a trailing run of closers. `«л.` is the abbreviation `л.`. */
   private def stripClosers(text: String): String =
-    val droppedLead: String = if text.startsWith("(") then text.drop(1) else text
+    val droppedLead: String =
+      if text.startsWith("(") || text.startsWith("\u00ab") then text.drop(1) else text
     dropTrailingClosers(droppedLead)
 
   private def dropTrailingClosers(text: String): String =
     val (_, bodyRev) = text.reverse.span(ch => closers.contains(ch.toInt))
     bodyRev.reverse
+
+  /** A box-drawing border keeps the paragraph, the same way a pipe-table separator does. */
+  def hasBoxTable(text: String): Boolean =
+    boxLines(text).exists(isBoxBorder)
+
+  private def boxLines(text: String): List[String] =
+    if text.isEmpty then Nil
+    else
+      val (line, rest) = text.span(_ != '\n')
+      line :: boxLines(rest.drop(1))
+
+  private def isBoxBorder(line: String): Boolean =
+    val body: String = line.trim
+    body.nonEmpty && body.exists(isBoxDrawing) && body.forall(ch => isBoxDrawing(ch) || ch == ' ' || ch == '\t')
+
+  private def isBoxDrawing(ch: Char): Boolean =
+    ch >= '\u2500' && ch <= '\u257f'

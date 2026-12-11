@@ -12,6 +12,7 @@ import com.vladsch.flexmark.html.HtmlRenderer
 import com.vladsch.flexmark.parser.Parser
 import com.vladsch.flexmark.util.ast.{Block, Document, Node}
 import com.vladsch.flexmark.util.data.MutableDataSet
+import scala.annotation.tailrec
 import scala.jdk.CollectionConverters.SeqHasAsJava
 
 import ProseLayout.Token
@@ -79,19 +80,26 @@ object MarkdownProse extends ProseFormatter:
   private def editParagraph(paragraph: Paragraph, source: String, options: ProseOptions): Option[ProseLayout.Edit] =
     val start: Int = paragraph.getStartOffset
     val end: Int = paragraph.getEndOffset
+    val verbatim: String = source.substring(start, end)
     // A GFM table does not interrupt a paragraph, so its rows stay in this one.
     // Joining those lines would remove the row breaks.
-    if hasTableSeparator(source.substring(start, end)) then None
+    // A box-drawing border is the same kind of row.
+    if hasTableSeparator(verbatim) || ProseLayout.hasBoxTable(verbatim) then None
     else continuation(paragraph, source) match
       case None => None
       case Some(contPrefix) =>
         val lineStart: Int = startOfLine(source, start)
         val already: Int = ProseLayout.columns(source.substring(lineStart, start))
         val tokens: List[Token] = paragraphTokens(paragraph, source)
+        // The tasks bar shows only the first physical line, so a wrap or a sentence break hides the rest.
+        val prose: ProseOptions =
+          if ancestors(paragraph).exists(_.isInstanceOf[TaskListItem]) then
+            options.copy(width = 0, sentencePerLine = false)
+          else options
         val body: String = ProseLayout.layout(
-          tokens, options, already, contPrefix, (following, _) => MarkdownLeadIn.matches(following)
+          tokens, prose, already, contPrefix, (following, _) => MarkdownLeadIn.matches(following)
         )
-        val text: String = if source.substring(start, end).endsWith("\n") then body + "\n" else body
+        val text: String = if verbatim.endsWith("\n") then body + "\n" else body
         Some(ProseLayout.Edit(start, end, text))
 
   /** A delimiter row (`| --- | --- |`, `--- | ---`, `| :--- |`) anywhere in the paragraph. */
@@ -154,26 +162,77 @@ object MarkdownProse extends ProseFormatter:
     val tokens = List.newBuilder[Token]
     var cursor: Int = paragraph.getStartOffset
     var afterBreak: Boolean = false
-    kids.foreach: kid =>
+    val limit: Int = paragraph.getEndOffset
+
+    def emitGap(kid: Node): Unit =
       val gap: String = source.substring(cursor, kid.getStartOffset)
       val dropGap: Boolean =
         (gap.nonEmpty && gap.forall(isGapSpace) && kid.isInstanceOf[SoftLineBreak]) ||
           (afterBreak && gap.forall(ch => isGapSpace(ch) || ch == '>'))
       if !dropGap && gap.nonEmpty then tokens ++= splitText(gap)
-      afterBreak = false
-      kid match
-        case _: SoftLineBreak =>
-          tokens += Token.Spaces(" ")
+
+    // Kramdown attaches a block IAL only when it stays on its own line.
+    // Flexmark keeps that line as a lazy continuation, which would join it or hanging-indent it.
+    @tailrec
+    def go(rest: List[Node]): Unit =
+      blockIalAt(source, cursor, limit) match
+        case Some(line, next) =>
+          tokens += Token.Isolated(line)
+          cursor = next
           afterBreak = true
-        case hard: HardLineBreak =>
-          val chars: String = source.substring(hard.getStartOffset, hard.getEndOffset)
-          tokens += Token.Hard(chars.takeWhile(_ != '\n'))
-          // Quote markers for this line sit in the next gap. The continuation prefix writes them again.
-          afterBreak = true
-        case other =>
-          tokens ++= inlineTokens(other, source)
-      cursor = kid.getEndOffset
+          go(rest.dropWhile(_.getStartOffset < next))
+        case None =>
+          rest match
+            case Nil => ()
+            case kid :: tail =>
+              anchorSpan(kid, tail, source) match
+                case Some(close, after) =>
+                  emitGap(kid)
+                  afterBreak = false
+                  tokens += Token.Atom(source.substring(kid.getStartOffset, close.getEndOffset))
+                  cursor = close.getEndOffset
+                  go(after)
+                case None =>
+                  emitGap(kid)
+                  afterBreak = false
+                  kid match
+                    case _: SoftLineBreak =>
+                      tokens += Token.Spaces(" ")
+                      afterBreak = true
+                    case hard: HardLineBreak =>
+                      val chars: String = source.substring(hard.getStartOffset, hard.getEndOffset)
+                      tokens += Token.Hard(chars.takeWhile(_ != '\n'))
+                      // Quote markers for this line sit in the next gap. The continuation prefix writes them again.
+                      afterBreak = true
+                    case other =>
+                      tokens ++= inlineTokens(other, source)
+                  cursor = kid.getEndOffset
+                  go(tail)
+
+    go(kids)
     tokens.result()
+
+  private val quotePrefix = """^(?:> ?)+""".r
+
+  private def blockIalAt(source: String, from: Int, limit: Int): Option[(String, Int)] =
+    if from >= limit || from >= source.length then None
+    else
+      val start: Int =
+        if source.charAt(from) == '\n' && from + 1 <= limit then from + 1 else from
+      if start >= limit || start >= source.length then None
+      else
+        val nl: Int = source.indexOf('\n', start)
+        val end: Int = if nl < 0 || nl > limit then limit else nl
+        val line: String = source.substring(start, end)
+        if !isBlockIalLine(line) then None
+        else
+          val next: Int =
+            if end < limit && end < source.length && source.charAt(end) == '\n' then end + 1 else end
+          Some((line, next))
+
+  private def isBlockIalLine(line: String): Boolean =
+    val body: String = quotePrefix.replaceFirstIn(line, "").trim
+    body.matches("""\{:[^}]*}""")
 
   private def isGapSpace(ch: Char): Boolean = ch == ' ' || ch == '\t'
 
@@ -191,16 +250,52 @@ object MarkdownProse extends ProseFormatter:
       val chars: String = source.substring(hard.getStartOffset, hard.getEndOffset)
       List(Token.Hard(chars.takeWhile(_ != '\n')))
     case _ =>
-      children(node).flatMap(inlineTokens(_, source))
+      inlineSequence(children(node), source)
 
   private def transparent(node: Node, source: String): List[Token] =
     val kids: List[Node] = children(node)
     if kids.isEmpty then List(Token.Atom(source.substring(node.getStartOffset, node.getEndOffset)))
     else
-      val inner: List[Token] = kids.flatMap(inlineTokens(_, source))
+      val inner: List[Token] = inlineSequence(kids, source)
       val left: String = source.substring(node.getStartOffset, kids.head.getStartOffset)
       val right: String = source.substring(kids.last.getEndOffset, node.getEndOffset)
       ProseLayout.withGlue(inner, left, right)
+
+  // `<a>` and `</a>` are atoms, and the label between them is text, so a wrap would split the label.
+  // The whole span is one atom, the same way a Markdown link is.
+  private def inlineSequence(nodes: List[Node], source: String): List[Token] = nodes match
+    case Nil => Nil
+    case head :: tail =>
+      anchorSpan(head, tail, source) match
+        case Some(close, after) =>
+          Token.Atom(source.substring(head.getStartOffset, close.getEndOffset)) :: inlineSequence(after, source)
+        case None =>
+          inlineTokens(head, source) ::: inlineSequence(tail, source)
+
+  private def anchorSpan(node: Node, tail: List[Node], source: String): Option[(Node, List[Node])] =
+    if openingAnchor(slice(node, source)) then closeAnchor(tail, source, 1) else None
+
+  @tailrec
+  private def closeAnchor(nodes: List[Node], source: String, depth: Int): Option[(Node, List[Node])] =
+    nodes match
+      case Nil => None
+      case head :: tail =>
+        val raw: String = slice(head, source)
+        val next: Int =
+          if openingAnchor(raw) then depth + 1
+          else if closingAnchor(raw) then depth - 1
+          else depth
+        if next == 0 then Some((head, tail)) else closeAnchor(tail, source, next)
+
+  private def slice(node: Node, source: String): String =
+    source.substring(node.getStartOffset, node.getEndOffset)
+
+  private def openingAnchor(raw: String): Boolean =
+    val text: String = raw.trim
+    text.matches("(?i)<a(?:\\s[^>]*)?>") && !text.endsWith("/>")
+
+  private def closingAnchor(raw: String): Boolean =
+    raw.trim.matches("(?i)</a\\s*>")
 
   private def splitText(text: String): List[Token] =
     def rec(rest: String): List[Token] =

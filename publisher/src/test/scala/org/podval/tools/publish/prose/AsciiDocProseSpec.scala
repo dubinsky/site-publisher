@@ -265,6 +265,13 @@ final class AsciiDocProseSpec extends AnyFunSuite:
     assert(overlapped == Left("0-6 overlaps 2-8"))
   }
 
+  test("a box-drawing table stays as authored") {
+    val table: String = "Before stays.\n┌──┬──┐\n│ a │ b │\n└──┴──┘\n"
+    assert(format(table) == table)
+    val mention: String = "The corner glyph ┌ sits in a sentence. Next one.\n"
+    assert(format(mention) == "The corner glyph ┌ sits in a sentence.\nNext one.\n")
+  }
+
   test("a warning that says unterminated does not fail the file") {
     val source: String = "----\ncode\n"
     assert(AsciiDocProse.format(source, options) == Right(source))
