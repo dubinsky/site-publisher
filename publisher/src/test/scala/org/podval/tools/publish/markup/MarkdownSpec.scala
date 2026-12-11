@@ -496,3 +496,174 @@ final class MarkdownSpec extends AnyFunSuite:
     assert(preCode.hasClass("language-scala"), dumped)
     assert(preCode.getText.contains("xs.map(f)"), dumped)
   }
+
+  private def marks(xml: Xml.Element): Seq[Xml.Element] =
+    xml.gather(element => Option.when(element.isElement(XmlElement.Mark))(element)).toSeq
+
+  test("==text== publishes as mark") {
+    val xml: Xml.Element = process("==remember this==\n")
+    val dumped: String = render(xml)
+    val found: Seq[Xml.Element] = marks(xml)
+    assert(found.size == 1, dumped)
+    assert(found.head.getClasses.isEmpty, dumped)
+    assert(found.head.getText == "remember this", dumped)
+    assert(render(found.head).contains("<mark>"), dumped)
+  }
+
+  test("a leading color emoji selects the mark class and is not published") {
+    val colors: Seq[(String, String)] = Seq(
+      ("🔴", "mark-red"),
+      ("🟠", "mark-orange"),
+      ("🟡", "mark-yellow"),
+      ("🟢", "mark-green"),
+      ("🔵", "mark-blue"),
+      ("🟣", "mark-purple")
+    )
+    colors.foreach: (emoji, css) =>
+      val xml: Xml.Element = process(s"==${emoji}Important==\n")
+      val dumped: String = render(xml)
+      val found: Seq[Xml.Element] = marks(xml)
+      assert(found.size == 1, dumped)
+      assert(found.head.hasClass(css), dumped)
+      assert(found.head.getText == "Important", dumped)
+      assert(!found.head.getText.contains(emoji), dumped)
+      assert(!xml.getText.contains(emoji), dumped)
+  }
+
+  test("a color emoji before strong is the mark class and the emoji is absent") {
+    val xml: Xml.Element = process("==🔴**Important**==\n")
+    val dumped: String = render(xml)
+    val found: Seq[Xml.Element] = marks(xml)
+    assert(found.size == 1, dumped)
+    assert(found.head.hasClass("mark-red"), dumped)
+    val strong: Option[Xml.Element] = found.head.childElements.find(_.isElement(XmlElement.Strong))
+    assert(strong.exists(_.getText == "Important"), dumped)
+    assert(render(found.head).contains("<strong>Important</strong>"), dumped)
+    assert(!found.head.getText.contains("🔴"), dumped)
+    assert(!xml.getText.contains("🔴"), dumped)
+  }
+
+  test("an emoji inside strong stays in a default mark") {
+    val xml: Xml.Element = process("==**🔴Important**==\n")
+    val dumped: String = render(xml)
+    val found: Seq[Xml.Element] = marks(xml)
+    assert(found.size == 1, dumped)
+    assert(found.head.getClasses.isEmpty, dumped)
+    val strong: Option[Xml.Element] = found.head.childElements.find(_.isElement(XmlElement.Strong))
+    assert(strong.exists(_.getText.contains("🔴")), dumped)
+    assert(strong.exists(_.getText.contains("Important")), dumped)
+  }
+
+  test("only the first color emoji is the class") {
+    val xml: Xml.Element = process("==🔴🟠text==\n")
+    val dumped: String = render(xml)
+    val found: Seq[Xml.Element] = marks(xml)
+    assert(found.size == 1, dumped)
+    assert(found.head.hasClass("mark-red"), dumped)
+    assert(found.head.getText == "🟠text", dumped)
+    assert(!found.head.getText.contains("🔴"), dumped)
+    assert(!xml.getText.contains("🔴"), dumped)
+  }
+
+  test("a space after the color emoji is kept") {
+    val xml: Xml.Element = process("==🔴 Important==\n")
+    val dumped: String = render(xml)
+    val found: Seq[Xml.Element] = marks(xml)
+    assert(found.size == 1, dumped)
+    assert(found.head.hasClass("mark-red"), dumped)
+    assert(found.head.getText == " Important", dumped)
+    assert(!xml.getText.contains("🔴"), dumped)
+  }
+
+  test("an unsupported emoji stays inside a default mark") {
+    val xml: Xml.Element = process("==⭐text==\n")
+    val dumped: String = render(xml)
+    val found: Seq[Xml.Element] = marks(xml)
+    assert(found.size == 1, dumped)
+    assert(found.head.getClasses.isEmpty, dumped)
+    assert(found.head.getText == "⭐text", dumped)
+  }
+
+  test("equals runs that are not exactly two on each side stay literal") {
+    List("=text=", "===text===", "==text===", "===text==", "== text==").foreach: source =>
+      val xml: Xml.Element = process(source + "\n")
+      val dumped: String = render(xml)
+      assert(marks(xml).isEmpty, dumped)
+      assert(xml.getText.contains(source), dumped)
+  }
+
+  test("a highlight can contain a wiki link and a split alias does not") {
+    val linked: Xml.Element = process("==[[Note]]==\n")
+    val linkedDump: String = render(linked)
+    val found: Seq[Xml.Element] = marks(linked)
+    assert(found.size == 1, linkedDump)
+    val anchors: Seq[Xml.Element] = found.head.gather(element =>
+      Option.when(element.isA && element.hasClass("wiki-link"))(element)
+    ).toSeq
+    assert(anchors.size == 1, linkedDump)
+    assert(anchors.head.get("data-wiki-ref").contains("Note"), linkedDump)
+    assert(linkedDump.contains("""class="wiki-link""""), linkedDump)
+    assert(linkedDump.contains("""data-wiki-ref="Note""""), linkedDump)
+
+    val split: Xml.Element = process("[[Note|==hi==]]\n")
+    val splitDump: String = render(split)
+    val pieces: Seq[Xml.Element] = marks(split)
+    assert(pieces.size == 1, splitDump)
+    assert(pieces.head.getText == "hi", splitDump)
+    assert(split.gather(element => Option.when(element.hasClass("wiki-link"))(element)).isEmpty, splitDump)
+    assert(!splitDump.contains("wiki-link"), splitDump)
+    assert(split.getText.contains("[[Note|"), splitDump)
+    assert(split.getText.contains("]]"), splitDump)
+  }
+
+  test("equals signs in a code span or a fence stay code") {
+    val inline: Xml.Element = process("See `==` here.\n")
+    val inlineDump: String = render(inline)
+    assert(marks(inline).isEmpty, inlineDump)
+    val codes: Seq[Xml.Element] = inline.gather(element =>
+      Option.when(element.isElement(XmlElement.Code))(element)
+    ).toSeq
+    assert(codes.exists(_.getText.contains("==")), inlineDump)
+
+    val fenced: Xml.Element = process(
+      """```
+        |==text==
+        |```
+        |""".stripMargin
+    )
+    val fencedDump: String = render(fenced)
+    assert(marks(fenced).isEmpty, fencedDump)
+    val pres: Seq[Xml.Element] = fenced.gather(element =>
+      Option.when(element.isElement(XmlElement.Pre))(element)
+    ).toSeq
+    assert(pres.size == 1, fencedDump)
+    assert(pres.head.getText.contains("==text=="), fencedDump)
+  }
+
+  test("an escaped equals sign publishes as equals signs") {
+    val xml: Xml.Element = process("See \\== here.\n")
+    val dumped: String = render(xml)
+    assert(marks(xml).isEmpty, dumped)
+    assert(xml.getText.contains("=="), dumped)
+    assert(!xml.getText.contains("\\"), dumped)
+  }
+
+  test("authored HTML mark.line-through becomes del and mark-red stays mark") {
+    val struck: Xml.Element = process("See <mark class=\"line-through\">gone</mark>.\n")
+    val struckDump: String = render(struck)
+    assert(marks(struck).isEmpty, struckDump)
+    val dels: Seq[Xml.Element] = struck.gather(element =>
+      Option.when(element.isElement(XmlElement.Del))(element)
+    ).toSeq
+    assert(dels.size == 1, struckDump)
+    assert(dels.head.getText.contains("gone"), struckDump)
+    assert(!struckDump.contains("line-through"), struckDump)
+
+    val kept: Xml.Element = process("See <mark class=\"mark-red\">kept</mark>.\n")
+    val keptDump: String = render(kept)
+    val found: Seq[Xml.Element] = marks(kept)
+    assert(found.size == 1, keptDump)
+    assert(found.head.hasClass("mark-red"), keptDump)
+    assert(found.head.getText.contains("kept"), keptDump)
+    assert(kept.gather(element => Option.when(Strike.is(element))(element)).isEmpty, keptDump)
+  }

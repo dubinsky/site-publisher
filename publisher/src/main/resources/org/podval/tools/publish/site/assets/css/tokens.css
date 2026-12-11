@@ -76,6 +76,13 @@
     --note-editorial: var(--important);
     --note-color: var(--note-editorial);
     --highlight: #cdca32;
+    --mark: color-mix(in oklab, #ffd000 40%, var(--background-color));
+    --mark-red: color-mix(in oklab, #e93147 40%, var(--background-color));
+    --mark-orange: color-mix(in oklab, #ec7500 40%, var(--background-color));
+    --mark-yellow: color-mix(in oklab, #e0ac00 40%, var(--background-color));
+    --mark-green: color-mix(in oklab, #08b94e 40%, var(--background-color));
+    --mark-blue: color-mix(in oklab, #086ddd 40%, var(--background-color));
+    --mark-purple: color-mix(in oklab, #7852ee 40%, var(--background-color));
     --quote-mark: #7a2518;
     --add-color: #ffcdcd;
     --editorial-color: #aaffaa;
@@ -127,6 +134,13 @@
         --warning: color-mix(in oklab, #e65100, white 28%);
         --danger: color-mix(in oklab, #c62828, white 42%);
         --highlight: color-mix(in oklab, #cdca32, var(--background-color) 62%);
+        --mark: color-mix(in oklab, #ffd000 55%, var(--background-color));
+        --mark-red: color-mix(in oklab, #e93147 55%, var(--background-color));
+        --mark-orange: color-mix(in oklab, #ec7500 55%, var(--background-color));
+        --mark-yellow: color-mix(in oklab, #e0ac00 55%, var(--background-color));
+        --mark-green: color-mix(in oklab, #08b94e 55%, var(--background-color));
+        --mark-blue: color-mix(in oklab, #086ddd 55%, var(--background-color));
+        --mark-purple: color-mix(in oklab, #7852ee 55%, var(--background-color));
         --quote-mark: color-mix(in oklab, #7a2518, white 48%);
         --add-color: color-mix(in oklab, #ffcdcd, var(--background-color) 72%);
         --editorial-color: color-mix(in oklab, #aaffaa, var(--background-color) 72%);

@@ -320,3 +320,18 @@ final class MarkdownProseSpec extends AnyFunSuite:
     assert(open >= 0 && close > open, once)
     assert(once.substring(open, close).contains('\n'), once)
   }
+
+  test("a long highlight wraps inside the markers and keeps the color emoji") {
+    val source: String = "==🔴alpha beta gamma delta epsilon zeta==\n"
+    val narrow: ProseOptions = ProseOptions(width = 24, sentencePerLine = false)
+    val once: String = format(source, narrow)
+    val open: Int = once.indexOf("==")
+    val close: Int = once.lastIndexOf("==")
+    assert(open >= 0 && close > open, once)
+    val interior: String = once.substring(open, close + 2)
+    assert(interior.startsWith("=="), once)
+    assert(interior.endsWith("=="), once)
+    assert(interior.contains("🔴"), once)
+    assert(interior.contains('\n'), once)
+    assert(format(once, narrow) == once)
+  }

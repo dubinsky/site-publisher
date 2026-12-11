@@ -268,4 +268,9 @@
     ul.toc ul.toc ul.toc ul.toc > li.toc-section-selected > a {
         padding-left: 4.5em;
     }
+
+    mark {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
 }

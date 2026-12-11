@@ -532,6 +532,22 @@ ul.page-list {
     }
 }
 
+/* Not --highlight. That token is the backlink color. */
+mark {
+    background-color: var(--mark);
+    color: inherit;
+    padding: 0 0.12em;
+    border-radius: 0.15em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+}
+mark.mark-red { background-color: var(--mark-red); }
+mark.mark-orange { background-color: var(--mark-orange); }
+mark.mark-yellow { background-color: var(--mark-yellow); }
+mark.mark-green { background-color: var(--mark-green); }
+mark.mark-blue { background-color: var(--mark-blue); }
+mark.mark-purple { background-color: var(--mark-purple); }
+
 div.toc > h3 {
     margin: 0 0 var(--space-2);
     font-size: 0.75rem;

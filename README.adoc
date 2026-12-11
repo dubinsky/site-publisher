@@ -316,6 +316,7 @@ Supported markup constructs:
 - <<asides>>;
 - <<quotes>>;
 - <<strikethrough>>;
+- <<highlights>>;
 - <<figures>>;
 - <<pdf-embed>>;
 - <<video>>;
@@ -2264,6 +2265,36 @@ HTML:: `<del>` (IR); `<s>` and `span`/`mark` with `class="line-through"` become 
 [source,html]
 ----
 <p>See <del>HTML struck</del>.</p>
+----
+
+[#highlights]
+== Highlights
+
+`==text==` publishes as `<mark>`.
+One emoji immediately after the opening `==` selects the color and is not published.
+
+[cols="1,1",options="header"]
+|===
+|Emoji |Class
+|🔴 |`mark-red`
+|🟠 |`mark-orange`
+|🟡 |`mark-yellow`
+|🟢 |`mark-green`
+|🔵 |`mark-blue`
+|🟣 |`mark-purple`
+|===
+
+An unsupported emoji stays, inside a default mark.
+A second emoji is text.
+`\==` or a code span publishes the equals signs.
+`== text==` is not a highlight.
+`===text===` is not a highlight.
+
+Markdown::
++
+[source,markdown]
+----
+See ==remember this== and ==🔴Important== here.
 ----
 
 [#figures]

@@ -45,6 +45,7 @@ object MarkdownProse extends ProseFormatter:
       FootnoteExtension.create,
       MarkdownInlineFootnote,
       StrikethroughExtension.create,
+      MarkdownHighlight,
       TablesExtension.create,
       TaskListExtension.create
     )
@@ -240,7 +241,7 @@ object MarkdownProse extends ProseFormatter:
     case _: Code | _: Link | _: LinkRef | _: Image | _: ImageRef | _: AutoLink | _: MailLink |
          _: HtmlInline | _: HtmlInlineComment | _: HtmlEntity | _: WikiLink | _: WikiImage | _: Footnote =>
       List(Token.Atom(source.substring(node.getStartOffset, node.getEndOffset)))
-    case _: Emphasis | _: StrongEmphasis | _: Strikethrough =>
+    case _: Emphasis | _: StrongEmphasis | _: Strikethrough | _: MarkdownHighlight.Highlight =>
       transparent(node, source)
     case _: Text =>
       splitText(source.substring(node.getStartOffset, node.getEndOffset))
