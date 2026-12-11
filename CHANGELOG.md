@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- Body type falls back through DejaVu Serif, Liberation Serif, Georgia, and Times New Roman to `serif`.
+  A missing webfont no longer continues into the system sans stack.
 - A Markdown `query` fence is published as the pages that match.
   `/search` understands phrases, `OR`, exclusion, and `tag`, `path`, `file`, `task`, `task-todo`, and `task-done`.
   A `tasks` fence publishes the matching checkboxes for `done`, `not done`, `sort by due`, and `sort by priority`.

@@ -3,8 +3,8 @@
 :root {
     color-scheme: light;
 
-    --base-font-family: "Noto Serif", "Noto Serif Hebrew", "DejaVu Serif", -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI",
-        "Segoe UI Emoji", "Segoe UI Symbol", "Apple Color Emoji", Roboto, Helvetica, Arial, sans-serif;
+    --base-font-family: "Noto Serif", "Noto Serif Hebrew", "DejaVu Serif", "Liberation Serif",
+        Georgia, "Times New Roman", serif;
     --code-font-family: "Roboto Mono", "DejaVu Sans Mono", "Menlo", "Inconsolata", "Consolas",
         "Ubuntu Mono", "Liberation Mono", "Courier New", monospace;
 

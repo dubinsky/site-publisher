@@ -54,11 +54,6 @@ object AsciiDocMarkup extends Markup(
       // Set some attributes.
       .attribute("docfile", sourceFile.getAbsolutePath)
       .attribute("docdir", sourceFile.getParentFile.getAbsolutePath)
-
-      // Note: if in the future we need to set default values of attributes from Site:
-//      .attribute("author@", site.config.author)
-//      .attribute("email@", site.config.email)
-
       .build()
 
     val options: Options = Options

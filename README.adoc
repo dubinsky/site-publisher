@@ -423,17 +423,19 @@ A page may name several categories.
 
 [#page-names]
 == Page Names
-Jekyll relies on page titles being given explicitly in the front matter and ignores the file names; I had to use a TODO
-Obsidian plugin to set the titles from the file names to communicate them to Jekyll; as a result, pages where the title
-is different from the file name (e.g., `index` pages) had to be marked with TODO in their front matter to disable this
-plugin from setting the front matter title.
+Jekyll relies on page titles being given explicitly in the front matter and ignores the file names.
+I had to use the https://github.com/platers/obsidian-linter[Linter] Obsidian plugin to set the titles from the file
+names to communicate them to Jekyll.
+Pages where the title is different from the file name (e.g., `index` pages) had to set `disabled rules: [yaml-title]` in
+their front matter to disable this plugin from setting the front matter title.
 
 My plugin uses both the front matter title and the file name for link resolution, so I can remove this Obsidian plugin
 and redundant front matter titles which are the same as the file name, and set the title in the front matter only when
 it is different from the file name.
 
 Obsidian uses file names exclusively and ignores the front matter title; for link resolution to use front matter titles
-also, TODO Obsidian plugin needs to be installed.
+also, the https://github.com/snezhig/obsidian-front-matter-title[Front Matter Title] Obsidian plugin needs to be
+installed.
 
 Wiki links (`+++[[…]]+++`, including `+++[[note|text]]+++` and `+++[[#id]]+++`) are native Obsidian.
 Block ids: `^id` at the end of a paragraph, or on its own line after a list, table, quote, or code block (blank line
