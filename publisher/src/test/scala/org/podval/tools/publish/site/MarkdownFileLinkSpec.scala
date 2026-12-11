@@ -60,6 +60,12 @@ final class MarkdownFileLinkSpec extends AnyFunSuite:
     assert(at >= 0, page)
     page.substring(page.lastIndexOf('<', at), page.indexOf('>', at) + 1)
 
+  private def anchorByText(page: String, text: String): String =
+    val needle: String = s">$text</a>"
+    val at: Int = page.indexOf(needle)
+    assert(at >= 0, page)
+    page.substring(page.lastIndexOf('<', at), at + needle.length)
+
   private def pageBody(page: String): String =
     val at: Int = page.indexOf("""class="page-body"""")
     assert(at >= 0, page)
@@ -84,9 +90,11 @@ final class MarkdownFileLinkSpec extends AnyFunSuite:
         |[abs](/days/2026-04-12.md)
         |
         |[written](/2026/04/12/index.md)
+        |
+        |[up](../notes/up.md)
         |""".stripMargin,
     "notes/up.md" -> "Up body.\n",
-    "notes/deep/page.md" -> "[up](../up.md)\n",
+    "2026/04/notes/up.md" -> "PublishedDirBody\n",
     "notes/sib.md" -> "Notes sib.\n",
     "notes/custom.md" ->
       """---
@@ -151,22 +159,35 @@ final class MarkdownFileLinkSpec extends AnyFunSuite:
       assert(todaySource.contains("./2026-04-12.md"))
       assert(todaySource.contains("/days/2026-04-12.md"))
       assert(todaySource.contains("/2026/04/12/index.md"))
+      assert(todaySource.contains("../notes/up.md"))
       val today = sourcePage(site, Seq("days", "2026-04-13"))
       val yesterday = sourcePage(site, Seq("days", "2026-04-12"))
       assert(yesterday.publishedPath.toString == "/2026/04/12/index.html")
       assert(yesterday.sourcePath.exists(_.path == Seq("days", "2026-04-12")))
+      assert(today.publishedPath.toString == "/2026/04/13/index.html")
+      assert(today.sourcePath.exists(_.path == Seq("days", "2026-04-13")))
       val todayHtml: String = pageHtml(dir, today)
-      assert(todayHtml.contains("""href="/2026/04/12/index.html""""), todayHtml)
+      assert(!todayHtml.contains("./2026-04-12.md"), todayHtml)
       assert(!todayHtml.contains("2026/04/13/2026-04-12"), todayHtml)
+      val yesterdayLink: String = anchorByText(todayHtml, "yesterday")
+      assert(yesterdayLink.contains("""href="/2026/04/12/index.html""""), yesterdayLink)
+      assert(!yesterdayLink.contains("unresolved-link"), yesterdayLink)
+      val absoluteLink: String = anchorByText(todayHtml, "abs")
+      assert(absoluteLink.contains("""href="/2026/04/12/index.html""""), absoluteLink)
+      assert(!absoluteLink.contains("unresolved-link"), absoluteLink)
+      assert(!absoluteLink.contains("/days/2026-04-12.md"), absoluteLink)
       val written: String = tagContaining(todayHtml, """href="/2026/04/12/index.md"""")
       assert(written.contains("unresolved-link"), written)
       assert(site.backLinks.all.exists(link => link.from == today && link.to.page == yesterday))
-      val upSource: String = source(dir, "notes/deep/page.md")
-      assert(upSource.contains("../up.md"))
-      val deep = sourcePage(site, Seq("notes", "deep", "page"))
       val up = sourcePage(site, Seq("notes", "up"))
-      assert(pageHtml(dir, deep).contains(s"""href="${up.publishedPath}""""), pageHtml(dir, deep))
-      assert(site.backLinks.all.exists(link => link.from == deep && link.to.page == up))
+      val publishedDir = sourcePage(site, Seq("2026", "04", "notes", "up"))
+      val upLink: String = anchorByText(todayHtml, "up")
+      assert(upLink.contains(s"""href="${up.publishedPath}""""), upLink)
+      assert(!upLink.contains("unresolved-link"), upLink)
+      assert(!upLink.contains(publishedDir.publishedPath.toString), upLink)
+      assert(!todayHtml.contains("../notes/up.md"), todayHtml)
+      assert(!todayHtml.contains("PublishedDirBody"), todayHtml)
+      assert(site.backLinks.all.exists(link => link.from == today && link.to.page == up))
 
       val customSource: String = source(dir, "notes/custom.md")
       assert(customSource.contains("./sib.md"))

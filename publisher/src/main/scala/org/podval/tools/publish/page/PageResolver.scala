@@ -220,7 +220,6 @@ private[publish] final class PageResolver(
               registry.findBySource(rooted).orElse:
                 if parsed.segments.length != 1 then None
                 else
-                  // One pass over pages. Index by file name if unresolved bare names show up in generation time.
                   registry.pages.flatMap(_.sourcePath).filter(source =>
                     source.fileName == parsed.name && source.extension == parsed.extension
                   ).minByOption(source =>
