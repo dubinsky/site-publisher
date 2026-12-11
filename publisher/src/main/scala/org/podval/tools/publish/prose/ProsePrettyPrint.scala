@@ -50,7 +50,8 @@ object ProsePrettyPrint:
       skip(file.getPath, "memory")
       true
     else if file.isDirectory then
-      Files.list(file).foldLeft(false): (skipped, child) =>
+      // Name order, so a skipped sibling can sort before a file the walk must still reflow.
+      Files.list(file).sortBy(_.getName).foldLeft(false): (skipped, child) =>
         val childSkipped: Boolean = visit(child, options, home, root)
         skipped || childSkipped
     else
