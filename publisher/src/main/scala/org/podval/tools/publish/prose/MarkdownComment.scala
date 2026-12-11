@@ -11,7 +11,7 @@ import com.vladsch.flexmark.parser.block.{
 }
 import com.vladsch.flexmark.parser.block.BlockContinue
 import com.vladsch.flexmark.util.ast.{Block, Node, NonRenderingInline}
-import com.vladsch.flexmark.util.data.{DataHolder, MutableDataHolder, MutableDataSet}
+import com.vladsch.flexmark.util.data.{DataHolder, DataKey, MutableDataHolder, MutableDataSet}
 import com.vladsch.flexmark.util.sequence.BasedSequence
 import com.vladsch.flexmark.parser.ListOptions
 import java.util.HashSet
@@ -24,9 +24,14 @@ import scala.jdk.CollectionConverters.ListHasAsScala
 object MarkdownComment extends Parser.ParserExtension with HtmlRenderer.HtmlRendererExtension:
   override def parserOptions(options: MutableDataHolder): Unit = ()
 
+  // Publishing already deleted block spans. Pretty-print leaves this false and still consumes the closing line.
+  private[publish] val omitBlockParser: DataKey[java.lang.Boolean] =
+    new DataKey[java.lang.Boolean]("OMIT_COMMENT_BLOCK_PARSER", java.lang.Boolean.FALSE)
+
   override def extend(parserBuilder: Parser.Builder): Unit =
-    parserBuilder.customBlockParserFactory(new BlockFactory)
     parserBuilder.customInlineParserExtensionFactory(new InlineFactory)
+    if !omitBlockParser.get(parserBuilder).booleanValue then
+      parserBuilder.customBlockParserFactory(new BlockFactory)
 
   override def rendererOptions(options: MutableDataHolder): Unit = ()
 
@@ -36,7 +41,6 @@ object MarkdownComment extends Parser.ParserExtension with HtmlRenderer.HtmlRend
 
   private val scanOptions = new MutableDataSet
   TaskListExtension.create.parserOptions(scanOptions)
-  private val parsing = new Parsing(scanOptions)
   private val codeBlockIndent: Int = Parser.CODE_BLOCK_INDENT.get(scanOptions)
   private val listCodeIndent: Int = Parser.LISTS_CODE_INDENT.get(scanOptions)
   private val newItemCodeIndent: Int = Parser.LISTS_NEW_ITEM_CODE_INDENT.get(scanOptions)
@@ -66,14 +70,8 @@ object MarkdownComment extends Parser.ParserExtension with HtmlRenderer.HtmlRend
   private val emptyOrderedNonOneInterruptsItem: Boolean =
     Parser.LISTS_EMPTY_ORDERED_NON_ONE_ITEM_INTERRUPTS_ITEM_PARAGRAPH.get(scanOptions)
 
-  private val fenceOpen: Pattern = Pattern.compile("^`{3,}(?!.*`)|^~{3,}(?!.*~)")
-  private val fenceClose: Pattern = Pattern.compile("^(?:`{3,}|~{3,})(?=[ \\t]*$)")
-  private val atxHeading: Pattern = Pattern.compile("^#{1,6}(?:[ \\t]+|$)")
-  private val setextHeading: Pattern = Pattern.compile("^(?:=+|-+)[ \\t]*$")
-  private val thematicBreak: Pattern =
-    Pattern.compile("^(?:(?:\\*[ \\t]*){3,}|(?:_[ \\t]*){3,}|(?:-[ \\t]*){3,})[ \\t]*$")
-
   private val htmlPatterns: Array[(Pattern, Option[Pattern])] =
+    val parsing = new Parsing(scanOptions)
     val tags = Parser.HTML_BLOCK_TAGS.get(scanOptions).asScala
     val blockTags = tags.mkString("\\Q", "\\E|\\Q", "\\E")
     val ci = Pattern.CASE_INSENSITIVE
@@ -105,6 +103,12 @@ object MarkdownComment extends Parser.ParserExtension with HtmlRenderer.HtmlRend
     val frames = ListBuffer.empty[Frame]
     var paragraph: Boolean = false
     var offset: Int = 0
+    val fenceOpen: Pattern = Pattern.compile("^`{3,}(?!.*`)|^~{3,}(?!.*~)")
+    val fenceClose: Pattern = Pattern.compile("^(?:`{3,}|~{3,})(?=[ \\t]*$)")
+    val atxHeading: Pattern = Pattern.compile("^#{1,6}(?:[ \\t]+|$)")
+    val setextHeading: Pattern = Pattern.compile("^(?:=+|-+)[ \\t]*$")
+    val thematicBreak: Pattern =
+      Pattern.compile("^(?:(?:\\*[ \\t]*){3,}|(?:_[ \\t]*){3,}|(?:-[ \\t]*){3,})[ \\t]*$")
 
     def dropFrom(at: Int): Unit =
       while frames.length > at do frames.remove(frames.length - 1)
@@ -153,6 +157,13 @@ object MarkdownComment extends Parser.ParserExtension with HtmlRenderer.HtmlRend
             if breakAt < 0 then body.length else breakAt + 1
       else
         offset = if nl < 0 then body.length else nl + 1
+
+    def closesFence(line: String, pos: Pos, fence: FenceFrame): Boolean =
+      if pos.blank || pos.indent >= codeBlockIndent || pos.index >= line.length || line.charAt(pos.index) != fence.marker then
+        false
+      else
+        val matched = fenceClose.matcher(line.substring(pos.index))
+        matched.find() && matched.group(0).length >= fence.length
 
     def scanLine(line: String): Int =
       var index: Int = 0
@@ -206,39 +217,26 @@ object MarkdownComment extends Parser.ParserExtension with HtmlRenderer.HtmlRend
               frameIndex += 1
             else
               val contentIndent: Int = item.contentIndent
-              if pos.indent >= contentIndent + listCodeIndent then
-                item.emptyAfterBlank = false
-                val moved = moveTo(line, index, column, column + contentIndent)
-                index = moved._1
-                column = moved._2
-                frameIndex += 1
+              val deep: Boolean = pos.indent >= contentIndent + listCodeIndent
+              if pos.indent >= contentIndent then
+                val marker =
+                  if deep then None
+                  else parseMarker(line, pos.index, pos.column, pos.indent)
+                val lazyEmpty: Boolean = marker.exists: found =>
+                  paragraph && item.openParagraph && frameIndex == frames.length - 1 && found.empty
+                if !deep && marker.isEmpty && item.emptyAfterBlank then
+                  dropFrom(frameIndex)
+                  paragraph = false
+                else
+                  if lazyEmpty then allowList = false
+                  item.emptyAfterBlank = false
+                  val moved = moveTo(line, index, column, column + contentIndent)
+                  index = moved._1
+                  column = moved._2
+                  frameIndex += 1
               else
                 val marker = parseMarker(line, pos.index, pos.column, pos.indent)
-                if pos.indent >= contentIndent then
-                  marker match
-                    case Some(found) if paragraph && item.openParagraph && frameIndex == frames.length - 1 && found.empty =>
-                      allowList = false
-                      item.emptyAfterBlank = false
-                      val moved = moveTo(line, index, column, column + contentIndent)
-                      index = moved._1
-                      column = moved._2
-                      frameIndex += 1
-                    case Some(_) =>
-                      item.emptyAfterBlank = false
-                      val moved = moveTo(line, index, column, column + contentIndent)
-                      index = moved._1
-                      column = moved._2
-                      frameIndex += 1
-                    case None if item.emptyAfterBlank =>
-                      dropFrom(frameIndex)
-                      paragraph = false
-                    case None =>
-                      item.emptyAfterBlank = false
-                      val moved = moveTo(line, index, column, column + contentIndent)
-                      index = moved._1
-                      column = moved._2
-                      frameIndex += 1
-                else marker match
+                marker match
                   case Some(found) if !item.hadBlank && !interrupts(found, itemParagraph = true) =>
                     item.emptyAfterBlank = false
                     val moved = moveTo(line, index, column, column + pos.indent)
@@ -262,7 +260,8 @@ object MarkdownComment extends Parser.ParserExtension with HtmlRenderer.HtmlRend
           if pos.blank then
             paragraph = false
             stop = true
-          else if pos.indent < codeBlockIndent && letterAt(line, pos.index) then
+          else if pos.indent < codeBlockIndent &&
+            pos.index < line.length && Character.isLetter(line.codePointAt(pos.index)) then
             note(true)
             stop = true
           else if pos.indent < codeBlockIndent && rest.startsWith("%%") then
@@ -311,7 +310,7 @@ object MarkdownComment extends Parser.ParserExtension with HtmlRenderer.HtmlRend
                 marker match
                   case Some(found) if !paragraph || interrupts(found, inItemParagraph) =>
                     note(false)
-                    frames += new ItemFrame(found.column, found.indent, found.length, found.suffixOffset)
+                    frames += new ItemFrame(found.indent + found.length + found.suffixOffset)
                     val moved = moveTo(line, index, column, found.openingColumn)
                     index = moved._1
                     column = moved._2
@@ -441,29 +440,13 @@ object MarkdownComment extends Parser.ParserExtension with HtmlRenderer.HtmlRend
         else (i, offset, true)
     go(index, offset0)
 
-  private def closesFence(line: String, pos: Pos, fence: FenceFrame): Boolean =
-    if pos.blank || pos.indent >= codeBlockIndent || pos.index >= line.length || line.charAt(pos.index) != fence.marker then
-      false
-    else
-      val matched = fenceClose.matcher(line.substring(pos.index))
-      matched.find() && matched.group(0).length >= fence.length
-
-  private def letterAt(line: String, index: Int): Boolean =
-    index < line.length && Character.isLetter(line.codePointAt(index))
-
   private sealed trait Frame
   private class QuoteFrame extends Frame
-  private class ItemFrame(
-    val markerColumn: Int,
-    val markerIndent: Int,
-    val markerLength: Int,
-    val suffixOffset: Int
-  ) extends Frame:
+  private class ItemFrame(val contentIndent: Int) extends Frame:
     var hasChild: Boolean = false
     var emptyAfterBlank: Boolean = false
     var hadBlank: Boolean = false
     var openParagraph: Boolean = false
-    def contentIndent: Int = markerIndent + markerLength + suffixOffset
 
   private class FenceFrame(val marker: Char, val length: Int) extends Frame
   private class HtmlFrame(val closer: Option[Pattern]) extends Frame:
@@ -475,11 +458,8 @@ object MarkdownComment extends Parser.ParserExtension with HtmlRenderer.HtmlRend
   private class CommentBlock extends Block:
     override def getSegments: Array[BasedSequence] = Node.EMPTY_SEGMENTS
 
-  private class CommentParser extends AbstractBlockParser:
+  private class CommentParser(private var closed: Boolean) extends AbstractBlockParser:
     private val block = new CommentBlock
-    private var closed: Boolean = false
-
-    def closeOnOpen(): Unit = closed = true
 
     override def getBlock: Block = block
 
@@ -511,8 +491,7 @@ object MarkdownComment extends Parser.ParserExtension with HtmlRenderer.HtmlRend
         line.charAt(next) == '%' &&
         line.charAt(next + 1) == '%'
       then
-        val parser = new CommentParser
-        if line.indexOf("%%", next + 2) >= 0 then parser.closeOnOpen()
+        val parser = new CommentParser(line.indexOf("%%", next + 2) >= 0)
         BlockStart.of(parser).atIndex(line.length)
       else BlockStart.none
 

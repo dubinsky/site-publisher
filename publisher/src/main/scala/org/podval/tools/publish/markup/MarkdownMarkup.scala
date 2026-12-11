@@ -8,6 +8,7 @@ import org.podval.xml.XmlNode.convertElements
 import scala.jdk.CollectionConverters.SeqHasAsJava
 import com.vladsch.flexmark.html.HtmlRenderer
 import com.vladsch.flexmark.parser.Parser
+import com.vladsch.flexmark.util.data.MutableDataSet
 import java.io.File
 import scala.annotation.tailrec
 
@@ -20,10 +21,10 @@ object MarkdownMarkup extends Markup(
 ):
   override def formatter: Option[ProseFormatter] = Some(MarkdownProse)
 
-  private val parser: Parser = Parser
-    .builder()
-    .extensions(MarkdownProse.parserExtensions.asJava)
-    .build
+  private val parser: Parser =
+    val data = new MutableDataSet()
+    data.set(MarkdownComment.omitBlockParser, java.lang.Boolean.TRUE)
+    Parser.builder(data).extensions(MarkdownProse.parserExtensions.asJava).build
 
   private val renderer: HtmlRenderer = HtmlRenderer
     .builder()

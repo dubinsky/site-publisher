@@ -993,10 +993,12 @@ final class MarkdownSpec extends AnyFunSuite:
     assert(!headingIs(result, "Nope"), dumped)
   }
 
-  test("four spaces at the start of a note are indented code") {
+  test("four spaces after hello stay in the paragraph") {
     val result: Markup.Processed = processed("hello\n    %%\n# Yes\n")
     val dumped: String = dump(result)
-    assert(ofKind(result.body)(_.isElement(XmlElement.Pre)).exists(_.getText.contains("%%")), dumped)
+    val paras: Seq[Xml.Element] = ofKind(result.body)(_.isElement(XmlElement.P))
+    assert(paras.exists(para => para.getText.contains("hello") && para.getText.contains("%%")), dumped)
+    assert(ofKind(result.body)(_.isElement(XmlElement.Pre)).isEmpty, dumped)
     assert(headingIs(result, "Yes"), dumped)
   }
 
@@ -1178,6 +1180,41 @@ final class MarkdownSpec extends AnyFunSuite:
     assert(!xml.getText.contains("hidden"), dumped)
     assert(!dumped.contains("%%"), dumped)
     assert(ofKind(xml)(_.isElement(XmlElement.Pre)).isEmpty, dumped)
+  }
+
+  test("%%a%% %%b%% hello keeps the same-line tail") {
+    val xml: Xml.Element = process("%%a%% %%b%% hello\n")
+    val dumped: String = render(xml)
+    val paras: Seq[Xml.Element] = ofKind(xml)(_.isElement(XmlElement.P))
+    assert(paras.size == 1, dumped)
+    assert(paras.head.getText.contains("hello"), dumped)
+    assert(!xml.getText.contains("%%"), dumped)
+    assert(!xml.getText.contains("a"), dumped)
+    assert(!xml.getText.contains("b"), dumped)
+
+    val after: Xml.Element = process("%%\nhidden\n%% %%b%% hello\n")
+    val afterDump: String = render(after)
+    assert(after.getText.contains("hello"), afterDump)
+    assert(!after.getText.contains("hidden"), afterDump)
+    assert(!afterDump.contains("%%"), afterDump)
+  }
+
+  test("%%a%% %%b%% _italic_ is emphasis") {
+    val xml: Xml.Element = process("%%a%% %%b%% _italic_\n")
+    val dumped: String = render(xml)
+    val em: Seq[Xml.Element] = ofKind(xml)(_.isElement(XmlElement.Em))
+    assert(em.size == 1, dumped)
+    assert(em.head.getText.contains("italic"), dumped)
+    assert(!xml.getText.contains("%%"), dumped)
+    assert(ofKind(xml)(_.isElement(XmlElement.P)).nonEmpty, dumped)
+  }
+
+  test("an unclosed second %% does not hide the next heading") {
+    val result: Markup.Processed = processed("%%a%% %%no closer\n# Yes\n")
+    val dumped: String = dump(result)
+    assert(result.body.getText.contains("%%"), dumped)
+    assert(result.body.getText.contains("closer"), dumped)
+    assert(headingIs(result, "Yes"), dumped)
   }
 
   test("%%a%% %%b%% omits both comments and keeps the next line") {
