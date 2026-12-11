@@ -217,7 +217,16 @@ private[publish] final class PageResolver(
             val joined: Path = Path(Path.normalize(base ++ parsed.segments), parsed.extension)
             registry.findBySource(joined).orElse:
               val rooted: Path = Path(Path.normalize(parsed.segments), parsed.extension)
-              registry.findBySource(rooted)
+              registry.findBySource(rooted).orElse:
+                if parsed.segments.length != 1 then None
+                else
+                  // One pass over pages. Index by file name if unresolved bare names show up in generation time.
+                  registry.pages.flatMap(_.sourcePath).filter(source =>
+                    source.fileName == parsed.name && source.extension == parsed.extension
+                  ).minByOption(source =>
+                    val folderRank: Int = if source.path.init == base then 0 else 1
+                    (folderRank, source.path.length, source.configSpelling)
+                  ).flatMap(registry.findBySource)
       else
         val path: Path =
           if pathString.isEmpty then Path.root

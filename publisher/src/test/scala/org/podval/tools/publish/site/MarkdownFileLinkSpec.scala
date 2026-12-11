@@ -60,6 +60,11 @@ final class MarkdownFileLinkSpec extends AnyFunSuite:
     assert(at >= 0, page)
     page.substring(page.lastIndexOf('<', at), page.indexOf('>', at) + 1)
 
+  private def pageBody(page: String): String =
+    val at: Int = page.indexOf("""class="page-body"""")
+    assert(at >= 0, page)
+    page.substring(at, page.indexOf("</article>", at))
+
   private val mainFiles: Seq[(String, String)] = Seq(
     "index.md" -> "Home.\n",
     "notes/SystemAdministration/index.md" ->
@@ -246,21 +251,81 @@ final class MarkdownFileLinkSpec extends AnyFunSuite:
   test("./Foo.md stays unresolved when the only Foo.md is in another directory") {
     withSite(Seq(
       "index.md" -> "Home.\n",
-      "notes/index.md" -> "[dot](./Foo.md)\n",
+      "notes/index.md" ->
+        """[dot](./Foo.md)
+          |
+          |[bare](Foo.md)
+          |""".stripMargin,
       "a/Foo.md" -> "A body.\n"
     )): (site, dir) =>
       val notesSource: String = source(dir, "notes/index.md")
       assert(notesSource.contains("./Foo.md"))
-      assert(!notesSource.contains("](Foo.md)"))
+      assert(notesSource.contains("](Foo.md)"))
       val notes = sourcePage(site, Seq("notes", "index"))
       val other = sourcePage(site, Seq("a", "Foo"))
       val notesHtml: String = pageHtml(dir, notes)
       val dot: String = tagContaining(notesHtml, """href="./Foo.md"""")
       assert(dot.contains("unresolved-link"), dot)
-      assert(!notesHtml.contains(s"""href="${other.publishedPath}""""), notesHtml)
+      assert(!dot.contains(other.publishedPath.toString), dot)
+      val body: String = pageBody(notesHtml)
+      assert(body.contains(s"""href="${other.publishedPath}""""), body)
       val errors: String = html(dir, "errors.html")
       assert(errors.contains("""id="unresolved""""), errors)
       assert(errors.contains("./Foo.md"), errors)
+  }
+
+  test("a bare name in the linking folder beats a root file") {
+    withSite(Seq(
+      "index.md" -> "Home.\n",
+      "Foo.md" -> "Root body.\n",
+      "notes/index.md" -> "[bare](Foo.md)\n",
+      "notes/Foo.md" -> "Notes body.\n"
+    )): (site, dir) =>
+      val notesSource: String = source(dir, "notes/index.md")
+      assert(notesSource.contains("](Foo.md)"))
+      assert(!notesSource.contains("./Foo.md"))
+      val notes = sourcePage(site, Seq("notes", "index"))
+      val notesFoo = sourcePage(site, Seq("notes", "Foo"))
+      val rootFoo = sourcePage(site, Seq("Foo"))
+      val body: String = pageBody(pageHtml(dir, notes))
+      assert(body.contains(s"""href="${notesFoo.publishedPath}""""), body)
+      assert(!body.contains(s"""href="${rootFoo.publishedPath}""""), body)
+  }
+
+  test("a shared bare name is the source path with the fewest segments") {
+    withSite(Seq(
+      "index.md" -> "Home.\n",
+      "other/index.md" -> "[bare](Foo.md)\n",
+      "b/c/Foo.md" -> "Deep body.\n",
+      "a/Foo.md" -> "Short body.\n"
+    )): (site, dir) =>
+      val linkingSource: String = source(dir, "other/index.md")
+      assert(linkingSource.contains("](Foo.md)"))
+      assert(!linkingSource.contains("./Foo.md"))
+      val linking = sourcePage(site, Seq("other", "index"))
+      val short = sourcePage(site, Seq("a", "Foo"))
+      val deep = sourcePage(site, Seq("b", "c", "Foo"))
+      val body: String = pageBody(pageHtml(dir, linking))
+      assert(body.contains(s"""href="${short.publishedPath}""""), body)
+      assert(!body.contains(s"""href="${deep.publishedPath}""""), body)
+  }
+
+  test("a shared bare name with the same depth uses source path spelling") {
+    withSite(Seq(
+      "index.md" -> "Home.\n",
+      "other/index.md" -> "[bare](Foo.md)\n",
+      "notes/Foo.md" -> "Notes body.\n",
+      "notes-extra/Foo.md" -> "Extra body.\n"
+    )): (site, dir) =>
+      val linkingSource: String = source(dir, "other/index.md")
+      assert(linkingSource.contains("](Foo.md)"))
+      assert(!linkingSource.contains("./Foo.md"))
+      val linking = sourcePage(site, Seq("other", "index"))
+      val notesFoo = sourcePage(site, Seq("notes", "Foo"))
+      val extraFoo = sourcePage(site, Seq("notes-extra", "Foo"))
+      val body: String = pageBody(pageHtml(dir, linking))
+      assert(body.contains(s"""href="${extraFoo.publishedPath}""""), body)
+      assert(!body.contains(s"""href="${notesFoo.publishedPath}""""), body)
   }
 
   test("inline-list prose resolves a markdown link from the absorbed file") {
