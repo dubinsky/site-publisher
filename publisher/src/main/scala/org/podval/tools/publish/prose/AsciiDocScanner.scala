@@ -25,13 +25,16 @@ object AsciiDocScanner:
 
   /** Consumed length and the tokens that replace that slice. */
   private def atom(rest: String): Option[(Int, List[Token])] =
-    escaped(rest)
-      .orElse(passthrough(rest))
-      .orElse(monospace(rest))
-      .orElse(footnote(rest))
-      .orElse(macroOrAnchor(rest))
-      .orElse(urlOrAttribute(rest))
+    literalAtom(rest)
       .orElse(formatting(rest))
+      .orElse(linkAtom(rest))
+
+  /** Opener is not an emphasis mark: escape, passthrough, code, footnote. */
+  private def literalAtom(rest: String): Option[(Int, List[Token])] =
+    escaped(rest).orElse(passthrough(rest)).orElse(monospace(rest)).orElse(footnote(rest))
+
+  private def linkAtom(rest: String): Option[(Int, List[Token])] =
+    macroOrAnchor(rest).orElse(urlOrAttribute(rest))
 
   private def escaped(rest: String): Option[(Int, List[Token])] =
     if rest.startsWith("\\") && rest.length > 1 then
@@ -94,11 +97,11 @@ object AsciiDocScanner:
       val end: Int = at + close.length
       Some((end, List(Token.Atom(rest.substring(0, end)))))
 
+  private val bareUrl = """^(?:https?|file|ftp|irc)://\S+""".r
+  private val email = """^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}""".r
+
   private def urlOrAttribute(rest: String): Option[(Int, List[Token])] =
-    val link = List(
-      """^(?:https?|file|ftp|irc)://\S+""".r,
-      """^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}""".r
-    ).flatMap(_.findPrefixMatchOf(rest)).headOption
+    val link = List(bareUrl, email).flatMap(_.findPrefixMatchOf(rest)).headOption
     link.map: matched =>
       val text: String = matched.matched
       val last: Char = text.charAt(text.length - 1)
@@ -117,11 +120,26 @@ object AsciiDocScanner:
       (end, List(Token.Atom(rest.substring(0, end))))
     .orElse:
       marks.find(rest.startsWith).flatMap: mark =>
-        val close: Int = rest.indexOf(mark, mark.length)
-        if close < 0 then None
-        else
+        closeOf(rest, mark).map: close =>
           val end: Int = close + mark.length
-          Some((end, ProseLayout.withGlue(tokens(rest.substring(mark.length, close)), mark, mark)))
+          (end, ProseLayout.withGlue(tokens(rest.substring(mark.length, close)), mark, mark))
+
+  /** Closer after atoms. A mark inside a link, code span, or other atom is not it. */
+  private def closeOf(rest: String, mark: String): Option[Int] =
+    def rec(pending: String, offset: Int, prevSpace: Boolean): Option[Int] =
+      if pending.isEmpty then None
+      else if pending.startsWith(mark) then
+        // After a space this mark opens the next span, so it is not the closer.
+        if prevSpace then rec(pending.substring(mark.length), offset + mark.length, false)
+        else Some(offset)
+      else literalAtom(pending).orElse(linkAtom(pending)).map(_._1) match
+        case Some(taken) =>
+          rec(pending.substring(taken), offset + taken, false)
+        case None =>
+          val size: Int = Character.charCount(pending.codePointAt(0))
+          rec(pending.substring(size), offset + size, isSpace(pending.charAt(0)))
+    if rest.length <= mark.length then None
+    else rec(rest.substring(mark.length), mark.length, false)
 
   /** Closer still open at the end. `\#` is literal. `##` wins over `#`. */
   def hashOpen(text: String): Option[String] =

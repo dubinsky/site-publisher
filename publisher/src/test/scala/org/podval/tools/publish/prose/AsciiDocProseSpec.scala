@@ -237,6 +237,52 @@ final class AsciiDocProseSpec extends AnyFunSuite:
     assert(format(source) == "See https://example.com.\nNext sentence.\n")
   }
 
+  test("emphasis around a link keeps its marks") {
+    val gradle: String =
+      "* _https://github.com/gradle/gradle/pull/32656[pull/32656]_\n" +
+        "  https://github.com/gradle/gradle/issues/32666[issues/32666] " +
+        "_Allow alternatives to ForkingTestClassProcessor._\n"
+    val gradleOut: String =
+      "* _https://github.com/gradle/gradle/pull/32656[pull/32656]_ " +
+        "https://github.com/gradle/gradle/issues/32666[issues/32666]\n" +
+        "  _Allow alternatives to ForkingTestClassProcessor._\n"
+    assert(format(gradle) == gradleOut)
+    assert(format(gradleOut) == gradleOut)
+    assert(structure(gradle) == structure(gradleOut))
+
+    val wrapped: String =
+      """* _https://github.com/scala-js/scala-js/pull/5132[pull/5132]_ _JUnit: populate
+        |  sbt.testing.Event.throwable on test failure._ Thank you.
+        |""".stripMargin
+    val wrappedOut: String =
+      "* _https://github.com/scala-js/scala-js/pull/5132[pull/5132]_ " +
+        "_JUnit: populate sbt.testing.Event.throwable on test\n" +
+        "  failure._ Thank you.\n"
+    assert(format(wrapped) == wrappedOut)
+    assert(format(wrappedOut) == wrappedOut)
+
+    val adjacent: String = "_https://example.com[text]_ _Title here._\n"
+    assert(format(adjacent) == adjacent)
+    val between: String =
+      "See _https://example.com[text]_ next link https://example.com/a[a] and _Title here._\n"
+    assert(format(between) == between)
+    // The `_` in `a_b` is inside the URL. Closing there glues the next opener onto `next`.
+    val inside: String = "See _https://example.com/a_b_ next _Title._\n"
+    assert(format(inside) == "See _https://example.com/a_b_ next _Title._\n")
+    val strong: String = "**https://example.com/a_b[text]** stays.\n"
+    assert(format(strong) == strong)
+    val xref: String = "See _xref:a_b.adoc[here]_ next _Title._\n"
+    assert(format(xref) == "See _xref:a_b.adoc[here]_ next _Title._\n")
+    val mail: String = "See _user@example.com_ today.\n"
+    assert(format(mail) == mail)
+    val sentence: String = "_Hello world. Next sentence._\n"
+    assert(format(sentence) == "_Hello world.\nNext sentence._\n")
+    assert(format(format(sentence)) == format(sentence))
+
+    val opener: String = "_https://example.com[text] and _more_.\n"
+    assert(format(opener) == "_https://example.com[text] and _more_.\n")
+  }
+
   test("a description marker after a sentence end is not a lead-in") {
     assert(!AsciiDocLeadIn.matches("Hello world. See the operator:: now. Next."))
     assert(AsciiDocLeadIn.matches("See the operator:: now"))

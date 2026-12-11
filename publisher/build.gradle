@@ -24,7 +24,7 @@ podvalPublish {
   inceptionYear = '2026'
 }
 
-String zioBlocksVersion = '0.0.56'
+String zioBlocksVersion = '0.0.58'
 String flexMarkVersion = '0.64.8'
 
 dependencies {
