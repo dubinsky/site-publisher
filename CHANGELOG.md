@@ -7,6 +7,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- A Markdown link or HTML `<a href>` whose path ends in `.md` or `.markdown` is that source file; `%20` is a space; `./`
+  and `../` are relative to the file that contains the link; a bare name that is not in that folder or at the site root
+  is the shortest source path.
 - Body type falls back through DejaVu Serif, Liberation Serif, Georgia, and Times New Roman to `serif`.
   A missing webfont no longer continues into the system sans stack.
 - A Markdown `query` fence is published as the pages that match.

@@ -460,6 +460,10 @@ Wiki links in Obsidian:
 - can they be split between the lines?
 - do they support any kind of agglutination?
 
+A Markdown link or HTML `<a href>` whose path ends in `.md` or `.markdown` is that source file; `%20` is a space; `./`
+and `../` are relative to the file that contains the link; a bare name that is not in that folder or at the site root is
+the shortest source path.
+
 [#entities]
 == Entities
 
