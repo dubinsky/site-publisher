@@ -8,7 +8,7 @@ import org.podval.tools.publish.path.{Href, LinkTarget, Path}
 import org.podval.tools.publish.prose.ProseOptions
 import org.podval.tools.publish.layout.SiteLayout
 import org.podval.tools.publish.page.{AuthoredHarvest, EmbeddedAsset, Errors, MarkupPage, PageContent, PdfPage,
-  Posts, SiteChrome, Tags}
+  Posts, QueryBlock, SiteChrome, Tags}
 import org.podval.tools.publish.util.{Files, Git, Http, Ignore, Logging, ObsidianConfig}
 import org.podval.xml.{Xml, XmlParser}
 import org.podval.xml.dsl.{*, given}
@@ -127,6 +127,7 @@ final class Site(options: SiteOptions) extends HeadContribution:
   val git: Git = Git(sourceDirectory)
   val backLinks: BackLinks = BackLinks()
   val transclusions: TransclusionEdges = TransclusionEdges()
+  val queryBlock: QueryBlock = QueryBlock(this)
   val categories: Categories = Categories()
   val tags: Tags = Tags(this)
   val posts: Posts = Posts(this)
@@ -330,6 +331,8 @@ final class Site(options: SiteOptions) extends HeadContribution:
       s"see=${detected.apparatus.contains(Apparatus.See)} " +
       s"kinds=${detected.apparatus.map(_.token).mkString(" ")}"
     )
+
+    queryBlock.harvest()
 
   private var playwrightVar: Option[Playwright] = None
   def playwright: Playwright = synchronized:

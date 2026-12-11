@@ -52,7 +52,9 @@ object Highlights:
   // No CDN grammar (or handled by another library).
   private val unsupported: Set[String] = Set(
     "liquid",   // not in highlight.js
-    LanguageClass.mermaid   // rendered by Pele, not highlight.js
+    LanguageClass.mermaid,  // rendered by Pele, not highlight.js
+    LanguageClass.query,    // replaced with search results
+    LanguageClass.tasks     // replaced with a task list
   )
 
   private val aliases: Map[String, String] = Map(

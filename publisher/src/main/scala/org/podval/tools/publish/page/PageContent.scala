@@ -211,12 +211,13 @@ final class PageContent private(
       source.page
     )
 
-    val (expanded: Xml.Element, extraFootnotes: Map[String, Footnote]) = TransclusionExpand.expand(
+    val (transcluded: Xml.Element, extraFootnotes: Map[String, Footnote]) = TransclusionExpand.expand(
       selected,
       this,
       sectionId,
       isTerminal
     )
+    val expanded: Xml.Element = source.page.site.queryBlock.expand(transcluded, this, report = !isChunked)
 
     val combined: Map[String, Footnote] = footnotes ++ extraFootnotes
     // Collector index and document header are page chrome, not layout tables.

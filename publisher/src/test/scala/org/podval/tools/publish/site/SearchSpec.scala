@@ -243,7 +243,7 @@ final class SearchSpec extends AnyFunSuite:
       assert(File(target, "search.html").isFile)
       assert(File(target, "search.json").isFile)
       val json: String = read(target, "search.json")
-      assert(json.startsWith("""{"version":1,"records":["""), json)
+      assert(json.startsWith("""{"version":2,"records":["""), json)
       val one: String = record(json, "/archive/rgada/282.html")
       val two: String = record(json, "/archive/rgada/400.html")
       val range: String = record(json, "/archive/rgada/283.html")

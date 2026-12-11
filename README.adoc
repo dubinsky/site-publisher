@@ -1280,6 +1280,39 @@ Year, archive, and language filters combine with the query.
 A record with no language stays visible when a language is selected.
 A record with no year or no archive is hidden when that filter is selected.
 
+A Markdown `query` fence is replaced with links to the pages that match, in `ul.query-results`.
+`/search` evaluates the same language in the browser.
+Words combine with AND.
+A quoted phrase is those words in order.
+`OR` is uppercase.
+Parentheses group.
+A leading `-` excludes the next term.
+`file:`, `path:`, `tag:`, `task:`, `task-todo:`, and `task-done:` take the argument against the colon.
+A space after the colon is a separate word.
+`file:` and `path:` are case-insensitive parts of the source file name and the source path.
+`tag:` matches a front-matter tag and a tag under it, so `work` matches `work` and `work/a`.
+`myjob/work` matches the tag `myjob`.
+Inline `#hashtags` are not tags.
+`task:` matches one checkbox.
+`task-todo:` matches an open checkbox, and `task-done:` matches a checked one.
+`task-todo:` with nothing after the colon matches any open checkbox.
+`task:(call email)` needs both words in the same checkbox.
+`task:(call OR email)` needs either word in one checkbox.
+`line:`, `section:`, `block:`, a property query, and a regular expression stay ordinary words.
+A blank `query` fence, and a query that matches nothing, is `p.query-empty`.
+The text is `No matches`.
+An unclosed quote, an unclosed parenthesis, an extra parenthesis, or a missing term stays the fence and is an unknown
+query error.
+`/search` shows no matches for that broken query.
+`exclude-path-prefixes` applies to `/search` and to a `query` fence.
+
+[source,markdown]
+----
+```query
+tag:#work task-todo:call
+```
+----
+
 Do not author `search.md` or `search.adoc` when search is enabled.
 `SearchPage` is added before the scan, so that file collides in `claimPage`, not in `installPrefixAlias`.
 When search is off, `search.md` is an ordinary page.
@@ -1543,6 +1576,28 @@ HTML::
 
 Unchecked `[ ]` and checked `[x]` items in a list.
 The static site shows disabled checkboxes.
+
+A Markdown `tasks` fence is replaced with the checkboxes that match.
+Those checkboxes are disabled, and each line links to the page that contains that checkbox.
+The instructions are `done`, `not done`, `sort by due`, and `sort by priority`.
+A blank fence is every checkbox on a published page, including a page excluded from search.
+Any other line stays the fence and is an unknown query error.
+A due date on the checkbox line is `📅` followed by `YYYY-MM-DD`.
+A task with no due date sorts after every dated task.
+Priority marks are `🔺` for highest, `⏫` for high, `🔼` for medium, no mark for normal, `🔽` for low, and `⏬` for lowest.
+When a line has two marks, the higher priority wins.
+The first `sort by` line is the primary key.
+Text in a nested list is not part of the parent checkbox.
+A fence brought in by transclusion is expanded on the page that includes it.
+
+[source,markdown]
+----
+```tasks
+not done
+sort by due
+sort by priority
+```
+----
 
 Markdown:: GFM / FlexMark Task List Extension (Obsidian supports them natively):
 +

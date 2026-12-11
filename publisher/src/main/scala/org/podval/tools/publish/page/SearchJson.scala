@@ -1,6 +1,6 @@
 package org.podval.tools.publish.page
 
-import org.podval.tools.publish.markup.{PlainText, TeiDate}
+import org.podval.tools.publish.markup.{PlainText, SearchQuery, TaskQuery, TeiDate}
 import org.podval.tools.publish.path.Path
 import org.podval.tools.publish.site.Site
 import org.podval.tools.publish.util.{Icon, Json}
@@ -14,10 +14,12 @@ final class SearchJson(site: Site) extends SyntheticAsset(site, SearchJson.path)
 
 object SearchJson:
   val path: Path = Path("search").withExtension("json")
-  val version: Int = 1
+  val version: Int = 2
   private val warnCharacters: Int = 8000000
 
-  private final class Record(
+  private[publish] final case class TaskBit(text: String, done: Boolean)
+
+  private[publish] final class Record(
     val href: String,
     val title: String,
     val kind: SearchKind,
@@ -28,11 +30,27 @@ object SearchJson:
     val path: String,
     val lang: String,
     val text: String,
+    val fileName: String,
+    val source: String,
+    val tags: Seq[String],
+    val tasks: Seq[TaskBit],
     val target: Option[String]
   )
 
+  def collect(site: Site, tasks: Seq[TaskQuery.Listed]): Seq[Record] =
+    site.pages.pages.flatMap(page => asRecord(page, tasks)).sortBy(_.href)
+
+  def hit(record: Record): SearchQuery.Hit =
+    SearchQuery.Hit(
+      tokens = SearchQuery.tokens(record.text),
+      tags = record.tags,
+      fileName = record.fileName,
+      sourcePath = record.source,
+      tasks = record.tasks.map(task => SearchQuery.TaskText(SearchQuery.tokens(task.text), task.done))
+    )
+
   def emit(site: Site): String =
-    val records: Seq[Record] = site.pages.pages.flatMap(asRecord).sortBy(_.href)
+    val records: Seq[Record] = site.queryBlock.records
     val characters: Int = records.map(_.text.length).sum
     val json: String =
       Json.obj(Seq("version" -> version.toString, "records" -> Json.arr(records.map(recordJson))))
@@ -44,16 +62,18 @@ object SearchJson:
       )
     json
 
-  private def asRecord(page: Page): Option[Record] =
+  private def asRecord(page: Page, tasks: Seq[TaskQuery.Listed]): Option[Record] =
     GraphOwner.included(page, page.site.config.search.excludePathPrefixes)
       .filterNot(_.isReading)
-      .flatMap(recordOf)
+      .flatMap: owner =>
+        val href: String = owner.publishedPath.toString
+        recordOf(owner, tasks.filter(_.href == href))
 
-  private def recordOf(page: FullMarkupPage): Option[Record] =
+  private def recordOf(page: FullMarkupPage, tasks: Seq[TaskQuery.Listed]): Option[Record] =
     kindOf(page) match
       case None => None
       case Some(kind) =>
-        textOf(page, kind).map(text => build(page, kind, text))
+        textOf(page, kind).map(text => build(page, kind, text, tasks))
 
   private def kindOf(page: FullMarkupPage): Option[SearchKind] =
     ContentKind.of(page) match
@@ -82,7 +102,12 @@ object SearchJson:
     else if abstractText.isEmpty then title
     else s"$title\n$abstractText"
 
-  private def build(page: FullMarkupPage, kind: SearchKind, text: String): Record =
+  private def build(
+    page: FullMarkupPage,
+    kind: SearchKind,
+    text: String,
+    tasks: Seq[TaskQuery.Listed]
+  ): Record =
     val (date, years) = whenOf(page, kind)
     val (archive, archiveLabel) = archiveOf(page)
     Record(
@@ -96,8 +121,15 @@ object SearchJson:
       path = pathLabel(page),
       lang = langOf(page),
       text = text,
+      fileName = fileLabel(page),
+      source = page.sourcePath.map(_.toString).getOrElse(""),
+      tags = page.tags,
+      tasks = tasks.map(task => TaskBit(task.text, task.done)),
       target = NamedWindows.targetAttr(page)
     )
+
+  private def fileLabel(page: Page): String =
+    page.sourcePath.map(source => source.fileName + source.extensionString).getOrElse(page.fileName)
 
   private def whenOf(page: FullMarkupPage, kind: SearchKind): (String, Seq[Int]) = kind match
     case SearchKind.Document =>
@@ -141,6 +173,16 @@ object SearchJson:
       "archiveLabel" -> Json.string(record.archiveLabel),
       "path" -> Json.string(record.path),
       "lang" -> Json.string(record.lang),
-      "text" -> Json.string(record.text)
+      "text" -> Json.string(record.text),
+      "file" -> Json.string(record.fileName),
+      "source" -> Json.string(record.source),
+      "tags" -> Json.arr(record.tags.map(Json.string)),
+      "tasks" -> Json.arr(record.tasks.map(taskJson))
     ) ++ record.target.toList.map(name => "target" -> Json.string(name))
     Json.obj(fields)
+
+  private def taskJson(task: TaskBit): String =
+    Json.obj(Seq(
+      "text" -> Json.string(task.text),
+      "done" -> (if task.done then "true" else "false")
+    ))

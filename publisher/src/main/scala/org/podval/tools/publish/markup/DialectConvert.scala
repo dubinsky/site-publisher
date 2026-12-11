@@ -22,6 +22,8 @@ private[publish] object LanguageClass:
   val prefix: String = "language"
   val mermaid: String = "mermaid"
   val mermaidClass: String = s"$prefix-$mermaid"
+  val query: String = "query"
+  val tasks: String = "tasks"
 
   enum Block derives CanEqual:
     case Inline, WhenNewline, Always

@@ -23,9 +23,9 @@ export function run() {
   var year = params.get("year") || "";
   var archive = params.get("archive") || "";
   var lang = params.get("lang") || "";
-  var tokens = q.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(function (token) {
-    return token.length > 0;
-  });
+  // Same page-level language as SearchQuery.scala. A blank query is not a search.
+  var parsed = parseQuery(q);
+  var tokens = parsed.words;
   var records = [];
   form.addEventListener("change", applyFilters);
   form.addEventListener("submit", function (event) {
@@ -38,7 +38,7 @@ export function run() {
   }).then(function (data) {
     records = data.records || [];
     records.forEach(function (record) {
-      record._tokens = tokenSet(record.text || "");
+      record._tokens = tokenList(record.text || "");
     });
     fillSelect(yearSelect, yearOptions(records), year);
     fillSelect(archiveSelect, archiveOptions(records), archive);
@@ -70,8 +70,12 @@ export function run() {
 
   function render() {
     while (hits.firstChild) hits.removeChild(hits.firstChild);
-    if (tokens.length === 0) {
+    if (!q.trim()) {
       status.textContent = typeQuery;
+      return;
+    }
+    if (!parsed.ok) {
+      status.textContent = noMatches;
       return;
     }
     var matched = records.filter(matches);
@@ -83,12 +87,7 @@ export function run() {
   }
 
   function matches(record) {
-    var set = record._tokens || {};
-    var i = 0;
-    while (i < tokens.length) {
-      if (!set[tokens[i]]) return false;
-      i += 1;
-    }
+    if (!matchNode(parsed.node, record, { kind: "text", tokens: record._tokens || [] })) return false;
     if (year && (record.years || []).indexOf(Number(year)) < 0) return false;
     if (archive && record.archive !== archive) return false;
     if (lang && record.lang && record.lang !== lang) return false;
@@ -171,10 +170,308 @@ function tokenSpans(text) {
   });
 }
 
-function tokenSet(text) {
-  var set = Object.create(null);
-  tokenSpans(text).forEach(function (span) { set[span.raw.toLowerCase()] = true; });
-  return set;
+function tokenList(text) {
+  return String(text || "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(function (part) { return part; });
+}
+
+// Grammar matches SearchQuery.scala. Operators stick to the colon: `task-todo:call`.
+export function parseQuery(text) {
+  if (!text || !String(text).trim()) return { ok: false, node: null, words: [] };
+  var parsed = parseOr(String(text));
+  if (!parsed.ok) return { ok: false, node: null, words: [] };
+  var left = skip(parsed.rest);
+  if (!left) return { ok: true, node: parsed.node, words: wordsOf(parsed.node) };
+  return { ok: false, node: null, words: [] };
+}
+
+export function matchRecord(node, record) {
+  return matchNode(node, record, { kind: "text", tokens: record._tokens || tokenList(record.text || "") });
+}
+
+function parseOr(text) {
+  var first = parseAnd(text);
+  if (!first.ok) return first;
+  var nodes = [first.node];
+  var rest = first.rest;
+  while (peekOr(rest)) {
+    var next = parseAnd(dropOr(rest));
+    if (!next.ok) return next;
+    nodes.push(next.node);
+    rest = next.rest;
+  }
+  return { ok: true, node: nodes.length === 1 ? nodes[0] : { kind: "or", nodes: nodes }, rest: skip(rest) };
+}
+
+function parseAnd(text) {
+  var nodes = [];
+  var rest = text;
+  while (true) {
+    var skipped = skip(rest);
+    if (!skipped || skipped.charAt(0) === ")" || peekOr(skipped)) {
+      if (!nodes.length) return { ok: false };
+      return { ok: true, node: nodes.length === 1 ? nodes[0] : { kind: "and", nodes: nodes }, rest: skipped };
+    }
+    var atom = parseAtom(skipped);
+    if (!atom.ok) return atom;
+    nodes.push(atom.node);
+    rest = atom.rest;
+  }
+}
+
+function parseAtom(text) {
+  var skipped = skip(text);
+  if (skipped.charAt(0) === "(") return parseGroup(skipped.substring(1));
+  if (skipped.charAt(0) === "\"") {
+    var quoted = parseQuoted(skipped.substring(1));
+    if (!quoted.ok) return quoted;
+    return { ok: true, node: phraseNode(quoted.raw), rest: quoted.rest };
+  }
+  if (skipped.charAt(0) === "-" && boundaryAfterDash(skipped)) {
+    var negated = parseAtom(skipped.substring(1));
+    if (!negated.ok) return negated;
+    return { ok: true, node: { kind: "not", node: negated.node }, rest: negated.rest };
+  }
+  var lexeme = readLexeme(skipped);
+  var negatedLexeme = lexeme.text.charAt(0) === "-" && lexeme.text.length > 1;
+  var body = negatedLexeme ? lexeme.text.substring(1) : lexeme.text;
+  var node = lexemeNode(body, lexeme.rest);
+  if (!node.ok) return node;
+  if (negatedLexeme) node = { ok: true, node: { kind: "not", node: node.node }, rest: node.rest };
+  return node;
+}
+
+function parseGroup(text) {
+  var inner = parseOr(text);
+  if (!inner.ok) return inner;
+  var skipped = skip(inner.rest);
+  if (skipped.charAt(0) !== ")") return { ok: false };
+  return { ok: true, node: inner.node, rest: skipped.substring(1) };
+}
+
+function lexemeNode(body, rest) {
+  var split = operatorSplit(body);
+  if (!split) return { ok: true, node: bare(body), rest: rest };
+  if (split.inline) return { ok: true, node: { kind: "in", field: split.field, node: inlineNode(split.field, split.inline) }, rest: rest };
+  var skipped = skip(rest);
+  if (skipped.charAt(0) === "(") {
+    var group = parseGroup(skipped.substring(1));
+    if (!group.ok) return group;
+    return { ok: true, node: { kind: "in", field: split.field, node: group.node }, rest: group.rest };
+  }
+  if (skipped.charAt(0) === "\"") {
+    var quoted = parseQuoted(skipped.substring(1));
+    if (!quoted.ok) return quoted;
+    return { ok: true, node: { kind: "in", field: split.field, node: quotedArgument(split.field, quoted.raw) }, rest: quoted.rest };
+  }
+  return { ok: true, node: { kind: "in", field: split.field, node: { kind: "any" } }, rest: rest };
+}
+
+function operatorSplit(body) {
+  var colon = body.indexOf(":");
+  if (colon <= 0) return null;
+  var field = fieldOf(body.substring(0, colon));
+  if (!field) return null;
+  return { field: field, inline: body.substring(colon + 1) };
+}
+
+function fieldOf(name) {
+  switch (name.toLowerCase()) {
+    case "file": return "file";
+    case "path": return "path";
+    case "tag": return "tag";
+    case "task": return "task";
+    case "task-todo": return "task-todo";
+    case "task-done": return "task-done";
+    default: return "";
+  }
+}
+
+function inlineNode(field, raw) {
+  if (field === "file" || field === "path") return { kind: "substr", text: raw };
+  if (field === "tag") return { kind: "word", text: raw };
+  return bare(raw);
+}
+
+function quotedArgument(field, raw) {
+  if (field === "file" || field === "path" || field === "tag") return { kind: "substr", text: raw };
+  return phraseNode(raw);
+}
+
+function phraseNode(raw) {
+  var parts = tokenList(raw);
+  if (!parts.length) return { kind: "word", text: "" };
+  return { kind: "phrase", tokens: parts, raw: raw };
+}
+
+function bare(body) {
+  var parts = tokenList(body);
+  if (!parts.length) return { kind: "word", text: "" };
+  if (parts.length === 1) return { kind: "word", text: parts[0] };
+  return { kind: "and", nodes: parts.map(function (part) { return { kind: "word", text: part }; }) };
+}
+
+function boundaryAfterDash(text) {
+  if (text.length === 1) return true;
+  var next = text.charAt(1);
+  return /\s/.test(next) || next === "(" || next === ")" || next === "\"";
+}
+
+function peekOr(text) {
+  return readLexeme(skip(text)).text === "OR";
+}
+
+function dropOr(text) {
+  return readLexeme(skip(text)).rest;
+}
+
+function readLexeme(text) {
+  var i = 0;
+  while (i < text.length) {
+    var ch = text.charAt(i);
+    if (/\s/.test(ch) || ch === "(" || ch === ")" || ch === "\"") break;
+    i += 1;
+  }
+  return { text: text.substring(0, i), rest: text.substring(i) };
+}
+
+function skip(text) {
+  return String(text || "").replace(/^\s+/, "");
+}
+
+function parseQuoted(text) {
+  var acc = "";
+  var i = 0;
+  while (i < text.length) {
+    if (text.charAt(i) === "\\" && text.charAt(i + 1) === "\"") {
+      acc += "\"";
+      i += 2;
+    } else if (text.charAt(i) === "\"") {
+      return { ok: true, raw: acc, rest: text.substring(i + 1) };
+    } else {
+      acc += text.charAt(i);
+      i += 1;
+    }
+  }
+  return { ok: false };
+}
+
+function wordsOf(node) {
+  var words = [];
+  function loop(current, skipped) {
+    if (!current) return;
+    if (current.kind === "not") { loop(current.node, true); return; }
+    if (current.kind === "in" && (current.field === "file" || current.field === "path")) return;
+    if (current.kind === "in") { loop(current.node, skipped); return; }
+    if (current.kind === "and" || current.kind === "or") {
+      current.nodes.forEach(function (child) { loop(child, skipped); });
+      return;
+    }
+    if (skipped) return;
+    if (current.kind === "word" && current.text) words.push(current.text);
+    if (current.kind === "phrase") current.tokens.forEach(function (part) { words.push(part); });
+  }
+  loop(node, false);
+  return words;
+}
+
+function matchNode(node, record, mode) {
+  if (!node) return false;
+  if (node.kind === "any") return true;
+  if (node.kind === "not") return !matchNode(node.node, record, mode);
+  if (node.kind === "and") {
+    var i = 0;
+    while (i < node.nodes.length) {
+      if (!matchNode(node.nodes[i], record, mode)) return false;
+      i += 1;
+    }
+    return true;
+  }
+  if (node.kind === "or") {
+    var j = 0;
+    while (j < node.nodes.length) {
+      if (matchNode(node.nodes[j], record, mode)) return true;
+      j += 1;
+    }
+    return false;
+  }
+  if (node.kind === "word") return wordHit(node.text, mode);
+  if (node.kind === "phrase") return phraseHit(node, mode);
+  if (node.kind === "substr") return substrHit(node.text, mode);
+  if (node.kind === "in") return inHit(node, record);
+  return false;
+}
+
+function wordHit(text, mode) {
+  if (mode.kind === "text") return !!text && mode.tokens.indexOf(text) >= 0;
+  if (mode.kind === "substr") return mode.haystack.indexOf(String(text).toLowerCase()) >= 0;
+  return tagHit(mode.tags, text);
+}
+
+function phraseHit(node, mode) {
+  if (mode.kind === "text") return node.tokens.length > 0 && contiguous(mode.tokens, node.tokens);
+  if (mode.kind === "substr") return mode.haystack.indexOf(String(node.raw).toLowerCase()) >= 0;
+  return tagHit(mode.tags, node.raw);
+}
+
+function substrHit(text, mode) {
+  var needle = String(text).toLowerCase();
+  if (!needle) return false;
+  if (mode.kind === "substr") return mode.haystack.indexOf(needle) >= 0;
+  if (mode.kind === "tag") return tagHit(mode.tags, text);
+  return mode.tokens.indexOf(needle) >= 0;
+}
+
+function inHit(node, record) {
+  if (node.field === "file") {
+    return matchNode(node.node, record, { kind: "substr", haystack: String(record.file || "").toLowerCase() });
+  }
+  if (node.field === "path") {
+    return matchNode(node.node, record, { kind: "substr", haystack: String(record.source || "").toLowerCase() });
+  }
+  if (node.field === "tag") {
+    return matchNode(node.node, record, { kind: "tag", tags: (record.tags || []).map(normalizeTag) });
+  }
+  var tasks = record.tasks || [];
+  var k = 0;
+  while (k < tasks.length) {
+    var task = tasks[k];
+    var open = node.field === "task" || (node.field === "task-todo" && !task.done) || (node.field === "task-done" && task.done);
+    if (open && matchNode(node.node, record, { kind: "text", tokens: tokenList(task.text || "") })) return true;
+    k += 1;
+  }
+  return false;
+}
+
+function tagHit(tags, query) {
+  var wanted = normalizeTag(query);
+  if (!wanted) return false;
+  var i = 0;
+  while (i < tags.length) {
+    if (tags[i] === wanted || tags[i].indexOf(wanted + "/") === 0) return true;
+    i += 1;
+  }
+  return false;
+}
+
+function normalizeTag(tag) {
+  var trimmed = String(tag || "").trim().toLowerCase();
+  if (trimmed.charAt(0) === "#") return trimmed.substring(1);
+  return trimmed;
+}
+
+function contiguous(haystack, needle) {
+  var i = 0;
+  while (i + needle.length <= haystack.length) {
+    var same = true;
+    var j = 0;
+    while (j < needle.length) {
+      if (haystack[i + j] !== needle[j]) { same = false; break; }
+      j += 1;
+    }
+    if (same) return true;
+    i += 1;
+  }
+  return false;
 }
 
 function yearOptions(records) {

@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- A Markdown `query` fence is published as the pages that match.
+  `/search` understands phrases, `OR`, exclusion, and `tag`, `path`, `file`, `task`, `task-todo`, and `task-done`.
+  A `tasks` fence publishes the matching checkboxes for `done`, `not done`, `sort by due`, and `sort by priority`.
+  An unknown instruction stays code and is an unknown query error.
 - Pretty-print leaves a Unicode box-drawing table as written, and a Kramdown block IAL on its own line.
   A Markdown task item stays on one physical line.
   A sentence that starts with a wiki link starts on its own line.
