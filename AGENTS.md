@@ -17,6 +17,9 @@ Do not put design essays in the README or author syntax in the Design section.
 - Do not point tests at a real site.
 - This repo's gate is `./gradlew check`.
   It runs the tests and `checkReadmeVersion`.
+- A change to publisher code is not done until each checked-out site has run the gate in that site's `AGENTS.md`.
+  The checkouts are listed under Local checkouts.
+  Skip a directory that is not checked out.
 - Publisher tests are `:org.podval.tools.publisher:test`.
   The project directory is `publisher/`.
   A root `--tests` filter also selects the plugin project and reports that no tests match.
