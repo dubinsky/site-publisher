@@ -47,4 +47,6 @@ A checkout that is not next to those directories tests a different classpath.
 - `/home/dub/OpenTorah/opentorah.org/docs` — https://www.opentorah.org
 - `/home/dub/CognoMath/mathworlds-site` — https://www.mathworlds.org (`cognomath/mathworlds-site`).
 
-CI uses Central, not the local checkout.
+CI includeBuilds `origin/master` of `podval-gradle` and `xml` when this repository's CI runs.
+It does not use the published coordinates for those includes, and it does not use the local sibling checkout.
+A library push does not start this CI.
