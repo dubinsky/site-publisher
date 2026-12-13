@@ -87,6 +87,12 @@ final class SitePublisherPluginTest {
           assert buildDeps.every {
             it.name != 'generateSite' && it.name != 'serveSite' && it.name != 'prettyPrintSite'
           }
+          def check = tasks.named('check').get()
+          assert check.description == 'Runs all checks.'
+          def checkDeps = check.taskDependencies.getDependencies(check)
+          assert checkDeps.any { it.name == 'test' }
+          assert checkDeps.any { it.is(gen) }
+          assert checkDeps.every { it.name != 'serveSite' && it.name != 'prettyPrintSite' }
         }
       }
       """
@@ -95,6 +101,62 @@ final class SitePublisherPluginTest {
     BuildResult result = runner("assertSitePublisher").build();
     assertNotNull(result.task(":assertSitePublisher"));
     assertEquals(TaskOutcome.SUCCESS, result.task(":assertSitePublisher").getOutcome());
+  }
+
+  @Test
+  void checkIsCreatedWhenAbsent() throws IOException {
+    writeProject(
+      """
+      plugins {
+        id 'org.podval.tools.site-publisher'
+      }
+      tasks.register('assertCheck') {
+        doLast {
+          def check = tasks.named('check').get()
+          assert check.group == 'verification'
+          assert check.description == 'Runs all checks.'
+          def deps = check.taskDependencies.getDependencies(check)
+          assert deps.any { it.name == 'generateSite' }
+          assert deps.every { it.name != 'serveSite' && it.name != 'prettyPrintSite' }
+          assert deps.size() == 1
+          assert tasks.findByName('test') == null
+          assert tasks.findByName('build') == null
+          def gen = tasks.named('generateSite', JavaExec).get()
+          assert gen.mainClass.get() == 'org.podval.tools.publish.site.Site'
+        }
+      }
+      """
+    );
+
+    BuildResult result = runner("assertCheck").build();
+    assertNotNull(result.task(":assertCheck"));
+    assertEquals(TaskOutcome.SUCCESS, result.task(":assertCheck").getOutcome());
+  }
+
+  @Test
+  void sitePluginThenJavaLeavesOneCheck() throws IOException {
+    writeProject(
+      """
+      plugins {
+        id 'org.podval.tools.site-publisher'
+        id 'java'
+      }
+      tasks.register('assertCheck') {
+        doLast {
+          def checks = tasks.matching { it.name == 'check' }
+          assert checks.size() == 1
+          def check = checks.iterator().next()
+          def deps = check.taskDependencies.getDependencies(check)
+          assert deps.any { it.name == 'test' }
+          assert deps.any { it.name == 'generateSite' }
+        }
+      }
+      """
+    );
+
+    BuildResult result = runner("assertCheck").build();
+    assertNotNull(result.task(":assertCheck"));
+    assertEquals(TaskOutcome.SUCCESS, result.task(":assertCheck").getOutcome());
   }
 
   @Test

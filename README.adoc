@@ -76,7 +76,10 @@ site {
 `./gradlew serveSite` is the same with `--serve`.
 `./gradlew prettyPrintSite` passes `--pretty-print`, `--width=N`, and `--sentence-per-line` and does not publish `_site`.
 `generateSite` and `serveSite` pass `--pretty-print=false` and do not pass the prose flags.
-Do not make `generateSite` or `prettyPrintSite` a dependency of `build`; Pages CI calls generate explicitly.
+`check` depends on `generateSite`.
+A project without `check` gets one whose only dependency is `generateSite`.
+`serveSite` and `prettyPrintSite` are not dependencies of `check`.
+Do not make `generateSite` or `prettyPrintSite` a dependency of `build`; Pages CI calls `generateSite` explicitly.
 OpenTorah `:docs` keeps `tasks.named('generateSite') { dependsOn generateTables }`.
 
 `site { }` maps to CLI flags (defaults match `SiteOptions`):
@@ -122,8 +125,10 @@ An older library may not accept flags the plugin always passes; a newer one is u
 A local settings-body `includeBuild` of this repo substitutes the library **module** for whatever version string was
 requested.
 
-Site workflows: checkout, setup-java 25, setup-gradle, cache `~/.gradle/ms-playwright`, `./gradlew generateSite` (or
-`:docs:generateSite`), upload `_site` / `docs/_site`, deploy Pages.
+Site workflows: checkout, setup-java 25, setup-gradle, `./gradlew generateSite` (or `:docs:generateSite`), upload
+`_site` / `docs/_site`, deploy Pages.
+Cache `~/.gradle/ms-playwright` on workflows that print a `pdf: true` page (opentorah docs and chumashquestions.org).
+Do not cache it for dub.podval.org, www.podval.org, alter-rebbe.org, or mathworlds-site.
 Pin the plugin version in `build.gradle`.
 Known sites apply the plugin and call `./gradlew generateSite` (or `:docs:generateSite`).
 GitHub Actions can still call `dubinsky/site-publisher/.github/actions/generate@v0.1.0` for repos that do not apply the

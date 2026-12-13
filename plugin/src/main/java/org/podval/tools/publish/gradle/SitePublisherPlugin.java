@@ -12,6 +12,7 @@ import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.jvm.toolchain.JavaLanguageVersion;
 import org.gradle.jvm.toolchain.JavaLauncher;
 import org.gradle.jvm.toolchain.JavaToolchainService;
+import org.gradle.language.base.plugins.LifecycleBasePlugin;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -20,6 +21,7 @@ import java.util.List;
 /**
  * Registers {@code generateSite} / {@code serveSite} / {@code prettyPrintSite} as {@link JavaExec} on a detached
  * {@code sitePublisher} configuration. Does not put the publisher on the consumer compile classpath.
+ * {@code check} depends on {@code generateSite}.
  */
 public final class SitePublisherPlugin implements Plugin<Project> {
   public static final String EXTENSION_NAME = "site";
@@ -72,6 +74,27 @@ public final class SitePublisherPlugin implements Plugin<Project> {
       "Generate the static site and serve it locally", true, false);
     registerSiteExec(project, extension, classpath, java25, PRETTY_PRINT_TASK,
       "Pretty-print authored TEI, DocBook, Markdown, and AsciiDoc sources in place", false, true);
+    attachCheck(project);
+  }
+
+  // Registering check inside apply collides when the Java plugin is applied later in the same build.
+  private static void attachCheck(Project project) {
+    project.getTasks().configureEach(task -> {
+      if (!LifecycleBasePlugin.CHECK_TASK_NAME.equals(task.getName())) {
+        return;
+      }
+      task.dependsOn(project.getTasks().named(GENERATE_TASK));
+    });
+    project.afterEvaluate(evaluated -> {
+      if (evaluated.getTasks().findByName(LifecycleBasePlugin.CHECK_TASK_NAME) != null) {
+        return;
+      }
+      evaluated.getTasks().register(LifecycleBasePlugin.CHECK_TASK_NAME, task -> {
+        task.setGroup(LifecycleBasePlugin.VERIFICATION_GROUP);
+        task.setDescription("Runs all checks.");
+        task.dependsOn(evaluated.getTasks().named(GENERATE_TASK));
+      });
+    });
   }
 
   private static void registerSiteExec(
