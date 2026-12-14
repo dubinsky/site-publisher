@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- Pin org.podval.tools.scalajs 2.5.0.
+
 ## [0.13.0] - 2026-12-13
 
 - AsciiDoc emphasis around a link keeps its marks.
