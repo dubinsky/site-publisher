@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-13
+
 - AsciiDoc emphasis around a link keeps its marks.
   A `_` inside the link is not the closer, and a following span or bare link stays outside.
 - A Markdown link or HTML `<a href>` whose path ends in `.md` or `.markdown` is that source file; `%20` is a space; `./`
