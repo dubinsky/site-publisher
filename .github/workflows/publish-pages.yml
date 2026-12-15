@@ -99,12 +99,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out content repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       # uses: cannot take ${{ }} in the @ref for remote actions, so check out the tool
       # at the chosen ref and invoke the composite action via a local path.
       - name: Check out site-publisher
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           repository: dubinsky/site-publisher
           ref: ${{ inputs.site-publisher-ref }}
