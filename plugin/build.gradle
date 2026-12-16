@@ -1,6 +1,5 @@
 plugins {
   id 'java-gradle-plugin'
-  id 'com.gradle.plugin-publish' version '2.2.1'
   id 'org.podval.conventions'
   id 'org.podval.conventions.publish'
 }
@@ -39,7 +38,6 @@ gradlePlugin {
       implementationClass = 'org.podval.tools.publish.gradle.SitePublisherPlugin'
       displayName = 'Podval Site Publisher'
       description = project.description
-      tags = ['site', 'static-site', 'documentation', 'markdown', 'asciidoc', 'tei']
     }
   }
 }
