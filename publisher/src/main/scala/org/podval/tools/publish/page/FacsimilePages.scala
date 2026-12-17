@@ -2,7 +2,7 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup.{Figure, Messages, Pb}
-import org.podval.tools.publish.path.Path
+import org.podval.tools.publish.path.{Path, UrlPath}
 import org.podval.xml.{CssClass, Xml, XmlAttribute, XmlElement}
 
 /** Per-document facsimile viewer: JPEG URLs and scroller XML. `pb` hrefs are filled at render. */
@@ -69,7 +69,7 @@ object FacsimilePages:
       case None => element
       case Some(viewer) =>
         element.getId.filter(_.nonEmpty).fold(element): id =>
-          val linked: Xml.Element = element.setHref(s"${viewer.publishedPath}#$id")
+          val linked: Xml.Element = element.setHref(UrlPath.encodeUrl(viewer.publishedPath.toString, Some(id)))
           val targeted: Xml.Element = NamedWindows.targetAttr(viewer).fold(
             linked.set(XmlAttribute.Target, facsimileTarget)
           )(name => linked.set(XmlAttribute.Target, name))
@@ -141,7 +141,7 @@ object FacsimilePages:
       .set("loading", "lazy")
     val link: Xml.Element =
       val a: Xml.Element = Xml.element(XmlElement.A)
-        .setHref(s"${document.publishedPath}#$id")
+        .setHref(UrlPath.encodeUrl(document.publishedPath.toString, Some(id)))
         .setChildren(Seq(img: Xml.Node))
       NamedWindows.targetAttr(document).fold(a.set(XmlAttribute.Target, textTarget))(name =>
         a.set(XmlAttribute.Target, name)

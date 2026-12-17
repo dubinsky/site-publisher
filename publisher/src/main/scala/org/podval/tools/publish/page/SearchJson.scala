@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
 import org.podval.tools.publish.markup.{PlainText, SearchQuery, TaskQuery, TeiDate}
-import org.podval.tools.publish.path.Path
+import org.podval.tools.publish.path.{Path, UrlPath}
 import org.podval.tools.publish.site.Site
 import org.podval.tools.publish.util.{Icon, Json}
 import org.podval.xml.Xml
@@ -164,7 +164,7 @@ object SearchJson:
 
   private def recordJson(record: Record): String =
     val fields: Seq[(String, String)] = Seq(
-      "href" -> Json.string(record.href),
+      "href" -> Json.string(UrlPath.encodePath(record.href)),
       "title" -> Json.string(record.title),
       "kind" -> Json.string(record.kind.token),
       "date" -> Json.string(record.date),

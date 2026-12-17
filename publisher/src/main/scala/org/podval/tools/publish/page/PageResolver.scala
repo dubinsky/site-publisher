@@ -3,7 +3,7 @@ package org.podval.tools.publish.page
 import org.podval.store.{Store, Stores}
 import org.podval.tools.publish.markup
 import org.podval.tools.publish.markup.{AssetRef, EntityKind, HtmlMarkup, PageErrorKind, PageErrorReporter, TeiMarkup}
-import org.podval.tools.publish.path.{Href, LinkTarget, Path, PathMatch}
+import org.podval.tools.publish.path.{Href, LinkTarget, Path, PathMatch, UrlPath}
 import org.podval.tools.publish.site.{Pages, Site}
 import org.podval.tools.publish.util.Strings
 import org.podval.xml.Xml
@@ -286,7 +286,7 @@ private[publish] final class PageResolver(
                 errorReporter.error(PageErrorKind.MissingAsset, s"missing asset '$ref'")
               stripped.add(AssetRef.UnresolvedClass)
             case Some(page) =>
-              val url: String = page.path.toString + fragment.fold("")(f => s"#$f")
+              val url: String = UrlPath.encodeUrl(page.path.toString, fragment)
               stripped.set(attr, url)
 
   private def lookupAsset(href: Href, pathString: String, from: Page, isWiki: Boolean): Option[Page] =

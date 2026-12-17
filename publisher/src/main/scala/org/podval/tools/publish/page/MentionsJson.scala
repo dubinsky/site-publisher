@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
 import org.podval.tools.publish.markup.{EntityKind, EntityList, PageErrorKind, Pb}
-import org.podval.tools.publish.path.Path
+import org.podval.tools.publish.path.{Path, UrlPath}
 import org.podval.tools.publish.site.{Seo, Site}
 import org.podval.tools.publish.util.{Git, Json}
 import org.podval.xml.Xml
@@ -47,7 +47,7 @@ object MentionsJson:
         rel := "alternate",
         `type` := "application/json",
         titleAttr := spec.title,
-        href := page.site.https(jsonPath.toString)
+        href := page.site.https(UrlPath.encodePath(jsonPath.toString))
       )
     val note: Seq[Xml.Element] = noteOf(page).toSeq.map: target =>
       link(rel := "describedby", href := Seo.canonical(target))

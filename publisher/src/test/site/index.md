@@ -13,4 +13,8 @@ This fixture exercises the publisher.
 - [[about]] — HTML
 - [[tei-sample]] — TEI
 - [[docbook-sample]] — DocBook
+- [[About?]] — question mark in the file name
+- [[About?#Mark]] — question mark in the path, raw fragment
+- [[Cloud Notes]] — space in the file name
+- [[книги]] — Cyrillic file name
 

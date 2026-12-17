@@ -1,6 +1,6 @@
 package org.podval.tools.publish.page
 
-import org.podval.tools.publish.path.Path
+import org.podval.tools.publish.path.{Path, UrlPath}
 import org.podval.tools.publish.site.{Site, TransclusionEdge}
 import org.podval.tools.publish.util.{Icon, Json}
 
@@ -60,7 +60,7 @@ object GraphJson:
   private def asVertex(page: Page): Option[FullMarkupPage] =
     GraphOwner.included(page, page.site.config.graph.excludePathPrefixes)
 
-  private def idOf(page: FullMarkupPage): String = page.publishedPath.toString
+  private def idOf(page: FullMarkupPage): String = UrlPath.encodePath(page.publishedPath.toString)
 
   private def kindOf(page: FullMarkupPage): NodeKind =
     ContentKind.of(page) match

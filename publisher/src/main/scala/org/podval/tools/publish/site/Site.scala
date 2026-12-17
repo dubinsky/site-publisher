@@ -4,7 +4,7 @@ import org.podval.metadata.{Language, Term, TermCatalog}
 import org.podval.tools.publish.js.HeadContribution
 import org.podval.tools.publish.markup.{Apparatus, AsciiDocMarkup, Link, PageErrorKind, PageErrorReporter,
   TeiCalendar, Terms}
-import org.podval.tools.publish.path.{Href, LinkTarget, Path}
+import org.podval.tools.publish.path.{Href, LinkTarget, Path, UrlPath}
 import org.podval.tools.publish.prose.ProseOptions
 import org.podval.tools.publish.layout.SiteLayout
 import org.podval.tools.publish.page.{AuthoredHarvest, EmbeddedAsset, Errors, MarkupPage, PageContent, PdfPage,
@@ -25,10 +25,10 @@ final class Site(options: SiteOptions) extends HeadContribution:
 
   override def styleLinks: List[Xml.Element] =
     val main: Xml.Element =
-      link(rel := "stylesheet", href := EmbeddedAsset.mainStyleSheet)
+      link(rel := "stylesheet", href := UrlPath.encodePath(EmbeddedAsset.mainStyleSheet))
     val theme: List[Xml.Element] =
       if pages.contains(themeStylesheetPath) then
-        List(link(rel := "stylesheet", href := themeStylesheetPath.toString))
+        List(link(rel := "stylesheet", href := UrlPath.encodePath(themeStylesheetPath.toString)))
       else
         Nil
     main :: theme

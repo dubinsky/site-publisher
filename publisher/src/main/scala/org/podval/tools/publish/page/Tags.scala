@@ -2,7 +2,7 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup.Messages
-import org.podval.tools.publish.path.Path
+import org.podval.tools.publish.path.{Path, UrlPath}
 import org.podval.tools.publish.site.Site
 import org.podval.tools.publish.util.{Icon, IdGenerator}
 import org.podval.xml.Xml
@@ -39,7 +39,7 @@ final class Tags(site: Site) extends SyntheticMarkupPage(site, Path("tags").html
 
   def tagRef(tag: String): Xml.Element = a(
     className := "page-tag",
-    href := s"$path#${IdGenerator.toId(tag)}",
+    href := UrlPath.encodeUrl(path.toString, Some(IdGenerator.toId(tag))),
     Icon.tag.html,
     tag
   )

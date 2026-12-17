@@ -1220,6 +1220,11 @@ Taken from existing fields: site `title`, `description`, `domain`, `author`, `la
 No image, Facebook, or webmaster keys.
 The canonical URL of a page written as `index.html` is the directory (`/` or `/notes/`) when that directory will not 301
 to another file, and the sitemap `<loc>` uses that same URL.
+Each path segment of an emitted internal URL is percent-encoded: space is `%20`, `?` is `%3F`, `#` is `%23`, `%` is
+`%25`, and the controls and the characters `"`, `<`, `>`, `\`, backtick, `{`, `}`, `|`, and `^` are encoded.
+A `#fragment` stays raw.
+Letters, digits, `-._~`, sub-delimiters such as `@`, and non-ASCII characters stay raw.
+The sitemap omits an alias refresh page and HTML pages under `/assets/`.
 A nested `index.html` under an alias prefix stays the written file.
 See <<directories>>.
 A file such as `archive-index.html` stays that file.

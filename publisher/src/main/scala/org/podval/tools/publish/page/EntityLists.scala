@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
 import org.podval.tools.publish.markup.{EntityKind, EntityList, EntityListSpec, XmlRoot}
-import org.podval.tools.publish.path.Path
+import org.podval.tools.publish.path.{Path, UrlPath}
 import org.podval.xml.{Xml, XmlElement}
 import java.text.Collator
 
@@ -75,7 +75,7 @@ object EntityLists:
     val items: Xml.Nodes = specs.map: spec =>
       Xml.element(XmlElement.Li).setChildren(Seq(
         NamedWindows.setXmlTarget(
-          Xml.element(XmlElement.A).setHref(listPath(catalog, spec).toString).setText(spec.title),
+          Xml.element(XmlElement.A).setHref(UrlPath.encodePath(listPath(catalog, spec).toString)).setText(spec.title),
           catalog
         )
       ))

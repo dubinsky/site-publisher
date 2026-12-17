@@ -1,6 +1,6 @@
 package org.podval.tools.publish.page
 
-import org.podval.tools.publish.path.Path
+import org.podval.tools.publish.path.{Path, UrlPath}
 import org.podval.tools.publish.site.Site
 import org.podval.tools.publish.util.Icon
 
@@ -10,4 +10,5 @@ object Robots:
 final class Robots(site: Site) extends SyntheticAsset(site, Robots.path):
   override protected def iconDefault: Icon = Icon("robot", Icon.Solid)
 
-  override def textContent: String = s"Sitemap: ${site.https(Sitemap.path.toString)}"
+  override def textContent: String =
+    s"Sitemap: ${site.https(UrlPath.encodePath(Sitemap.path.toString))}"

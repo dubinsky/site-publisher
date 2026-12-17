@@ -1,10 +1,5 @@
-import { redirectTarget } from "./rewrite.js";
+import { decodedPathname, redirectTarget } from "./rewrite.js";
 import aliases from "./collection-aliases.json";
-
-function decodedPathname(pathname) {
-  try { return decodeURIComponent(pathname); }
-  catch (e) { return null; }
-}
 
 export default {
   async fetch(request) {
