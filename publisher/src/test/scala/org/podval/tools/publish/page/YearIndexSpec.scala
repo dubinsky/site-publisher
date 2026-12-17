@@ -226,7 +226,7 @@ final class YearIndexSpec extends AnyFunSuite:
   }
 
   test("renders a file at the year path above the list") {
-    val files: Map[String, String] = tree(docs) + (
+    val files: Map[String, String] = tree(docs) ++ Map(
       "archive-years.md" ->
         """Дата в заголовке.
           |
@@ -257,7 +257,7 @@ final class YearIndexSpec extends AnyFunSuite:
   }
 
   test("keeps a fragment on a link to the year index and drops one on an authored page") {
-    val files: Map[String, String] = tree(docs) + (
+    val files: Map[String, String] = tree(docs) ++ Map(
       "archive-years.md" ->
         """Дата в заголовке.
           |""".stripMargin,
@@ -657,7 +657,7 @@ final class YearIndexSpec extends AnyFunSuite:
   test("prose in archive-years.md is a backlink and a generated year row is not") {
     val files: Map[String, String] = tree(Map(
       "282.xml" -> tei("Показания", """<date when="1798-12-20">20 декабря 1798</date>""")
-    )) + (
+    )) ++ Map(
       "archive-years.md" -> "Смотри [заметку](/note.html).\n",
       "note.md" ->
         """---
@@ -708,7 +708,7 @@ final class YearIndexSpec extends AnyFunSuite:
         |""".stripMargin
     val files: Map[String, String] = tree(Map(
       "282.xml" -> tei("Год", """<date when="1798-12-20">20 декабря 1798</date>""")
-    ), withGraph) + (
+    ), withGraph) ++ Map(
       "archive-years.xml" ->
         """---
           |author: Store Writer
