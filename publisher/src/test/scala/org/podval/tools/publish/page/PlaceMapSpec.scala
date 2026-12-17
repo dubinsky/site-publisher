@@ -276,7 +276,7 @@ final class PlaceMapSpec extends AnyFunSuite:
         |24.0 57.0
         |24.5 57.2
         |""".stripMargin
-    val source: Map[String, String] = files + (
+    val source: Map[String, String] = files ++ Map(
       "_place-map-base.txt" -> badBase,
       "name/Nowhere.xml" ->
         """<place>
@@ -455,7 +455,7 @@ final class PlaceMapSpec extends AnyFunSuite:
   }
 
   test("a link in map.md is a backlink and an SVG href is not") {
-    val prose: Map[String, String] = files + (
+    val prose: Map[String, String] = files ++ Map(
       "map.md" -> "Смотри [заметку](/note.html).\n",
       "note.md" ->
         """---
