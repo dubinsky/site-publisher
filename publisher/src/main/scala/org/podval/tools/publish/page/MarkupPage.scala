@@ -4,7 +4,7 @@ import org.podval.metadata.Language
 import org.podval.tools.publish.js
 import org.podval.tools.publish.markup.{Apparatus, CategoryTarget, LanguageClass, LanguageCode, Messages,
   TeiHtmlXmlWriterConfig}
-import org.podval.tools.publish.path.Path
+import org.podval.tools.publish.path.{Path, UrlPath}
 import org.podval.tools.publish.site.{Seo, Site}
 import org.podval.tools.publish.util.Icon
 import org.podval.xml.{Xml, XmlAttribute, XmlElement}
@@ -140,32 +140,37 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
     val onePage: Option[Xml.Element] =
       if formatIsFacsimile then
         Some(formatLink(
-          page.publishedPath.toString,
+          UrlPath.encodePath(page.publishedPath.toString),
           Icon.fileLines,
           Messages.text("format.transcription"),
           NamedWindows.targetAttr(page).orElse(Some(FacsimilePages.textTarget))
         ))
       else Option.when(formatIsChunked)(
-        formatLink(page.publishedPath.toString, Icon.fileLines, Messages.text("format.onePage"))
+        formatLink(UrlPath.encodePath(page.publishedPath.toString), Icon.fileLines, Messages.text("format.onePage"))
       )
     val chunked: Option[Xml.Element] =
       Option.when(!formatIsChunked && !formatIsFacsimile && page.chunk)(
-        formatLink(page.publishedPath.add(DirectoryPage.fileName).html.toString, Icon.tableList, Messages.text("format.chunked"))
+        formatLink(
+          UrlPath.encodePath(page.publishedPath.add(DirectoryPage.fileName).html.toString),
+          Icon.tableList,
+          Messages.text("format.chunked")
+        )
       )
     val pdf: Option[Xml.Element] = Option.when(page.pdf)(
-      formatLink(page.path.withExtension(PdfPage.extension).toString, Icon.pdf, "PDF")
+      formatLink(UrlPath.encodePath(page.path.withExtension(PdfPage.extension).toString), Icon.pdf, "PDF")
     )
     val facsimile: Option[Xml.Element] = Option.when(!formatIsFacsimile)(
       site.pages.facsimilePage(page).map: viewer =>
         formatLink(
-          viewer.publishedPath.toString,
+          UrlPath.encodePath(viewer.publishedPath.toString),
           Icon.images,
           site.terms.heading("facsimile"),
           NamedWindows.targetAttr(viewer).orElse(Some(FacsimilePages.facsimileTarget))
         )
     ).flatten
     // Chunks and the viewer use the full document's .xml, not their own path. No target: this is not the facsimile pair.
-    val teiUrl: String = page.publishedPath.withExtension(TeiDocumentPage.extension).toString
+    val teiUrl: String =
+      UrlPath.encodePath(page.publishedPath.withExtension(TeiDocumentPage.extension).toString)
     val teiLabel: String = Messages.text("meta.publishedTei")
     val tei: Option[Xml.Element] =
       Option.when(page.doc.exists(_.publishesTei))(
@@ -186,7 +191,7 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
     else site.pages.alternates.others(page).map: member =>
       a(
         className := "nav-item translation",
-        href := member.page.publishedPath.toString,
+        href := UrlPath.encodePath(member.page.publishedPath.toString),
         langAttr := member.code,
         attr("hreflang") := member.code,
         NamedWindows.targetAttr(member.page).map(name => target := name),
@@ -199,7 +204,7 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
     page.readingOf.toSeq.map: reading =>
       a(
         className := "nav-item reading",
-        href := reading.publishedPath.toString,
+        href := UrlPath.encodePath(reading.publishedPath.toString),
         NamedWindows.targetAttr(reading).map(name => target := name),
         "[reg]"
       )
@@ -275,8 +280,8 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
         Sitemap.sitemapLink,
         Feed.feedMeta(site),
         mentionsHeadLinks,
-        pagerPrev.map(p => link(rel := "prev", href := p.path.toString)),
-        pagerNext.map(p => link(rel := "next", href := p.path.toString)),
+        pagerPrev.map(p => link(rel := "prev", href := UrlPath.encodePath(p.path.toString))),
+        pagerNext.map(p => link(rel := "next", href := UrlPath.encodePath(p.path.toString))),
         headContributions.flatMap(_.styleLinks),
         headContributions.flatMap(_.headScripts)
       ),

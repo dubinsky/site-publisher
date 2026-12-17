@@ -3,6 +3,7 @@ package org.podval.tools.publish.page
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup.{LanguageClass, Messages, PageErrorKind, PlainText, SearchQuery, TaskList,
   TaskQuery}
+import org.podval.tools.publish.path.UrlPath
 import org.podval.tools.publish.site.Site
 import org.podval.xml.{Xml, XmlElement}
 import org.podval.xml.dsl.{*, given}
@@ -63,12 +64,12 @@ final class QueryBlock(site: Site):
 
   private def taskList(listed: Seq[TaskQuery.Listed]): Xml.Element =
     val items: Seq[Xml.Element] = listed.map: task =>
-      TaskList.asItem(Xml.element("li"), task.done, Seq(a(href := task.href, task.text)))
+      TaskList.asItem(Xml.element("li"), task.done, Seq(a(href := UrlPath.encodePath(task.href), task.text)))
     TaskList.asList(Xml.element("ul").setChildren(items)).addClass("task-query")
 
   private def queryList(records: Seq[SearchJson.Record]): Xml.Element =
     ul(className := "query-results").setChildren:
-      records.map(record => li(a(href := record.href, record.title)))
+      records.map(record => li(a(href := UrlPath.encodePath(record.href), record.title)))
 
   private def fence(element: Xml.Element, language: String): Option[String] =
     if !element.isElement(XmlElement.Pre) then None

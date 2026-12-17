@@ -4,7 +4,7 @@ import org.podval.tools.publish.markup.{BibliographyItem, Citation, EntityKind, 
   Pb, Section, Tip, Toc, Transclusion, WikiLink}
 import org.podval.tools.publish.markup.Transclusion.*
 import AuthoredTransclusion.Source
-import org.podval.tools.publish.path.Path
+import org.podval.tools.publish.path.{Path, UrlPath}
 import org.podval.tools.publish.util.Strings
 import org.podval.xml.{Xml, XmlElement}
 
@@ -386,9 +386,9 @@ object TransclusionExpand:
   private def chromePermalink(sourcePage: FullMarkupPage, region: Region): String =
     val path: String = sourcePage.publishedPath.toString
     region match
-      case Region.Whole | Region.Preamble => path
-      case Region.Section(id) => s"$path#$id"
-      case Region.Block(id) => s"$path#$id"
+      case Region.Whole | Region.Preamble => UrlPath.encodePath(path)
+      case Region.Section(id) => UrlPath.encodeUrl(path, Some(id))
+      case Region.Block(id) => UrlPath.encodeUrl(path, Some(id))
 
   private def chromeLabel(
     sourcePage: FullMarkupPage,
@@ -490,12 +490,12 @@ object TransclusionExpand:
     else if org.podval.tools.publish.markup.Section.isPermalink(element) then
       element.getHref.filter(_.startsWith("#")).fold(element): hash =>
         val id: String = hash.drop(1)
-        element.setHref(s"${sourcePage.publishedPath}#$id")
+        element.setHref(UrlPath.encodeUrl(sourcePage.publishedPath.toString, Some(id)))
     else element.getHref match
       case Some(href) if href.startsWith("#") =>
         val id: String = href.drop(1)
         if ids.contains(id) then element.setHref(s"#$prefix$id")
-        else element.setHref(s"${sourcePage.publishedPath}#$id")
+        else element.setHref(UrlPath.encodeUrl(sourcePage.publishedPath.toString, Some(id)))
       case Some(href) if Link.isInternal(element) =>
         val kind: Option[EntityKind] = EntityKind.forClass(element)
         sourcePage.site.pages.resolve(href, kind, sourcePage) match
@@ -532,7 +532,7 @@ object TransclusionExpand:
         case Some(viewer) =>
           originalId.fold(prefixed): id =>
             NamedWindows.setXmlTarget(
-              prefixed.setHref(s"${viewer.publishedPath}#$id"),
+              prefixed.setHref(UrlPath.encodeUrl(viewer.publishedPath.toString, Some(id))),
               viewer
             )
 

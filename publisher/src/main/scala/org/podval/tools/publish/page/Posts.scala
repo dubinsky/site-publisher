@@ -2,7 +2,7 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup.{Messages, PageErrorKind}
-import org.podval.tools.publish.path.Path
+import org.podval.tools.publish.path.{Path, UrlPath}
 import org.podval.tools.publish.site.Site
 import org.podval.tools.publish.util.Icon
 import org.podval.xml.Xml
@@ -93,8 +93,10 @@ final class Posts(site: Site) extends SyntheticMarkupPage(site, Path("posts").ht
     )
 
   private def postPageHref(index: Int): String =
-    if index <= 1 then path.toString
-    else path.add(index.toString).html.toString
+    val written: String =
+      if index <= 1 then path.toString
+      else path.add(index.toString).html.toString
+    UrlPath.encodePath(written)
 
   private def postsDirectoryName: String = site.postsDirectoryName
   private def draftsDirectoryName: Option[String] = site.draftsDirectoryName

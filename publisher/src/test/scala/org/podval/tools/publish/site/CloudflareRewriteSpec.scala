@@ -218,11 +218,39 @@ final class CloudflareRewriteSpec extends AnyFunSuite:
   test("worker.js decodes the pathname once before redirectTarget") {
     val source: String = Files.read(cloudflare("worker.js"))
     val call: String = "decodedPathname(url.pathname)"
-    val decode: String = "decodeURIComponent"
     assert(source.sliding(call.length).count(_ == call) == 1)
-    assert(source.sliding(decode.length).count(_ == decode) == 1)
-    assert(source.contains("decodeURIComponent(pathname)"))
     assert(!source.contains("redirectTarget(url.pathname)"))
+    assert(!source.contains("decodeURIComponent"))
+    val rewrite: String = Files.read(cloudflare("rewrite.js"))
+    assert(rewrite.contains("export function decodedPathname"))
+  }
+
+  test("url.pathname decodes onto the raw alias prefix") {
+    val cases: Seq[(String, String, String, String)] = Seq(
+      ("what?", "what%3F", "/what?/001", "/archive/001.html"),
+      ("cloud notes", "cloud%20notes", "/cloud notes/001", "/archive/001.html"),
+      ("a#b", "a%23b", "/a#b/001", "/archive/001.html"),
+      ("100%", "100%25", "/100%/001", "/archive/001.html"),
+      ("100%5C", "100%255C", "/100%5C/001", "/archive/001.html"),
+      ("книги", java.net.URLEncoder.encode("книги", StandardCharsets.UTF_8), "/книги/001", "/archive/001.html")
+    )
+    val path: NioPath = NioFiles.createTempDirectory("cloudflare-percent")
+    try
+      cases.foreach: (segment, encoded, decoded, rewritten) =>
+        val table: Seq[CollectionAliases.Entry] = Seq(
+          new CollectionAliases.Entry(Seq(segment), Some(Seq("archive")), Path("archive").html)
+        )
+        val aliases: File = path.resolve(CollectionAliases.fileName).toFile
+        Files.write(aliases, CollectionAliases.json(table))
+        val request: String = s"https://fixture.test/$encoded/001"
+        val (gotDecoded: String, gotRewrite: String) = pathnameDecode(aliases, request)
+        assert(gotDecoded == decoded, request)
+        assert(gotRewrite == rewritten, request)
+        val scalaRewrite: String =
+          CollectionAliases.rewrite(Path.fromHref(decoded), table).map(_.toString).getOrElse("")
+        assert(scalaRewrite == rewritten, decoded)
+    finally
+      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
   }
 
   test("a decoded non-ASCII alias matches CollectionAliases.rewrite") {
@@ -260,6 +288,20 @@ final class CloudflareRewriteSpec extends AnyFunSuite:
     assert(parsePathJson("/col/255.2") == """{"path":["col","255.2"],"extension":null}""")
     assert(parsePathJson(href) == s"""{"path":["col","255"],"extension":"${"\u0662"}"}""")
   }
+
+  private def pathnameDecode(aliases: File, request: String): (String, String) =
+    val script: String =
+      """import { readFileSync } from "node:fs";
+        |import { decodedPathname, redirectTarget } from "./rewrite.js";
+        |const aliases = JSON.parse(readFileSync(process.env.ALIASES, "utf8"));
+        |const url = new URL(process.env.REQUEST);
+        |const decoded = decodedPathname(url.pathname);
+        |const target = redirectTarget(decoded, aliases);
+        |process.stdout.write((decoded == null ? "" : String(decoded)) + "\n");
+        |process.stdout.write(target == null ? "" : String(target));
+        |""".stripMargin
+    val lines: Array[String] = nodeScript(aliases, script, "REQUEST", request).split("\n", 2)
+    (lines.head, if lines.length > 1 then lines(1) else "")
 
   private def redirectDecoded(aliases: File, encoded: String): (String, String) =
     val script: String =

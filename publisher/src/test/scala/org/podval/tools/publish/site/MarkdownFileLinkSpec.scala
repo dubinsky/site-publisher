@@ -1,6 +1,7 @@
 package org.podval.tools.publish.site
 
 import org.podval.tools.publish.page.{MarkupPage, Page}
+import org.podval.tools.publish.path.UrlPath
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
 import org.slf4j.event.Level
@@ -148,7 +149,10 @@ final class MarkdownFileLinkSpec extends AnyFunSuite:
       val assistant = sourcePage(site, Seq("notes", "SystemAdministration", "Home Assistant"))
       val cafe = sourcePage(site, Seq("notes", "SystemAdministration", "Café"))
       val adminHtml: String = pageHtml(dir, admin)
-      assert(adminHtml.contains(s"""href="${assistant.publishedPath}""""), adminHtml)
+      assert(
+        adminHtml.contains(s"""href="${UrlPath.encodePath(assistant.publishedPath.toString)}""""),
+        adminHtml
+      )
       assert(!adminHtml.contains("#no-such"), adminHtml)
       assert(adminHtml.contains(s"""href="${cafe.publishedPath}""""), adminHtml)
       assert(site.backLinks.all.exists(link =>

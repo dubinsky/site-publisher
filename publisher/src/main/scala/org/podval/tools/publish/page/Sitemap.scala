@@ -2,7 +2,7 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup.{HtmlMarkup, Messages}
-import org.podval.tools.publish.path.Path
+import org.podval.tools.publish.path.{Path, UrlPath}
 import org.podval.tools.publish.site.{Seo, Site}
 import org.podval.tools.publish.util.Icon
 import org.podval.xml.Xml
@@ -15,7 +15,7 @@ object Sitemap:
     rel := "sitemap",
     `type` := "application/xml",
     titleAttr := Messages.text("pages.sitemap"),
-    href := path.toString
+    href := UrlPath.encodePath(path.toString)
   )
 
 final class Sitemap(site: Site) extends SyntheticXmlAsset(site, Sitemap.path):
@@ -38,9 +38,15 @@ final class Sitemap(site: Site) extends SyntheticXmlAsset(site, Sitemap.path):
     .pages
     .pages
     .filter(_.path.extension.contains(HtmlMarkup.extension))
+    .filterNot(_.isAlias)
+    .filterNot(underAssets)
     .map: page =>
       val loc: Xml.Element = element("loc", Seo.canonical(page))
       // Date format: 2009-08-07T14:30:00-04:00
       val lastmod: Option[Xml.Element] = page.dateModifiedGit.map: date =>
         element("lastmod", date.toString)
       element("url", Seq(loc) ++ lastmod.toSeq)
+
+  /** `/assets/index.html` and HTML nested under it. `/assets.html` is a different page. */
+  private def underAssets(page: Page): Boolean =
+    page.path.path.headOption.contains("assets") && page.path.path.length > 1

@@ -5,6 +5,7 @@ import org.podval.tools.publish.markup
 import org.podval.tools.publish.markup.{Bibliography, BibliographyItem, Citation, DocumentHeader, EntityKind, Footnote,
   FrontMatter, Glossary, Ids, LanguageCode, PageErrorKind, PageErrorReporter, Pb, Section, Tip, Toc, Transclusion,
   WikiBlocks, WikiLink}
+import org.podval.tools.publish.path.UrlPath
 import org.podval.tools.publish.util.IdGenerator
 import org.podval.xml.{Xml, XmlElement}
 import java.io.File
@@ -337,7 +338,8 @@ final class PageContent private(
       source.page.withDocumentLang(toc.html(
         sectionId = sectionId,
         tocDepth = fullPage.map(_.tocDepth).getOrElse(2),
-        sectionHref = id => s"${ChunkedMarkupPage.chunkName(toc, id, chunkDepth)}#$id"
+        sectionHref = id =>
+          UrlPath.encodeUrl(ChunkedMarkupPage.chunkName(toc, id, chunkDepth), Some(id))
       ))
     val withPlaceholder: Xml.Element = root.transform(element =>
       if tocAdded || !element.has(Toc.PlaceholderClass) then element else
@@ -431,7 +433,10 @@ final class PageContent private(
               case Some(page) =>
                 val id: String = linkTo.fragment.get.id
                 val sectionId: Option[String] = ids.sectionOf(id)
-                s"${ChunkedMarkupPage.chunkName(toc, sectionId, page.chunkDepth)}#$id"
+                UrlPath.encodeUrl(
+                  ChunkedMarkupPage.chunkName(toc, sectionId, page.chunkDepth),
+                  Some(id)
+                )
 
           var result: Xml.Element = element.setHref(href)
           if !linkTo.isIntrapage then

@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
-import org.podval.tools.publish.path.Path
+import org.podval.tools.publish.path.{Path, UrlPath}
 import org.podval.tools.publish.site.{Seo, Site}
 import org.podval.tools.publish.util.Icon
 import org.podval.tools.publish.markup.{Messages, TeiHtmlXmlWriterConfig}
@@ -19,7 +19,7 @@ object Feed:
 
   def postsFeed(using Language.Spec): Xml.Element = a(
     className := "posts-feed",
-    href := Feed.path.toString,
+    href := UrlPath.encodePath(Feed.path.toString),
     titleAttr := Messages.text("pages.rss"),
     aria("label") := Messages.text("pages.rss"),
     icon.html
@@ -30,7 +30,7 @@ object Feed:
     rel := "alternate",
     `type` := "application/atom+xml",
     titleAttr := site.config.title,
-    href := site.https(path.toString)
+    href := site.https(UrlPath.encodePath(path.toString))
   )
 
 final class Feed(site: Site) extends SyntheticXmlAsset(site, Feed.path):
@@ -127,4 +127,4 @@ final class Feed(site: Site) extends SyntheticXmlAsset(site, Feed.path):
     )
     latest.getOrElse(site.toOffsetDateTime(Instant.now)).toString
 
-  private def absoluteUrl(path: Path): String = site.https(path.toString)
+  private def absoluteUrl(path: Path): String = site.https(UrlPath.encodePath(path.toString))

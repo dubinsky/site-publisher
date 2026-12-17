@@ -2,7 +2,7 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup.Messages
-import org.podval.tools.publish.path.Path
+import org.podval.tools.publish.path.{Path, UrlPath}
 import org.podval.tools.publish.site.Site
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
@@ -59,7 +59,7 @@ object StoreIndexes:
 
   private def treeLink(page: Page): Xml.Element =
     NamedWindows.setXmlTarget(
-      a(href := page.publishedPath.toString, treeLabel(page)),
+      a(href := UrlPath.encodePath(page.publishedPath.toString), treeLabel(page)),
       page
     )
 
@@ -74,7 +74,7 @@ object StoreIndexes:
     val label: String = if header.isEmpty then title else s"$header: $title"
     val link: Xml.Element =
       NamedWindows.setXmlTarget(
-        a(href := collection.publishedPath.toString, label),
+        a(href := UrlPath.encodePath(collection.publishedPath.toString), label),
         collection
       )
     // Collector always emits `<abstract>`, even empty; tei.css `margin-top/bottom: 1em` is the

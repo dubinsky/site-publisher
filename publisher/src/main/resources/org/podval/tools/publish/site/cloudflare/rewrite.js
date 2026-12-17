@@ -4,6 +4,18 @@ import { languageCodes } from "./language-codes.js";
 
 const languageCodeSet = new Set(languageCodes);
 
+// `url.pathname` still holds the percent-encoding (`%3F`, `%20`, `%25`, UTF-8 bytes).
+// Decode each segment once. A `%` that is not a UTF-8 escape fails the whole path,
+// and the worker then leaves the request for the host.
+export function decodedPathname(pathname) {
+  if (pathname == null) return null;
+  try {
+    return String(pathname).split("/").map((segment) => decodeURIComponent(segment)).join("/");
+  } catch (e) {
+    return null;
+  }
+}
+
 export function parsePath(pathname) {
   const segments = String(pathname).split("/").map((s) => s.trim()).filter((s) => s.length > 0);
   if (segments.length === 0) return { path: [], extension: null };

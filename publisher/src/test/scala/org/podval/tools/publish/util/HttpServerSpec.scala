@@ -45,7 +45,8 @@ final class HttpServerSpec extends AnyFunSuite:
     val rewrite: String => Option[String] =
       request =>
         val path: String = if request.endsWith(".html") then request.dropRight(5) else request
-        if path == "/rgada" then Some("/archive/case/3140.html")
+        if path == "/rgada" || path == "/what?" || path == "/cloud notes" || path == "/100%" then
+          Some("/archive/case/3140.html")
         else if path == "/rgada/003" then Some("/archive/case/3140/003.html")
         else None
     val server: HttpServer = Http.start(dir, rewrite)
@@ -58,6 +59,9 @@ final class HttpServerSpec extends AnyFunSuite:
       assert(get("/rgada.html").contains("collection-body"))
       assert(get("/rgada/003.html").contains("doc-003"))
       assert(get("/rgada/003").contains("doc-003"))
+      assert(get("/what%3F").contains("collection-body"))
+      assert(get("/cloud%20notes").contains("collection-body"))
+      assert(get("/100%25").contains("collection-body"))
     finally
       server.stop(0)
   }

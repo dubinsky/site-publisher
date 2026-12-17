@@ -7,6 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- An internal URL percent-encodes each path segment when it is written.
+  Space is `%20`, `?` is `%3F`, `#` is `%23`, and `%` is `%25`.
+  Controls and the characters `"`, `<`, `>`, `\`, backtick, `{`, `}`, `|`, and `^` are encoded too.
+  A `#fragment` stays raw.
+  Letters, digits, `-._~`, sub-delimiters, `@`, and non-ASCII characters stay raw.
+  The written path (`Path.toString`, `Path.publicPath`) is unchanged.
+  The sitemap omits an alias refresh page and HTML under `/assets/`.
+  The Cloudflare Worker matches an alias prefix after decoding each segment of the request path once.
 - chore: dependency updates
 - Apply plugin id `org.podval.tools.scala` 2.5.0.
 - Pin org.podval.tools.scalajs 2.5.0.
