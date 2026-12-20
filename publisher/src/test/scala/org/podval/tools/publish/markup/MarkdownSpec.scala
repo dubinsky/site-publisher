@@ -17,6 +17,34 @@ final class MarkdownSpec extends AnyFunSuite:
   private def harvest(xml: Xml.Element): (Map[String, Footnote], Xml.Element) =
     Footnote.harvest(xml)
 
+  test("Markdown task lists do not emit literal or escaped nbsp") {
+    val xml: Xml.Element = process("- [ ] open\n- [x] done\n")
+    val dumped: String = render(xml)
+    assert(dumped.contains("""class="task-list""""), dumped)
+    assert(!dumped.contains("&nbsp;"), dumped)
+    assert(!dumped.contains("&amp;nbsp;"), dumped)
+    val items: Seq[Xml.Element] = xml.gather(el => Option.when(el.has(TaskList.ItemClass))(el)).toSeq
+    assert(items.forall(item => !item.getText.contains("&nbsp;")), dumped)
+    assert(items.forall(item => !item.getText.contains("\u00a0")), dumped)
+  }
+
+  test("entity-shaped code spans render literally") {
+    val xml: Xml.Element = process("See `&lt;` `&nbsp;` `&#8617;` `&amp;&amp;` `&amp;`.\n")
+    val dumped: String = render(xml)
+    val compact: String = dumped.replaceAll("\\s+", "")
+    assert(compact.contains("<code>&amp;lt;</code>"), dumped)
+    assert(compact.contains("<code>&amp;nbsp;</code>"), dumped)
+    assert(compact.contains("<code>&amp;#8617;</code>"), dumped)
+    assert(compact.contains("<code>&amp;amp;&amp;amp;</code>"), dumped)
+    assert(compact.contains("<code>&amp;amp;</code>"), dumped)
+    val codes: Seq[String] = xml.gather(el => Option.when(el.isElement(XmlElement.Code))(el.getText)).toSeq
+    assert(codes.contains("&lt;"), dumped)
+    assert(codes.contains("&nbsp;"), dumped)
+    assert(codes.contains("&#8617;"), dumped)
+    assert(codes.contains("&amp;&amp;"), dumped)
+    assert(codes.contains("&amp;"), dumped)
+  }
+
   test("nested lists") {
     val xml: Xml.Element = parse(
       """* TOC

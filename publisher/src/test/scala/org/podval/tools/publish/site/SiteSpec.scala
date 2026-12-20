@@ -557,6 +557,8 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     assert(page.contains("task-list-item-checkbox"), page)
     assert(page.contains("open the box"), page)
     assert(page.contains("done already"), page)
+    assert(!page.contains("&nbsp;"), page)
+    assert(!page.contains("&amp;nbsp;"), page)
     assert(page.contains("""class="footnote-ref""""), page)
     assert(page.contains("""class="footnote-tip""""), page)
     assert(page.contains("Markdown footnote body"), page)

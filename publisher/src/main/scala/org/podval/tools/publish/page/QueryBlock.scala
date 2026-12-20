@@ -101,7 +101,7 @@ final class QueryBlock(site: Site):
         TaskList.isCheckbox(element) ||
           element.isElement(XmlElement.Ul) ||
           element.isElement(XmlElement.Ol)
-    // FlexMark stores the checkbox gap as the characters `&nbsp;`, not U+00A0.
+    // Markdown processing turns FlexMark's `&nbsp;` into U+00A0; strip either form.
     val visible: String = PlainText.visible(Xml.element("span").setChildren(kept), skipNotes = false, skipTips = true)
     dropTaskSpacer(visible)
 

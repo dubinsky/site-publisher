@@ -7,6 +7,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- Markdown processing turns FlexMark's literal `&nbsp;` into U+00A0 outside `code` and `pre`.
+  Task lists no longer publish `&nbsp;` or `&amp;nbsp;`.
+  Entity-shaped code spans stay the characters the author wrote.
 - An internal URL percent-encodes each path segment when it is written.
   Space is `%20`, `?` is `%3F`, `#` is `%23`, and `%` is `%25`.
   Controls and the characters `"`, `<`, `>`, `\`, backtick, `{`, `}`, `|`, and `^` are encoded too.
