@@ -49,7 +49,7 @@ object MarkdownMarkup extends Markup(
     errorReporter: PageErrorReporter
   ): Markup.Processed =
     given Language.Spec = errorReporter.languageSpec
-    val result: Xml.Element = xml.transform((element: Xml.Element) =>
+    val result: Xml.Element = replaceLiteralNbsp(xml).transform((element: Xml.Element) =>
       var result: Xml.Element = element
       result = MarkdownWikiBlock.convert(result, errorReporter).getOrElse(result)
       if !result.isA then
@@ -91,10 +91,17 @@ object MarkdownMarkup extends Markup(
             .set("height", size.height.map(_.toString))
 
   private[markup] def convert(xml: Xml.Element)(using spec: Language.Spec = Language.English.toSpec): Xml.Element =
-    xml.transform((element: Xml.Element) =>
+    replaceLiteralNbsp(xml).transform((element: Xml.Element) =>
       val children: Xml.Nodes = element.getChildren.convertElements(HtmlMarkup.unwrapSpuriousParagraph)
       convertAdmonition(convertTaskList(element.setChildren(convertDescriptionLists(children))))
     )
+
+  // FlexMark writes `&nbsp;` where it means U+00A0. Code and pre keep the six characters.
+  private def replaceLiteralNbsp(xml: Xml.Element): Xml.Element =
+    xml.transform: element =>
+      if element.isElement(XmlElement.Pre) || element.isElement(XmlElement.Code) then element
+      else element.convertText: text =>
+        Seq(Xml.text(text.replace("&nbsp;", "\u00a0")))
 
   // FlexMark: <li class="task-list-item"><input class="task-list-item-checkbox" …/>&nbsp;text
   private def convertTaskList(element: Xml.Element): Xml.Element =

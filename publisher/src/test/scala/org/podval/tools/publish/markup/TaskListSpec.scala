@@ -50,7 +50,10 @@ final class TaskListSpec extends AnyFunSuite:
         |- [x] done
         |""".stripMargin
     )
-    assertTaskList(xml, render(xml))
+    val dumped: String = render(xml)
+    assertTaskList(xml, dumped)
+    assert(!dumped.contains("&nbsp;"), dumped)
+    assert(!dumped.contains("&amp;nbsp;"), dumped)
   }
 
   test("AsciiDoc * [ ] / * [x] become task-list IR") {
