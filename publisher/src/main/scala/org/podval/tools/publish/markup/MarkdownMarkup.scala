@@ -98,10 +98,13 @@ object MarkdownMarkup extends Markup(
 
   // FlexMark writes `&nbsp;` where it means U+00A0. Code and pre keep the six characters.
   private def replaceLiteralNbsp(xml: Xml.Element): Xml.Element =
-    xml.transform: element =>
-      if element.isElement(XmlElement.Pre) || element.isElement(XmlElement.Code) then element
-      else element.convertText: text =>
-        Seq(Xml.text(text.replace("&nbsp;", "\u00a0")))
+    if xml.isElement(XmlElement.Pre) || xml.isElement(XmlElement.Code) then xml
+    else
+      xml.setChildren(xml.getChildren.map: node =>
+        node.asElement.map(replaceLiteralNbsp).getOrElse:
+          node.asText.fold(node): text =>
+            Xml.text(text.replace("&nbsp;", "\u00a0"))
+      )
 
   // FlexMark: <li class="task-list-item"><input class="task-list-item-checkbox" …/>&nbsp;text
   private def convertTaskList(element: Xml.Element): Xml.Element =

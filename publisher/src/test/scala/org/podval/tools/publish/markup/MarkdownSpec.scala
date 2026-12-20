@@ -45,6 +45,15 @@ final class MarkdownSpec extends AnyFunSuite:
     assert(codes.contains("&amp;"), dumped)
   }
 
+  test("literal nbsp inside pre stays the six characters") {
+    val xml: Xml.Element = process("<pre><span>a&nbsp;b</span></pre>\n")
+    val dumped: String = render(xml)
+    val spans: Seq[Xml.Element] = xml.gather(el => Option.when(el.isElement(XmlElement.Span))(el), stopAtCode = false).toSeq
+    assert(spans.exists(_.getText.contains("&nbsp;")), dumped)
+    assert(dumped.contains("&amp;nbsp;"), dumped)
+    assert(!xml.getText.contains("\u00a0"), dumped)
+  }
+
   test("nested lists") {
     val xml: Xml.Element = parse(
       """* TOC
