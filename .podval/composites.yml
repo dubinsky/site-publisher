@@ -7,3 +7,6 @@ includes:
   - repo: dubinsky/xml
     path: Podval/xml
     property: xmlDir
+  - repo: opentorah/opentorah
+    path: OpenTorah/opentorah.org
+    property: opentorahDir
