@@ -1,3 +1,5 @@
+# Written with Grok ;)
+#
 # Reusable workflow: generate a Gradle site from the composite checkout and deploy to GitHub Pages.
 #
 # Caller example (content repository):
