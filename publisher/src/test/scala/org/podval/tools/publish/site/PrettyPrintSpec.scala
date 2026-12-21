@@ -214,6 +214,39 @@ final class PrettyPrintSpec extends AnyFunSuite:
       assert(!store.contains("xi:include"), store)
   }
 
+  test("xml:space preserve keeps consecutive spaces and newlines") {
+    val preserved: String =
+      """<TEI xmlns="http://www.tei-c.org/ns/1.0" xml:space="preserve"><p>a  b
+        |c</p></TEI>
+        |""".stripMargin
+    val collapsedSource: String =
+      """<TEI xmlns="http://www.tei-c.org/ns/1.0"><p>a  b
+        |c</p></TEI>
+        |""".stripMargin
+    val mentioned: String =
+      """<TEI xmlns="http://www.tei-c.org/ns/1.0"><p>xml:space in text</p></TEI>
+        |""".stripMargin
+    withSite(Map(
+      "preserve.xml" -> preserved,
+      "collapse.xml" -> collapsedSource,
+      "mention.xml" -> mentioned
+    )): (site, dir) =>
+      site.prettyPrint()
+      val printed: String = text(dir, "preserve.xml")
+      assert(printed.contains("""xml:space="preserve""""), printed)
+      assert(printed.contains("a  b\nc"), printed)
+      val collapsed: String = text(dir, "collapse.xml")
+      assert(!collapsed.contains("a  b"), collapsed)
+      assert(!collapsed.contains("a  b\nc"), collapsed)
+      val mention: String = text(dir, "mention.xml")
+      assert(mention != mentioned, mention)
+      assert(mention.contains("xml:space in text"), mention)
+      site.prettyPrint()
+      assert(text(dir, "preserve.xml") == printed)
+      assert(text(dir, "collapse.xml") == collapsed)
+      assert(text(dir, "mention.xml") == mention)
+  }
+
   test("glued lb stays on one line and a following line stays a break") {
     withSite(Map(
       "glued.xml" ->
@@ -238,14 +271,12 @@ final class PrettyPrintSpec extends AnyFunSuite:
     val html: String = "<input disabled>\n"
     val md: String = "Hello.\n"
     val project: String = "<project/>\n"
-    val spaced: String = """<TEI xml:space="preserve"><p> a </p></TEI>""" + "\n"
     val subset: String = """<!DOCTYPE TEI [<!ENTITY e "x">]><TEI/>""" + "\n"
     val unclosed: String = "<TEI><p>no end\n"
     withSite(Map(
       "note.md" -> md,
       "about.html" -> html,
       "project.xml" -> project,
-      "space.xml" -> spaced,
       "subset.xml" -> subset,
       "open.xml" -> unclosed,
       "kept.xml" ->
@@ -262,7 +293,6 @@ final class PrettyPrintSpec extends AnyFunSuite:
       assert(text(dir, "note.md") == md)
       assert(text(dir, "about.html") == html)
       assert(text(dir, "project.xml") == project)
-      assert(text(dir, "space.xml") == spaced)
       assert(text(dir, "subset.xml") == subset)
       assert(text(dir, "open.xml") == unclosed)
       assert(text(dir, "kept.xml").contains("<TEI"), text(dir, "kept.xml"))
