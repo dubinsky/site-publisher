@@ -18,7 +18,7 @@ object AssetRef:
     element.get(WikiEmbedAttr).contains("true")
 
   def clearWikiEmbed(element: Xml.Element): Xml.Element =
-    element.set(WikiEmbedAttr, "")
+    element.remove(WikiEmbedAttr)
 
   def resourceAttr(element: Xml.Element): Option[String] =
     element.getName.qName match

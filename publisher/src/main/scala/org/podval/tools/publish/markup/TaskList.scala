@@ -39,6 +39,6 @@ object TaskList:
       .set(XmlAttribute.Type, "checkbox")
       .add(CheckboxClass)
       .set("disabled", "disabled")
-      .set("readonly", "")
+      .set("readonly", "readonly")
     if done then result.set("checked", "checked")
-    else result.set("checked", "")
+    else result.remove("checked")

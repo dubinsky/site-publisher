@@ -85,8 +85,10 @@ object MarkdownMarkup extends Markup(
       suffix.map(_.trim).filter(_.nonEmpty).flatMap(WikiLink.pixelSize) match
         case None => img
         case Some(size) =>
-          img
-            .set(XmlAttribute.Alt, before.trim)
+          val sized: Xml.Element =
+            if before.trim.isEmpty then img.remove(XmlAttribute.Alt)
+            else img.set(XmlAttribute.Alt, before.trim)
+          sized
             .set("width", size.width.toString)
             .set("height", size.height.map(_.toString))
 
