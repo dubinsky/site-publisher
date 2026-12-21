@@ -9,6 +9,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 - Pushing a `v*` tag no longer starts Maven Central publication.
   `publish.yaml` (`workflow_dispatch` on `master`) is the publishing entry.
+- Task-list checkboxes write `readonly="readonly"`.
+  An unchecked box drops `checked` with `remove`.
+  Figure captions drop `title` with `remove`.
+  Wiki-embed marks drop `data-wiki-embed` with `remove`.
+  A Markdown image size with an empty alt drops `alt` with `remove`.
 - Pretty-print formats TEI and DocBook that use `xml:space="preserve"`.
   Consecutive spaces, newlines, and tabs in that subtree stay.
 - Markdown processing turns FlexMark's literal `&nbsp;` into U+00A0 outside `code` and `pre`.

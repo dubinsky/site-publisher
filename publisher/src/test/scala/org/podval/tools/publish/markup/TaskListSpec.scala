@@ -33,6 +33,7 @@ final class TaskListSpec extends AnyFunSuite:
     assert(dumped.contains("task-list-item-checkbox"), dumped)
     assert(dumped.contains("""type="checkbox""""), dumped)
     assert(dumped.contains("""disabled="disabled""""), dumped)
+    assert(dumped.contains("""readonly="readonly""""), dumped)
     assert(!dumped.contains("""class="checklist""""), dumped)
     val items: Seq[Xml.Element] = xml.childElements
       .filter(el => el.isElement(XmlElement.Ul) || el.isElement(XmlElement.Ol))
