@@ -7,14 +7,12 @@ enum EntityKind(
   val element: String,
   val nameElement: String,
   val listElement: String
-) derives CanEqual:
+) derives CanEqual, Schema:
   case Person       extends EntityKind("person",  "persName", "listPerson")
   case Place        extends EntityKind("place" , "placeName", "listPlace" )
   case Organization extends EntityKind("org"   ,   "orgName", "listOrg"   )
 
 object EntityKind:
-  given schema: Schema[EntityKind] = Schema.derived
-
   def forElement(name: String): Option[EntityKind] =
     values.find(_.element == name)
 

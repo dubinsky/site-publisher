@@ -19,10 +19,9 @@ object EntityListSpec:
     @Modifier.config(XmlCodec.Element, "ptr")
     describedBy: Option[Xml.Element] = None,
     lists: Seq[EntityList] = Seq.empty
-  ) derives CanEqual
+  ) derives CanEqual, Schema
 
   object Index:
-    given schema: Schema[Index] = Schema.derived
     val codec: XmlCodec[Index] = XmlCodec.derived(EntityList.codec)
 
   final case class Decoded(
