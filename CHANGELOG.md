@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- Pages deploys use the reusable `publish-pages.yml` composite workflow on `master`.
+  `.podval/composites.yml` includeBuilds `opentorah` so `opentorah-core` substitutes from that checkout.
 - Pushing a `v*` tag no longer starts Maven Central publication.
   `publish.yaml` (`workflow_dispatch` on `master`) is the publishing entry.
 - Task-list checkboxes write `readonly="readonly"`.

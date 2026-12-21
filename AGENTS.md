@@ -30,9 +30,11 @@ Do not put design essays in the README or author syntax in the Design section.
 
 ## Where Gradle runs
 
-Run `./gradlew` from the checkout of this repository that sits next to the `xml` and `podval-gradle` checkouts.
+Run `./gradlew` from the checkout of this repository that sits next to the `xml`, `podval-gradle`, and `opentorah`
+checkouts.
 `settings.gradle` includeBuilds `../podval-gradle` unless `podvalGradleDir` is set.
-The composite manifest includeBuilds `../xml` from this checkout's directory.
+The composite manifest includeBuilds `../xml` and `opentorah` from this checkout's directory when those checkouts
+are present (`xmlDir`, `opentorahDir`).
 A checkout that is not next to those directories tests a different classpath.
 
 ## Local checkouts
@@ -47,6 +49,7 @@ A checkout that is not next to those directories tests a different classpath.
 - `/home/dub/OpenTorah/opentorah.org/docs` — https://www.opentorah.org
 - `/home/dub/CognoMath/mathworlds-site` — https://www.mathworlds.org (`cognomath/mathworlds-site`).
 
-CI includeBuilds `origin/master` of `podval-gradle` and `xml` when this repository's CI runs.
-It does not use the published coordinates for those includes, and it does not use the local sibling checkout.
+CI and site composites includeBuild `origin/master` of `podval-gradle`, `xml`, and `opentorah` when those
+checkouts are present.
+They do not use the published coordinates for those includes, and they do not use the local sibling checkout.
 A library push does not start this CI.

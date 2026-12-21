@@ -125,14 +125,34 @@ An older library may not accept flags the plugin always passes; a newer one is u
 A local settings-body `includeBuild` of this repo substitutes the library **module** for whatever version string was
 requested.
 
-Site workflows: checkout, setup-java 25, setup-gradle, `./gradlew generateSite` (or `:docs:generateSite`), upload
-`_site` / `docs/_site`, deploy Pages.
-Cache `~/.gradle/ms-playwright` on workflows that print a `pdf: true` page (opentorah docs and chumashquestions.org).
-Do not cache it for dub.podval.org, www.podval.org, alter-rebbe.org, or mathworlds-site.
+Site workflows call the reusable
+`dubinsky/site-publisher/.github/workflows/publish-pages.yml@master`.
+That workflow checks out the composite (`podval-gradle`, `site-publisher`, `xml`, and `opentorah` when present),
+sets up JDK 25 (`temurin`) and Gradle, runs `./gradlew` in the composite working directory, uploads the Pages
+artifact, and deploys.
+`SITE_PUBLISHER_PRODUCTION` follows the `production` input (default `true`).
+Cache `~/.gradle/ms-playwright` with `cache-playwright: true` on workflows that print a `pdf: true` page
+(opentorah docs and chumashquestions.org).
+Leave it false for dub.podval.org, www.podval.org, alter-rebbe.org, or mathworlds-site.
 Pin the plugin version in `build.gradle`.
 Known sites apply the plugin and call `./gradlew generateSite` (or `:docs:generateSite`).
-GitHub Actions can still call `dubinsky/site-publisher/.github/actions/generate@v0.1.0` for repos that do not apply the
-plugin (pin the action tag; optional `version` input overrides that action checkout’s `gradle.properties`).
+
+----
+jobs:
+  publish:
+    uses: dubinsky/site-publisher/.github/workflows/publish-pages.yml@master
+    with:
+      gradle-arguments: --no-daemon generateSite
+      artifact-path: _site
+      production: true
+      cache-playwright: false
+----
+
+OpenTorah docs pass `gradle-arguments: --no-daemon :docs:generateSite` and `artifact-path: docs/_site`.
+Chumash Questions also passes `pre-build-arguments: --no-daemon test`.
+Alter Rebbe passes `alias-hostname`, `alias-zone-name`, `alias-account-id`, `alias-worker-name`, and secret
+`CLOUDFLARE_API_TOKEN`.
+GitHub Actions can still call `.github/actions/generate` for repos that do not apply the plugin.
 
 Sites using this publisher:
 
@@ -146,7 +166,8 @@ Sites using this publisher:
 [#dogfooding]
 === Dogfooding an unreleased publisher
 
-This repo already `includeBuild`s sibling `../xml` when that checkout exists (`-PxmlDir=`).
+This repo already `includeBuild`s sibling `../xml` when that checkout exists (`-PxmlDir=`), and
+`opentorah` when that checkout exists (`-PopentorahDir=`).
 
 A site that applies `org.podval.tools.site-publisher` substitutes a local checkout with **two** `includeBuild`s of the
 same directory: `pluginManagement` (plugin id; pass a **String**, not a `File`) and the settings body (library child
@@ -178,7 +199,8 @@ if (publisherDir.isDirectory() && new File(publisherDir, 'settings.gradle').isFi
 
 Override with `-PsitePublisherDir=`.
 OpenTorah / MathWorlds defaults stay `../../Podval/site-publisher`.
-When the directory is missing (CI), Gradle resolves the plugin and the library from Maven Central.
+When the directory is missing, Gradle resolves the plugin and the library from Maven Central.
+Composite CI and Pages checkouts include `site-publisher` from `master`, so those runs substitute the local library.
 
 Without a site-side plugin, generate from this repo: `./gradlew run --args="/path/to/source-directory"`.
 
