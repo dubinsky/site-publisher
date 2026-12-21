@@ -138,10 +138,7 @@ object PrettyPrint:
         warn(source, file, failure.reason)
         Counts().incConsidered.incMalformed
       case Right((rawPrefix, body)) =>
-        if body.contains("xml:space") then
-          warn(source, file, "xml:space")
-          Counts().incConsidered.incXmlSpace
-        else if internalSubset(body) then
+        if internalSubset(body) then
           warn(source, file, "doctype internal subset")
           Counts().incConsidered.incInternalSubset
         else XmlParser.parseXmlDocument(body) match
@@ -213,7 +210,6 @@ object PrettyPrint:
     unchanged: Int = 0,
     malformed: Int = 0,
     unknownRoot: Int = 0,
-    xmlSpace: Int = 0,
     internalSubset: Int = 0,
     badUtf8: Int = 0,
     outside: Int = 0,
@@ -231,7 +227,6 @@ object PrettyPrint:
       unchanged = unchanged + other.unchanged,
       malformed = malformed + other.malformed,
       unknownRoot = unknownRoot + other.unknownRoot,
-      xmlSpace = xmlSpace + other.xmlSpace,
       internalSubset = internalSubset + other.internalSubset,
       badUtf8 = badUtf8 + other.badUtf8,
       outside = outside + other.outside,
@@ -249,14 +244,13 @@ object PrettyPrint:
     def incUnchanged: Counts = copy(unchanged = unchanged + 1)
     def incMalformed: Counts = copy(malformed = malformed + 1)
     def incUnknownRoot: Counts = copy(unknownRoot = unknownRoot + 1)
-    def incXmlSpace: Counts = copy(xmlSpace = xmlSpace + 1)
     def incInternalSubset: Counts = copy(internalSubset = internalSubset + 1)
     def incBadUtf8: Counts = copy(badUtf8 = badUtf8 + 1)
     def incOutside: Counts = copy(outside = outside + 1)
 
     def summary: String =
       s"pretty-print considered $considered, wrote $wrote, unchanged $unchanged, " +
-        s"malformed $malformed, unknown-root $unknownRoot, xml-space $xmlSpace, " +
-        s"internal-subset $internalSubset, bad-utf8 $badUtf8, outside $outside, " +
+        s"malformed $malformed, unknown-root $unknownRoot, internal-subset $internalSubset, " +
+        s"bad-utf8 $badUtf8, outside $outside, " +
         s"tei $tei, store $store, entity-list $entityList, entity $entity, docbook $docbook, " +
         s"markdown $markdown, asciidoc $asciidoc"

@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- Pretty-print formats TEI and DocBook that use `xml:space="preserve"`.
+  Consecutive spaces, newlines, and tabs in that subtree stay.
 - Markdown processing turns FlexMark's literal `&nbsp;` into U+00A0 outside `code` and `pre`.
   Task lists no longer publish `&nbsp;` or `&amp;nbsp;`.
   Entity-shaped code spans stay the characters the author wrote.
