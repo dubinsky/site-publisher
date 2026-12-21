@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- Pushing a `v*` tag no longer starts Maven Central publication.
+  `publish.yaml` (`workflow_dispatch` on `master`) is the publishing entry.
 - Pretty-print formats TEI and DocBook that use `xml:space="preserve"`.
   Consecutive spaces, newlines, and tabs in that subtree stay.
 - Markdown processing turns FlexMark's literal `&nbsp;` into U+00A0 outside `code` and `pre`.
