@@ -12,8 +12,7 @@ final case class EntityList(
   @Modifier.alias("tei-title")
   @Modifier.alias("tei-head")
   title: String
-) derives CanEqual
+) derives CanEqual, Schema
 
 object EntityList:
-  given schema: Schema[EntityList] = Schema.derived
   val codec: XmlCodec[EntityList] = XmlCodec.derived[EntityList, EntityKind]("kind", EntityKind.asList)

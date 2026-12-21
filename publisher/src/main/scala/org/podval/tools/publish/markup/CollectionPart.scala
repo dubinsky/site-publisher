@@ -10,8 +10,7 @@ final case class CollectionPart(
   n: Option[String] = None,
   from: String,
   title: Option[Xml.Element] = None
-) derives CanEqual
+) derives CanEqual, Schema
 
 object CollectionPart:
-  given schema: Schema[CollectionPart] = Schema.derived
   val codec: XmlCodec[CollectionPart] = XmlCodec.derived
