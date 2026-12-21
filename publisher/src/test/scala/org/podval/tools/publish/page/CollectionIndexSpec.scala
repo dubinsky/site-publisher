@@ -377,7 +377,7 @@ final class CollectionIndexSpec extends AnyFunSuite:
   test("an unlisted translation under a membership list is one NotInStore row") {
     withSite(Map(
       "listed.xml" ->
-        """<collection n="1">
+        """<collection n="2">
           |  <title>Listed</title>
           |  <file>000.xml</file>
           |</collection>
