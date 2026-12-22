@@ -13,6 +13,13 @@ sourceSets.main.java.srcDir '../layout/src/main/java'
 podvalPublish {
   name = 'Podval Site Publisher Gradle Plugin'
   inceptionYear = '2026'
+  orgName = 'Podval Group'
+  orgUrl = 'https://www.podval.org'
+  developerId = 'dub'
+  developerName = 'Leonid Dubinsky'
+  developerEmail = 'dub@podval.org'
+  developerUrl = 'https://dub.podval.org'
+  developerTimezone = '-5'
 }
 
 // Do not `implementation project(':org.podval.tools.publisher')`: that would load Scala 3, Playwright, and AsciidoctorJ
