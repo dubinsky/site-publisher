@@ -16,7 +16,7 @@ object MarkdownMarkup extends Markup(
   name = "Markdown",
   extension = "md",
   additionalExtensions = Set("markdown"),
-  rendersToXml = true,
+  rendersToXml = false,
   xmlWriterConfig = HtmlXmlWriterConfig,
 ):
   override def formatter: Option[ProseFormatter] = Some(MarkdownProse)
@@ -41,8 +41,7 @@ object MarkdownMarkup extends Markup(
     renderer.render(parser.parse(stripped))
 
   override def xmlContent(content: String, sourceFile: File): String =
-    // Wrap Markdown rendered as HTML in a 'div'.
-    s"<div>${parseAndRenderMarkdown(content)}</div>"
+    parseAndRenderMarkdown(content)
 
   override def process(
     xml: Xml.Element,
@@ -98,7 +97,8 @@ object MarkdownMarkup extends Markup(
       convertAdmonition(convertTaskList(element.setChildren(convertDescriptionLists(children))))
     )
 
-  // FlexMark writes `&nbsp;` where it means U+00A0. Code and pre keep the six characters.
+  // FlexMark writes `&nbsp;` where it means U+00A0. TagSoup decodes that in `pre`.
+  // Code keeps the six characters.
   private def replaceLiteralNbsp(xml: Xml.Element): Xml.Element =
     if xml.isElement(XmlElement.Pre) || xml.isElement(XmlElement.Code) then xml
     else

@@ -19,7 +19,8 @@ final class Bibliography(
     provider.exists(_.getIds.contains(key))
 
   def format(
-    stubs: Seq[Xml.Element]
+    stubs: Seq[Xml.Element],
+    errorReporter: PageErrorReporter = PageErrorReporter.Silent
   ): (Map[Xml.Element, Xml.Element], Option[Xml.Element]) =
     provider match
       case None =>
@@ -65,9 +66,14 @@ final class Bibliography(
                 val target: Int = callStub(index)
                 replacements(target) = Bibliography.wrapCite(
                   citation.getText,
-                  Citation.itemsOf(stubs(target)).map(_.key)
+                  Citation.itemsOf(stubs(target)).map(_.key),
+                  errorReporter
                 )
-              replacements(stubIndex) = Bibliography.wrapCite(citations.last.getText, items.map(_.key))
+              replacements(stubIndex) = Bibliography.wrapCite(
+                citations.last.getText,
+                items.map(_.key),
+                errorReporter
+              )
             case _ =>
               replacements(stubIndex) = Bibliography.unresolved(stub)
         val formattedList: Option[Xml.Element] =
@@ -75,7 +81,7 @@ final class Bibliography(
             Citation.modeOf(stub).isRight && Citation.itemsOf(stub).exists(item => contains(item.key))
           )):
             val ids: Seq[String] = csl.getRegisteredItems.asScala.toSeq.map(_.getId).filter(_ != null)
-            Bibliography.wrapList(csl.makeBibliography(), ids)
+            Bibliography.wrapList(csl.makeBibliography(), ids, errorReporter)
         (stubs.zipWithIndex.map((stub, index) => stub -> replacements(index)).toMap, formattedList)
 
   private def unknownLabels(stubs: Seq[Xml.Element]): Seq[String] =
@@ -92,12 +98,14 @@ final class Bibliography(
       keys.toList ++ mode.toList
 
   def resolve(
-    xml: Xml.Element
+    xml: Xml.Element,
+    errorReporter: PageErrorReporter = PageErrorReporter.Silent
   ): (Xml.Element, Seq[String]) =
     val stubs: Seq[Xml.Element] = Citation.gather(xml)
     if stubs.isEmpty then (xml, Seq.empty)
     else
-      val (replacements: Map[Xml.Element, Xml.Element], list: Option[Xml.Element]) = format(stubs)
+      val (replacements: Map[Xml.Element, Xml.Element], list: Option[Xml.Element]) =
+        format(stubs, errorReporter)
       var replacedList: Boolean = false
       var result: Xml.Element = xml.transform(element =>
         if Citation.isCite(element) then replacements.getOrElse(element, element)
@@ -146,23 +154,28 @@ object Bibliography:
     val keys: String = Citation.itemsOf(stub).map(_.key).mkString("; ")
     stub.add(Citation.UnresolvedClass).setText(if keys.nonEmpty then keys else "?")
 
-  private def wrapCite(html: String, keys: Seq[String]): Xml.Element =
+  private def wrapCite(
+    html: String,
+    keys: Seq[String],
+    errorReporter: PageErrorReporter
+  ): Xml.Element =
     val cite: Xml.Element = Xml
       .element(XmlElement.A)
       .add(Citation.CiteClass)
-      .setChildren(parseFragment(html))
+      .setChildren(parseFragment(html, errorReporter))
     keys.headOption.fold(cite)(key => cite.setHref(Citation.entryHref(key)))
 
   private def wrapList(
     bibl: de.undercouch.citeproc.output.Bibliography,
-    ids: Seq[String]
+    ids: Seq[String],
+    errorReporter: PageErrorReporter
   ): Xml.Element =
     val entries: String = Option(bibl.getEntries).toSeq.flatten.mkString
     val html: String =
       Option(bibl.getBibStart).getOrElse("""<div class="csl-bib-body">""") +
         entries +
         Option(bibl.getBibEnd).getOrElse("</div>")
-    Citation.listPlaceholder.setChildren(assignEntryIds(parseFragment(html), ids))
+    Citation.listPlaceholder.setChildren(assignEntryIds(parseFragment(html, errorReporter), ids))
 
   private def assignEntryIds(nodes: Xml.Nodes, ids: Seq[String]): Xml.Nodes =
     var i: Int = 0
@@ -176,7 +189,16 @@ object Bibliography:
         case None => node
     walk(nodes)
 
-  private def parseFragment(html: String): Xml.Nodes =
-    XmlParser.parse(s"<div>$html</div>", isXml = false) match
-      case Right(wrapper) => wrapper.getChildren
-      case Left(_) => Seq(Xml.text(html))
+  private[markup] def parseFragment(
+    html: String,
+    errorReporter: PageErrorReporter
+  ): Xml.Nodes =
+    XmlParser.parseHtmlFragment(html) match
+      case Right(nodes) => nodes
+      case Left(error) =>
+        errorReporter.error(
+          PageErrorKind.MalformedXml,
+          "malformed bibliography HTML",
+          Some(error)
+        )
+        Seq.empty

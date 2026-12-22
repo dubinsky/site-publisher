@@ -11,9 +11,9 @@ object AsciiDocMarkup extends Markup(
   name = "AsciiDoc",
   extension = "adoc",
   additionalExtensions = Set("asciidoc"),
-  // Note: by supplying `htmlsyntax=xml` we ensure that Asciidoctor produces well-formed XML;
-  // the only markup with `rendersToXml=true` is HTML ;)
-  rendersToXml = true,
+  // `htmlsyntax=xml` makes Asciidoctor emit well-formed XML. The publisher still parses
+  // that HTML as a fragment, the same path as Markdown and authored HTML.
+  rendersToXml = false,
   xmlWriterConfig = HtmlXmlWriterConfig
 ):
   override def formatter: Option[ProseFormatter] = Some(AsciiDocProse)
@@ -65,10 +65,7 @@ object AsciiDocMarkup extends Markup(
       .attributes(attributes)
       .build()
 
-    val result: String = asciidoctor.convert(content, options)
-
-    // Wrap AsciiDoc rendered as HTML in a 'div'.
-    s"<div>$result</div>"
+    asciidoctor.convert(content, options)
 
   override def process(
     xml: Xml.Element,

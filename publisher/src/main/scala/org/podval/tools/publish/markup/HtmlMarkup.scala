@@ -1,7 +1,7 @@
 package org.podval.tools.publish.markup
 
 import org.podval.tools.publish.path.Path
-import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlElement}
+import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlElement, XmlError, XmlParser}
 import java.io.File
 
 object HtmlMarkup extends Markup(
@@ -10,6 +10,21 @@ object HtmlMarkup extends Markup(
   rendersToXml = false,
   xmlWriterConfig = HtmlXmlWriterConfig,
 ):
+  /** Parse an HTML fragment into one root.
+    * A single `html` element stays that document when `keepHtmlDocument` is true.
+    * Every other fragment is wrapped in a `div`.
+    */
+  private[markup] def fragmentRoot(
+    html: String,
+    keepHtmlDocument: Boolean
+  ): Either[XmlError, Xml.Element] =
+    XmlParser.parseHtmlFragment(html).map: nodes =>
+      nodes match
+        case Seq(node) if keepHtmlDocument && node.asElement.exists(_.isElement(XmlElement.Html)) =>
+          node.asElement.get
+        case _ =>
+          Xml.element(XmlElement.Div).setChildren(nodes)
+
   // Unwrap a lone leading <p> in td/li/dd (Asciidoctor and FlexMark both emit these).
   private[markup] def unwrapSpuriousParagraph(element: Xml.Element): Option[Xml.Nodes] =
     val isElementToConvert: Boolean = element.isElement(XmlElement.Td) || element.isElement(XmlElement.Li) || element.isElement(XmlElement.Dd)
@@ -27,9 +42,10 @@ object HtmlMarkup extends Markup(
       try Some(qName.substring(1).toInt)
       catch case _: NumberFormatException => None
 
-  override def xmlContent(content: String, sourceFile: File): String =
-    // Wrap HTML in a 'div' to accommodate multi-root documents.
-    s"<div>$content</div>"
+  override def xmlContent(content: String, sourceFile: File): String = content
+
+  override def parse(content: String, sourceFile: File): Either[XmlError, Xml.Element] =
+    fragmentRoot(xmlContent(content, sourceFile), keepHtmlDocument = true)
 
   override def process(
     xml: Xml.Element,

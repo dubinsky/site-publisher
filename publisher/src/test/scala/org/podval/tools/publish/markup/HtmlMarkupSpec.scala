@@ -3,8 +3,26 @@ package org.podval.tools.publish.markup
 import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlParser, XmlElement}
 import org.scalatest.funsuite.AnyFunSuite
 import zio.blocks.chunk.Chunk
+import java.io.File
 
 final class HtmlMarkupSpec extends AnyFunSuite:
+  test("parse wraps a multi-root HTML fragment in a div") {
+    val xml: Xml.Element = HtmlMarkup.parseOrThrow("<p>a</p><p>b</p>", File("t.html"))
+    assert(xml.isElement(XmlElement.Div))
+    assert(xml.childElements.map(_.getName.localName) == Seq("p", "p"))
+    assert(xml.childElements.map(_.getText) == Seq("a", "b"))
+  }
+
+  test("parse keeps a single html document as the root") {
+    val xml: Xml.Element = HtmlMarkup.parseOrThrow(
+      "<html lang=\"en\"><head><title>t</title></head><body><p>a</p></body></html>",
+      File("t.html")
+    )
+    assert(xml.isElement(XmlElement.Html))
+    assert(xml.get("lang").contains("en"))
+    assert(xml.childElements.map(_.getName.localName) == Seq("head", "body"))
+  }
+
   test("nestSections wraps headings and transplants id off the header") {
     val xml: Xml.Element = XmlParser.parseXmlOrThrow(
       """<div><h2 id="colophon">Colophon</h2><p>body</p></div>"""

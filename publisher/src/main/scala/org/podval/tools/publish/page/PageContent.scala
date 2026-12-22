@@ -254,8 +254,12 @@ final class PageContent private(
       tableGroups = tableGroups
     )
 
-    // Resolve citations
-    val (withCitations: Xml.Element, unknownCitations: Seq[String]) = bibliography.resolve(withFootnotes)
+    // Resolve citations. A chunk does not report parse failures; the full page does.
+    val citationReport: PageErrorReporter = footnoteRender match
+      case FootnoteRender.FullPage => source
+      case FootnoteRender.Chunk => PageErrorReporter.Silent
+    val (withCitations: Xml.Element, unknownCitations: Seq[String]) =
+      bibliography.resolve(withFootnotes, citationReport)
     // Report unknown citations on the full page only, not for chunks
     // (the cited keys may live on another chunk).
     if !isChunked then unknownCitations.foreach: label =>
