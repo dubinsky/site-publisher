@@ -81,7 +81,7 @@ object Figure:
 
   private def takeTitle(element: Xml.Element): (Option[String], Xml.Element) =
     if element.isElement(XmlElement.Img) then
-      val caption: Option[String] = element.get(XmlAttribute.Title).map(_.trim).filter(_.nonEmpty)
+      val caption: Option[String] = element.getNonEmpty(XmlAttribute.Title)
       (caption, caption.fold(element)(_ => element.remove(XmlAttribute.Title)))
     else
       val children: Xml.Nodes = element.getChildren

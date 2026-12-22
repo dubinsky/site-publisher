@@ -261,7 +261,7 @@ private[publish] final class PageResolver(
     reportMissing: Boolean
   ): Xml.Element =
     AssetRef.resourceAttr(element).flatMap(attr =>
-      element.get(attr).map(_.trim).filter(_.nonEmpty).map(attr -> _)
+      element.getNonEmpty(attr).map(attr -> _)
     ) match
       case None => element
       case Some((attr, ref)) =>

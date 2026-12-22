@@ -192,7 +192,7 @@ object Content:
         val processed: Markup.Processed = source.markup.process(xml, source)
         (processed.title, DocumentContent(header, mentions, PageContent.prepareAuthored(source, processed.body)))
       case Some(XmlRoot.Entity(kind)) =>
-        val role: Option[String] = xml.get(XmlAttribute.Role).map(_.trim).filter(_.nonEmpty)
+        val role: Option[String] = xml.getNonEmpty(XmlAttribute.Role)
         val displayName: Option[String] = entityName(xml, kind)
         val geo: GeoResult =
           if kind != EntityKind.Place then GeoResult.Absent

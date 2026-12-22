@@ -17,8 +17,8 @@ object TeiUnclear:
   ): Xml.Element =
     if !element.isNamed("unclear") || element.get(Converted).isDefined then element
     else
-      val cert: Option[String] = element.get("cert").map(_.trim).filter(_.nonEmpty).map(_.toLowerCase)
-      val reason: Option[String] = element.get("reason").map(_.trim).filter(_.nonEmpty)
+      val cert: Option[String] = element.getNonEmpty("cert").map(_.toLowerCase)
+      val reason: Option[String] = element.getNonEmpty("reason")
       val marked: Xml.Element = cert.fold(element)(c => element.set(Cert, c))
       val text: Option[String] = tipText(cert, reason)
       // Guard on the host before the hand wrap, so a second visit does not attach a second unclear tip.

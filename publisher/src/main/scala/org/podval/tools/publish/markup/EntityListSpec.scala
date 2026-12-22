@@ -35,7 +35,7 @@ object EntityListSpec:
     Decoded(label, raw.title, raw.describedBy, raw.lists)
 
   def fromRoot(xml: Xml.Element): Index =
-    Index.codec.decode(xml).fold(err => throw err, identity)
+    Index.codec.decodeOrThrow(xml)
 
   def harvest(xml: Xml.Element): Option[Index] =
     XmlRoot.of(xml.getName.localName) match

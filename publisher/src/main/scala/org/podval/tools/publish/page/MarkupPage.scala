@@ -50,14 +50,14 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
     val owner: MarkupPage = proseOwner
     if !owner.languagesDiffer then root
     else if root.isNamed("TEI") then stampBareText(root, owner)
-    else if root.get(XmlAttribute.Lang).forall(_.trim.isEmpty) then owner.withDocumentLang(root)
+    else if root.getNonEmpty(XmlAttribute.Lang).isEmpty then owner.withDocumentLang(root)
     else root
 
   /** `lang` on `text` only. Footnote lists are siblings of `text` and must not inherit it. */
   private def stampBareText(tei: Xml.Element, owner: MarkupPage): Xml.Element =
     tei.setChildren(tei.getChildren.map: node =>
       node.asElement match
-        case Some(text) if text.isNamed("text") && text.get(XmlAttribute.Lang).forall(_.trim.isEmpty) =>
+        case Some(text) if text.isNamed("text") && text.getNonEmpty(XmlAttribute.Lang).isEmpty =>
           owner.withDocumentLang(text)
         case _ => node
     )

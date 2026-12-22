@@ -99,11 +99,11 @@ object TeiDate:
 
   private def temporalValues(element: Xml.Element): Map[String, String] =
     Map.from(temporalNames.flatMap: name =>
-      element.get(name).map(_.trim).filter(_.nonEmpty).map(value => name -> value)
+      element.getNonEmpty(name).map(value => name -> value)
     )
 
   private def sourceIsJulian(element: Xml.Element, errorReporter: PageErrorReporter): Boolean =
-    element.get("calendar").map(_.trim).filter(_.nonEmpty) match
+    element.getNonEmpty("calendar") match
       case Some(calendar) => calendar == julianCalendarRef
       case None => errorReporter.teiDefaultCalendarIsJulian
 

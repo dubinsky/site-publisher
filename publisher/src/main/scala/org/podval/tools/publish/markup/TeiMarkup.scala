@@ -29,7 +29,7 @@ object TeiMarkup extends Markup(
       DialectWalk.gather(xml)(el =>
         Option.when(
           EntityKind.forNameElement(el.getName.localName).isDefined &&
-          el.get("ref").map(_.trim).forall(_.isEmpty)
+          el.getNonEmpty("ref").isEmpty
         )(el.getText)
       ).foreach(text => errorReporter.error(PageErrorKind.NoRef, text))
     DialectWalk.gather(xml)(el => Option.when(el.isNamed("unclear"))(unclearMessage(el)))
@@ -191,7 +191,7 @@ object TeiMarkup extends Markup(
         teiHref(element).fold(element)(value => element.setHref(value).renameKeepingClass("a"))
 
       case name if isEntityName(name) =>
-        val ref: Option[String] = element.get("ref").map(_.trim).filter(_.nonEmpty)
+        val ref: Option[String] = element.getNonEmpty("ref")
         ref.fold(element)(_ => element.copyAttribute("ref", "href").renameKeepingClass("a"))
 
       case name if isEntityList(name) =>
@@ -249,15 +249,15 @@ object TeiMarkup extends Markup(
       case None => element
 
   private def copyRows(element: Xml.Element): Xml.Element =
-    element.get("rows").map(_.trim).flatMap(_.toIntOption) match
+    element.getNonEmpty("rows").flatMap(_.toIntOption) match
       case Some(n) if n > 1 => element.set("rowspan", n.toString)
       case _ => element
 
   /** Page-error text for one `unclear`. Cert is the source token, not the lowercased CSS value. */
   private def unclearMessage(element: Xml.Element): String =
     val reading: String = element.getText
-    val cert: Option[String] = element.get("cert").map(_.trim).filter(_.nonEmpty)
-    val reason: Option[String] = element.get("reason").map(_.trim).filter(_.nonEmpty)
+    val cert: Option[String] = element.getNonEmpty("cert")
+    val reason: Option[String] = element.getNonEmpty("reason")
     (cert, reason) match
       case (None, None) => reading
       case (Some(certainty), None) => s"$reading (cert: $certainty)"
@@ -271,7 +271,7 @@ object TeiMarkup extends Markup(
 
   // After Xml2Html. Only `xml:lang` becomes HTML `lang`. Bare `lang` is already `tei-lang`.
   private def copyContentLang(element: Xml.Element): Xml.Element =
-    element.get(XmlAttribute.XmlLang).map(_.trim).filter(_.nonEmpty).fold(element): code =>
+    element.getNonEmpty(XmlAttribute.XmlLang).fold(element): code =>
       element.set(XmlAttribute.Lang, code)
 
   // After Xml2Html so `a.pb` / icon `class` is not prefixed to `tei-class`.
@@ -364,7 +364,7 @@ object TeiMarkup extends Markup(
       val empty: Boolean = element.getChildren.filterNot(_.isWhitespace).isEmpty
       fragment.filter(biblIds.contains).filter(_ => empty) match
         case Some(id) =>
-          val label: String = element.get("n").map(_.trim).filter(_.nonEmpty).getOrElse(id)
+          val label: String = element.getNonEmpty("n").getOrElse(id)
           element.setText(label)
         case None =>
           element
@@ -377,7 +377,7 @@ object TeiMarkup extends Markup(
 
   private def convertEntityList(element: Xml.Element): Xml.Element =
     val withId: Xml.Element =
-      element.get("n").map(_.trim).filter(_.nonEmpty).fold(element)(element.setId)
+      element.getNonEmpty("n").fold(element)(element.setId)
     withId.setChildren(withId.getChildren.map: node =>
       node.asElement match
         case Some(el) if isTeiTitle(el) => el.rename(tei2Html.elementName(XmlElement.Head))
@@ -393,7 +393,7 @@ object TeiMarkup extends Markup(
   // Entity `@ref` on persName/placeName/orgName is a filename, not a bib key.
   private def convertCite(element: Xml.Element, biblIds: Set[String]): Xml.Element =
     if !element.isA || Citation.isCite(element) || isEntityNameLink(element) then element else
-      val href: Option[String] = element.getHref.map(_.trim).filter(_.nonEmpty)
+      val href: Option[String] = element.getNonEmpty(XmlAttribute.Href)
       val fragment: Option[String] = href.flatMap(Link.sameDocumentId)
       if fragment.exists(biblIds.contains) then element
       else if href.exists(biblIds.contains) then
@@ -404,7 +404,7 @@ object TeiMarkup extends Markup(
         val fromBare: Option[String] =
           href.filter(h => !h.startsWith("#") && !h.contains("/") && Citation.isBibKey(h))
         val key: Option[String] = fromCref.orElse(fromBare)
-        val locator: Option[String] = element.get("n").map(_.trim).filter(_.nonEmpty)
+        val locator: Option[String] = element.getNonEmpty("n")
         key.fold(element)(k =>
           Citation.cite(Citation.Mode.Parenthetical, Seq(Citation.Item(k, locator)))
         )

@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- Decode `_terms.xml` and entity-list catalogs with `decodeCatalogOrThrow` and `decodeOrThrow`.
+  Optional XML attributes use `getNonEmpty`.
 - Pages `deploy` runs after a successful `build` when the optional `test` job is skipped.
 - Pages deploys use the reusable `publish-pages.yml` composite workflow on `master`.
   `.podval/composites.yml` includeBuilds `opentorah` so `opentorah-core` substitutes from that checkout.
