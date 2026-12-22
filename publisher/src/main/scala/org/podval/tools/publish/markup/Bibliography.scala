@@ -154,7 +154,7 @@ object Bibliography:
     val keys: String = Citation.itemsOf(stub).map(_.key).mkString("; ")
     stub.add(Citation.UnresolvedClass).setText(if keys.nonEmpty then keys else "?")
 
-  private def wrapCite(
+  private[markup] def wrapCite(
     html: String,
     keys: Seq[String],
     errorReporter: PageErrorReporter
