@@ -542,6 +542,13 @@ final class CitationSpec extends AnyFunSuite:
     assert(reporter.errors.head._2 == "malformed bibliography HTML")
     val kept: Xml.Nodes = Bibliography.parseFragment("<i>ok</i><b>too</b>", PageErrorReporter.Silent)
     assert(kept.flatMap(_.asElement).map(_.getName.localName) == Seq("i", "b"))
+    val cite: Xml.Element = Bibliography.wrapCite(
+      "<!DOCTYPE html [<!ENTITY x \"y\">]><p>a</p>",
+      Seq("knuth79"),
+      reporter
+    )
+    assert(cite.getChildren.isEmpty, render(cite))
+    assert(!render(cite).contains("<p>a</p>"), render(cite))
   }
 
   test("Bibliography.load needs both file and style; path is relative to the document") {
