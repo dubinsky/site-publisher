@@ -2,7 +2,7 @@ package org.podval.tools.publish.site
 
 import org.podval.tools.publish.markup.{AssetRef, PageErrorKind, Transclusion}
 import org.podval.tools.publish.page.PageSource
-import org.podval.xml.{Xml, XmlElement}
+import org.podval.xml.{Xml, XmlAttribute, XmlElement}
 import scala.collection.mutable
 import scala.util.control.NonFatal
 import java.net.URI
@@ -29,10 +29,8 @@ final class ExternalLinks(site: Site):
       element.childElements.foreach(walk(_, source))
 
   private def urlOf(element: Xml.Element): Option[String] =
-    val raw: Option[String] =
-      if element.isA then element.getHref
-      else AssetRef.resourceAttr(element).flatMap(element.get)
-    raw.map(_.trim).filter(_.nonEmpty)
+    if element.isA then element.getNonEmpty(XmlAttribute.Href)
+    else AssetRef.resourceAttr(element).flatMap(element.getNonEmpty)
 
   private def consider(href: String, source: PageSource): Unit =
     parse(href).foreach: uri =>

@@ -133,7 +133,7 @@ object StoreIndex:
             case None =>
               files
         val (leading, atBy) = appended.span(node => !node.asElement.exists(_.isNamed("by")))
-        val firstBy: Option[String] = atBy.headOption.flatMap(_.asElement).flatMap(_.get("selector"))
+        val firstBy: Option[String] = atBy.headOption.flatMap(_.asElement).flatMap(_.getNonEmpty("selector"))
         // The axis is the first <by>. A later run of the same selector is a second
         // <by>, so it must not suppress this empty axis element.
         val withAxis: Seq[Xml.Node] = value.selector.map(_.name) match
@@ -169,7 +169,7 @@ object StoreIndex:
   private def fillDecoded(element: Xml.Element, raw: StoreIndex): StoreIndex =
     val axisElement: Option[Xml.Element] =
       element.childElements.find(_.isNamed("by"))
-    val parsed: ParsedSelector = parseSelector(axisElement.flatMap(_.get("selector")))
+    val parsed: ParsedSelector = parseSelector(axisElement.flatMap(_.getNonEmpty("selector")))
     val axis: Option[Axis] = parsed match
       case ParsedSelector.Good(file) => Some(Axis(Some(file)))
       case ParsedSelector.Absent | ParsedSelector.Bad(_) => None
@@ -177,7 +177,7 @@ object StoreIndex:
     val laterFailures: Seq[String] = element.gather(
       gatherElement = el =>
         if !el.isNamed("by") || axisElement.exists(_ eq el) then None
-        else parseSelector(el.get("selector")) match
+        else parseSelector(el.getNonEmpty("selector")) match
           case ParsedSelector.Bad(text) => Some(text)
           case ParsedSelector.Absent | ParsedSelector.Good(_) => None,
       stopAtCode = false
@@ -219,7 +219,7 @@ object StoreIndex:
           Option.when(text.nonEmpty):
             StoreFile.parse(text) match
               case Left(rejected) => StoreListing.Rejected(rejected)
-              case Right(file) => parseSelector(by.flatMap(_.get("selector"))) match
+              case Right(file) => parseSelector(by.flatMap(_.getNonEmpty("selector"))) match
                 case ParsedSelector.Good(selector) => StoreListing.Member(file, Some(selector))
                 case ParsedSelector.Absent => StoreListing.Member(file, None)
                 case ParsedSelector.Bad(selector) => StoreListing.BadSelector(file, selector)
