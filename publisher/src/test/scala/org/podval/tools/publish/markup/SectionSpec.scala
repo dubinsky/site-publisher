@@ -1,6 +1,5 @@
 package org.podval.tools.publish.markup
 
-import org.asciidoctor.Asciidoctor
 import org.podval.tools.publish.site.{Site, SiteOptions}
 import org.podval.tools.publish.util.{Files, IdGenerator}
 import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlAttribute, XmlParser, XmlElement}
@@ -133,8 +132,6 @@ final class SectionSpec extends AnyFunSuite:
     assert(!rendered.contains("<tei-head id="))
   }
 
-  private lazy val asciidoctor: Asciidoctor = Asciidoctor.Factory.create()
-
   private def parse(xml: String): Xml.Element = XmlParser.parseXmlOrThrow(xml)
 
   private def ir(processed: Xml.Element): Xml.Element =
@@ -170,7 +167,7 @@ final class SectionSpec extends AnyFunSuite:
   }
 
   test("Markdown nested headings become nested sections with permalinks") {
-    val xml: Xml.Element = parse(MarkdownMarkup.xmlContent(
+    val xml: Xml.Element = MarkdownMarkup.parseOrThrow(
       """# Book
         |intro
         |## Chapter
@@ -179,7 +176,7 @@ final class SectionSpec extends AnyFunSuite:
         |sec
         |""".stripMargin,
       File("t.md")
-    ))
+    )
     val processed: Xml.Element = HtmlMarkup.process(MarkdownMarkup.convert(xml), PageErrorReporter.Silent).body
     val normalized: Xml.Element = ir(processed)
     val rendered: String = render(normalized)
@@ -189,7 +186,7 @@ final class SectionSpec extends AnyFunSuite:
   }
 
   test("AsciiDoc nested headings become nested sections with permalinks") {
-    val xml: Xml.Element = parse(AsciiDocMarkup.convert(
+    val xml: Xml.Element = AsciiDocMarkup.parseOrThrow(
       """= Book
         |
         |intro
@@ -202,9 +199,8 @@ final class SectionSpec extends AnyFunSuite:
         |
         |sec
         |""".stripMargin,
-      File("t.adoc").getAbsoluteFile,
-      asciidoctor
-    ))
+      File("t.adoc").getAbsoluteFile
+    )
     val processed: Xml.Element = HtmlMarkup.process(AsciiDocMarkup.cleanup(xml), PageErrorReporter.Silent).body
     val normalized: Xml.Element = ir(processed)
     val rendered: String = render(normalized)

@@ -1,30 +1,24 @@
 package org.podval.tools.publish.markup
 
-import org.asciidoctor.Asciidoctor
 import org.podval.metadata.Language
 import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlParser, XmlElement}
 import org.scalatest.funsuite.AnyFunSuite
 import java.io.File
 
 final class AdmonitionSpec extends AnyFunSuite:
-  private lazy val asciidoctor: Asciidoctor =
-    val result: Asciidoctor = Asciidoctor.Factory.create()
-    AsciiDocCiteExtension.register(result)
-    result
-
   private def render(element: Xml.Element): String = HtmlXmlWriterConfig.render(element)
 
   private def parse(xml: String): Xml.Element = XmlParser.parseXmlOrThrow(xml)
 
   private def fromAsciiDoc(source: String): Xml.Element =
     AsciiDocMarkup.process(
-      parse(AsciiDocMarkup.convert(source, File("t.adoc").getAbsoluteFile, asciidoctor)),
+      AsciiDocMarkup.parseOrThrow(source, File("t.adoc").getAbsoluteFile),
       PageErrorReporter.Silent
     ).body
 
   private def fromMarkdown(source: String): Xml.Element =
     MarkdownMarkup.process(
-      parse(MarkdownMarkup.xmlContent(source, File("t.md"))),
+      MarkdownMarkup.parseOrThrow(source, File("t.md")),
       PageErrorReporter.Silent
     ).body
 
@@ -152,7 +146,7 @@ final class AdmonitionSpec extends AnyFunSuite:
       ): Unit = ()
     def process(source: String): Xml.Element =
       AsciiDocMarkup.process(
-        parse(AsciiDocMarkup.convert(source, File("t.adoc").getAbsoluteFile, asciidoctor)),
+        AsciiDocMarkup.parseOrThrow(source, File("t.adoc").getAbsoluteFile),
         russian
       ).body
     def titles(xml: Xml.Element): Seq[String] =

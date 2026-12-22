@@ -1,7 +1,6 @@
 package org.podval.tools.publish.markup
 
 import de.undercouch.citeproc.bibtex.{BibTeXConverter, BibTeXItemDataProvider}
-import org.asciidoctor.Asciidoctor
 import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlParser, XmlElement}
 import org.scalatest.funsuite.AnyFunSuite
 import zio.blocks.chunk.Chunk
@@ -10,11 +9,6 @@ import java.nio.charset.StandardCharsets
 import java.nio.file.{Files as NioFiles, Path as NioPath}
 
 final class CitationSpec extends AnyFunSuite:
-  private lazy val asciidoctor: Asciidoctor =
-    val result: Asciidoctor = Asciidoctor.Factory.create()
-    AsciiDocCiteExtension.register(result)
-    result
-
   private val knuthLamportBib: String =
     """@book{knuth79,
       |  author = {Knuth, Donald E.},
@@ -40,6 +34,15 @@ final class CitationSpec extends AnyFunSuite:
   private def render(element: Xml.Element): String = HtmlXmlWriterConfig.render(element)
 
   private def parse(xml: String): Xml.Element = XmlParser.parseXmlOrThrow(xml)
+
+  private final class RecordingReporter extends PageErrorReporter:
+    var errors: Seq[(PageErrorKind, String)] = Seq.empty
+    override def error(
+      kind: PageErrorKind,
+      message: String,
+      cause: Option[Throwable] = None
+    ): Unit =
+      errors = errors :+ (kind -> message)
 
   private def cites(xml: Xml.Element): Seq[Xml.Element] =
     Citation.gather(xml).toSeq
@@ -92,7 +95,7 @@ final class CitationSpec extends AnyFunSuite:
   }
 
   test("AsciiDoc cite:[key] and bibliography::[] become IR stubs") {
-    val xml: Xml.Element = parse(AsciiDocMarkup.convert(
+    val xml: Xml.Element = AsciiDocMarkup.parseOrThrow(
       """See cite:[knuth79] and citenp:[lamport94] and cite:knuth79[p. 12].
         |
         |cite:[knuth79, p. 12] and cite:[knuth79, lamport94] and citenp:lamport94[].
@@ -101,9 +104,8 @@ final class CitationSpec extends AnyFunSuite:
         |
         |bibliography::[]
         |""".stripMargin,
-      File("t.adoc").getAbsoluteFile,
-      asciidoctor
-    ))
+      File("t.adoc").getAbsoluteFile
+    )
     val cleaned: Xml.Element = AsciiDocMarkup.cleanup(xml)
     val items: Seq[(Citation.Mode, Citation.Item)] = citeItems(cleaned)
     val dumped: String = render(cleaned)
@@ -128,7 +130,7 @@ final class CitationSpec extends AnyFunSuite:
   }
 
   test("AsciiDoc [bibliography] [[[id]]] and <<id>> become native items, not citeproc stubs") {
-    val xml: Xml.Element = parse(AsciiDocMarkup.convert(
+    val xml: Xml.Element = AsciiDocMarkup.parseOrThrow(
       """See <<knuth-book>> and <<lamport94>> and cite:[knuth79].
         |
         |[bibliography]
@@ -137,9 +139,8 @@ final class CitationSpec extends AnyFunSuite:
         |
         |bibliography::[]
         |""".stripMargin,
-      File("t.adoc").getAbsoluteFile,
-      asciidoctor
-    ))
+      File("t.adoc").getAbsoluteFile
+    )
     val cleaned: Xml.Element = AsciiDocMarkup.cleanup(xml)
     val dumped: String = render(cleaned)
     val items: Seq[Xml.Element] =
@@ -189,7 +190,7 @@ final class CitationSpec extends AnyFunSuite:
   }
 
   test("Markdown [@key], locator, narrative @key; email left alone") {
-    val xml: Xml.Element = parse(MarkdownMarkup.xmlContent(
+    val xml: Xml.Element = MarkdownMarkup.parseOrThrow(
       """See [@knuth79] and [@knuth79, p. 12] and @lamport94.
         |
         |Email me@host.com please.
@@ -197,7 +198,7 @@ final class CitationSpec extends AnyFunSuite:
         |:::bibliography
         |""".stripMargin,
       File("t.md")
-    ))
+    )
     val converted: Xml.Element = MarkdownCite.convertElement(xml)
     val items: Seq[(Citation.Mode, Citation.Item)] = citeItems(converted)
     val dumped: String = render(converted)
@@ -209,10 +210,10 @@ final class CitationSpec extends AnyFunSuite:
   }
 
   test("narrative @foo.bar stops at the dot") {
-    val xml: Xml.Element = parse(MarkdownMarkup.xmlContent(
+    val xml: Xml.Element = MarkdownMarkup.parseOrThrow(
       "See @foo.bar later.",
       File("t.md")
-    ))
+    )
     val converted: Xml.Element = MarkdownCite.convertElement(xml)
     val items: Seq[(Citation.Mode, Citation.Item)] = citeItems(converted)
     val dumped: String = render(converted)
@@ -222,7 +223,7 @@ final class CitationSpec extends AnyFunSuite:
   }
 
   test("Markdown @key inside code and a fenced block stays literal") {
-    val xml: Xml.Element = parse(MarkdownMarkup.xmlContent(
+    val xml: Xml.Element = MarkdownMarkup.parseOrThrow(
       """See `@hand` and @lamport94.
         |
         |```
@@ -230,7 +231,7 @@ final class CitationSpec extends AnyFunSuite:
         |```
         |""".stripMargin,
       File("t.md")
-    ))
+    )
     val converted: Xml.Element = MarkdownCite.convertElement(xml)
     val items: Seq[(Citation.Mode, Citation.Item)] = citeItems(converted)
     val dumped: String = render(converted)
@@ -243,10 +244,10 @@ final class CitationSpec extends AnyFunSuite:
   }
 
   test("Markdown [-@key] and [@key1; @key2]") {
-    val xml: Xml.Element = parse(MarkdownMarkup.xmlContent(
+    val xml: Xml.Element = MarkdownMarkup.parseOrThrow(
       "See [-@knuth79] and [@knuth79; @lamport94].",
       File("t.md")
-    ))
+    )
     val converted: Xml.Element = MarkdownCite.convertElement(xml)
     val items: Seq[(Citation.Mode, Citation.Item)] = citeItems(converted)
     val dumped: String = render(converted)
@@ -301,10 +302,10 @@ final class CitationSpec extends AnyFunSuite:
   }
 
   test("MarkdownMarkup.process converts Pandoc cites") {
-    val xml: Xml.Element = parse(MarkdownMarkup.xmlContent(
+    val xml: Xml.Element = MarkdownMarkup.parseOrThrow(
       "See [@knuth79] and [-@lamport94].",
       File("t.md")
-    ))
+    )
     val processed: Xml.Element = MarkdownMarkup.process(xml, PageErrorReporter.Silent).body
     val items: Seq[(Citation.Mode, Citation.Item)] = citeItems(processed)
     val dumped: String = render(processed)
@@ -530,6 +531,19 @@ final class CitationSpec extends AnyFunSuite:
     assert(frontMatter.csl.contains("chicago-author-date"))
   }
 
+  test("bibliography fragment parse failure records malformed XML and drops the raw HTML") {
+    val reporter: RecordingReporter = RecordingReporter()
+    val nodes: Xml.Nodes = Bibliography.parseFragment(
+      "<!DOCTYPE html [<!ENTITY x \"y\">]><p>a</p>",
+      reporter
+    )
+    assert(nodes.isEmpty)
+    assert(reporter.errors.map(_._1) == Seq(PageErrorKind.MalformedXml))
+    assert(reporter.errors.head._2 == "malformed bibliography HTML")
+    val kept: Xml.Nodes = Bibliography.parseFragment("<i>ok</i><b>too</b>", PageErrorReporter.Silent)
+    assert(kept.flatMap(_.asElement).map(_.getName.localName) == Seq("i", "b"))
+  }
+
   test("Bibliography.load needs both file and style; path is relative to the document") {
     withTempDir: dir =>
       NioFiles.writeString(File(dir, "refs.bib").toPath, knuthLamportBib)
@@ -547,7 +561,7 @@ final class CitationSpec extends AnyFunSuite:
       val missingFile: Bibliography = Bibliography.load(dir, Some("nope.bib"), Some("apa"), None)
       assert(!missingFile.contains("knuth79"))
       val stub: Xml.Element = Citation.cite(Citation.Mode.Parenthetical, Seq(Citation.Item("knuth79")))
-      val (replacements, list) = missingFile.format(Seq(stub))
+      val (replacements, list) = missingFile.format(Seq(stub), PageErrorReporter.Silent)
       assert(list.isEmpty)
       assert(render(replacements(stub)).contains("unresolved-citation"))
   }

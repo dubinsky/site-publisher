@@ -292,7 +292,7 @@ final class TransclusionSpec extends AnyFunSuite:
           |---
           |## Alpha
           |
-          |Copied <span class="footnote-link" footnote-correlation-id="outer"></span><span class="footnote" footnote-correlation-id="outer"><p>wrap <l>line</l> <hi>x</hi><span class="footnote-link" footnote-correlation-id="inner"></span><span class="footnote" footnote-correlation-id="inner">deep inner</span></p></span>.
+          |Copied <span class="footnote-link" footnote-correlation-id="outer"></span><span class="footnote" footnote-correlation-id="outer">wrap <l>line</l> <hi>x</hi><span class="footnote-link" footnote-correlation-id="inner"></span><span class="footnote" footnote-correlation-id="inner">deep inner</span></span>.
           |""".stripMargin,
       "host.md" ->
         """Host <span class="footnote-link" footnote-correlation-id="outer"></span><span class="footnote" footnote-correlation-id="outer">Host outer <span class="footnote-link" footnote-correlation-id="inner"></span><span class="footnote" footnote-correlation-id="inner">Host inner only</span></span>.

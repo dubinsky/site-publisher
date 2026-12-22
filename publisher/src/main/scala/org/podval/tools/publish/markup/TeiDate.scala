@@ -99,7 +99,8 @@ object TeiDate:
 
   private def temporalValues(element: Xml.Element): Map[String, String] =
     Map.from(temporalNames.flatMap: name =>
-      element.getNonEmpty(name).map(value => name -> value)
+      // TagSoup lower-cases attribute names (`notBefore` → `notbefore`).
+      element.getNonEmpty(name).orElse(element.getNonEmpty(name.toLowerCase)).map(value => name -> value)
     )
 
   private def sourceIsJulian(element: Xml.Element, errorReporter: PageErrorReporter): Boolean =

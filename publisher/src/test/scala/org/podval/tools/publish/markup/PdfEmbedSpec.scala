@@ -11,7 +11,7 @@ final class PdfEmbedSpec extends AnyFunSuite:
 
   private def fromMarkdown(source: String): Xml.Element =
     MarkdownMarkup.process(
-      parse(MarkdownMarkup.xmlContent(source, File("t.md"))),
+      MarkdownMarkup.parseOrThrow(source, File("t.md")),
       PageErrorReporter.Silent
     ).body
 

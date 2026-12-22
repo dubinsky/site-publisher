@@ -1,7 +1,7 @@
 package org.podval.tools.publish.markup
 
 import org.podval.tools.publish.prose.ProseFormatter
-import org.podval.xml.{Xml, XmlWriterConfig}
+import org.podval.xml.{Xml, XmlError, XmlParser, XmlWriterConfig}
 import java.io.File
 
 abstract class Markup(
@@ -21,6 +21,17 @@ abstract class Markup(
   def rootElements: Set[String] = Set.empty
 
   def xmlContent(content: String, sourceFile: File): String
+
+  /** Parse `xmlContent` into the element `process` receives.
+    * XML dialects use `parseXml`. HTML, Markdown, and AsciiDoc use `parseHtmlFragment`.
+    */
+  def parse(content: String, sourceFile: File): Either[XmlError, Xml.Element] =
+    val text: String = xmlContent(content, sourceFile)
+    if rendersToXml then XmlParser.parseXml(text)
+    else HtmlMarkup.fragmentRoot(text, keepHtmlDocument = false)
+
+  def parseOrThrow(content: String, sourceFile: File): Xml.Element =
+    parse(content, sourceFile).fold(throw _, identity)
 
   /** Process raw parsed XML:
     * - clean it up (AsciiDoc div soup etc.)

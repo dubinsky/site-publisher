@@ -1,24 +1,21 @@
 package org.podval.tools.publish.markup
 
-import org.asciidoctor.Asciidoctor
 import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlParser, XmlElement}
 import org.scalatest.funsuite.AnyFunSuite
 import zio.blocks.chunk.Chunk
 import java.io.File
 
 final class GlossarySpec extends AnyFunSuite:
-  private lazy val asciidoctor: Asciidoctor = Asciidoctor.Factory.create()
-
   private def parse(input: String): Xml.Element =
     XmlParser.parseXmlOrThrow(input)
 
   private def fromAsciiDoc(source: String): Xml.Element =
     AsciiDocMarkup.cleanup(
-      parse(AsciiDocMarkup.convert(source, File("snippet.adoc").getAbsoluteFile, asciidoctor))
+      AsciiDocMarkup.parseOrThrow(source, File("snippet.adoc").getAbsoluteFile)
     )
 
   private def fromMarkdown(source: String): Xml.Element =
-    MarkdownMarkup.convert(parse(MarkdownMarkup.xmlContent(source, File("t.md"))))
+    MarkdownMarkup.convert(MarkdownMarkup.parseOrThrow(source, File("t.md")))
 
   private def fromDocBook(source: String): Xml.Element =
     DocBookMarkup.process(parse(source), PageErrorReporter.Silent).body

@@ -5,7 +5,7 @@ import org.podval.tools.publish.path.Path
 import org.podval.tools.publish.prose.FrontMatterFence
 import org.podval.tools.publish.site.Site
 import org.podval.tools.publish.util.Files
-import org.podval.xml.{Xml, XmlParser}
+import org.podval.xml.Xml
 import java.io.File
 
 enum MarkupRead derives CanEqual:
@@ -96,7 +96,7 @@ object MarkupRead:
 
             val xmlString: String = markup.xmlContent(content, sourceFile)
 
-            XmlParser.parse(xmlString, isXml = markup.rendersToXml) match
+            markup.parse(content, sourceFile) match
               case Right(xml) =>
                 Parsed(frontMatter, xml)
               case Left(error) =>

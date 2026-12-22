@@ -650,7 +650,7 @@ final class TeiDateSpec extends AnyFunSuite:
   ): (Xml.Element, Reporter) =
     val reporter: Reporter = Reporter(language, julian)
     val xml: Xml.Element = MarkdownMarkup.process(
-      parse(MarkdownMarkup.xmlContent(source, File("t.md"))),
+      MarkdownMarkup.parseOrThrow(source, File("t.md")),
       reporter
     ).body
     (xml, reporter)

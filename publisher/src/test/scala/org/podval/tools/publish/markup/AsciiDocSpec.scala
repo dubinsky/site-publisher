@@ -1,23 +1,17 @@
 package org.podval.tools.publish.markup
 
-import org.asciidoctor.Asciidoctor
 import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlParser, XmlElement}
 import org.scalatest.funsuite.AnyFunSuite
 import java.io.File
 
 final class AsciiDocSpec extends AnyFunSuite:
-  private lazy val asciidoctor: Asciidoctor =
-    val result: Asciidoctor = Asciidoctor.Factory.create()
-    AsciiDocCiteExtension.register(result)
-    result
-
   private def cleanup(input: String): String =
     val parsed = XmlParser.parseXmlOrThrow(input)
     HtmlXmlWriterConfig.render(AsciiDocMarkup.cleanup(parsed))
 
   private def process(source: String): Xml.Element =
     AsciiDocMarkup.process(
-      XmlParser.parseXmlOrThrow(AsciiDocMarkup.convert(source, File("t.adoc").getAbsoluteFile, asciidoctor)),
+      AsciiDocMarkup.parseOrThrow(source, File("t.adoc").getAbsoluteFile),
       PageErrorReporter.Silent
     ).body
 
