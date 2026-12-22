@@ -23,7 +23,7 @@ object NameMentions:
           )
         if !skipped then
           val form: String = PlainText.visible(element, skipNotes = true, skipTips = true)
-          element.get("ref").map(_.trim).filter(_.nonEmpty).filter(_ => form.nonEmpty).foreach: ref =>
+          element.getNonEmpty("ref").filter(_ => form.nonEmpty).foreach: ref =>
             found += NameMention(ref, n, form, kind)
       element.childElements.foldLeft(opened): (current, child) =>
         walk(child, current, element :: ancestors)

@@ -45,7 +45,7 @@ object WikiLink:
     val (path: String, fragmentRaw: Option[String]) = Strings.splitFirst(ref, '#')
     val fragment: Option[String] = fragmentRaw.filter(_.nonEmpty)
     val caption: Option[String] =
-      element.get("data-wiki-label").map(_.trim).filter(text => text.nonEmpty && text != ref)
+      element.getNonEmpty("data-wiki-label").filter(_ != ref)
     val width: Option[Int] = element.get("data-wiki-width").flatMap(positiveInt)
     val height: Option[Int] = element.get("data-wiki-height").flatMap(positiveInt)
     val pixels: Option[PixelSize] = width.map(w => PixelSize(w, height, caption.getOrElse(w.toString)))

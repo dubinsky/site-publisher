@@ -10,5 +10,5 @@ object TeiGap:
   def convert(element: Xml.Element, errorReporter: PageErrorReporter): Xml.Element =
     if !element.isNamed("gap") || element.get(Converted).isDefined then element
     else
-      element.get("reason").map(_.trim).filter(_.nonEmpty).fold(element): reason =>
+      element.getNonEmpty("reason").fold(element): reason =>
         tip.attachTip(element.set(Converted, "true"), Seq(Xml.text(reason)), errorReporter.interfaceChrome)

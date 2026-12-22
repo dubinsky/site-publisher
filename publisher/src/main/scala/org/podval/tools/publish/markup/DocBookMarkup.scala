@@ -213,10 +213,10 @@ object DocBookMarkup extends Markup(
     dbHref(element).fold(element)(element.setHref)
 
   private def dbHref(element: Xml.Element): Option[String] =
-    element.getHref.map(_.trim).filter(_.nonEmpty)
-      .orElse(element.get("xlink:href").map(_.trim).filter(_.nonEmpty))
-      .orElse(element.get("url").map(_.trim).filter(_.nonEmpty))
-      .orElse(element.get("linkend").map(_.trim).filter(_.nonEmpty).map(asHrefFragment))
+    element.getNonEmpty(XmlAttribute.Href)
+      .orElse(element.getNonEmpty("xlink:href"))
+      .orElse(element.getNonEmpty("url"))
+      .orElse(element.getNonEmpty("linkend").map(asHrefFragment))
 
   private def asHrefFragment(value: String): String =
     if value.startsWith("#") then value else s"#$value"
@@ -225,12 +225,12 @@ object DocBookMarkup extends Markup(
     if !element.isA || !element.getChildren.forall(_.isWhitespace) then element
     else
       val label: Option[String] =
-        element.get("xreflabel").map(_.trim).filter(_.nonEmpty)
+        element.getNonEmpty("xreflabel")
           .orElse(element.getHref.flatMap(Link.sameDocumentId))
       label.fold(element)(element.setText)
 
   private def copyMorerows(element: Xml.Element): Xml.Element =
-    element.get("morerows").map(_.trim).flatMap(_.toIntOption) match
+    element.getNonEmpty("morerows").flatMap(_.toIntOption) match
       case Some(n) if n > 0 => element.set("rowspan", (n + 1).toString)
       case _ => element
 
@@ -354,7 +354,7 @@ object DocBookMarkup extends Markup(
     if !element.isNamed("co") then None
     else
       val number: String =
-        element.get("label").map(_.trim).filter(_.nonEmpty).getOrElse(coNumbers.generate())
+        element.getNonEmpty("label").getOrElse(coNumbers.generate())
       Some(Seq(Callout.marker(number)))
 
   private def bibliographyEntryIds(xml: Xml.Element): Set[String] =
@@ -393,12 +393,12 @@ object DocBookMarkup extends Markup(
       if fragment.exists(biblIds.contains) then element
       else
         val key: Option[String] = fragment.filter(Citation.isBibKey)
-        val locator: Option[String] = element.get("xrefstyle").map(_.trim).filter(_.nonEmpty)
+        val locator: Option[String] = element.getNonEmpty("xrefstyle")
         key.fold(element)(k => Citation.cite(Citation.Mode.Parenthetical, Seq(Citation.Item(k, locator))))
 
   private def convertCode(element: Xml.Element): Option[Xml.Nodes] =
     val language: Option[String] =
-      element.get("language").map(_.trim).filter(_.nonEmpty)
+      element.getNonEmpty("language")
     element.getName.qName match
       case "literal" =>
         Some(Seq(LanguageClass.coded(

@@ -153,7 +153,7 @@ object Footnote:
     marker.map(_.trim).filter(_.nonEmpty).fold(element)(element.set(Marker, _))
 
   private def readMarker(element: Xml.Element): Option[String] =
-    element.get(Marker).map(_.trim).filter(_.nonEmpty)
+    element.getNonEmpty(Marker)
 
   private def readContentLang(element: Xml.Element): Option[LanguageCode] =
     LanguageCode.parse(element.get(XmlAttribute.Lang))

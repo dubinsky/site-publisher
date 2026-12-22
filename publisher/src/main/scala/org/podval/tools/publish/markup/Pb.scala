@@ -132,10 +132,10 @@ object Pb:
   def from(element: Xml.Element): Option[Pb] =
     if !element.isNamed("pb") then None
     else Some(Pb(
-      n = element.get("n").map(_.trim).filter(_.nonEmpty),
+      n = element.getNonEmpty("n"),
       isMissing = DocumentHeader.teiFlag(element.get("missing")),
       isEmpty = DocumentHeader.teiFlag(element.get("empty")),
-      facs = element.get("facs").map(_.trim).filter(_.nonEmpty)
+      facs = element.getNonEmpty("facs")
     ))
 
   def harvest(xml: Xml.Element): Seq[Pb] =

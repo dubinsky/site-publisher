@@ -247,7 +247,7 @@ object PageHeader:
       Seq(wrapper.set(XmlAttribute.Lang, page.lang).setChildren(nodes))
 
   private def withDocumentLangIfBare(page: MarkupPage, element: Xml.Element): Xml.Element =
-    if page.languagesDiffer && element.get(XmlAttribute.Lang).forall(_.trim.isEmpty)
+    if page.languagesDiffer && element.getNonEmpty(XmlAttribute.Lang).isEmpty
     then element.set(XmlAttribute.Lang, page.lang)
     else element
 

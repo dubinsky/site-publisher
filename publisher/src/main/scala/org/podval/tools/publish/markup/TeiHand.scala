@@ -14,10 +14,10 @@ object TeiHand:
   def collect(root: Xml.Element): Map[String, Hand] =
     DialectWalk.gather(root)(el => Option.when(el.isNamed("handNote"))(el))
       .foldLeft(Map.empty[String, Hand]): (found, note) =>
-        note.get(XmlAttribute.XmlId).map(_.trim).filter(_.nonEmpty) match
+        note.getNonEmpty(XmlAttribute.XmlId) match
           case Some(id) if !found.contains(id) =>
             found.updated(id, Hand(
-              medium = note.get("medium").map(_.trim).filter(_.nonEmpty),
+              medium = note.getNonEmpty("medium"),
               text = note.getText.trim
             ))
           case _ =>
@@ -30,7 +30,7 @@ object TeiHand:
     reported: mutable.Set[String]
   ): Xml.Element =
     if element.get(Converted).isDefined then element
-    else element.get("hand").map(_.trim).filter(_.nonEmpty).fold(element): pointer =>
+    else element.getNonEmpty("hand").fold(element): pointer =>
       pointerId(pointer).flatMap(hands.get) match
         case Some(hand) if hand.text.nonEmpty || hand.medium.nonEmpty =>
           val withMedium: Xml.Element = hand.medium match
