@@ -5,7 +5,7 @@ import org.scalatest.funsuite.AnyFunSuite
 
 final class DocBookMarkupSpec extends AnyFunSuite:
   private def parse(input: String): Xml.Element =
-    XmlParser.parseXml(input).toOption.get
+    XmlParser.parseXmlOrThrow(input)
 
   private def processResult(input: String): Markup.Processed =
     DocBookMarkup.process(parse(input), PageErrorReporter.Silent)

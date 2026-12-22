@@ -20,9 +20,9 @@ final class SectionSpec extends AnyFunSuite:
     xml.transform(Section.normalize(_, ids))
 
   test("normalize copies xml:id to id") {
-    val xml: Xml.Element = XmlParser.parseXml(
+    val xml: Xml.Element = XmlParser.parseXmlOrThrow(
       """<div xml:id="colophon"><p>body</p></div>"""
-    ).toOption.get
+    )
     assert(xml.get(XmlAttribute.XmlId).contains("colophon"))
     val copied: Xml.Element = xml.copyXmlId
     assert(copied.getId.contains("colophon"))
@@ -38,9 +38,9 @@ final class SectionSpec extends AnyFunSuite:
   }
 
   test("normalize adds permalinks from the section id for HTML headings") {
-    val xml: Xml.Element = XmlParser.parseXml(
+    val xml: Xml.Element = XmlParser.parseXmlOrThrow(
       """<div><h2 id="colophon">Colophon</h2><p>body</p></div>"""
-    ).toOption.get
+    )
     val nested: Xml.Element = xml.setChildren(HtmlMarkup.nestSections(xml.getChildren))
     val normalized: Xml.Element = normalizeTree(nested)
     val rendered: String = render(normalized)
@@ -54,9 +54,9 @@ final class SectionSpec extends AnyFunSuite:
   }
 
   test("normalize uses the section id when the heading has none") {
-    val xml: Xml.Element = XmlParser.parseXml(
+    val xml: Xml.Element = XmlParser.parseXmlOrThrow(
       """<div><h2>Notes</h2><p>body</p></div>"""
-    ).toOption.get
+    )
     val nested: Xml.Element = xml.setChildren(HtmlMarkup.nestSections(xml.getChildren))
     val normalized: Xml.Element = normalizeTree(nested)
     val rendered: String = render(normalized)
@@ -65,9 +65,9 @@ final class SectionSpec extends AnyFunSuite:
   }
 
   test("heading skips leading non-heading children") {
-    val xml: Xml.Element = XmlParser.parseXml(
+    val xml: Xml.Element = XmlParser.parseXmlOrThrow(
       """<div xml:id="meth"><pb n="1"/><fw type="pageNum">3</fw><head>Methodology</head><p>body</p></div>"""
-    ).toOption.get
+    )
     val converted: Xml.Element = xml.transform(element =>
       if element.isElement(XmlElement.Head) then element.rename(teiHead) else element
     )
@@ -79,13 +79,13 @@ final class SectionSpec extends AnyFunSuite:
   }
 
   test("TEI marks only headed divs; grouping divs stay unmarked") {
-    val xml: Xml.Element = XmlParser.parseXml(
+    val xml: Xml.Element = XmlParser.parseXmlOrThrow(
       """<div>
         |  <div><p>wrapper</p>
         |    <div xml:id="meth"><head>Methodology</head><p>body</p></div>
         |  </div>
         |</div>"""
-    ).toOption.get
+    )
     val converted: Xml.Element = xml.transform(element =>
       if element.isElement(XmlElement.Head) then element.rename(teiHead) else element
     )
@@ -135,7 +135,7 @@ final class SectionSpec extends AnyFunSuite:
 
   private lazy val asciidoctor: Asciidoctor = Asciidoctor.Factory.create()
 
-  private def parse(xml: String): Xml.Element = XmlParser.parseXml(xml).toOption.get
+  private def parse(xml: String): Xml.Element = XmlParser.parseXmlOrThrow(xml)
 
   private def ir(processed: Xml.Element): Xml.Element =
     normalizeTree(processed)

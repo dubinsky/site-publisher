@@ -7,7 +7,7 @@ final class Xml2HtmlSpec extends AnyFunSuite:
   private val tei: Xml2Html = Xml2Html("tei")
 
   private def parse(xml: String): Xml.Element =
-    XmlParser.parseXml(xml).toOption.get
+    XmlParser.parseXmlOrThrow(xml)
 
   test("elementName prefixes reserved tags; div stays") {
     assert(tei.elementName(XmlElement.P) == "tei-p")

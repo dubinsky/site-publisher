@@ -4,7 +4,7 @@ import org.podval.xml.{Xml, XmlParser}
 import org.scalatest.funsuite.AnyFunSuite
 
 final class DialectRewriteSpec extends AnyFunSuite:
-  private def parse(xml: String): Xml.Element = XmlParser.parseXml(xml).toOption.get
+  private def parse(xml: String): Xml.Element = XmlParser.parseXmlOrThrow(xml)
 
   private def emitted(rewrite: Xml.Rewrite): Xml.Element = rewrite match
     case Xml.Rewrite.Emit(Seq(node)) =>

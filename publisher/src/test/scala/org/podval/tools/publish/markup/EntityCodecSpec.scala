@@ -4,7 +4,7 @@ import org.podval.xml.{Xml, XmlParser}
 import org.scalatest.funsuite.AnyFunSuite
 
 final class EntityCodecSpec extends AnyFunSuite:
-  private def parse(xml: String): Xml.Element = XmlParser.parseXml(xml).toOption.get
+  private def parse(xml: String): Xml.Element = XmlParser.parseXmlOrThrow(xml)
 
   test("entity lists decode mixed kinds from element names") {
     val xml: String =

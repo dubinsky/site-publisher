@@ -13,7 +13,7 @@ final class CalloutSpec extends AnyFunSuite:
 
   private def render(element: Xml.Element): String = HtmlXmlWriterConfig.render(element)
 
-  private def parse(xml: String): Xml.Element = XmlParser.parseXml(xml).toOption.get
+  private def parse(xml: String): Xml.Element = XmlParser.parseXmlOrThrow(xml)
 
   private def fromAsciiDoc(source: String): Xml.Element =
     AsciiDocMarkup.process(

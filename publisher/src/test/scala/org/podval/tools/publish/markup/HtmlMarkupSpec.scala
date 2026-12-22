@@ -6,9 +6,9 @@ import zio.blocks.chunk.Chunk
 
 final class HtmlMarkupSpec extends AnyFunSuite:
   test("nestSections wraps headings and transplants id off the header") {
-    val xml: Xml.Element = XmlParser.parseXml(
+    val xml: Xml.Element = XmlParser.parseXmlOrThrow(
       """<div><h2 id="colophon">Colophon</h2><p>body</p></div>"""
-    ).toOption.get
+    )
     val nested: Xml.Element = xml.setChildren(HtmlMarkup.nestSections(xml.getChildren))
     val rendered: String = HtmlXmlWriterConfig.render(nested)
     assert(rendered.contains("""class="section""""))

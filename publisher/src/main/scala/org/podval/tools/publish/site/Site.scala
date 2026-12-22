@@ -398,7 +398,7 @@ object Site:
     val file: File = File(directory, "_terms.xml")
     if !file.isFile then Terms.catalog
     else
-      val root: Xml.Element = XmlParser.parseXml(Files.read(file)).fold(error => throw error, identity)
+      val root: Xml.Element = XmlParser.parseXmlOrThrow(Files.read(file))
       val extra: Seq[Term] = Term.codec.decodeCatalog(root, "Terms").fold(error => throw error, identity)
       Terms.catalog.merge(extra)
 
