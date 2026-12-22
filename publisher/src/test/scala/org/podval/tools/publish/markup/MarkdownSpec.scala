@@ -6,7 +6,7 @@ import java.io.File
 
 final class MarkdownSpec extends AnyFunSuite:
   private def parse(input: String): Xml.Element =
-    XmlParser.parseXml(MarkdownMarkup.xmlContent(input, File("t.md"))).toOption.get
+    XmlParser.parseXmlOrThrow(MarkdownMarkup.xmlContent(input, File("t.md")))
 
   private def process(source: String): Xml.Element =
     MarkdownMarkup.process(parse(source), PageErrorReporter.Silent).body

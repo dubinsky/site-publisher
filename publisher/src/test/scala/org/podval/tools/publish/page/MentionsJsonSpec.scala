@@ -381,7 +381,7 @@ final class MentionsJsonSpec extends AnyFunSuite:
     val (body, after) = loop(text.tail, "")
     ("\"" + body, after)
 
-  private def parse(xml: String): Xml.Element = XmlParser.parseXml(xml).toOption.get
+  private def parse(xml: String): Xml.Element = XmlParser.parseXmlOrThrow(xml)
 
   test("a person list writes mentions json from the raw TEI") {
     withSite(files): (site, target) =>

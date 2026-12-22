@@ -10,7 +10,7 @@ final class GlossarySpec extends AnyFunSuite:
   private lazy val asciidoctor: Asciidoctor = Asciidoctor.Factory.create()
 
   private def parse(input: String): Xml.Element =
-    XmlParser.parseXml(input).toOption.get
+    XmlParser.parseXmlOrThrow(input)
 
   private def fromAsciiDoc(source: String): Xml.Element =
     AsciiDocMarkup.cleanup(

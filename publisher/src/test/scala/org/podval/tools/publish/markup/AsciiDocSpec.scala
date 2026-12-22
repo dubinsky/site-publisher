@@ -12,12 +12,12 @@ final class AsciiDocSpec extends AnyFunSuite:
     result
 
   private def cleanup(input: String): String =
-    val parsed = XmlParser.parseXml(input).toOption.get
+    val parsed = XmlParser.parseXmlOrThrow(input)
     HtmlXmlWriterConfig.render(AsciiDocMarkup.cleanup(parsed))
 
   private def process(source: String): Xml.Element =
     AsciiDocMarkup.process(
-      XmlParser.parseXml(AsciiDocMarkup.convert(source, File("t.adoc").getAbsoluteFile, asciidoctor)).toOption.get,
+      XmlParser.parseXmlOrThrow(AsciiDocMarkup.convert(source, File("t.adoc").getAbsoluteFile, asciidoctor)),
       PageErrorReporter.Silent
     ).body
 

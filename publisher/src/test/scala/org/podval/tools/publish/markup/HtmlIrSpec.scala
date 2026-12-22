@@ -4,7 +4,7 @@ import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlParser}
 import org.scalatest.funsuite.AnyFunSuite
 
 final class HtmlIrSpec extends AnyFunSuite:
-  private def parse(xml: String): Xml.Element = XmlParser.parseXml(xml).toOption.get
+  private def parse(xml: String): Xml.Element = XmlParser.parseXmlOrThrow(xml)
 
   private def render(element: Xml.Element): String = HtmlXmlWriterConfig.render(element)
 

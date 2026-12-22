@@ -6,7 +6,7 @@ import scala.collection.mutable
 
 final class TeiMarkupSpec extends AnyFunSuite:
   private def parse(input: String): Xml.Element =
-    XmlParser.parseXml(input).toOption.get
+    XmlParser.parseXmlOrThrow(input)
 
   private def processResult(input: String): Markup.Processed =
     TeiMarkup.process(parse(input), PageErrorReporter.Silent)

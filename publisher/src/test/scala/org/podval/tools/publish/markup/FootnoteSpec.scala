@@ -296,9 +296,9 @@ final class FootnoteSpec extends AnyFunSuite:
       val nested: Seq[Xml.Element] = tip.gather(el => Option.when(el.hasClass("footnote-tip"))(el))
       assert(nested.size == 1, render(tip))
       assert(nested.head eq tip, render(tip))
-    val tei: Xml.Element = XmlParser.parseXml(
+    val tei: Xml.Element = XmlParser.parseXmlOrThrow(
       """<p>See<note place="end">outer<note place="end">inner</note></note>.</p>"""
-    ).toOption.get
+    )
     val fromTei: Xml.Element = TeiMarkup.finishFootnotes(tei, PageErrorReporter.Silent)
     val teiTips: Seq[Xml.Element] = fromTei.gather(el => Option.when(el.hasClass("footnote-tip"))(el))
     assert(teiTips.nonEmpty, render(fromTei))
@@ -619,9 +619,9 @@ final class FootnoteSpec extends AnyFunSuite:
   }
 
   test("finishFootnotes on collection-index does not letter abstracts") {
-    val xml: Xml.Element = XmlParser.parseXml(
+    val xml: Xml.Element = XmlParser.parseXmlOrThrow(
       """<div><table class="collection-index"><tr><td>abs<note place="end">when exactly</note></td></tr></table></div>"""
-    ).toOption.get
+    )
     val finished: Xml.Element = TeiMarkup.finishFootnotes(xml, PageErrorReporter.Silent)
     val dumped: String = render(finished)
     assert(!dumped.contains("table-with-notes"), dumped)

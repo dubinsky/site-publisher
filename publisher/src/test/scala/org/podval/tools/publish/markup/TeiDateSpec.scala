@@ -8,7 +8,7 @@ import java.io.File
 
 final class TeiDateSpec extends AnyFunSuite:
   private def parse(input: String): Xml.Element =
-    XmlParser.parseXml(input).toOption.get
+    XmlParser.parseXmlOrThrow(input)
 
   private def render(element: Xml.Element): String =
     HtmlXmlWriterConfig.render(element).replaceAll("\\s+", " ").replace("= ", "=")

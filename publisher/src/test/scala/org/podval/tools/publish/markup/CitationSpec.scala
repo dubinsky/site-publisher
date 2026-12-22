@@ -39,7 +39,7 @@ final class CitationSpec extends AnyFunSuite:
 
   private def render(element: Xml.Element): String = HtmlXmlWriterConfig.render(element)
 
-  private def parse(xml: String): Xml.Element = XmlParser.parseXml(xml).toOption.get
+  private def parse(xml: String): Xml.Element = XmlParser.parseXmlOrThrow(xml)
 
   private def cites(xml: Xml.Element): Seq[Xml.Element] =
     Citation.gather(xml).toSeq
