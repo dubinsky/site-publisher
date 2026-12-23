@@ -18,8 +18,8 @@ Do not put design essays in the README or author syntax in the Design section.
 - This repo's gate is `./gradlew check`.
   It runs the tests and `checkReadmeVersion`.
 - A change to publisher code is not done until each checked-out site has run the gate in that site's `AGENTS.md`.
-  The checkouts are listed under Local checkouts.
-  Skip a directory that is not checked out.
+  The sites are listed under Sites.
+  Skip a repository that is not checked out.
 - Publisher tests are `:org.podval.tools.publisher:test`.
   The project directory is `publisher/`.
   A root `--tests` filter also selects the plugin project and reports that no tests match.
@@ -37,17 +37,17 @@ The composite manifest includeBuilds `../xml` and `opentorah` from this checkout
 are present (`xmlDir`, `opentorahDir`).
 A checkout that is not next to those directories tests a different classpath.
 
-## Local checkouts
+## Sites
 
 `./gradlew run --args="<source>"` generates a site.
 `--serve` generates and leaves the HTTP server running.
 
-- `/home/dub/Podval/dub.podval.org` — https://dub.podval.org
-- `/home/dub/Podval/www.podval.org` — https://www.podval.org
-- `/home/dub/OpenTorah/chumashquestions.org` — https://www.chumashquestions.org
-- `/home/dub/OpenTorah/alter-rebbe.org` — https://www.alter-rebbe.org
-- `/home/dub/OpenTorah/opentorah.org/docs` — https://www.opentorah.org
-- `/home/dub/CognoMath/mathworlds-site` — https://www.mathworlds.org (`cognomath/mathworlds-site`).
+- `dubinsky/dubinsky` — https://dub.podval.org
+- `dubinsky/www.podval.org` — https://www.podval.org
+- `opentorah/chumashquestions.org` — https://www.chumashquestions.org
+- `opentorah/alter-rebbe.org` — https://www.alter-rebbe.org
+- `opentorah/opentorah` (`docs/`) — https://www.opentorah.org
+- `cognomath/mathworlds-site` — https://www.mathworlds.org
 
 CI and site composites includeBuild `origin/master` of `podval-gradle`, `xml`, and `opentorah` when those
 checkouts are present.
