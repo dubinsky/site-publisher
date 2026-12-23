@@ -16,7 +16,7 @@ Do not put design essays in the README or author syntax in the Design section.
 - Prefer making changes that keep the core small and plugin-free.
 - Do not point tests at a real site.
 - This repo's gate is `./gradlew check`.
-  It runs the tests and `checkReadmeVersion`.
+  It runs the tests.
 - A change to publisher code is not done until each checked-out site has run the gate in that site's `AGENTS.md`.
   The sites are listed under Sites.
   Skip a repository that is not checked out.
