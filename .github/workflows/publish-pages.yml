@@ -96,7 +96,7 @@ jobs:
     steps:
       - name: Check out composite
         id: composites
-        uses: dubinsky/podval-gradle/.github/actions/composite-checkout@6046f14854ab04899fbe1d7a6218fe039aa782d7 # v0.8.0
+        uses: dubinsky/podval-gradle/.github/actions/composite-checkout@248ede356f5b0ea60153bc64d40c4074fee63587 # v0.10.0
 
       - name: Set up JDK 25
         uses: actions/setup-java@v6
@@ -130,7 +130,7 @@ jobs:
     steps:
       - name: Check out composite
         id: composites
-        uses: dubinsky/podval-gradle/.github/actions/composite-checkout@6046f14854ab04899fbe1d7a6218fe039aa782d7 # v0.8.0
+        uses: dubinsky/podval-gradle/.github/actions/composite-checkout@248ede356f5b0ea60153bc64d40c4074fee63587 # v0.10.0
 
       - name: Set up JDK 25
         uses: actions/setup-java@v6
