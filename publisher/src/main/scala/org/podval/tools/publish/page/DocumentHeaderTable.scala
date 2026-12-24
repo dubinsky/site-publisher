@@ -139,7 +139,7 @@ object DocumentHeaderTable:
   private[page] def dateCell(header: Option[DocumentHeader]): Xml.Nodes =
     header.fold(Seq.empty[Xml.Node]): meta =>
       meta.date.fold(Seq.empty[Xml.Node]): el =>
-        val notes: Xml.Nodes = el.childElements.filter(_.isNamed("note")).toSeq
+        val notes: Xml.Nodes = el.childrenNamed("note")
         meta.citationWhen match
           case Some(when) => Seq(el.setChildren(Seq(Xml.text(when)) ++ notes))
           case None if meta.temporalDate => Seq(el)

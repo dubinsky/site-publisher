@@ -36,7 +36,7 @@ object TeiStamp:
     )
 
   private def stampedFileDesc(header: Xml.Element, root: Xml.Element, page: FullMarkupPage): Xml.Element =
-    val existing: Xml.Element = child(header, "fileDesc").getOrElse(elem(root, "fileDesc"))
+    val existing: Xml.Element = header.childNamed("fileDesc").getOrElse(elem(root, "fileDesc"))
     val kept: Seq[Xml.Node] = without(existing, Set("publicationStmt", "sourceDesc"))
     val stamped: Seq[Xml.Node] =
       Seq(publicationStmt(root, page)) ++ sourceDesc(root, page).toSeq
@@ -50,7 +50,7 @@ object TeiStamp:
   ): Option[Xml.Element] =
     val additions: Seq[Xml.Element] =
       langUsage(root, lang).toSeq ++ calendarDesc(root, page.site.config.teiDefaultCalendar).toSeq
-    child(header, "profileDesc") match
+    header.childNamed("profileDesc") match
       case Some(existing) =>
         Some(existing.setChildren(without(existing, Set("langUsage", "calendarDesc")) ++ additions))
       case None if additions.nonEmpty =>
@@ -125,9 +125,6 @@ object TeiStamp:
 
   private def para(root: Xml.Element, text: String): Xml.Element =
     elem(root, "p", Seq(Xml.text(text)))
-
-  private def child(element: Xml.Element, name: String): Option[Xml.Element] =
-    element.childElements.find(_.isNamed(name))
 
   private def without(element: Xml.Element, names: Set[String]): Seq[Xml.Node] =
     element.getChildren.filterNot(node => node.asElement.exists(el => names.contains(el.getName.localName)))

@@ -117,7 +117,7 @@ object PageContent:
     val teiHeaderOnly: NodeFeatures =
       if !grouped.isNamed("TEI") then NodeFeatures.empty
       else NodeFeatures.fromElements(
-        grouped.childElements.filter(_.isNamed("teiHeader")).toSeq,
+        grouped.childrenNamed("teiHeader"),
         recordCitations = true
       )
 
