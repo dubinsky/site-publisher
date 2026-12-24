@@ -119,7 +119,7 @@ private[publish] final class PageScanner(
         notInStore(Path(childPath, None))
         None
 
-    forNames.values.foreach: forName =>
+    forNames.toSeq.sortBy(_._1).foreach: (_, forName) =>
       forName.markup.foreach: forMarkup =>
         val (published, postDay) = toPath(forMarkup.markup)
         if isListed(forMarkup.markup) then

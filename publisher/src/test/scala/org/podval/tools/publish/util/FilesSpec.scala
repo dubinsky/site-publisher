@@ -11,6 +11,17 @@ final class FilesSpec extends AnyFunSuite:
   private def deleteTree(root: File): Unit =
     NioFiles.walk(root.toPath).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
 
+  test("list returns children sorted by name") {
+    val root: File = temp("site-publisher-list")
+    try
+      Files.write(File(root, "zeta.md"), "z")
+      Files.write(File(root, "alpha.md"), "a")
+      Files.write(File(root, "mu.md"), "m")
+      assert(Files.list(root).map(_.getName) == List("alpha.md", "mu.md", "zeta.md"))
+    finally
+      deleteTree(root)
+  }
+
   test("replaceDirectory swaps a non-empty target and removes previous") {
     val root: File = temp("site-publisher-replace")
     try
