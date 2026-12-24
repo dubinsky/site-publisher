@@ -61,7 +61,7 @@
   }
 
   function mark(anchor) {
-    var current = pageBody ? pageBody.querySelectorAll("a.pb[aria-current]") : [];
+    var current = pageBody ? pageBody.querySelectorAll(".pb[aria-current]") : [];
     var i;
     for (i = 0; i < current.length; i++) {
       if (current[i] !== anchor) current[i].removeAttribute("aria-current");
