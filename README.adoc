@@ -19,7 +19,8 @@ This file is about how to *use* the generator and the *syntax* of each construct
 The source directory must contain `_site_config.yml`.
 A key that is not a config field is an error, including a key nested under `graph` or `license`.
 Field names are kebab-case (`named-windows`, `facsimiles-url`).
-Pass that directory as the only positional argument:
+Pass that directory as the only positional argument.
+A missing source directory, an extra positional argument, or an unknown `--` flag is an error.
 
 ----
 ./gradlew run --args="/path/to/source-directory"
@@ -254,6 +255,7 @@ tei-default-calendar: julian
 Optional `named-windows` (default off) reuses four collector window names so collection, names, transcription, and
 facsimile can sit in separate tabs.
 Internal links `target` the destination viewer; each page sets `window.name`.
+A fragment on that page is found by id, including an id with `?`, `.`, `:`, or a leading digit.
 Other sites should leave it off.
 
 ----
@@ -453,6 +455,8 @@ A value that resolves to nothing is an unresolved link on the Errors page.
 No category page is created for it.
 `!+++[[Note.base]]+++` and `!+++[[Note.base#View]]+++` are Obsidian queries and are omitted, with no error.
 The member page header lists each category beside its tags.
+`/tags.html` uses a space-to-hyphen slug for each tag id.
+When two tags share that slug, the later tag in sorted order gets a numeric suffix.
 A wiki link in the body is a backlink.
 It does not put the page in that list.
 A page may name several categories.
@@ -1719,6 +1723,8 @@ The same marker may appear on more than one note.
 Obsidian inline `^[…]` is written at the call site.
 The published page lists it with the other notes.
 A note inside that note is one level of letters.
+A Markdown link inside `^[…]` stays in the note.
+A lone backtick inside `^[…]` is literal text.
 A `|` inside `^[…]` in a table cell stays in the note.
 
 AsciiDoc:: inline note, or a named definition reused with an empty macro: A `footnote:[…]` in a table cell is written at
@@ -1734,6 +1740,8 @@ Markdown:: FlexMark: use `[^id]` in the text; define `[^id]:` later.
            Obsidian supports that form natively (https://help.obsidian.md/syntax#Footnotes[Help: Footnotes]).
            Obsidian inline `^[…]` is written at the call site and listed with the other notes.
            A `^[…]` and a `[^id]` number in source order.
+           A Markdown link inside `^[…]` stays in the note.
+           A lone backtick inside `^[…]` is literal text.
            A `[^id]` in a table cell uses the same `[^id]:` body at the file end; the published page moves it under the
            table.
            A `|` inside `^[…]` in a table cell stays in the note.
@@ -2376,6 +2384,7 @@ A block image (or other graphic) with an optional caption.
 Inline images stay `<img>`.
 Local `src` values are resolved to a site path (`/pixel.svg`); a missing file is an error (`missing asset`) and the
 `<img>` gets `unresolved-asset`.
+A query string on that local asset stays on the rewritten URL (`/pixel.svg?v=2`).
 Wiki `+++![[image]]+++` also finds a unique file of that name anywhere in the source tree.
 
 Markdown:: a `![alt](src)` on its own line; optional `"title"` is the caption.
