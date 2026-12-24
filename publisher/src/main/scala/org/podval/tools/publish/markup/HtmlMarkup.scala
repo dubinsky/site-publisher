@@ -1,7 +1,7 @@
 package org.podval.tools.publish.markup
 
 import org.podval.tools.publish.path.Path
-import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlElement, XmlError, XmlParser}
+import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlAttribute, XmlElement, XmlError, XmlParser}
 import java.io.File
 
 object HtmlMarkup extends Markup(
@@ -93,6 +93,6 @@ object HtmlMarkup extends Markup(
         val id: Option[String] = header.getId.filter(_.nonEmpty)
         Section.mark(Xml.element(XmlElement.Div))
           .setId(id)
-          .setChildren(Seq(Section.markHeading(header.setId(""))) ++ nestSections(body))
+          .setChildren(Seq(Section.markHeading(header.remove(XmlAttribute.Id))) ++ nestSections(body))
 
       preamble ++ Seq(section) ++ nestSections(tail)

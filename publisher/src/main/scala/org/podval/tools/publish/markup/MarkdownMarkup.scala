@@ -212,7 +212,7 @@ object MarkdownMarkup extends Markup(
 
   private def takeTermId(dt: Xml.Element): (Option[String], Xml.Element) =
     val explicit: Option[String] = dt.getId.filter(_.nonEmpty)
-    val term: Xml.Element = if explicit.isEmpty then dt else dt.setId("")
+    val term: Xml.Element = if explicit.isEmpty then dt else dt.remove(XmlAttribute.Id)
     (Glossary.termId(explicit, term.getText), term)
 
   // Note: without FootnotesExtension, FlexMark treats footnotes as links,

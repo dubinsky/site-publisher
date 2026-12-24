@@ -411,7 +411,7 @@ object AsciiDocMarkup extends Markup(
     val (fromAnchor: Option[String], strippedNodes: Xml.Nodes) = hoistEmptyIdAnchor(dt.getChildren)
     val stripped: Xml.Element = if fromAnchor.isEmpty then dt else dt.setChildren(strippedNodes)
     val id: Option[String] = fromAnchor.orElse(stripped.getId.filter(_.nonEmpty))
-    val term: Xml.Element = if stripped.getId.isEmpty then stripped else stripped.setId("")
+    val term: Xml.Element = if stripped.getId.isEmpty then stripped else stripped.remove(XmlAttribute.Id)
     (Glossary.termId(id, term.getText), term)
 
   // From:
