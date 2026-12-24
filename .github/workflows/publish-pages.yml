@@ -109,12 +109,26 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
+      - name: Read Playwright version
+        if: ${{ inputs.cache-playwright }}
+        id: playwright-test
+        shell: bash
+        run: |
+          set -euo pipefail
+          gradle_file="${GITHUB_WORKSPACE}/Podval/site-publisher/publisher/build.gradle"
+          version="$(sed -n "s/.*com.microsoft.playwright:playwright:\\([^'\"]*\\).*/\\1/p" "$gradle_file" | head -n1)"
+          if [[ -z "$version" ]]; then
+            echo "::error::Playwright version not found in $gradle_file"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
       - name: Cache Playwright browsers
         if: ${{ inputs.cache-playwright }}
         uses: actions/cache@v6
         with:
           path: ~/.gradle/ms-playwright
-          key: playwright-${{ runner.os }}-ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-test.outputs.version }}
 
       - name: Test
         working-directory: ${{ steps.composites.outputs.working-directory }}
@@ -145,12 +159,26 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
+      - name: Read Playwright version
+        if: ${{ inputs.cache-playwright }}
+        id: playwright-build
+        shell: bash
+        run: |
+          set -euo pipefail
+          gradle_file="${GITHUB_WORKSPACE}/Podval/site-publisher/publisher/build.gradle"
+          version="$(sed -n "s/.*com.microsoft.playwright:playwright:\\([^'\"]*\\).*/\\1/p" "$gradle_file" | head -n1)"
+          if [[ -z "$version" ]]; then
+            echo "::error::Playwright version not found in $gradle_file"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
       - name: Cache Playwright browsers
         if: ${{ inputs.cache-playwright }}
         uses: actions/cache@v6
         with:
           path: ~/.gradle/ms-playwright
-          key: playwright-${{ runner.os }}-ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-build.outputs.version }}
 
       - name: Generate site
         working-directory: ${{ steps.composites.outputs.working-directory }}

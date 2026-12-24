@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- Playwright browser cache keys include the Playwright version.
+  Dependabot checks GitHub Actions in `.github/workflows` and `.github/actions/*`.
 - Atom feed and entry titles use `type="text"`.
 - The sitemap omits `/errors.html`.
 - Short page and post dates use the site language locale.

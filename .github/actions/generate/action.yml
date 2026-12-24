@@ -86,11 +86,24 @@ runs:
     - name: Set up Gradle
       uses: gradle/actions/setup-gradle@v6
 
+    - name: Read Playwright version
+      id: playwright
+      shell: bash
+      run: |
+        set -euo pipefail
+        publisher_root="$(cd "${{ github.action_path }}/../../.." && pwd)"
+        version="$(sed -n "s/.*com.microsoft.playwright:playwright:\\([^'\"]*\\).*/\\1/p" "$publisher_root/publisher/build.gradle" | head -n1)"
+        if [[ -z "$version" ]]; then
+          echo "::error::Playwright version not found in $publisher_root/publisher/build.gradle"
+          exit 1
+        fi
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+
     - name: Cache Playwright browsers
       uses: actions/cache@v4
       with:
         path: ~/.gradle/ms-playwright
-        key: playwright-${{ runner.os }}-ms-playwright
+        key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
 
     - name: Generate site
       id: generate
