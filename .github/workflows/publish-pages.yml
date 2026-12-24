@@ -96,7 +96,7 @@ jobs:
     steps:
       - name: Check out composite
         id: composites
-        uses: dubinsky/podval-gradle/.github/actions/composite-checkout@1c39100785679eafc7c800384510805e566e4774 # cursor/site-publisher-batch-fixes-2517
+        uses: dubinsky/podval-gradle/.github/actions/composite-checkout@1951fb2a78396438096f7decd82922e41f4bfd59 # v0.10.1
         with:
           fetch-depth: 0
 
@@ -132,7 +132,7 @@ jobs:
     steps:
       - name: Check out composite
         id: composites
-        uses: dubinsky/podval-gradle/.github/actions/composite-checkout@1c39100785679eafc7c800384510805e566e4774 # cursor/site-publisher-batch-fixes-2517
+        uses: dubinsky/podval-gradle/.github/actions/composite-checkout@1951fb2a78396438096f7decd82922e41f4bfd59 # v0.10.1
         with:
           fetch-depth: 0
 
