@@ -5,6 +5,8 @@
 #    runs-on: ubuntu-latest
 #    steps:
 #      - uses: actions/checkout@v6
+#        with:
+#          fetch-depth: 0
 #
 #      - uses: dubinsky/site-publisher/.github/actions/generate@v0.1.0  # pin a tag
 #        id: site

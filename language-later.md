@@ -10,7 +10,7 @@ Two languages stay separate.
 The document language is `text/@xml:lang` on a TEI file, or front-matter `lang` on a prose page.
 The interface language is the site language, or the language of a door.
 Chrome follows the interface language.
-`html lang` follows the document.
+`html lang` is the site language token.
 A door is a tree under a language directory.
 A translation of one document is a sibling file.
 Those are different texts and keep different URLs.

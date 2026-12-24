@@ -262,7 +262,7 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
 
     val apparatusKinds: List[Apparatus] = site.readerFeatures.apparatus
     html(
-      langAttr := lang,
+      langAttr := site.language.htmlToken,
       attr("dir") := interfaceDir,
       attr("data-interface-lang") := interfaceCode,
       attr("data-settings-default-on") := SiteChrome.settingsDefaultOn.mkString(" "),

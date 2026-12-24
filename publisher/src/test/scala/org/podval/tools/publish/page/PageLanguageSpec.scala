@@ -318,7 +318,8 @@ final class PageLanguageSpec extends AnyFunSuite:
 
       val doc: String = html(target, "col/000.html")
       val root: String = openTag(doc, "<html")
-      assert(root.contains("""lang="he""""), root)
+      assert(root.contains("""lang="ru""""), root)
+      assert(!root.contains("""lang="he""""), root)
       assert(root.contains("""dir="ltr""""), root)
       assert(root.contains("""data-interface-lang="ru""""), root)
       assertInterface(openTag(doc, """class="site-header""""))
@@ -468,7 +469,8 @@ final class PageLanguageSpec extends AnyFunSuite:
       assert(bareSection.contains(""" lang="he""""), bareSection)
 
       val store: String = html(target, "col/index.html")
-      assert(openTag(store, "<html").contains("""lang="he""""), store)
+      assert(openTag(store, "<html").contains("""lang="ru""""), store)
+      assert(!openTag(store, "<html").contains("""lang="he""""), store)
       refuteLang(openTag(store, """class="store-current""""))
       assert(openTag(store, """class="store-name"""").contains("""lang="en""""), store)
       assertWrapped(store, "Shelf title")
@@ -613,7 +615,8 @@ final class PageLanguageSpec extends AnyFunSuite:
     )): (_, target) =>
       val doc: String = html(target, "leaf.html")
       val root: String = openTag(doc, "<html")
-      assert(root.contains("""lang="he""""), root)
+      assert(root.contains("""lang="ru""""), root)
+      assert(!root.contains("""lang="he""""), root)
       val tip: String = tagBefore(doc, "עברית", 0)
       assert(tip.contains("""class="footnote-tip""""), tip)
       assert(tip.contains("""lang="he-IL""""), tip)

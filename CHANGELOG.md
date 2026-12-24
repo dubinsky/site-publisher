@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- Atom feed and entry titles use `type="text"`.
+- The sitemap omits `/errors.html`.
+- Short page and post dates use the site language locale.
+- `<html lang>` is the site language token. Document language stays on the content.
+- A shallow clone omits git modification dates. Pages checkout asks for full history.
 - README uses live Maven Central badges and `<version>` in the library coordinate and plugin snippet.
   `check` no longer runs `checkReadmeVersion`.
 - HTML, Markdown, and AsciiDoc parse with `XmlParser.parseHtmlFragment`.

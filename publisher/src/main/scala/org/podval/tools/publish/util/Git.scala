@@ -22,15 +22,18 @@ final class Git(sourceDirectory: File):
   // Equivalent to running: git log -1 -- path/to/file
   // `filePath` is the site source path (`/index.md`). The log path is relative to the work tree.
   def modificationDate(filePath: String): Option[Instant] = opened.flatMap: opened =>
-    val relative: String = Git.repoRelative(opened.prefix, filePath)
-    Option.when(relative.nonEmpty)(relative).flatMap: path =>
-      opened.git.log
-        .addPath(path)
-        .setMaxCount(1)
-        .call
-        .asScala
-        .headOption
-        .map(commit => Instant.ofEpochSecond(commit.getCommitTime.toLong))
+    // A shallow clone reports the grafted tip for every path, so lastmod would be identical.
+    Option.when(!Git.shallow(opened.repo)):
+      val relative: String = Git.repoRelative(opened.prefix, filePath)
+      Option.when(relative.nonEmpty)(relative).flatMap: path =>
+        opened.git.log
+          .addPath(path)
+          .setMaxCount(1)
+          .call
+          .asScala
+          .headOption
+          .map(commit => Instant.ofEpochSecond(commit.getCommitTime.toLong))
+    .flatten
 
   /** Branch tip. Header icon. None when origin is not GitHub, the branch cannot be named, or the path is empty. */
   def blobUrl(sourcePath: String): Option[String] =
@@ -154,6 +157,10 @@ object Git:
 
   private def originUrl(repo: Repository): String =
     Option(repo.getConfig.getString("remote", "origin", "url")).map(_.trim).getOrElse("")
+
+  private[util] def shallow(repo: Repository): Boolean =
+    try !repo.getObjectDatabase.getShallowCommits.isEmpty
+    catch case NonFatal(_) => false
 
   private def branchOf(repo: Repository): Option[String] =
     try

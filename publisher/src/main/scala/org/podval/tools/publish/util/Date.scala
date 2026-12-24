@@ -3,16 +3,18 @@ package org.podval.tools.publish.util
 import zio.blocks.schema.yaml.{Yaml, YamlCodec}
 import java.time.{LocalDate, LocalDateTime, OffsetDateTime, ZoneId}
 import java.time.format.{DateTimeFormatter, DateTimeParseException}
+import java.util.Locale
 
 sealed trait Date:
   def localDate: LocalDate
   def toString: String
-  def toShortString: String = localDate.format(Date.shortFormat)
+  def toShortString(locale: Locale): String = localDate.format(Date.shortFormat(locale))
 
 object Date:
   given Ordering[Date] = Ordering.by(_.localDate)
 
-  private val shortFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("LLL d, yyyy")
+  private def shortFormat(locale: Locale): DateTimeFormatter =
+    DateTimeFormatter.ofPattern("LLL d, yyyy", locale)
 
   final class Local(val value: LocalDate) extends Date:
     override def localDate: LocalDate = value

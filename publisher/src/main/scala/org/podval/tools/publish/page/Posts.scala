@@ -84,7 +84,7 @@ final class Posts(site: Site) extends SyntheticMarkupPage(site, Path("posts").ht
       ),
       ul(className := "post-list", batch.map(post =>
         li(
-          span(className := "post-meta", post.date.map(_.toShortString).getOrElse("")),
+          span(className := "post-meta", post.date.map(_.toShortString(site.language.locale)).getOrElse("")),
           h3(className := "post-link", post.ref()),
           post.description.map(text => p(className := "post-excerpt", text))
         )

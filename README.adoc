@@ -156,6 +156,8 @@ Chumash Questions also passes `pre-build-arguments: --no-daemon test`.
 Alter Rebbe passes `alias-hostname`, `alias-zone-name`, `alias-account-id`, `alias-worker-name`, and secret
 `CLOUDFLARE_API_TOKEN`.
 GitHub Actions can still call `.github/actions/generate` for repos that do not apply the plugin.
+That action does not check out the content repository.
+The caller checkout needs full history (`fetch-depth: 0`); a depth-1 clone has no per-file git dates.
 
 Sites using this publisher:
 
@@ -851,8 +853,9 @@ A cluster needs the unsuffixed page that is not under a language prefix.
 A lone `001-ru.xml` or a lone `en/about.md` has no header link and no `hreflang`.
 Two files with the same code are an error, and one link remains: the suffix file if there is one, otherwise the first
 published path.
-`html lang` is one stored code: `text/@xml:lang`, otherwise the filename suffix, otherwise that directory, otherwise
-front matter `lang`, otherwise site `lang`, otherwise `en`.
+The stored document language is one code: `text/@xml:lang`, otherwise the filename suffix, otherwise that directory,
+otherwise front matter `lang`, otherwise site `lang`, otherwise `en`.
+`<html lang>` is the site language token, not that document code.
 Front matter, `text/@xml:lang`, `text/@lang`, the suffix, and the directory are signals.
 The site language is not.
 When two signals differ, the file is `Wrong language`.
@@ -1249,7 +1252,7 @@ Each path segment of an emitted internal URL is percent-encoded: space is `%20`,
 `%25`, and the controls and the characters `"`, `<`, `>`, `\`, backtick, `{`, `}`, `|`, and `^` are encoded.
 A `#fragment` stays raw.
 Letters, digits, `-._~`, sub-delimiters such as `@`, and non-ASCII characters stay raw.
-The sitemap omits an alias refresh page and HTML pages under `/assets/`.
+The sitemap omits an alias refresh page, HTML pages under `/assets/`, and `/errors.html`.
 A nested `index.html` under an alias prefix stays the written file.
 See <<directories>>.
 A file such as `archive-index.html` stays that file.
