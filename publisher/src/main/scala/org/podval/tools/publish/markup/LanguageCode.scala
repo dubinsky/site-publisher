@@ -20,7 +20,7 @@ enum LanguageCode derives CanEqual:
   /** `base.css` `[lang]` direction of `authored`. */
   def direction: String = LanguageCode.directionOf(authored)
 
-  /** `DocumentHeaderTable.hasDocumentScript`. Not the direction rule: `ar-Latn-…` is still the Arabic blocks. */
+  /** `DocumentHeaderTable.hasDocumentScript`. Not the direction rule: `ar-Latn` is still the Arabic blocks. */
   def scriptFamily: Character.UnicodeBlock => Boolean = LanguageCode.scriptFamilyOf(authored)
 
 object LanguageCode:
@@ -51,24 +51,35 @@ object LanguageCode:
 
   private val rtlPrimary: Set[String] = Set("ar", "ota", "fa", "he", "yi")
 
-  /** Primary stops at `-` only, then is lowercased. `_` is not a separator.
-    * Latin exceptions are case-sensitive and win.
-    */
+  /** Primary stops at `-` or `_`, then is lowercased. Latin `Latn` wins as a whole subtag. */
   private def directionOf(token: String): String =
-    if token.contains("ar-Latn-") || token.contains("ota-Latn-") then "ltr"
+    if latinScript(token) then "ltr"
     else
-      val primary: String = hyphenPrimary(token)
-      if rtlPrimary.contains(primary) || token.contains("-Arab-AR") then "rtl"
+      val primary: String = primarySubtag(token)
+      if rtlPrimary.contains(primary) || arabAr(token) then "rtl"
       else "ltr"
 
   private def scriptFamilyOf(token: String): Character.UnicodeBlock => Boolean =
-    val primary: String = hyphenPrimary(token)
+    val primary: String = primarySubtag(token)
     if primary == "he" || primary == "yi" then block => block.eq(Character.UnicodeBlock.HEBREW)
-    else if rtlPrimary.contains(primary) || token.contains("-Arab-AR") then arabicBlock
+    else if rtlPrimary.contains(primary) || arabAr(token) then arabicBlock
     else _ => true
 
-  private def hyphenPrimary(code: String): String =
-    code.takeWhile(_ != '-').toLowerCase
+  private def primarySubtag(code: String): String =
+    code.takeWhile(c => c != '-' && c != '_').toLowerCase
+
+  private def subtags(code: String): Seq[String] =
+    code.split("[-_]", -1).toSeq.filter(_.nonEmpty).map(_.toLowerCase)
+
+  private def hasSubtag(code: String, name: String): Boolean =
+    subtags(code).contains(name)
+
+  private def latinScript(token: String): Boolean =
+    val primary: String = primarySubtag(token)
+    (primary == "ar" || primary == "ota") && hasSubtag(token, "latn")
+
+  private def arabAr(token: String): Boolean =
+    hasSubtag(token, "arab") && hasSubtag(token, "ar")
 
   private def arabicBlock(block: Character.UnicodeBlock): Boolean =
     block.eq(Character.UnicodeBlock.ARABIC) ||

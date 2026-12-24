@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- Direction and script follow `-` and `_` subtags. `he_IL` is right-to-left, and
+  `ar-Latn` is left-to-right.
 - The generator rejects a missing source directory, an extra positional argument,
   and an unknown `--` flag.
 - A named-window page jumps to a fragment with `getElementById`, including ids

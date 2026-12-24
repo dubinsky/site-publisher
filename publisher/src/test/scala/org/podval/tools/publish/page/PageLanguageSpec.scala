@@ -585,7 +585,8 @@ final class PageLanguageSpec extends AnyFunSuite:
       ("he", "he", "rtl", "he"),
       ("yi", "yi", "rtl", "yi"),
       ("Hebrew", "he", "ltr", "he"),
-      ("he_IL", "he", "ltr", "he"),
+      ("he_IL", "he", "rtl", "he"),
+      ("ar-Latn", "ar-Latn", "ltr", "en"),
       ("ar-Latn-EG", "ar-Latn-EG", "ltr", "en")
     )
     cases.foreach { case (siteLang, htmlLang, dir, interfaceCode) =>
@@ -657,7 +658,7 @@ final class PageLanguageSpec extends AnyFunSuite:
       assert(tip.contains("""dir="rtl""""), tip)
   }
 
-  test("note xml:lang he_IL keeps the authored token and ltr") {
+  test("note xml:lang he_IL keeps the authored token and rtl") {
     withFiles(Map(
       "_site_config.yml" -> siteConfig,
       "leaf.xml" -> tei(
@@ -672,12 +673,12 @@ final class PageLanguageSpec extends AnyFunSuite:
       val tip: String = tagBefore(doc, "עברית", 0)
       assert(tip.contains("""class="footnote-tip""""), tip)
       assert(tip.contains("""lang="he_IL""""), tip)
-      assert(tip.contains("""dir="ltr""""), tip)
+      assert(tip.contains("""dir="rtl""""), tip)
       val listAt: Int = doc.indexOf("""class="footnotes"""")
       val note: String = tagBefore(doc, "עברית", listAt)
       assert(note.contains("""class="footnote""""), note)
       assert(note.contains("""lang="he_IL""""), note)
-      assert(note.contains("""dir="ltr""""), note)
+      assert(note.contains("""dir="rtl""""), note)
   }
 
   test("front matter lang decodes known, raw, and blank") {

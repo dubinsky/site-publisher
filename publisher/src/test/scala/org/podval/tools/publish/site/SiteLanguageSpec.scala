@@ -48,7 +48,7 @@ final class SiteLanguageSpec extends AnyFunSuite:
       Locale.forLanguageTag("he"))
     check(Some("Hebrew"), Some(LanguageCode.Known(Language.Hebrew, "Hebrew")), Language.Hebrew, "he", "ltr",
       Locale.forLanguageTag("he"))
-    check(Some("he_IL"), Some(LanguageCode.Known(Language.Hebrew, "he_IL")), Language.Hebrew, "he", "ltr",
+    check(Some("he_IL"), Some(LanguageCode.Known(Language.Hebrew, "he_IL")), Language.Hebrew, "he", "rtl",
       Locale.forLanguageTag("he"))
     check(Some("yi"), Some(LanguageCode.Known(Language.Yiddish, "yi")), Language.Yiddish, "yi", "rtl",
       Locale.forLanguageTag("yi"))
