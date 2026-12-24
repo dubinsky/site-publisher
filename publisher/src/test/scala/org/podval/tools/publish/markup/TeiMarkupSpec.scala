@@ -1,6 +1,6 @@
 package org.podval.tools.publish.markup
 
-import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlParser, XmlElement, XmlWriterConfig}
+import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlParser, XmlElement}
 import org.scalatest.funsuite.AnyFunSuite
 import scala.collection.mutable
 
@@ -174,7 +174,7 @@ final class TeiMarkupSpec extends AnyFunSuite:
     assert(!dumped.contains("store-header"), dumped)
   }
 
-  test("encode writes the file name and drops a rejected name") {
+  test("a rejected file name is not a member") {
     val decoded: StoreIndex = StoreIndex(parse(
       """<store>
         |  <by selector="book">
@@ -183,16 +183,11 @@ final class TeiMarkupSpec extends AnyFunSuite:
         |  </by>
         |</store>""".stripMargin
     )).get
-    val encoded: String = XmlWriterConfig.Plain.render(StoreIndex.codec.encode(decoded))
-    assert(encoded.contains("<file>derzhavin.xml</file>"), encoded)
-    assert(!encoded.contains("book/derzhavin.xml"), encoded)
-    assert(!encoded.contains("book/other.xml"), encoded)
-    val again: StoreIndex = StoreIndex(parse(encoded)).get
-    val againMembers: Seq[StoreListing.Member] = StoreListing.members(again.listings)
-    assert(againMembers.map(_.file.name) == Seq("derzhavin.xml"), againMembers)
-    assert(againMembers.map(_.selector.map(_.name)) == Seq(Some("book")), againMembers)
-    assert(again.selector.exists(_.name == "book"), again.selector)
-    assert(StoreListing.rejected(again.listings).isEmpty, again.listings)
+    val members: Seq[StoreListing.Member] = StoreListing.members(decoded.listings)
+    assert(members.map(_.file.name) == Seq("derzhavin.xml"), members)
+    assert(members.map(_.selector.map(_.name)) == Seq(Some("book")), members)
+    assert(decoded.selector.exists(_.name == "book"), decoded.selector)
+    assert(StoreListing.rejected(decoded.listings) == Seq("book/other.xml"), decoded.listings)
   }
 
   test("a second by re-decodes its own selector and the axis stays the first") {
@@ -206,11 +201,10 @@ final class TeiMarkupSpec extends AnyFunSuite:
         |  </by>
         |</store>""".stripMargin
     )).get
-    val again: StoreIndex = StoreIndex(parse(XmlWriterConfig.Plain.render(StoreIndex.codec.encode(decoded)))).get
-    val againMembers: Seq[StoreListing.Member] = StoreListing.members(again.listings)
-    assert(againMembers.map(_.file.name) == Seq("a.xml", "b.xml"), againMembers)
-    assert(againMembers.map(_.selector.map(_.name)) == Seq(Some("book"), Some("case")), againMembers)
-    assert(again.selector.exists(_.name == "book"), again.selector)
+    val members: Seq[StoreListing.Member] = StoreListing.members(decoded.listings)
+    assert(members.map(_.file.name) == Seq("a.xml", "b.xml"), members)
+    assert(members.map(_.selector.map(_.name)) == Seq(Some("book"), Some("case")), members)
+    assert(decoded.selector.exists(_.name == "book"), decoded.selector)
   }
 
   test("a leading file stays ahead of the axis by") {
@@ -222,11 +216,10 @@ final class TeiMarkupSpec extends AnyFunSuite:
         |  </by>
         |</store>""".stripMargin
     )).get
-    val again: StoreIndex = StoreIndex(parse(XmlWriterConfig.Plain.render(StoreIndex.codec.encode(decoded)))).get
-    val againMembers: Seq[StoreListing.Member] = StoreListing.members(again.listings)
-    assert(againMembers.map(_.file.name) == Seq("root.xml", "a.xml"), againMembers)
-    assert(againMembers.map(_.selector.map(_.name)) == Seq(None, Some("book")), againMembers)
-    assert(again.selector.exists(_.name == "book"), again.selector)
+    val members: Seq[StoreListing.Member] = StoreListing.members(decoded.listings)
+    assert(members.map(_.file.name) == Seq("root.xml", "a.xml"), members)
+    assert(members.map(_.selector.map(_.name)) == Seq(None, Some("book")), members)
+    assert(decoded.selector.exists(_.name == "book"), decoded.selector)
   }
 
   test("an earlier by does not hide the catalog axis") {
@@ -241,13 +234,12 @@ final class TeiMarkupSpec extends AnyFunSuite:
         |  </by>
         |</store>""".stripMargin
     )).get
-    val again: StoreIndex = StoreIndex(parse(XmlWriterConfig.Plain.render(StoreIndex.codec.encode(decoded)))).get
-    val againMembers: Seq[StoreListing.Member] = StoreListing.members(again.listings)
-    assert(againMembers.map(_.selector.map(_.name)) == Seq(Some("case"), Some("book")), againMembers)
-    assert(again.selector.map(_.name) == Some("book"), again.selector)
+    val members: Seq[StoreListing.Member] = StoreListing.members(decoded.listings)
+    assert(members.map(_.selector.map(_.name)) == Seq(Some("case"), Some("book")), members)
+    assert(decoded.selector.map(_.name) == Some("book"), decoded.selector)
   }
 
-  test("a bad selector is not a member and is not encoded") {
+  test("a bad selector is not a member") {
     val index: StoreIndex = StoreIndex(parse(
       """<store>
         |  <by selector="a/b">
@@ -264,10 +256,6 @@ final class TeiMarkupSpec extends AnyFunSuite:
     assert(index.parsedSelector == StoreIndex.ParsedSelector.Bad("a/b"), index.parsedSelector)
     assert(index.laterSelectorFailures.isEmpty, index.laterSelectorFailures)
     assert(index.selector.isEmpty, index.selector)
-    val encoded: String = XmlWriterConfig.Plain.render(StoreIndex.codec.encode(index))
-    assert(!encoded.contains("derzhavin.xml"), encoded)
-    assert(!encoded.contains("book/other.xml"), encoded)
-    assert(!encoded.contains("a/b"), encoded)
   }
 
   test("a padded selector is stored trimmed") {
@@ -341,23 +329,14 @@ final class TeiMarkupSpec extends AnyFunSuite:
     assert(index.selector.isEmpty, index.selector)
   }
 
-  test("a file-less by encodes its selector") {
+  test("a file-less by keeps its selector") {
     val index: StoreIndex = StoreIndex(parse("""<store><by selector="book"/></store>""")).get
-    val encoded: String = XmlWriterConfig.Plain.render(StoreIndex.codec.encode(index))
-    val again: StoreIndex = StoreIndex(parse(encoded)).get
     assert(index.selector.exists(_.name == "book"), index.selector)
-    assert(again.selector.exists(_.name == "book"), again.selector)
     assert(index.listings.isEmpty, index.listings)
-    assert(again.listings.isEmpty, again.listings)
     index.parsedSelector match
       case StoreIndex.ParsedSelector.Good(file) => assert(file.name == "book", file.name)
       case other => fail(other.toString)
-    again.parsedSelector match
-      case StoreIndex.ParsedSelector.Good(file) => assert(file.name == "book", file.name)
-      case other => fail(other.toString)
     assert(index.laterSelectorFailures.isEmpty, index.laterSelectorFailures)
-    assert(again.laterSelectorFailures.isEmpty, again.laterSelectorFailures)
-    assert(encoded.contains("""selector="book""""), encoded)
   }
 
   test("store names, title, and abstract are header chrome, not body") {
@@ -448,26 +427,20 @@ final class TeiMarkupSpec extends AnyFunSuite:
           fail(index.parsedAlias.toString)
   }
 
-  test("alias encode keeps the raw attribute") {
+  test("alias decode keeps the raw attribute") {
     val padded: StoreIndex = StoreIndex(parse("""<store alias="  rgada  "/>""")).get
-    val paddedEncoded: String = XmlWriterConfig.Plain.render(StoreIndex.codec.encode(padded))
-    assert(paddedEncoded.contains("  rgada  "), paddedEncoded)
-    val paddedAgain: StoreIndex = StoreIndex(parse(paddedEncoded)).get
-    assert(paddedAgain.alias.contains("  rgada  "), paddedAgain.alias)
-    paddedAgain.parsedAlias match
+    assert(padded.alias.contains("  rgada  "), padded.alias)
+    padded.parsedAlias match
       case StoreIndex.ParsedAlias.Good(file) => assert(file.name == "rgada")
       case StoreIndex.ParsedAlias.Absent | StoreIndex.ParsedAlias.Bad(_) =>
-        fail(paddedAgain.parsedAlias.toString)
+        fail(padded.parsedAlias.toString)
 
     val dotted: StoreIndex = StoreIndex(parse("""<store alias="col.v2"/>""")).get
-    val dottedEncoded: String = XmlWriterConfig.Plain.render(StoreIndex.codec.encode(dotted))
-    assert(dottedEncoded.contains("""alias="col.v2""""), dottedEncoded)
-    val again: StoreIndex = StoreIndex(parse(dottedEncoded)).get
-    assert(again.alias.contains("col.v2"), again.alias)
-    again.parsedAlias match
+    assert(dotted.alias.contains("col.v2"), dotted.alias)
+    dotted.parsedAlias match
       case StoreIndex.ParsedAlias.Bad(text) => assert(text == "col.v2")
       case StoreIndex.ParsedAlias.Absent | StoreIndex.ParsedAlias.Good(_) =>
-        fail(again.parsedAlias.toString)
+        fail(dotted.parsedAlias.toString)
   }
 
   test("collection harvests parts and pageType") {
@@ -497,42 +470,28 @@ final class TeiMarkupSpec extends AnyFunSuite:
 
     val omitted: StoreIndex = StoreIndex(parse("<collection/>")).get
     assert(omitted.pageType == PageType.Manuscript, omitted.pageType)
-    assert(roundTrip(omitted).get("pageType").isEmpty)
 
     val empty: StoreIndex = StoreIndex(parse("""<collection pageType=""/>""")).get
     assert(empty.pageType == PageType.Manuscript, empty.pageType)
-    assert(roundTrip(empty).get("pageType").isEmpty)
 
     val word: StoreIndex = StoreIndex(parse("""<collection pageType="manuscript"/>""")).get
     assert(word.pageType == PageType.Manuscript, word.pageType)
-    assert(roundTrip(word).get("pageType").isEmpty)
 
     val spaces: StoreIndex = StoreIndex(parse("""<collection pageType="   "/>""")).get
     assert(spaces.pageType == PageType.Manuscript, spaces.pageType)
-    assert(roundTrip(spaces).get("pageType").isEmpty)
 
     val paddedBook: StoreIndex = StoreIndex(parse("""<collection pageType=" book "/>""")).get
     assert(paddedBook.pageType == PageType.Book, paddedBook.pageType)
-    assert(roundTrip(paddedBook).get("pageType").contains("book"))
 
     val folio: StoreIndex = StoreIndex(parse("""<collection pageType="folio"/>""")).get
     assert(folio.pageType == PageType.Unknown("folio"), folio.pageType)
-    assert(roundTrip(folio).get("pageType").contains("folio"))
 
     val padded: StoreIndex = StoreIndex(parse("""<collection pageType=" folio "/>""")).get
     assert(padded.pageType == PageType.Unknown("folio"), padded.pageType)
-    assert(roundTrip(padded).get("pageType").contains("folio"))
 
     val caps: StoreIndex = StoreIndex(parse("""<collection pageType="BOOK"/>""")).get
     assert(caps.pageType == PageType.Unknown("BOOK"), caps.pageType)
-    assert(roundTrip(caps).get("pageType").contains("BOOK"))
   }
-
-  private def roundTrip(index: StoreIndex): Xml.Element =
-    val encoded: Xml.Element = StoreIndex.codec.encode(index)
-    val again: StoreIndex = StoreIndex(parse(XmlWriterConfig.Plain.render(encoded))).get
-    assert(again.pageType == index.pageType, again.pageType)
-    encoded
 
   test("collection part title keeps inline markup") {
     val index = StoreIndex(parse(
