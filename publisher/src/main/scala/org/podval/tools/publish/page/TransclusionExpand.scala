@@ -273,7 +273,7 @@ object TransclusionExpand:
                   val n: Int = counter.next()
                   val prefix: String = s"transclusion-$n-"
                   copyFootnoteClosure(expanded, toContent, prefix, footnotes)
-                  val rewritten: Xml.Element = prefixDirect(expanded, n, toPage, toContent, host)
+                  val rewritten: Xml.Element = prefixDirect(expanded, n, toPage, toContent, host, reportErrors)
                   wrap(rewritten, toPage, target, toContent, anchor, href)
 
   private def copyFootnoteClosure(
@@ -426,7 +426,8 @@ object TransclusionExpand:
     n: Int,
     sourcePage: FullMarkupPage,
     sourceContent: PageContent,
-    host: PageContent
+    host: PageContent,
+    reportErrors: Boolean
   ): Xml.Element =
     val prefix: String = s"transclusion-$n-"
     val ids: Set[String] = directIds(xml)
@@ -434,7 +435,7 @@ object TransclusionExpand:
       var result: Xml.Element = prefixIds(element, prefix, ids)
       result = Footnote.prefixCorrelation(result, prefix)
       result = rewriteAria(result, prefix, ids)
-      result = rewriteHref(result, prefix, ids, sourcePage)
+      result = rewriteHref(result, prefix, ids, sourcePage, sourceContent, host, reportErrors)
       result = rewriteAsset(result, sourcePage)
       result = rewritePb(result, prefix, ids, sourcePage)
       result
@@ -491,7 +492,10 @@ object TransclusionExpand:
     element: Xml.Element,
     prefix: String,
     ids: Set[String],
-    sourcePage: FullMarkupPage
+    sourcePage: FullMarkupPage,
+    sourceContent: PageContent,
+    host: PageContent,
+    reportErrors: Boolean
   ): Xml.Element =
     if !element.isA then element
     else if org.podval.tools.publish.markup.Section.isPermalink(element) then
@@ -504,9 +508,17 @@ object TransclusionExpand:
         if ids.contains(id) then element.setHref(s"#$prefix$id")
         else element.setHref(UrlPath.encodeUrl(sourcePage.publishedPath.toString, Some(id)))
       case Some(href) if Link.isInternal(element) =>
+        // The text node is the label and may be gone. `data-wiki-ref` is the key, not the label.
+        val linkRef: String = element.get("data-wiki-ref").filter(_.nonEmpty).getOrElse(href)
         val kind: Option[EntityKind] = EntityKind.forClass(element)
-        sourcePage.site.pages.resolve(href, kind, sourcePage) match
-          case None => element
+        sourcePage.site.pages.resolve(linkRef, kind, sourcePage, Some(sourceContent.source.sourcePath)) match
+          case None =>
+            if reportErrors then
+              host.source.error(
+                PageErrorKind.Unresolved,
+                s"unresolved internal link '$linkRef' of kind $kind: $element"
+              )
+            element.add(Link.UnresolvedLinkClass)
           case Some(linkTo) =>
             var result: Xml.Element = element.setHref(linkTo.url)
             if !linkTo.isIntrapage then result = NamedWindows.setXmlTarget(result, linkTo.page)
