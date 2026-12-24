@@ -15,6 +15,14 @@ object ProsePrettyPrint:
 
   def run(args: Array[String], home: NioPath = defaultHome): Int =
     val options: Options = Options(args, environmentVariablesPrefix = "SITE_PUBLISHER")
+    options.unknown(Set("width", "sentence-per-line")) match
+      case Some(name) =>
+        Console.err.println(s"unknown option --$name")
+        2
+      case None =>
+        parse(options, home)
+
+  private def parse(options: Options, home: NioPath): Int =
     ProseOptions.from(options) match
       case Left(flag) =>
         Console.err.println(s"bad --$flag")
