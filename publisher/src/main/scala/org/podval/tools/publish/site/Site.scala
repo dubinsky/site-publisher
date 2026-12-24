@@ -90,6 +90,17 @@ final class Site(options: SiteOptions) extends HeadContribution:
 
   def https(path: String): String = Site.https(domain, path)
 
+  def publicHref(
+    path: Path,
+    fragment: Option[String] = None,
+    query: Option[String] = None
+  ): String =
+    UrlPath.encodeUrl(
+      CollectionAliases.canonicalPath(path, pages.collectionAliasEntries),
+      fragment,
+      query
+    )
+
   // `mailto:` has a null host, so it is not a self-link; the comparison is the href host against `domain`.
   def sameSiteHost(host: String): Boolean =
     host.equalsIgnoreCase(domain.written)
@@ -178,7 +189,7 @@ final class Site(options: SiteOptions) extends HeadContribution:
 
   lazy val favicon: Option[Xml.Element] =
     config.favicon.map: icon =>
-      link(rel := "icon", href := icon.href, `type` := icon.mediaType)
+      link(rel := "icon", href := UrlPath.encodePath(icon.href), `type` := icon.mediaType)
 
   def prettyPrint(): Unit = PrettyPrint.run(options)
 
@@ -370,7 +381,7 @@ final class Site(options: SiteOptions) extends HeadContribution:
       val root: File = outputDirectory
       val result: HttpServer = Http.start(
         root,
-        raw => pages.rewriteRequest(Path.fromHref(raw)).map(_.toString)
+        raw => pages.redirectRequest(raw)
       )
       val port: Int = result.getAddress.getPort
       if port != Http.defaultPort then

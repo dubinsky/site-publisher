@@ -11,4 +11,7 @@ final class Robots(site: Site) extends SyntheticAsset(site, Robots.path):
   override protected def iconDefault: Icon = Icon("robot", Icon.Solid)
 
   override def textContent: String =
-    s"Sitemap: ${site.https(UrlPath.encodePath(Sitemap.path.toString))}"
+    s"""User-agent: *
+       |Allow: /
+       |Sitemap: ${site.https(UrlPath.encodePath(Sitemap.path.toString))}
+       |""".stripMargin

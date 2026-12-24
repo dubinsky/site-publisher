@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- `--serve` 301s collection aliases to the public URL, matching the Worker, and sends `Cache-Control: no-store`.
+- In-page links use the same directory form as the canonical URL.
+- A post or a dated page is `article` / `BlogPosting`. Configured `home:` is home for SEO. `og:locale` uses a default territory.
+- Site `image` and front-matter `image` emit social image tags. Front-matter `noindex` hides a page from search and the sitemap.
+- Generate writes `/404.html` when the site does not already have that file. `/errors.html` and a generated `/404.html` are `noindex`.
+- `robots.txt` includes `User-agent: *` and `Allow: /`.
 - Nested `.gitignore` files apply under their directory. Git `HEAD` is a `generateSite` input.
 - Render-time errors fail the build unless `treatErrorsAsWarnings` is true. `/errors.html` is written after PDFs.
   A missing category hub stays non-fatal. The generate action still defaults `treat-errors-as-warnings` to true.

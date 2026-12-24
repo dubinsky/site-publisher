@@ -7,8 +7,6 @@ import org.podval.tools.publish.path.{Href, LinkTarget, Path, PathMatch, UrlPath
 import org.podval.tools.publish.site.{Pages, Site}
 import org.podval.tools.publish.util.Strings
 import org.podval.xml.Xml
-import java.nio.ByteBuffer
-import java.nio.charset.{CharacterCodingException, CodingErrorAction, StandardCharsets}
 
 private[publish] final class PageResolver(
   site: Site,
@@ -159,55 +157,11 @@ private[publish] final class PageResolver(
       !pathString.contains("://") &&
         !pathString.startsWith("//") &&
         href.extension.exists(ext => ext == "md" || ext == "markdown")
+    val decodedPath: String = UrlPath.decodeLink(pathString)
 
     val to: Option[Page] =
       if markdownFile then
-        val decoded: String =
-          def nibble(c: Char): Int =
-            if c >= '0' && c <= '9' then c - '0'
-            else if c >= 'A' && c <= 'F' then c - 'A' + 10
-            else if c >= 'a' && c <= 'f' then c - 'a' + 10
-            else -1
-          val out: StringBuilder = new StringBuilder
-          var rest: String = pathString
-          while rest.nonEmpty do
-            if rest.head != '%' then
-              val (plain: String, after: String) = rest.span(_ != '%')
-              out.append(plain)
-              rest = after
-            else
-              val encoded: StringBuilder = new StringBuilder
-              var bytes: List[Byte] = Nil
-              var scanning: Boolean = true
-              while scanning do
-                val token: String = rest.take(3)
-                val pair: String = token.drop(1)
-                val high: Int = pair.headOption.fold(-1)(nibble)
-                val low: Int = pair.drop(1).headOption.fold(-1)(nibble)
-                if token.length == 3 && high >= 0 && low >= 0 then
-                  bytes = ((high << 4) | low).toByte :: bytes
-                  encoded.append(token)
-                  rest = rest.drop(3)
-                  scanning = rest.nonEmpty && rest.head == '%'
-                else scanning = false
-              if bytes.isEmpty then
-                out.append('%')
-                rest = rest.drop(1)
-              else
-                val text: Option[String] =
-                  try
-                    val decoder = StandardCharsets.UTF_8.newDecoder()
-                    decoder.onMalformedInput(CodingErrorAction.REPORT)
-                    decoder.onUnmappableCharacter(CodingErrorAction.REPORT)
-                    Some(decoder.decode(ByteBuffer.wrap(bytes.reverse.toArray)).toString)
-                  catch
-                    // A byte sequence that is not UTF-8 stays the original escapes.
-                    case _: CharacterCodingException => None
-                text match
-                  case Some(value) => out.append(value)
-                  case None => out.append(encoded)
-          out.toString
-        val parsed: Href = Href.parse(decoded)
+        val parsed: Href = Href.parse(decodedPath)
         if parsed.absolute then
           registry.findBySource(Path(Path.normalize(parsed.segments), parsed.extension))
         else containing.orElse(from.sourcePath) match
@@ -227,12 +181,13 @@ private[publish] final class PageResolver(
                     (folderRank, source.path.length, source.configSpelling)
                   ).flatMap(registry.findBySource)
       else
+        val decodedHref: Href = Href.parse(decodedPath)
         val path: Path =
           if pathString.isEmpty then Path.root
-          else if href.absolute || href.relativeFile then from.path.resolveFrom(href)
-          else href.path
+          else if decodedHref.absolute || decodedHref.relativeFile then from.path.resolveFrom(decodedHref)
+          else decodedHref.path
         if pathString.isEmpty then Some(from)
-        else find(path, href.findMode, kind)
+        else find(path, decodedHref.findMode, kind)
 
     to.map: to =>
       val fragment: Option[markup.Link.ToFragment] =

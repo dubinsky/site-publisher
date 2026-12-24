@@ -413,6 +413,14 @@
     <name lang="en" n="Sitemap"/>
     <name lang="ru" n="Карта сайта"/>
   </term>
+  <term id="pages.notFound">
+    <name lang="en" n="Page not found"/>
+    <name lang="ru" n="Страница не найдена"/>
+  </term>
+  <term id="pages.notFoundBody">
+    <name lang="en" n="The requested page could not be found."/>
+    <name lang="ru" n="Запрошенная страница не найдена."/>
+  </term>
   <term id="date.calendar">
     <name lang="en" n="Calendar"/>
     <name lang="ru" n="Календарь"/>

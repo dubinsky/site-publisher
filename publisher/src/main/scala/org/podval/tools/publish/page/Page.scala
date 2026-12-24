@@ -2,8 +2,8 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.Names
 import org.podval.tools.publish.markup.{EntityKind, FrontMatter, LanguageCode, PageErrorKind}
-import org.podval.tools.publish.path.{FileName, Path, UrlPath}
-import org.podval.tools.publish.site.Site
+import org.podval.tools.publish.path.{FileName, Path}
+import org.podval.tools.publish.site.{CollectionAliases, Site}
 import org.podval.tools.publish.util.{Date, Http, Icon}
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
@@ -62,6 +62,18 @@ abstract class Page(
 
   /** Public href. The four path names are on `path`. */
   final def publishedPath: Path = real.path
+
+  /** Encoded public href. Directory form when [[CollectionAliases.canonicalPath]] uses it. */
+  final def publicHref(fragment: Option[String] = None, query: Option[String] = None): String =
+    site.publicHref(publishedPath, fragment, query)
+
+  final def publicPath: String =
+    CollectionAliases.canonicalPath(publishedPath, site.pages.collectionAliasEntries)
+
+  final def noindex: Boolean =
+    path.toString == "/errors.html" ||
+      (path.toString == "/404.html" && source.isEmpty) ||
+      frontMatter.noindex
 
   def up: Option[Page] = parent
 
@@ -206,7 +218,7 @@ abstract class Page(
     a(
       className := "page-ref",
       extraClass.map(extra => className += extra),
-      href := UrlPath.encodePath(real.publishedPath.toString),
+      href := publicHref(),
       NamedWindows.targetAttr(this).map(name => target := name),
       icon,
       label
@@ -287,4 +299,4 @@ object Page:
         )
 
   private def sourceFile(source: Path): String =
-    source.fileName + source.extension.fold("")("." + _)
+    source.fileName + source.extensionString

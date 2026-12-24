@@ -225,7 +225,7 @@ final class CitationSpec extends AnyFunSuite:
       assert(buttons(bookHtml) == 1, bookHtml)
       val bookCitation: String = dataCitation(bookHtml)
       assert(bookCitation.contains("Вмешательство"), bookCitation)
-      assert(bookCitation.contains(book.publishedPath.toString), bookCitation)
+      assert(bookCitation.contains(book.publicPath), bookCitation)
       assert(!bookCitation.contains("https://archive.test/dubnov"), bookCitation)
 
       val search: SearchPage = site.pages.pages.collect { case page: SearchPage => page }.head

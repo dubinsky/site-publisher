@@ -14,9 +14,11 @@ object Seo:
 
   def schemaType(page: Page): String =
     if isHome(page) then "WebSite"
-    else if page.date.isDefined || page.isPost
+    else if isArticle(page)
     then "BlogPosting"
     else "WebPage"
+
+  def isArticle(page: Page): Boolean = page.date.isDefined || page.isPost
 
   def head(page: MarkupPage): Seq[Xml.Element] =
     val site: Site = page.site
@@ -25,10 +27,8 @@ object Seo:
     val url: String = canonical(page)
     val published: Option[String] = page.publishedAt.map(_.toString)
     val modified: Option[String] = page.updatedAt.map(_.toString)
-    val isArticle: Boolean = page.date.isDefined
-    val documentCode: LanguageCode = page.source.flatMap(_.documentLanguage).getOrElse(
-      page.site.language.code.getOrElse(LanguageCode.catalog(Language.English))
-    )
+    val article: Boolean = isArticle(page)
+    val documentCode: LanguageCode = documentLanguage(page)
     // A home chunk TOC has a subject and showsCitation false. It keeps the site author.
     // Zotero copies this tag when no Highwire author was set.
     val cited: Option[CitationRecord] =
@@ -43,10 +43,12 @@ object Seo:
       case Some(_) => None
       case None => Some(person(author(page)))
     val citationMetas: Seq[Xml.Element] = cited.toSeq.flatMap(citationMeta)
+    val image: Option[String] = socialImage(page)
 
     List(
       Some(title(documentTitle(page, displayTitle))),
       Some(meta(name := "generator", contentAttr := s"$generatorName ($generatorUrl)")),
+      Option.when(page.noindex)(meta(name := "robots", contentAttr := "noindex")),
       Some(meta(attr("property") := "og:title", contentAttr := displayTitle))
     ).flatten ++ authorMetas ++ List(
       Some(meta(attr("property") := "og:locale", contentAttr := ogLocale(documentCode))),
@@ -56,13 +58,17 @@ object Seo:
       Some(link(rel := "canonical", href := url)),
       Some(meta(attr("property") := "og:url", contentAttr := url)),
       Some(meta(attr("property") := "og:site_name", contentAttr := site.config.title)),
-      Some(meta(attr("property") := "og:type", contentAttr := (if isArticle then "article" else "website"))),
-      published.map(t => meta(attr("property") := "article:published_time", contentAttr := t)),
-      Option.when(isArticle)(modified).flatten.map(t =>
+      Some(meta(attr("property") := "og:type", contentAttr := (if article then "article" else "website"))),
+      Option.when(article)(published).flatten.map(t =>
+        meta(attr("property") := "article:published_time", contentAttr := t)
+      ),
+      Option.when(article)(modified).flatten.map(t =>
         meta(attr("property") := "article:modified_time", contentAttr := t)
       ),
-      Some(meta(name := "twitter:card", contentAttr := "summary")),
+      image.map(src => meta(attr("property") := "og:image", contentAttr := src)),
+      Some(meta(name := "twitter:card", contentAttr := (if image.isDefined then "summary_large_image" else "summary"))),
       Some(meta(name := "twitter:title", contentAttr := displayTitle)),
+      image.map(src => meta(name := "twitter:image", contentAttr := src)),
       Some(script(typeAttr := "application/ld+json", jsonLd(
         page = page,
         url = url,
@@ -77,13 +83,18 @@ object Seo:
   private def hreflang(page: MarkupPage): Seq[Xml.Element] =
     page.site.pages.alternates.cluster(page).filter(_.others.nonEmpty).toSeq.flatMap: cluster =>
       cluster.members.map: member =>
-        val siteCode: LanguageCode =
-          member.page.site.language.code.getOrElse(LanguageCode.catalog(Language.English))
-        val code: String = member.page.source.flatMap(_.documentLanguage).getOrElse(siteCode).code
+        val code: String = documentLanguage(member.page).code
         link(rel := "alternate", attr("hreflang") := code, href := canonical(member.page))
       :+ link(rel := "alternate", attr("hreflang") := "x-default", href := canonical(cluster.original.page))
 
-  private def isHome(page: Page): Boolean = page.path.path == Seq(Path.indexSegment)
+  private def documentLanguage(page: Page): LanguageCode =
+    page.source.flatMap(_.documentLanguage).getOrElse(
+      page.site.language.code.getOrElse(LanguageCode.catalog(Language.English))
+    )
+
+  private def isHome(page: Page): Boolean =
+    page.path.path == Seq(Path.indexSegment) ||
+      page.site.pages.configuredHome.exists(_.path == page.path)
 
   private def documentTitle(page: Page, display: String): String =
     val siteTitle: String = page.site.config.title
@@ -103,14 +114,32 @@ object Seo:
     )
     page.site.https(UrlPath.encodePath(path))
 
-  private def ogLocale(code: LanguageCode): String = code match
-    case LanguageCode.Known(language, _) if language == Language.English => "en_US"
-    case LanguageCode.Known(language, _) => language.name
-    case LanguageCode.Raw(token) =>
-      val normalized: String = token.replace('-', '_')
-      if normalized.contains('_') then normalized
-      else if normalized.equalsIgnoreCase("en") then "en_US"
-      else normalized
+  private def socialImage(page: MarkupPage): Option[String] =
+    page.frontMatter.image.orElse(page.site.config.image).map(imageUrl(page.site, _))
+
+  private def imageUrl(site: Site, raw: String): String =
+    if raw.startsWith("http://") || raw.startsWith("https://") then UrlPath.encodeAbsolute(raw)
+    else site.https(UrlPath.encodePath(if raw.startsWith("/") then raw else s"/$raw"))
+
+  private def ogLocale(code: LanguageCode): String =
+    val authored: String = code.authored.replace('-', '_')
+    if authored.contains('_') then authored
+    else code match
+      case LanguageCode.Known(language, _) => defaultTerritory(language)
+      case LanguageCode.Raw(token) if token.equalsIgnoreCase("en") => "en_US"
+      case LanguageCode.Raw(token) => token
+
+  private def defaultTerritory(language: Language): String = language match
+    case Language.English => "en_US"
+    case Language.Russian => "ru_RU"
+    case Language.Polish => "pl_PL"
+    case Language.French => "fr_FR"
+    case Language.German => "de_DE"
+    case Language.Lithuanian => "lt_LT"
+    case Language.Hebrew => "he_IL"
+    case Language.Swedish => "sv_SE"
+    case Language.Latin => "la"
+    case Language.Yiddish => "yi"
 
   private def citationMeta(fields: CitationRecord): Seq[Xml.Element] =
     def tag(metaName: String, value: String): Xml.Element =
@@ -119,7 +148,7 @@ object Seo:
       fields.title.map(tag("citation_title", _)),
       fields.url.map(tag("citation_public_url", _)),
       fields.language.map(tag("citation_language", _)),
-      fields.publisher.map(tag("citation_publisher", _))
+      fields.publisher.map(tag("citation_publisher", _)),
     ).flatten ++
       fields.authors.map(tag("citation_author", _)) ++
       fields.date.toSeq.map(tag("citation_date", _)) ++

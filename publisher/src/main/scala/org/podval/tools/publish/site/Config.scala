@@ -17,6 +17,7 @@ final class Config private (
   val timezone: Option[ZoneId] = None,
   val lang: Option[LanguageCode] = None,
   val favicon: Option[Config.Favicon] = None,
+  val image: Option[String] = None,
   val attribution: Option[Config.Attribution] = None,
   val license: Option[Config.License] = None,
   val googleAnalytics: Option[GoogleAnalyticsId] = None,
@@ -89,6 +90,7 @@ object Config:
     val timezone: Option[String] = None,
     val lang: Option[LanguageCode] = None,
     val favicon: Option[String] = None,
+    val image: Option[String] = None,
     val attribution: Option[AttributionYaml] = None,
     val license: Option[LicenseYaml] = None,
     val googleAnalytics: Option[String] = None,
@@ -113,6 +115,7 @@ object Config:
       timezone = config.timezone.map(_.getId),
       lang = config.lang,
       favicon = config.favicon.map(_.href),
+      image = config.image,
       attribution = config.attribution.map(attribution =>
         AttributionYaml(attribution.name, attribution.domain.map(_.written))
       ),
@@ -170,6 +173,7 @@ object Config:
                 HttpUrl.parse("license.link", link).map(url => Some(License(raw.name, Some(url))))
         googleAnalytics <- parseOptional(fields.googleAnalytics)(GoogleAnalyticsId.parse)
         favicon <- favicon(fields.favicon)
+        image <- image(fields.image)
         home <- parseOptional(fields.home)(pagePath("home", _))
         headerPages <- traverse(fields.headerPages)(pagePath("header-pages entry", _))
         facsimilesUrl <- fields.facsimilesUrl match
@@ -190,6 +194,7 @@ object Config:
         timezone = timezone,
         lang = fields.lang,
         favicon = favicon,
+        image = image,
         attribution = attribution,
         license = license,
         googleAnalytics = googleAnalytics,
@@ -250,6 +255,37 @@ object Config:
     val trimmed: String = raw.trim
     if trimmed.isEmpty then Left(s"$field is blank")
     else Right(Path.fromHref(trimmed))
+
+  private def image(raw: Option[String]): Either[String, Option[String]] =
+    raw.fold[Either[String, Option[String]]](Right(None)): value =>
+      if value.trim.isEmpty then Left("image is blank")
+      else if value != value.trim then Left("image has surrounding space")
+      else if value.contains("://") then HttpUrl.parse("image", value).map(url => Some(url.written))
+      else siteFile("image", value).map(Some(_))
+
+  private def siteFile(field: String, value: String): Either[String, String] =
+    val segments: Option[Seq[String]] =
+      if value.startsWith("//") then None
+      else if value.contains('?') || value.contains('#') || value.contains('\\') then None
+      else
+        val body: String = if value.startsWith("/") then value.drop(1) else value
+        val parts: Seq[String] = body.split("/", -1).toSeq
+        val oneFile: Boolean =
+          !parts.exists: segment =>
+            segment.isEmpty ||
+              segment == "." ||
+              segment == ".." ||
+              Strings.isDriveLetterSegment(segment)
+        Option.when(oneFile)(parts)
+    segments match
+      case None => Left(s"$field is not a site file: $value")
+      case Some(parts) =>
+        Files.nameAndExtension(parts.last) match
+          case (_, None) => Left(s"$field has no image suffix: $value")
+          case (_, Some(extension)) =>
+            Media.imageMediaType(extension) match
+              case None => Left(s"$field is not an image: $value")
+              case Some(_) => Right("/" + parts.mkString("/"))
 
   private def favicon(raw: Option[String]): Either[String, Option[Favicon]] =
     raw.fold[Either[String, Option[Favicon]]](Right(None)): value =>

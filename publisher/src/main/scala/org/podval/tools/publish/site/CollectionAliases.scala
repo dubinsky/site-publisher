@@ -36,6 +36,17 @@ object CollectionAliases:
       case None => true
       case Some(rewritten) => rewritten.publicPath == directory
 
+  /** Public redirect target, matching the Worker `redirectTarget`.
+    * A request that is already the public URL is not redirected.
+    */
+  def redirectTarget(pathname: String, table: Seq[Entry]): Option[String] =
+    rewrite(Path.fromHref(pathname), table).flatMap: rewritten =>
+      val written: String = rewritten.toString
+      val directory: String = rewritten.publicPath
+      val target: String =
+        if directory != written && stableDirectory(directory, table) then directory else written
+      Option.when(target != pathname)(target)
+
   def rewrite(request: Path, table: Seq[Entry]): Option[Path] =
     val segments: Seq[String] = request.path
     table

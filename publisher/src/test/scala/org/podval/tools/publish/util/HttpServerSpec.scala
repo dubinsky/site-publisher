@@ -56,12 +56,27 @@ final class HttpServerSpec extends AnyFunSuite:
         val in = URI.create(s"http://${Http.localhost}:$port$path").toURL.openStream()
         try String(in.readAllBytes())
         finally in.close()
+      def status(path: String): (Int, Option[String], Option[String]) =
+        val connection = URI.create(s"http://${Http.localhost}:$port$path").toURL.openConnection()
+          .asInstanceOf[java.net.HttpURLConnection]
+        connection.setInstanceFollowRedirects(false)
+        try
+          (
+            connection.getResponseCode,
+            Option(connection.getHeaderField("Location")),
+            Option(connection.getHeaderField("Cache-Control"))
+          )
+        finally connection.disconnect()
       assert(get("/rgada.html").contains("collection-body"))
       assert(get("/rgada/003.html").contains("doc-003"))
       assert(get("/rgada/003").contains("doc-003"))
       assert(get("/what%3F").contains("collection-body"))
       assert(get("/cloud%20notes").contains("collection-body"))
       assert(get("/100%25").contains("collection-body"))
+      val redirected = status("/rgada")
+      assert(redirected._1 == 301, redirected)
+      assert(redirected._2.contains("/archive/case/3140.html"), redirected)
+      assert(redirected._3.contains("no-store"), redirected)
     finally
       server.stop(0)
   }

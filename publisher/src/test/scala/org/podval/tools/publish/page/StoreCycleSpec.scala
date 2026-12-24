@@ -54,7 +54,7 @@ final class StoreCycleSpec extends AnyFunSuite:
       assert(site.errorLog.recorded(index.sourcePath.get, PageErrorKind.StoreCycle, "/index.xml -> /index.xml"))
       val treeFile: File = File(target, "index-collections.html")
       assert(treeFile.isFile, treeFile.toString)
-      once(Files.read(treeFile), """href="/index.html"""")
+      assert(Files.read(treeFile).contains("""href="/""""), Files.read(treeFile))
   }
 
   test("the library default fails the build instead of overflowing") {

@@ -3,7 +3,6 @@ package org.podval.tools.publish.page
 import org.podval.metadata.{Language, TermCatalog}
 import org.podval.tools.publish.markup.{CollectionPart, DocumentHeader, Messages, PageErrorKind,
   PageErrorReporter, PageType, Pb, TeiMarkup}
-import org.podval.tools.publish.path.UrlPath
 import org.podval.tools.publish.site.Site
 import org.podval.xml.{CssClass, Xml, XmlElement}
 
@@ -106,7 +105,7 @@ object CollectionIndex:
         Seq(
           NamedWindows.setXmlTarget(
             Xml.element(XmlElement.A)
-              .setHref(UrlPath.encodeUrl(document.publishedPath.toString, Some(Pb.pageId(n))))
+              .setHref(document.publicHref(Some(Pb.pageId(n))))
               .setText(pageType.displayName(n)),
             document
           ): Xml.Node
@@ -161,7 +160,7 @@ object CollectionIndex:
   private def leafLink(store: CollectionContent, document: Page, n: String): Xml.Element =
     NamedWindows.setXmlTarget(
       Xml.element(XmlElement.A)
-        .setHref(UrlPath.encodeUrl(document.publishedPath.toString, Some(Pb.pageId(n))))
+        .setHref(document.publicHref(Some(Pb.pageId(n))))
         .setText(store.pageType.displayName(n)),
       document
     )
@@ -186,7 +185,7 @@ object CollectionIndex:
 
   private def documentLink(document: Page, text: String): Xml.Element =
     NamedWindows.setXmlTarget(
-      Xml.element(XmlElement.A).setHref(UrlPath.encodePath(document.publishedPath.toString)).setText(text),
+      Xml.element(XmlElement.A).setHref(document.publicHref()).setText(text),
       document
     )
 

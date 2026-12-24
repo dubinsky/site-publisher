@@ -29,3 +29,11 @@ final class UrlPathSpec extends AnyFunSuite:
     assert(UrlPath.encodeUrl("/pixel.svg", None, Some("?v=2")) == "/pixel.svg?v=2")
     assert(UrlPath.encodeUrl("/pixel.svg", Some("x"), Some("?v=2")) == "/pixel.svg?v=2#x")
   }
+
+  test("decodePath restores reserved characters and keeps a decoded slash in the segment") {
+    assert(UrlPath.decodePath("/a%20b/c%3Fd.html").contains("/a b/c?d.html"))
+    assert(UrlPath.decodePath("/a%2Fb").contains("/a%2Fb"))
+    assert(UrlPath.decodePath("/100%25.html").contains("/100%.html"))
+    assert(UrlPath.decodePath("/bad%2").isEmpty)
+    assert(UrlPath.decodePath("/bad%GG").isEmpty)
+  }

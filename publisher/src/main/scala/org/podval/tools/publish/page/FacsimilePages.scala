@@ -33,11 +33,11 @@ object FacsimilePages:
     n: String,
     facs: Option[String]
   ): String =
-    facs.map(_.trim).filter(_.nonEmpty).getOrElse:
+    facs.map(_.trim).filter(_.nonEmpty).map(UrlPath.encodeAbsolute).getOrElse:
       val slash: String = if base.endsWith("/") then base else s"$base/"
-      val dir: String = sourceDirectory.mkString("/")
+      val dir: String = sourceDirectory.map(UrlPath.encodePath).mkString("/")
       val mid: String = if dir.isEmpty then "" else s"$dir/"
-      s"$slash$mid$n.jpg"
+      s"$slash$mid${UrlPath.encodePath(n)}.jpg"
 
   def original(page: Page): Page =
     // A reading maps to its base sibling first. A translation of that sibling then maps as before.
@@ -69,7 +69,7 @@ object FacsimilePages:
       case None => element
       case Some(viewer) =>
         element.getId.filter(_.nonEmpty).fold(element): id =>
-          val linked: Xml.Element = element.setHref(UrlPath.encodeUrl(viewer.publishedPath.toString, Some(id)))
+          val linked: Xml.Element = element.setHref(viewer.publicHref(Some(id)))
           val targeted: Xml.Element = NamedWindows.targetAttr(viewer).fold(
             linked.set(XmlAttribute.Target, facsimileTarget)
           )(name => linked.set(XmlAttribute.Target, name))
@@ -141,7 +141,7 @@ object FacsimilePages:
       .set("loading", "lazy")
     val link: Xml.Element =
       val a: Xml.Element = Xml.element(XmlElement.A)
-        .setHref(UrlPath.encodeUrl(document.publishedPath.toString, Some(id)))
+        .setHref(document.publicHref(Some(id)))
         .setChildren(Seq(img: Xml.Node))
       NamedWindows.targetAttr(document).fold(a.set(XmlAttribute.Target, textTarget))(name =>
         a.set(XmlAttribute.Target, name)
