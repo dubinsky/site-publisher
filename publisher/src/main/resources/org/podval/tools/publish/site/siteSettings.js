@@ -168,7 +168,11 @@
       } catch (e) {}
     } else {
       setTimeout(function () {
-        var h = document.querySelector(decodeURI(window.location.hash));
+        var hash = window.location.hash;
+        if (!hash || hash.length < 2) return;
+        var id = hash.slice(1);
+        try { id = decodeURIComponent(id); } catch (e) {}
+        var h = document.getElementById(id);
         if (h) h.scrollIntoView();
       }, 100);
     }
