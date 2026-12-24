@@ -359,7 +359,7 @@ final class LinkSpec extends AnyFunSuite:
       NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
   }
 
-  test("an asset query is dropped only at asset lookup") {
+  test("an asset query stays on the rewritten asset URL") {
     val path: NioPath = NioFiles.createTempDirectory("site-publisher-asset-query")
     try
       val dir: File = path.toFile
@@ -398,8 +398,8 @@ final class LinkSpec extends AnyFunSuite:
         logLevel = Level.WARN
       )).generate()
       val page: String = Files.read(File(target, "index.html"))
-      val image: String = tagContaining(page, """src="/a.png#fig"""")
-      assert(!image.contains("?"), image)
+      val image: String = tagContaining(page, """src="/a.png?v=1#fig"""")
+      assert(image.contains("?v=1"), image)
       assert(page.contains("""href="notes?v=1""""), page)
       assert(Path.fromHref("a.png?v=1").fileName == "a.png?v=1")
       assert(Path.fromHref("a.png?v=1").extension.isEmpty)
