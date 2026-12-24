@@ -260,6 +260,7 @@ final class CitationSpec extends AnyFunSuite:
       val site: Site = Site(SiteOptions(
         sourceDirectoryPath = dir.getAbsolutePath,
         targetDirectoryNameOpt = Some(target.getAbsolutePath),
+        treatErrorsAsWarnings = true,
         logLevel = Level.WARN
       ))
       site.generate()
