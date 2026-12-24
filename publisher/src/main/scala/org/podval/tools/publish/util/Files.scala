@@ -13,7 +13,8 @@ object Files:
 
   def requireFile(file: File): Unit = require(file.isFile, s"File is a directory: $file")
 
-  def list(directory: File): List[File] = Option(directory.listFiles).getOrElse(Array.empty[File]).toList
+  def list(directory: File): List[File] =
+    Option(directory.listFiles).getOrElse(Array.empty[File]).toList.sortBy(_.getName)
 
   // A leading dot, an empty suffix, and a digit-only suffix are part of the name.
   def nameAndExtension(fullName: String): (String, Option[String]) =

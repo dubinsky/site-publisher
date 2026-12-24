@@ -2,6 +2,7 @@ package org.podval.tools.publish.site
 
 import org.podval.tools.publish.markup.PageErrorKind
 import org.podval.tools.publish.page.{Page, PostName}
+import org.podval.tools.publish.path.Path
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
 import org.slf4j.event.Level
@@ -133,6 +134,76 @@ final class PageScanSpec extends AnyFunSuite:
       assert(errors.contains("/broken.xml"), errors)
       assert(ok.contains("FROM-TEI"), ok)
       assert(!File(target, "broken.html").isFile)
+  }
+
+  test("scan order is by file name, not directory listing order") {
+    val path: NioPath = NioFiles.createTempDirectory("site-publisher-scan-order")
+    try
+      val dir: File = path.toFile
+      Files.write(
+        File(dir, "_site_config.yml"),
+        """title: Scan Order
+          |description: deterministic scan
+          |domain: scan-order.test
+          |author: Test
+          |email: test@scan-order.test
+          |lang: en
+          |""".stripMargin
+      )
+      Files.write(File(dir, "index.md"), "Home.\n")
+      // Create the later name first. The walk must still visit `alpha` before `zeta`.
+      Files.write(
+        File(dir, "zeta.md"),
+        """---
+          |permalink: /same
+          |---
+          |FROM-ZETA
+          |""".stripMargin
+      )
+      Files.write(
+        File(dir, "alpha.md"),
+        """---
+          |permalink: /same
+          |---
+          |FROM-ALPHA
+          |""".stripMargin
+      )
+      Files.write(
+        File(dir, "_posts/2026-06-01-zeta.md"),
+        """---
+          |date: 2026-06-01
+          |---
+          |POST-ZETA
+          |""".stripMargin
+      )
+      Files.write(
+        File(dir, "_posts/2026-06-01-alpha.md"),
+        """---
+          |date: 2026-06-01
+          |---
+          |POST-ALPHA
+          |""".stripMargin
+      )
+      val target: File = File(dir, "_site")
+      val site: Site = Site(SiteOptions(
+        sourceDirectoryPath = dir.getAbsolutePath,
+        targetDirectoryNameOpt = Some(target.getAbsolutePath),
+        treatErrorsAsWarnings = true,
+        logLevel = Level.WARN
+      ))
+      site.generate()
+      val errors: String = html(target, "errors.html")
+      assert(errors.contains("Duplicates for the path /same.html"), errors)
+      val alias = site.pages.pages.find(_.path == Path("same").html).get
+      assert(alias.real.path == Path("alpha").html, alias.real.path.toString)
+      val posts: String = html(target, "posts.html")
+      val alphaAt: Int = posts.indexOf("/2026/06/01/alpha.html")
+      val zetaAt: Int = posts.indexOf("/2026/06/01/zeta.html")
+      assert(alphaAt >= 0 && zetaAt >= 0, posts)
+      // `Posts.posts` reverses the stable date sort, so the later name lists first.
+      assert(zetaAt < alphaAt, posts)
+    finally
+      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
   }
 
   test("a second file at an occupied path does not replace the page") {
