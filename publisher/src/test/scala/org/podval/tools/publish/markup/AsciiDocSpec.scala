@@ -5,9 +5,11 @@ import org.scalatest.funsuite.AnyFunSuite
 import java.io.File
 
 final class AsciiDocSpec extends AnyFunSuite:
+  private def cleanupXml(input: String): Xml.Element =
+    AsciiDocMarkup.cleanup(XmlParser.parseXmlOrThrow(input))
+
   private def cleanup(input: String): String =
-    val parsed = XmlParser.parseXmlOrThrow(input)
-    HtmlXmlWriterConfig.render(AsciiDocMarkup.cleanup(parsed))
+    HtmlXmlWriterConfig.render(cleanupXml(input))
 
   private def process(source: String): Xml.Element =
     AsciiDocMarkup.process(
@@ -26,7 +28,7 @@ final class AsciiDocSpec extends AnyFunSuite:
     rendered.contains(s"""<div id="$id" class="$cssClass">""")
 
   test("glossary term ids are hoisted onto glossary-item and each term is grouped") {
-    val rendered: String = cleanup(
+    val cleaned: Xml.Element = cleanupXml(
       """<div class="dlist glossary">
         |<dl>
         |<dt><a id="posuk"></a>posuk</dt>
@@ -40,6 +42,7 @@ final class AsciiDocSpec extends AnyFunSuite:
         |</div>
         |""".stripMargin
     )
+    val rendered: String = HtmlXmlWriterConfig.render(cleaned)
     assert(isItem(rendered, "posuk", "glossary-item"))
     assert(isItem(rendered, "akdamus", "glossary-item"))
     assert(isItem(rendered, "rasha", "glossary-item"))
@@ -60,6 +63,9 @@ final class AsciiDocSpec extends AnyFunSuite:
     assert(!rendered.contains("""<a id="rasha">"""))
     assert(!rendered.contains("""<dt id="posuk">"""))
     assert(!rendered.contains("""<dt id="rasha">"""))
+    assert(!rendered.contains("""id="""""), rendered)
+    cleaned.gather(el => Option.when(el.isNamed("dt"))(el)).foreach: term =>
+      assert(term.getId.isEmpty, rendered)
   }
 
   test("non-glossary description lists are left as Asciidoctor emitted them") {

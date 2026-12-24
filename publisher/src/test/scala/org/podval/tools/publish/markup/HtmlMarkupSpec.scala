@@ -35,6 +35,20 @@ final class HtmlMarkupSpec extends AnyFunSuite:
     assert(rendered.contains("Colophon"))
     assert(!rendered.contains("""<h2 id="colophon""""))
     assert(!rendered.contains("""class="anchor""""))
+    val heading: Xml.Element = nested.gather(el => Option.when(el.isNamed("h2"))(el)).head
+    assert(heading.getId.isEmpty, rendered)
+    assert(!rendered.contains("""id="""""), rendered)
+  }
+
+  test("nestSections leaves a heading with no id without an id attribute") {
+    val xml: Xml.Element = XmlParser.parseXmlOrThrow(
+      """<div><h2>Colophon</h2><p>body</p></div>"""
+    )
+    val nested: Xml.Element = xml.setChildren(HtmlMarkup.nestSections(xml.getChildren))
+    val rendered: String = HtmlXmlWriterConfig.render(nested)
+    val heading: Xml.Element = nested.gather(el => Option.when(el.isNamed("h2"))(el)).head
+    assert(heading.getId.isEmpty, rendered)
+    assert(!rendered.contains("""id="""""), rendered)
   }
 
   test("addLinks wraps heading children in a self-link") {

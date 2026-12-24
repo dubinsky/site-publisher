@@ -208,6 +208,9 @@ final class GlossarySpec extends AnyFunSuite:
     val defs: Map[String, Xml.Nodes] = Glossary.definitions(xml)
     assert(defs.keySet == Set("custom"))
     assert(definitionText(defs, "custom") == "the first Lubavitcher Rebbe")
+    val term: Xml.Element = xml.gather(el => Option.when(el.isNamed("dt"))(el)).head
+    assert(term.getId.isEmpty, render(xml))
+    assert(!render(xml).contains("""id="""""), render(xml))
   }
 
   test("Markdown with several {:.glossary} lists yields definitions from each") {
