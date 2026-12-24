@@ -137,9 +137,12 @@
         content: ")";
     }
 
-    details.admonition > :not(summary),
-    .year-index details > :not(summary) {
-        display: block !important;
+    /* Closed <details> hide children with ::details-content, not display on the children.
+       PdfPage and siteSettings.js also set open before print. */
+    details.admonition::details-content,
+    .year-index details::details-content,
+    details.collection-gap::details-content {
+        content-visibility: visible;
     }
 
     div.footnotes.table-footnotes {

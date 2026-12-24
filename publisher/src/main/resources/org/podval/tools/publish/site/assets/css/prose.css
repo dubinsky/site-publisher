@@ -435,7 +435,6 @@ blockquote::before {
         appearance: none;
         border: 8px solid var(--border-color-01);
         vertical-align: text-top;
-        z-index: -1;
 
         &::after {
             position: absolute;

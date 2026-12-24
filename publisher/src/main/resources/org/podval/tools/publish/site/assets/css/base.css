@@ -304,6 +304,14 @@ table {
         display: block;
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
+
+        /* The table is the sticky scrollport here, so the header-height offset
+           would push the titles down over the first body rows. */
+        th,
+        tr.row[role=label] td.cell,
+        thead td.entry {
+            top: 0;
+        }
     }
 }
 

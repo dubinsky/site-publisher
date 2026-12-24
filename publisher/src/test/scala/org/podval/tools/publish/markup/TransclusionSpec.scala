@@ -454,7 +454,7 @@ final class TransclusionSpec extends AnyFunSuite:
       assert(host.contains("""id="keep""""), host)
       assert(host.indexOf("""id="keep"""") == host.lastIndexOf("""id="keep""""), host)
       val first: Int = host.indexOf("""id="keep"""")
-      val afterAt: Int = host.indexOf("after")
+      val afterAt: Int = host.indexOf("after.")
       assert(first >= 0 && first < afterAt, host)
   }
 

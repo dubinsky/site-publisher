@@ -27,6 +27,17 @@ function tocPageSlot(anchor) {
   return pageEl;
 }
 
+function tocFragmentId(href) {
+  const hash = href.indexOf('#');
+  if (hash < 0) return '';
+  const raw = href.substring(hash + 1);
+  try {
+    return decodeURIComponent(raw);
+  } catch (e) {
+    return raw;
+  }
+}
+
 function ensureTocLeaders() {
   document.querySelectorAll('ul.toc a[href*="#"]').forEach((anchor) => {
     const pageEl = tocPageSlot(anchor);
@@ -36,12 +47,10 @@ function ensureTocLeaders() {
 
 function applyTocPageNumbers(pageById) {
   document.querySelectorAll('ul.toc a[href*="#"]').forEach((anchor) => {
-    const href = anchor.getAttribute('href') || '';
-    const hash = href.indexOf('#');
-    if (hash < 0) return;
-    const id = decodeURIComponent(href.substring(hash + 1));
-    if (!id || pageById[id] == null) return;
     const pageEl = tocPageSlot(anchor);
-    if (pageEl) pageEl.textContent = String(pageById[id]);
+    if (!pageEl) return;
+    const id = tocFragmentId(anchor.getAttribute('href') || '');
+    if (id && pageById[id] != null) pageEl.textContent = String(pageById[id]);
+    else pageEl.textContent = '';
   });
 }

@@ -420,7 +420,8 @@ object Site:
       Terms.catalog.merge(extra)
 
   private lazy val siteSettingsJs: String =
-    Files.readResource("/org/podval/tools/publish/site/siteSettings.js")
+    Files.readResource("/org/podval/tools/publish/page/print-details.js") + "\n" +
+      Files.readResource("/org/podval/tools/publish/site/siteSettings.js")
 
   def main(args: Array[String]): Unit =
     SiteOptions.forArgs(args) match

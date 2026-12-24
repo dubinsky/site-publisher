@@ -37,6 +37,8 @@ final class PdfPage(
       )
       // LOAD does not wait for webfonts (Google Fonts, Font Awesome, …).
       page.evaluate(s"(() => { ${PdfPage.waitForFonts}; return waitForFonts(); })()")
+      // Closed <details> stay closed in Chromium print unless the element is opened.
+      page.evaluate(s"(() => { ${PdfPage.printDetailsJs}; expandPrintDetails(); })()")
       // Reserve TOC leader/page-number columns so pagination matches the second print.
       page.evaluate(s"(() => { ${PdfPage.tocJs}; ensureTocLeaders(); })()")
       val probe: File = File.createTempFile("site-publisher-toc-", ".pdf")
@@ -80,6 +82,8 @@ object PdfPage:
   )
 
   private lazy val tocJs: String = Files.readResource("/org/podval/tools/publish/page/fill-toc-page-numbers.js")
+
+  private lazy val printDetailsJs: String = Files.readResource("/org/podval/tools/publish/page/print-details.js")
 
   private lazy val waitForFonts: String = Files.readResource("/org/podval/tools/publish/page/waitForFonts.js")
 
