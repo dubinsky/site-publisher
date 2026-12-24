@@ -1,6 +1,6 @@
 package org.podval.tools.publish.site
 
-import org.podval.tools.publish.util.Ignore
+import org.podval.tools.publish.util.{Files, Ignore}
 import org.scalatest.funsuite.AnyFunSuite
 import org.slf4j.event.Level
 import java.io.File
@@ -47,6 +47,24 @@ final class IgnoreSpec extends AnyFunSuite:
       assert(!rules.isIgnored("/_journal", true))
       assert(!rules.isIgnored("/_journal/daily", true))
       assert(!rules.isIgnored("/_journal/daily/2020-10-23.md", false))
+    finally
+      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
+  }
+
+  test("a nested .gitignore hides and un-hides paths under that directory") {
+    val path: NioPath = NioFiles.createTempDirectory("site-publisher-nested-ignore")
+    try
+      val root: File = path.toFile
+      File(root, "notes").mkdirs()
+      Files.write(File(root, "notes/.gitignore"), "secret.md\n!keep.md\n")
+      Files.write(File(root, "notes/secret.md"), "secret\n")
+      Files.write(File(root, "notes/keep.md"), "keep\n")
+      Files.write(File(root, "notes/other.md"), "other\n")
+      val rules: Ignore = Ignore.load(root, includeDrafts = false, None)
+      assert(rules.isIgnored("/notes/secret.md", false))
+      assert(!rules.isIgnored("/notes/keep.md", false))
+      assert(!rules.isIgnored("/notes/other.md", false))
+      assert(!rules.isIgnored("/secret.md", false))
     finally
       NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
   }

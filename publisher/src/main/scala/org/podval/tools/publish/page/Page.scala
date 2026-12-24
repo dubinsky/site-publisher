@@ -19,7 +19,7 @@ abstract class Page(
     * - `path` — file written under the target directory (`targetFile`).
     * - `sourcePath` — authored file, when there is one. Absent on a pure synthetic.
     *   `Posts.path` can make it differ from `path`: the written path changes during the scan.
-    * - `publishedPath` — public href (`Pages.publishedPath`): the written path of `real`.
+    * - `publishedPath` — public href: the written path of `real`.
     *   Alias prefixes stay inbound. They are not substituted into emitted hrefs.
     * - `real` — alias target. `Alias.real` unwraps. Every other page is `this`.
     * `Pages.rewriteRequest` is the inverse for the local server and the Worker: inbound URL to the written `path`
@@ -61,7 +61,7 @@ abstract class Page(
   final def targetFile: File = path.file(site.outputDirectory)
 
   /** Public href. The four path names are on `path`. */
-  final def publishedPath: Path = site.pages.publishedPath(this)
+  final def publishedPath: Path = real.path
 
   def up: Option[Page] = parent
 
@@ -237,9 +237,8 @@ abstract class Page(
     withIcon: Boolean = true,
     icon: Option[Icon] = None
   ): Xml.Element =
-    val pageLink: ResolvedLink = ResolvedLink(this, fragment = None, isIntrapage = false)
     pageAnchor(
-      label = Option.when(withTitle)(pageLink.titleReal),
+      label = Option.when(withTitle)(real.title),
       extraClass = cls,
       icon = Option.when(withIcon)(icon.getOrElse(this.icon).html)
     )
@@ -261,10 +260,11 @@ object Page:
     site.pages.pages.foreach:
       case reading: MarkupPage if reading.isReading =>
         reading.sourcePath.foreach: source =>
-          val _ = reading.lang
+          // languageCode loads content, which fills the file language used below.
+          val _ = reading.languageCode
           reading.originalOfReading match
             case Some(original: MarkupPage) =>
-              val _ = original.lang
+              val _ = original.languageCode
               reportReadingLanguage(site, reading, original, source)
             case _ =>
               site.error(source, PageErrorKind.FileName, s"no original for ${sourceFile(source)}")

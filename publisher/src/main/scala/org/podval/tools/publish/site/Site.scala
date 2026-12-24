@@ -54,7 +54,6 @@ final class Site(options: SiteOptions) extends HeadContribution:
   recoverInterruptedSwap()
   if targetDirectory.exists() then Files.requireDirectory(targetDirectory)
 
-  def postsDirectoryName: String = Ignore.postsDirectoryName
   val draftsDirectoryName: Option[String] = options.draftsDirectoryName
 
   // Configuration
@@ -81,7 +80,7 @@ final class Site(options: SiteOptions) extends HeadContribution:
   private[publish] def publishedWhen(time: Instant): String =
     toOffsetDateTime(time).toLocalDate.toString
 
-  val language: SiteLanguage = SiteLanguage.fromConfig(config.lang)
+  val language: SiteLanguage = SiteLanguage(config.lang)
 
   val languageSpec: Language.Spec = language.interface.toSpec
 
@@ -132,6 +131,11 @@ final class Site(options: SiteOptions) extends HeadContribution:
   val tags: Tags = Tags(this)
   val posts: Posts = Posts(this)
   val externalLinks: ExternalLinks = ExternalLinks(this)
+  private var loggedExternalLinkCheck: Boolean = false
+  private[site] def logExternalLinkCheck(): Unit =
+    if !loggedExternalLinkCheck then
+      loggedExternalLinkCheck = true
+      log.info("Checking external links")
 
   // Errors
   val errorLog: PageErrorLog = PageErrorLog(this, options.treatErrorsAsWarnings)
@@ -145,11 +149,12 @@ final class Site(options: SiteOptions) extends HeadContribution:
     sourcePath: Path,
     kind: PageErrorKind,
     message: String,
-    cause: Option[Throwable] = None
+    cause: Option[Throwable] = None,
+    failsBuild: Boolean = true
   ): Unit =
     val causeMessage: Option[String] =
       cause.map(error => String.valueOf(error.getMessage))
-    errorLog.error(PageError(sourcePath, kind, message, causeMessage))
+    errorLog.error(PageError(sourcePath, kind, message, causeMessage, failsBuild))
 
   // Logging
   Logging.configureLogBack(options.logLevel)
@@ -196,29 +201,28 @@ final class Site(options: SiteOptions) extends HeadContribution:
       recoverInterruptedSwap()
       load()
 
-      if config.checkLinks then log.info("Checking external links")
-
       val staging: File = sidecar(SiteLayout.stagingDirectoryName(targetDirectory.getName))
       if staging.exists() then Files.deleteDirectory(staging)
       staging.mkdirs()
       require(staging.isDirectory, s"Cannot create staging directory: $staging")
       outputDirectoryVar = staging
 
-      // PDFs print via HTTP from already-written HTML/assets; write them last
-      // so any assets used are already written.
-      // Errors is written after other HTML so diagnostics from rendering
-      // (unknown citations, unresolved links) appear on the Errors page.
+      // PDFs print via HTTP from already-written HTML/assets; write them after
+      // other HTML so any assets used are already written.
+      // Errors is written last so diagnostics from rendering and PDF printing
+      // appear on the Errors page.
       val (pdfPages, otherPages) = pages.pages.partition:
         case _: PdfPage => true
         case _ => false
       val (errorPages, rest) = otherPages.partition:
         case _: Errors => true
         case _ => false
-      (rest ++ errorPages ++ pdfPages).foreach: page =>
+      (rest ++ pdfPages ++ errorPages).foreach: page =>
         log.debug(s"Writing ${page.path}")
         page.write()
 
       CollectionAliases.write(outputDirectory, pages)
+      errorLog.throwIfErrors()
       // Drop the PDF server before either rename. Its handler still names the staging path.
       stopHttpServer()
       Files.replaceDirectory(
@@ -237,7 +241,9 @@ final class Site(options: SiteOptions) extends HeadContribution:
     finally
       // Browser close can throw. Still drop a server rooted at the partial staging tree.
       var closeFailure: Option[Throwable] = None
-      try stopConverters()
+      try
+        stopConverters()
+        git.close()
       catch case extra: Throwable => closeFailure = Some(extra)
 
       var cleanupFailure: Option[Throwable] = None

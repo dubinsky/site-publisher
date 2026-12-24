@@ -98,3 +98,66 @@ final class SiteOutputSpec extends AnyFunSuite:
       assert(File(target, "index.html").isFile)
       assert(!sidecar(target, SiteLayout.stagingDirectoryName(target.getName)).exists)
   }
+
+  test("a render-time unresolved link fails after errors.html and leaves the previous target") {
+    val path: NioPath = NioFiles.createTempDirectory("site-publisher-render-fail")
+    var site: Site = null
+    try
+      val dir: File = File(path.toFile, "src")
+      dir.mkdirs()
+      Files.write(File(dir, "_site_config.yml"), config)
+      Files.write(File(dir, "index.md"), "Hello.\n")
+      val target: File = File(path.toFile, "_site")
+      site = Site(SiteOptions(
+        sourceDirectoryPath = dir.getAbsolutePath,
+        targetDirectoryNameOpt = Some(target.getAbsolutePath),
+        treatErrorsAsWarnings = false,
+        logLevel = Level.WARN
+      ))
+      site.generate()
+      val previous: String = Files.read(File(target, "index.html"))
+      Files.write(File(dir, "index.md"), "See [missing](no-such-page).\n")
+      val failed: Site = Site(SiteOptions(
+        sourceDirectoryPath = dir.getAbsolutePath,
+        targetDirectoryNameOpt = Some(target.getAbsolutePath),
+        treatErrorsAsWarnings = false,
+        logLevel = Level.WARN
+      ))
+      val thrown: IllegalStateException = intercept[IllegalStateException]:
+        failed.generate()
+      assert(thrown.getMessage == "There were errors")
+      assert(Files.read(File(target, "index.html")) == previous)
+    finally
+      if site != null then site.stopHttpServer()
+      if NioFiles.exists(path) then
+        NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
+  }
+
+  test("treatErrorsAsWarnings writes render-time errors onto errors.html") {
+    val path: NioPath = NioFiles.createTempDirectory("site-publisher-render-warn")
+    try
+      val dir: File = File(path.toFile, "src")
+      dir.mkdirs()
+      Files.write(File(dir, "_site_config.yml"), config)
+      Files.write(
+        File(dir, "index.md"),
+        """---
+          |pdf: true
+          |---
+          |See [missing](no-such-page).
+          |""".stripMargin
+      )
+      val target: File = File(path.toFile, "_site")
+      Site(SiteOptions(
+        sourceDirectoryPath = dir.getAbsolutePath,
+        targetDirectoryNameOpt = Some(target.getAbsolutePath),
+        treatErrorsAsWarnings = true,
+        logLevel = Level.WARN
+      )).generate()
+      val errors: String = Files.read(File(target, "errors.html"))
+      assert(errors.contains("no-such-page"), errors)
+      assert(File(target, "index.pdf").isFile)
+    finally
+      if NioFiles.exists(path) then
+        NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
+  }

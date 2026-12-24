@@ -1528,7 +1528,10 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     assert(!pageMeta.contains("source-link"), pageMeta)
     assert(!pageMeta.contains("citation-copy"), pageMeta)
     val citation: String = dataCitation(notes)
-    val sha: String = Git(sourceDirectory).head.get.sha
+    val git: Git = Git(sourceDirectory)
+    val sha: String =
+      try git.head.get.sha
+      finally git.close()
     assert(citation.startsWith("notes. Site Publisher Fixture (fixture.test). https://fixture.test/notes.html. "), citation)
     assert(citation.endsWith(s"/blob/$sha/publisher/src/test/site/notes.md"), citation)
     assert(!citation.contains("Git hash"), citation)

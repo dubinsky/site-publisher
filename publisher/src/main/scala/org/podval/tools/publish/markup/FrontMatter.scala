@@ -106,7 +106,10 @@ object FrontMatter:
     .derive
 
   private def knownEntries(fields: Fields): Chunk[(Yaml, Yaml)] =
-    codec.encodeValue(fields).asInstanceOf[Yaml.Mapping].entries.filterNot(isOmittedDefault)
+    codec.encodeValue(fields) match
+      case Yaml.Mapping(entries) => entries.filterNot(isOmittedDefault)
+      case other =>
+        throw IllegalStateException(s"Front matter encode is not a mapping: $other")
 
   private def isOmittedDefault(entry: (Yaml, Yaml)): Boolean = entry match
     // Default is true. A later dump must not stamp `citation: true` onto every file.

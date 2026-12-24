@@ -14,6 +14,9 @@ import org.gradle.jvm.toolchain.JavaLauncher;
 import org.gradle.jvm.toolchain.JavaToolchainService;
 import org.gradle.language.base.plugins.LifecycleBasePlugin;
 import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,11 +35,6 @@ public final class SitePublisherPlugin implements Plugin<Project> {
   public static final String MAIN_CLASS = "org.podval.tools.publish.site.Site";
   public static final String PUBLISHER_COORDINATE =
     "org.podval.tools:org.podval.tools.publisher:" + PublisherVersion.get();
-
-  private static final List<String> JDK_COMPAT_JVM_ARGS = List.of(
-    "--enable-native-access=ALL-UNNAMED",
-    "--sun-misc-unsafe-memory-access=allow"
-  );
 
   @Override
   public void apply(Project project) {
@@ -65,7 +63,7 @@ public final class SitePublisherPlugin implements Plugin<Project> {
 
     JavaToolchainService toolchains = project.getExtensions().getByType(JavaToolchainService.class);
     Provider<JavaLauncher> java25 = toolchains.launcherFor(spec ->
-      spec.getLanguageVersion().set(JavaLanguageVersion.of(25))
+      spec.getLanguageVersion().set(JavaLanguageVersion.of(SiteLayout.JAVA_LANGUAGE_VERSION))
     );
 
     registerSiteExec(project, extension, classpath, java25, GENERATE_TASK,
@@ -113,11 +111,11 @@ public final class SitePublisherPlugin implements Plugin<Project> {
       task.getMainClass().set(MAIN_CLASS);
       task.classpath(classpath);
       task.getJavaLauncher().set(javaLauncher);
-      task.jvmArgs(JDK_COMPAT_JVM_ARGS);
-      task.environment("PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS", "1");
+      task.jvmArgs(SiteLayout.JDK_COMPAT_JVM_ARGS);
+      task.environment(SiteLayout.PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS, "1");
       task.environment(
-        "PLAYWRIGHT_BROWSERS_PATH",
-        new File(project.getGradle().getGradleUserHomeDir(), "ms-playwright").getAbsolutePath()
+        SiteLayout.PLAYWRIGHT_BROWSERS_PATH,
+        SiteLayout.playwrightBrowsersPath(project.getGradle().getGradleUserHomeDir())
       );
 
       SiteArgsProvider args = project.getObjects().newInstance(SiteArgsProvider.class);
@@ -146,6 +144,14 @@ public final class SitePublisherPlugin implements Plugin<Project> {
         .withPathSensitivity(PathSensitivity.RELATIVE)
         .ignoreEmptyDirectories();
 
+      if (!prettyPrint) {
+        task.getInputs().files(project.provider(() ->
+          gitHeadInputs(sourceDirectory.get().getAsFile())
+        )).withPropertyName("gitHead")
+          .withPathSensitivity(PathSensitivity.NONE)
+          .optional();
+      }
+
       // Pretty-print rewrites sources. It does not publish the target directory.
       if (prettyPrint) {
         task.getOutputs().upToDateWhen(ignored -> false);
@@ -159,6 +165,106 @@ public final class SitePublisherPlugin implements Plugin<Project> {
         }
       }
     });
+  }
+
+  /** HEAD, the resolved ref, and packed-refs. Empty when the source is not in a Git work tree. */
+  static List<File> gitHeadInputs(File sourceDirectory) {
+    File gitDir = findGitDir(sourceDirectory);
+    if (gitDir == null) {
+      return List.of();
+    }
+    List<File> inputs = new ArrayList<>();
+    File head = new File(gitDir, "HEAD");
+    if (head.isFile()) {
+      inputs.add(head);
+      String text = readHead(head);
+      if (text.startsWith("ref:")) {
+        File ref = new File(gitDir, text.substring(4).trim());
+        if (ref.isFile()) {
+          inputs.add(ref);
+        }
+      }
+    }
+    File packed = new File(gitDir, "packed-refs");
+    if (packed.isFile()) {
+      inputs.add(packed);
+    }
+    File common = commonDir(gitDir);
+    if (common != null && !common.equals(gitDir)) {
+      File commonPacked = new File(common, "packed-refs");
+      if (commonPacked.isFile()) {
+        inputs.add(commonPacked);
+      }
+      if (head.isFile()) {
+        String text = readHead(head);
+        if (text.startsWith("ref:")) {
+          File ref = new File(common, text.substring(4).trim());
+          if (ref.isFile() && !inputs.contains(ref)) {
+            inputs.add(ref);
+          }
+        }
+      }
+    }
+    return inputs;
+  }
+
+  static File findGitDir(File start) {
+    File dir = start.getAbsoluteFile();
+    while (dir != null) {
+      File dotGit = new File(dir, ".git");
+      if (dotGit.isDirectory()) {
+        return dotGit;
+      }
+      if (dotGit.isFile()) {
+        File resolved = resolveGitFile(dotGit);
+        if (resolved != null) {
+          return resolved;
+        }
+      }
+      dir = dir.getParentFile();
+    }
+    return null;
+  }
+
+  private static File resolveGitFile(File dotGit) {
+    try {
+      String text = Files.readString(dotGit.toPath(), StandardCharsets.UTF_8).trim();
+      if (!text.startsWith("gitdir:")) {
+        return null;
+      }
+      File gitDir = new File(text.substring("gitdir:".length()).trim());
+      if (!gitDir.isAbsolute()) {
+        gitDir = new File(dotGit.getParentFile(), gitDir.getPath());
+      }
+      return gitDir.isDirectory() ? gitDir.getAbsoluteFile() : null;
+    } catch (IOException ignored) {
+      return null;
+    }
+  }
+
+  private static File commonDir(File gitDir) {
+    File common = new File(gitDir, "commondir");
+    if (!common.isFile()) {
+      return gitDir;
+    }
+    try {
+      String text = Files.readString(common.toPath(), StandardCharsets.UTF_8).trim();
+      File resolved = new File(text);
+      if (!resolved.isAbsolute()) {
+        resolved = new File(gitDir, text);
+      }
+      return resolved.getAbsoluteFile();
+    } catch (IOException ignored) {
+      return gitDir;
+    }
+  }
+
+  private static String readHead(File head) {
+    try {
+      return Files.readString(head.toPath(), StandardCharsets.UTF_8).trim();
+    } catch (IOException ignored) {
+      return "";
+    }
   }
 
   static ConfigurableFileTree sourceTree(Project project, File sourceDirectory, File targetDirectory) {

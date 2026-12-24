@@ -4,7 +4,7 @@ import org.podval.metadata.Language
 import org.podval.tools.publish.markup.{Messages, PageErrorKind}
 import org.podval.tools.publish.path.{Path, UrlPath}
 import org.podval.tools.publish.site.Site
-import org.podval.tools.publish.util.Icon
+import org.podval.tools.publish.util.{Icon, Ignore}
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
 import java.time.LocalDate
@@ -98,7 +98,7 @@ final class Posts(site: Site) extends SyntheticMarkupPage(site, Path("posts").ht
       else path.add(index.toString).html.toString
     UrlPath.encodePath(written)
 
-  private def postsDirectoryName: String = site.postsDirectoryName
+  private def postsDirectoryName: String = Ignore.postsDirectoryName
   private def draftsDirectoryName: Option[String] = site.draftsDirectoryName
   private def dailyNotesDirectory: Option[Seq[String]] = site.dailyNotesDirectory
 

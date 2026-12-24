@@ -36,7 +36,9 @@ inputs:
     required: false
     default: '_site'
   treat-errors-as-warnings:
-    description: If true, pass --treat-errors-as-warnings=true.
+    description: >
+      If true, pass --treat-errors-as-warnings=true.
+      Default true. The CLI and the Gradle plugin default to false.
     required: false
     default: 'true'
   include-drafts:
@@ -195,6 +197,8 @@ runs:
           ]
           environment 'PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS', '1'
           environment 'PLAYWRIGHT_BROWSERS_PATH', "${gradle.gradleUserHomeDir}/ms-playwright"
+          // Same launch settings as SiteLayout: Java 25 is the setup-java default,
+          // and these JVM args and Playwright env names match the Gradle plugin.
         }
         EOF
 

@@ -7,9 +7,9 @@ import java.util.Locale
 
 final class SiteLanguageSpec extends AnyFunSuite:
   private def site(lang: Option[String]): SiteLanguage =
-    SiteLanguage.fromConfig(LanguageCode.parse(lang))
+    SiteLanguage(LanguageCode.parse(lang))
 
-  test("fromConfig stores a LanguageCode and derives interface, html, direction, and locale") {
+  test("SiteLanguage stores a LanguageCode and derives interface, html, direction, and locale") {
     def check(
       config: Option[String],
       code: Option[LanguageCode],

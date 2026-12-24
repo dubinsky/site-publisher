@@ -184,6 +184,30 @@ final class SitePublisherPluginTest {
   }
 
   @Test
+  void generateSiteTracksGitHeadOutsideANestedSourceDirectory() throws Exception {
+    Path repo = projectDir;
+    run(repo, "git", "init");
+    run(repo, "git", "config", "user.email", "test@example.test");
+    run(repo, "git", "config", "user.name", "Test");
+    Files.createDirectories(repo.resolve("docs"));
+    Files.writeString(repo.resolve("docs/_site_config.yml"), "title: test\n", StandardCharsets.UTF_8);
+    Files.writeString(repo.resolve("README.md"), "one\n", StandardCharsets.UTF_8);
+    run(repo, "git", "add", ".");
+    run(repo, "git", "commit", "-m", "first");
+
+    File gitDir = SitePublisherPlugin.findGitDir(repo.resolve("docs").toFile());
+    assertNotNull(gitDir);
+    assertTrue(SitePublisherPlugin.gitHeadInputs(repo.resolve("docs").toFile()).stream()
+      .anyMatch(file -> file.getName().equals("HEAD")));
+
+    Files.writeString(repo.resolve("README.md"), "two\n", StandardCharsets.UTF_8);
+    run(repo, "git", "add", "README.md");
+    run(repo, "git", "commit", "-m", "second");
+    String headAfter = Files.readString(new File(gitDir, "HEAD").toPath(), StandardCharsets.UTF_8);
+    assertTrue(headAfter.startsWith("ref:") || headAfter.trim().length() >= 40, headAfter);
+  }
+
+  @Test
   void configurationCacheOnHelp() throws IOException {
     writeProject(
       """
@@ -220,5 +244,14 @@ final class SitePublisherPluginTest {
       .withPluginClasspath()
       .withArguments(arguments)
       .forwardOutput();
+  }
+
+  private static void run(Path directory, String... command) throws Exception {
+    Process process = new ProcessBuilder(command)
+      .directory(directory.toFile())
+      .redirectErrorStream(true)
+      .start();
+    String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+    assertEquals(0, process.waitFor(), String.join(" ", command) + " failed: " + output);
   }
 }

@@ -93,6 +93,9 @@ OpenTorah `:docs` keeps `tasks.named('generateSite') { dependsOn generateTables 
 | `sourceDirectory` | project directory | positional source path |
 | `targetDirectoryName` | `_site` | `--target-directory-name` (absolute path used as-is) |
 | `treatErrorsAsWarnings` | `false` | `--treat-errors-as-warnings` |
+
+The generate GitHub Action defaults `treat-errors-as-warnings` to `true`.
+The CLI and the Gradle plugin default to `false`.
 | `logLevel` | `INFO` | `--log-level` |
 | `includeDrafts` | `false` | `--include-drafts` |
 | `production` | `false` | `--production` |
@@ -108,8 +111,8 @@ YAML `google-analytics` is the measurement id.
 The three tasks set `--enable-native-access=ALL-UNNAMED`, `--sun-misc-unsafe-memory-access=allow`,
 `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1`, and `PLAYWRIGHT_BROWSERS_PATH=$GRADLE_USER_HOME/ms-playwright`.
 `generateSite` launches Java 25.
-Its inputs are the source tree minus the target directory and Gradle `build/`; its output is the target directory, so
-Gradle up-to-date can skip a run when sources are unchanged.
+Its inputs are the source tree minus the target directory and Gradle `build/`, plus Git `HEAD` when the source sits in a
+work tree; its output is the target directory, so Gradle up-to-date can skip a run when sources and `HEAD` are unchanged.
 The generator still deletes and rewrites the target when the task runs.
 
 The plugin adds the library as a **default** dependency of the `sitePublisher` configuration, at the same version as the
@@ -1481,6 +1484,7 @@ Use `##`, `pass:[#]`, or `+++#+++` for a literal hash.
 Off by default.
 When `_site_config.yml` has `check-links: true`, generate requests each author-written `http` and `https` URL and lists
 failures on the Errors page (`#broken-link`).
+A broken link fails the build unless `treatErrorsAsWarnings` is true.
 
 ----
 check-links: true

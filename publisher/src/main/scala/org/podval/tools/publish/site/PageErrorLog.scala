@@ -22,5 +22,5 @@ final class PageErrorLog(site: Site, treatErrorsAsWarnings: Boolean):
     )
 
   def throwIfErrors(): Unit =
-    if !treatErrorsAsWarnings && errorsVar.nonEmpty then
+    if !treatErrorsAsWarnings && errorsVar.exists(_.failsBuild) then
       throw new IllegalStateException("There were errors")

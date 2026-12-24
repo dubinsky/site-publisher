@@ -10,12 +10,6 @@ final class Ignore private (
   includeDrafts: Boolean,
   dailyNotes: Option[Seq[String]]
 ):
-  val rules: String =
-    fromGitIgnore ++
-    Ignore.internal ++
-    internalIncludes ++
-    fromSiteIgnore
-
   private def fromGitIgnore: String =
     val gitIgnoreFile = File(directory, ".gitignore")
     if !gitIgnoreFile.exists
@@ -39,8 +33,17 @@ final class Ignore private (
       dailyNotesRules ++
       "\n"
 
-  private val ignoreNode: IgnoreNode = new IgnoreNode()
-  ignoreNode.parse(ByteArrayInputStream(rules.getBytes))
+  private val gitIgnoreNode: IgnoreNode = Ignore.parseNode(fromGitIgnore)
+  private val laterNode: IgnoreNode = Ignore.parseNode(Ignore.internal ++ internalIncludes ++ fromSiteIgnore)
+  private var nestedIgnoreNodes: List[(Seq[String], IgnoreNode, String)] = Nil
+  loadNested(directory, Seq.empty)
+
+  val rules: String =
+    fromGitIgnore ++
+    nestedIgnoreNodes.map(_._3).mkString ++
+    Ignore.internal ++
+    internalIncludes ++
+    fromSiteIgnore
 
   def relativePath(segments: Seq[String], name: String): String =
     val prefix: String = if segments.isEmpty then "/" else segments.mkString("/", "/", "/")
@@ -48,7 +51,37 @@ final class Ignore private (
 
   def isIgnored(path: String, isDirectory: Boolean): Boolean =
     given CanEqual[MatchResult, MatchResult] = CanEqual.derived
-    ignoreNode.isIgnored(path, isDirectory) == MatchResult.IGNORED
+    matchResult(path, isDirectory) == MatchResult.IGNORED
+
+  private def matchResult(path: String, isDirectory: Boolean): MatchResult =
+    given CanEqual[MatchResult, MatchResult] = CanEqual.derived
+    val afterRoot: MatchResult = gitIgnoreNode.isIgnored(path, isDirectory)
+    val afterNested: MatchResult = nestedIgnoreNodes.foldLeft(afterRoot):
+      case (current, (segments, node, _)) =>
+        Ignore.relativeTo(path, segments) match
+          case None => current
+          case Some(relative) =>
+            val nested: MatchResult = node.isIgnored(relative, isDirectory)
+            if nested == MatchResult.IGNORED || nested == MatchResult.NOT_IGNORED then nested else current
+    val later: MatchResult = laterNode.isIgnored(path, isDirectory)
+    if later == MatchResult.IGNORED || later == MatchResult.NOT_IGNORED then later else afterNested
+
+  // Git does not descend into an ignored directory, so a nested `.gitignore` there is unread.
+  // `.*` hides the `.gitignore` file itself; this walk still reads it.
+  private def loadNested(dir: File, segments: Seq[String]): Unit =
+    Files.list(dir).filter(_.isDirectory).foreach: child =>
+      val childSegments: Seq[String] = segments :+ child.getName
+      val childPath: String = relativePath(segments, child.getName)
+      if !isIgnored(childPath, isDirectory = true) then
+        val gitIgnoreFile: File = File(child, ".gitignore")
+        if gitIgnoreFile.isFile then
+          val text: String = Files.read(gitIgnoreFile)
+          nestedIgnoreNodes = nestedIgnoreNodes :+ (
+            childSegments,
+            Ignore.parseNode(text),
+            s"# from '${childSegments.mkString("/")}/.gitignore' file\n" ++ text
+          )
+        loadNested(child, childSegments)
 
 object Ignore:
   val postsDirectoryName: String = "_posts"
@@ -61,7 +94,18 @@ object Ignore:
   ): Ignore =
     new Ignore(directory, includeDrafts, dailyNotes)
 
-  private def internal: String =
+  private def parseNode(rules: String): IgnoreNode =
+    val node: IgnoreNode = IgnoreNode()
+    node.parse(ByteArrayInputStream(rules.getBytes))
+    node
+
+  private def relativeTo(path: String, segments: Seq[String]): Option[String] =
+    val prefix: String = segments.mkString("/", "/", "/")
+    if path == prefix.dropRight(1) then Some("/")
+    else if path.startsWith(prefix) then Some("/" + path.drop(prefix.length))
+    else None
+
+  private[util] val internal: String =
     """
       |# internal ignore rules
       |

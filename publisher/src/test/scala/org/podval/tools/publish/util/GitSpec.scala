@@ -71,12 +71,15 @@ final class GitSpec extends AnyFunSuite:
       .getParentFile
       .getParentFile
     val git: Git = Git(module.getParentFile)
-    val sha: String = git.head.get.sha
-    val pinned: String = git.commitBlobUrl("/README.adoc").get
-    assert(pinned.contains(s"/blob/$sha"), pinned)
-    val tip: String = git.blobUrl("/README.adoc").get
-    assert(tip.contains("/blob/"), tip)
-    assert(!tip.contains(sha), tip)
+    try
+      val sha: String = git.head.get.sha
+      val pinned: String = git.commitBlobUrl("/README.adoc").get
+      assert(pinned.contains(s"/blob/$sha"), pinned)
+      val tip: String = git.blobUrl("/README.adoc").get
+      assert(tip.contains("/blob/"), tip)
+      assert(!tip.contains(sha), tip)
+    finally
+      git.close()
   }
 
   test("git path encoding keeps slashes") {
@@ -92,8 +95,11 @@ final class GitSpec extends AnyFunSuite:
       write(root, "second.md", "two\n")
       commit(root, "second", "2020-06-01T00:00:00Z")
       val git: Git = Git(root.toFile)
-      assert(git.modificationDate("/first.md").contains(Instant.parse("2020-01-01T00:00:00Z")))
-      assert(git.modificationDate("/second.md").contains(Instant.parse("2020-06-01T00:00:00Z")))
+      try
+        assert(git.modificationDate("/first.md").contains(Instant.parse("2020-01-01T00:00:00Z")))
+        assert(git.modificationDate("/second.md").contains(Instant.parse("2020-06-01T00:00:00Z")))
+      finally
+        git.close()
   }
 
   test("a shallow clone omits modificationDate") {
@@ -107,8 +113,11 @@ final class GitSpec extends AnyFunSuite:
         NioFiles.delete(shallow)
         git(root, "clone", "--no-local", "--depth", "1", root.toUri.toString, shallow.toString)
         val gitClone: Git = Git(shallow.toFile)
-        assert(gitClone.modificationDate("/first.md").isEmpty)
-        assert(gitClone.modificationDate("/second.md").isEmpty)
+        try
+          assert(gitClone.modificationDate("/first.md").isEmpty)
+          assert(gitClone.modificationDate("/second.md").isEmpty)
+        finally
+          gitClone.close()
       finally
         delete(shallow)
   }

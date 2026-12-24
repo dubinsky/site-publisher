@@ -138,7 +138,7 @@ edge.
 `generateSite` and `serveSite` always pass `--pretty-print=false`.
 `prettyPrintSite` passes `--pretty-print` and does not declare the target directory as an output.
 `generateSite`'s declared output is the target directory; inputs are the source tree minus that directory and Gradle
-`build/`.
+`build/`, plus Git `HEAD` (and the resolved ref / `packed-refs`) when the source directory sits in a work tree.
 Up-to-date can skip a generate run; the tool itself is not incremental.
 
 **Layout.** Empty Gradle root (`rootProject.name` = `site-publisher`).
@@ -951,8 +951,11 @@ Java's default agent is blocked by hosts that still serve browsers.
 Fetches are sequential.
 
 `Pages.load` calls `throwIfErrors()` before any page is written.
-A broken link is logged and listed.
-Generation still finishes, same as `Unresolved` and `UnknownCitation`.
+After HTML, PDFs, and `/errors.html` are written, generate calls `throwIfErrors()` again.
+A broken link, an unresolved body link, and an unknown citation fail the build unless `treatErrorsAsWarnings` is true.
+A missing category hub is listed on `/errors.html` and does not fail the build.
+The generate GitHub Action defaults `treat-errors-as-warnings` to true.
+The CLI and the Gradle plugin default to false.
 
 Outside the walk: iframes, facsimile JPEGs, and generated head links (license, feed, sitemap).
 How to enable: README **External links**.
@@ -976,8 +979,9 @@ A nested `index.html` under that same prefix stays the written file, and its can
 301s to `/col/sub.html`.
 A request that is already the public URL is not redirected.
 Local `serve()` still rewrites in place and answers 200.
-Route the Worker only at alias prefixes (`ng.alter-rebbe.org/rgada*`, …)
+Route the Worker only at alias prefixes (`ng.alter-rebbe.org/rgada`, `/rgada/`, and `/rgada/*`)
 so CSS/JS/images go straight to GitHub and do not count as Worker requests.
+`/rgada*` would also match `/rgada-notes`.
 
 Generate writes `collection-aliases.json` from the same `aliasByPrefix` map (`from` / `to` segment arrays).
 Wrangler bakes that JSON into the Worker at deploy (`.github/actions/deploy-alias-worker`); it does not fetch the table

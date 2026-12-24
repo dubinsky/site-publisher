@@ -82,6 +82,25 @@ final class ExternalLinksSpec extends AnyFunSuite with BeforeAndAfterAll:
   private def countBroken(errors: String): Int =
     "broken external link:".r.findAllIn(errors).size
 
+  test("a broken external link fails the build when errors are not warnings") {
+    requests.clear()
+    val path: NioPath = NioFiles.createTempDirectory("site-publisher-external-fail")
+    try
+      val dir: File = path.toFile
+      Files.write(File(dir, "_site_config.yml"), config(check = true))
+      Files.write(File(dir, "index.md"), s"[dead]($base/missing)\n")
+      val thrown: IllegalStateException = intercept[IllegalStateException]:
+        Site(SiteOptions(
+          sourceDirectoryPath = dir.getAbsolutePath,
+          targetDirectoryNameOpt = Some(File(dir, "_site").getAbsolutePath),
+          treatErrorsAsWarnings = false,
+          logLevel = Level.WARN
+        )).generate()
+      assert(thrown.getMessage == "There were errors")
+    finally
+      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
+  }
+
   test("check-links off does not request a broken url") {
     val errors: String = generate(Map(
       "_site_config.yml" -> config(check = false),
