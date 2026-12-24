@@ -286,7 +286,11 @@ private[publish] final class PageResolver(
                 errorReporter.error(PageErrorKind.MissingAsset, s"missing asset '$ref'")
               stripped.add(AssetRef.UnresolvedClass)
             case Some(page) =>
-              val url: String = UrlPath.encodeUrl(page.path.toString, fragment)
+              val url: String = UrlPath.encodeUrl(
+                page.path.toString,
+                fragment,
+                Option.when(query.nonEmpty)(query)
+              )
               stripped.set(attr, url)
 
   private def lookupAsset(href: Href, pathString: String, from: Page, isWiki: Boolean): Option[Page] =

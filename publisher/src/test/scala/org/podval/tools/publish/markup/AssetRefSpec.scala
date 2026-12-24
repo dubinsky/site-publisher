@@ -36,6 +36,8 @@ final class AssetRefSpec extends AnyFunSuite:
           |title: Home
           |---
           |![root](pixel.svg)
+          |![bust](pixel.svg?v=2)
+          |![frag](pixel.svg?v=2#x)
           |""".stripMargin
       )
       Files.write(
@@ -81,6 +83,14 @@ final class AssetRefSpec extends AnyFunSuite:
     withSite: site =>
       val page: String = html(site, "index.html")
       assert(page.contains("""src="/pixel.svg""""), page)
+      assert(!page.contains("""unresolved-asset"""), page)
+  }
+
+  test("an asset query string stays on the rewritten URL") {
+    withSite: site =>
+      val page: String = html(site, "index.html")
+      assert(page.contains("""src="/pixel.svg?v=2""""), page)
+      assert(page.contains("""src="/pixel.svg?v=2#x""""), page)
       assert(!page.contains("""unresolved-asset"""), page)
   }
 
