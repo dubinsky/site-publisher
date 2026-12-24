@@ -116,6 +116,10 @@ final class GraphSpec extends AnyFunSuite:
       assert(!page.contains("cdnjs.cloudflare.com/ajax/libs/cytoscape/3.34.2/assets/css/graph.css"), page)
       assert(File(target, "assets/css/graph.css").isFile)
       assert(File(target, "assets/js/graph.js").isFile)
+      val script: String = html(target, "assets/js/graph.js")
+      assert(script.contains("fromTyping"), script)
+      assert(script.contains("isContentEditable"), script)
+      assert(script.contains("e.altKey || e.ctrlKey || e.metaKey || e.shiftKey"), script)
       assertGraphForms(page, "en", Seq(
         "data-node-one" -> "node",
         "data-node-other" -> "nodes",
