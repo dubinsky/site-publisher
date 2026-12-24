@@ -295,3 +295,27 @@ final class GlossarySpec extends AnyFunSuite:
     assert(dumped.contains("alpha"), dumped)
     assert(!dumped.contains("db-class"), dumped)
   }
+
+  test("duplicate generated glossary ids get a numeric suffix") {
+    val lists: Xml.Element = MarkdownMarkup.process(
+      MarkdownMarkup.parseOrThrow(
+        """term
+          |: first
+          |
+          |{:.glossary}
+          |
+          |term
+          |: second
+          |
+          |{:.glossary}
+          |""".stripMargin,
+        File("t.md")
+      ),
+      PageErrorReporter.Silent
+    ).body
+    val uniqued: Xml.Element = GeneratedIds.uniquify(lists, PageErrorReporter.Silent)
+    val ids: Seq[String] = uniqued.gather(el =>
+      Option.when(Glossary.isItem(el))(el.getId.getOrElse(""))
+    ).toSeq
+    assert(ids == Seq("term", "term-2"), s"$ids ${render(uniqued)}")
+  }

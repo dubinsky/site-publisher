@@ -73,6 +73,25 @@ final class AdmonitionSpec extends AnyFunSuite:
     assert(!dumped.contains("<blockquote"), dumped)
   }
 
+  test("Markdown Obsidian title keeps emphasis, code, and links") {
+    val xml: Xml.Element = fromMarkdown(
+      """> [!tip] Use **this** `code` [option](https://x)
+        |> Body.
+        |""".stripMargin
+    )
+    val dumped: String = render(xml)
+    val found: Seq[Xml.Element] = admonitions(xml)
+    assert(found.size == 1, dumped)
+    val title: Xml.Element = found.head.childElements.find(Admonition.isTitle).get
+    val titleDump: String = render(title)
+    assert(titleDump.contains("<strong>this</strong>") || titleDump.contains("<b>this</b>"), titleDump)
+    assert(titleDump.contains("<code>code</code>"), titleDump)
+    assert(titleDump.contains("https://x"), titleDump)
+    assert(titleDump.contains("option"), titleDump)
+    assert(!dumped.contains("<blockquote"), dumped)
+    assert(dumped.contains("Body"), dumped)
+  }
+
   test("Markdown [!faq]- fold is a closed details") {
     val xml: Xml.Element = fromMarkdown(
       """> [!faq]- Hidden

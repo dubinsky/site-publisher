@@ -213,9 +213,11 @@ TEI harvest in the publisher is not migrated yet.
 `Site` coordinates.
 `Pages` scans the source tree and builds the page graph, including synthetic pages (`/posts`, `/tags`, `/errors`,
 `sitemap.xml`, `/graph.html` when `graph.enabled`, …).
-`/tags.html` ids use `IdGenerator.toId` (trim, spaces to hyphens).
+`IdGenerator.toId` trims and collapses every whitespace run to `-`.
+`/tags.html` ids use that slug.
 When two tags share that slug, the later tag in sorted order gets `-2`, `-3`, ….
-Heading and glossary ids stay on the slug alone.
+A generated heading or glossary id uses the same slug.
+When a later generated heading or glossary id collides, it gets `-2`, `-3`, … and `Duplicate` is reported.
 
 Per document:
 
@@ -778,6 +780,8 @@ permalinks keep that name.
 Obsidian block ids (`^id` at the end of a paragraph, or a following line after a list/table/quote/code fence) become
 `id` plus `class="wiki-block"` on that element; `[[note#^id]]` resolves through `WikiBlocks`.
 The id is `[A-Za-z0-9-]+` only (`MarkdownWikiBlock.blockIdIn`).
+If the element already has an id, that id stays, `Duplicate` is reported, and a child anchor carries the block id.
+A later duplicate `^id` on the same page is reported and the first one resolves.
 `Text ^[Note.]` is not that id.
 Open questions about Obsidian wiki links: case sensitivity, file name vs title vs document title, ambiguous names, line
 wrapping, agglutination.
@@ -1880,6 +1884,7 @@ AsciiDoc leftovers (`div.admonitionblock` table, `td.icon` / `td.content`, optio
 `AsciiDocMarkup.cleanup`.
 Markdown: FlexMark blockquote whose first `<p>` starts with `[!type]` (Obsidian core callouts; no plugin) converts in
 `MarkdownMarkup.convert`.
+The title is the rest of that first line, including emphasis, code, and links.
 Type is kept as written (Obsidian `important` is not collapsed to `tip`).
 
 ### Asides
@@ -1934,7 +1939,8 @@ parsed as Markdown.
 A hidden heading does not enter the TOC, a hidden `[[Note]]` does not become a backlink or a transclusion, and the text
 is not in the search index.
 An unclosed block comment is removed through EOF, including past a list or a blockquote.
-An inline comment is omitted at render.
+A closed inline comment is omitted at render, including when it spans lines.
+An unclosed inline comment does not hide the next line.
 A paragraph whose only child is that comment is not emitted.
 A heading left with no text is not a section.
 

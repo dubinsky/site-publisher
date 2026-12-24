@@ -45,6 +45,7 @@ final class MarkdownProseSpec extends AnyFunSuite:
     assert(MarkdownProse.format(toml, options) == Left(ProseFailure.Malformed("toml-front-matter")))
     assert(MarkdownProse.blockPreorder(toml) == Left(ProseFailure.Malformed("toml-front-matter")))
     assert(MarkdownProse.format("+++\ntitle = \"T\"\nHello\n", options) == Left(ProseFailure.Malformed("unclosed-front-matter")))
+    assert(MarkdownProse.format("---\ntitle: T\nHello\n", options) == Left(ProseFailure.Malformed("unclosed-front-matter")))
     val open: String = "---\ntitle: T\n---\n"
     assert(format(open) == open)
     val eof: String = "---\ntitle: Kept\n---"
@@ -371,4 +372,10 @@ final class MarkdownProseSpec extends AnyFunSuite:
     val once: String = format(source, ProseOptions(width = 10, sentencePerLine = false))
     assert(once == source, once)
     assert(once.split('\n').contains("This stays put."), once)
+  }
+
+  test("pretty-print keeps a closed multi-line inline comment verbatim") {
+    val source: String = "See %%private\nstill private%% more words here.\n"
+    val once: String = format(source, ProseOptions(width = 20, sentencePerLine = false))
+    assert(once.contains("%%private\nstill private%%"), once)
   }

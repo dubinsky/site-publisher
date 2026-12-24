@@ -3,8 +3,8 @@ package org.podval.tools.publish.page
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup
 import org.podval.tools.publish.markup.{Bibliography, BibliographyItem, Citation, DocumentHeader, EntityKind, Footnote,
-  FrontMatter, Glossary, Ids, LanguageCode, PageErrorKind, PageErrorReporter, Pb, Section, Tip, Toc, Transclusion,
-  WikiBlocks, WikiLink}
+  FrontMatter, GeneratedIds, Glossary, Ids, LanguageCode, PageErrorKind, PageErrorReporter, Pb, Section, Tip, Toc,
+  Transclusion, WikiBlocks, WikiLink}
 import org.podval.tools.publish.path.UrlPath
 import org.podval.tools.publish.util.IdGenerator
 import org.podval.xml.{Xml, XmlElement}
@@ -91,7 +91,10 @@ object PageContent:
     // Prepare to calculate Toc and backlinks.
     // Footnote *links* stay in the tree; bodies are harvested then stripped.
     val ids: IdGenerator = IdGenerator("_generated_id")
-    val prepared: Xml.Element = xmlProcessed.transform(prepareElement(_, source, ids))
+    val prepared: Xml.Element = GeneratedIds.uniquify(
+      xmlProcessed.transform(prepareElement(_, source, ids)),
+      source
+    )
     val (footnotes: Map[String, Footnote], stripped: Xml.Element) =
       try Footnote.harvest(prepared)
       catch case e: IllegalStateException =>
@@ -285,7 +288,8 @@ final class PageContent private(
       inCopy = false,
       combined = combined,
       emitted = emitted,
-      report = linkReport
+      report = linkReport,
+      occurrences = Footnote.Occurrences()
     )
 
     val rendered: Xml.Element = insertToc(withLinks, sectionId, isChunked)
@@ -302,7 +306,8 @@ final class PageContent private(
       inCopy = false,
       combined = footnotes,
       emitted = Map.empty[String, Footnote],
-      report = source
+      report = source,
+      occurrences = Footnote.Occurrences()
     )
     // Store title, abstract, body, and document-header cells never pass through `renderAuthored`.
     source.page.site.externalLinks.check(resolved, source)
@@ -365,7 +370,8 @@ final class PageContent private(
     inCopy: Boolean,
     combined: Map[String, Footnote],
     emitted: Map[String, Footnote],
-    report: PageErrorReporter
+    report: PageErrorReporter,
+    occurrences: Footnote.Occurrences
   ): Xml.Element =
     var result: Xml.Element = element
 
@@ -385,13 +391,18 @@ final class PageContent private(
       )
 
     // Copies skip hover tips; src ids stay so backlinks from the host list still resolve.
+    val occurrence: Int =
+      if (attachTips || inThisCopy) && Footnote.isLink(result) then
+        occurrences.next(Footnote.getCorrelationId(result))
+      else 1
     result = Footnote.resolveLink(
       result,
       combined,
       emitted,
       attachTips,
       report,
-      withId = attachTips || inThisCopy
+      withId = attachTips || inThisCopy,
+      occurrence = occurrence
     )
 
     if !skipCopy then
@@ -409,7 +420,8 @@ final class PageContent private(
           inCopy = inThisCopy,
           combined = combined,
           emitted = emitted,
-          report = report
+          report = report,
+          occurrences = occurrences
         )
     ))
 

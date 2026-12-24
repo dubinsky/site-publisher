@@ -241,19 +241,17 @@ final class FrontMatterSpec extends AnyFunSuite:
 
     agree(closed, toml)
     agree(unclosed, openToml)
+    agree(openYaml, openToml)
+    agree(rule, openToml)
     agree(crlf, ProseFailure.Crlf)
     assert(FrontMatterFence.withoutFence(eof) == Right((eof, "")))
     assert(PrettyPrint.peelFrontMatter(eof) == Right((eof, "")))
     val interior: Option[String] = parts(eof)._1
     assert(FrontMatter.parse(interior).toOption.get.title.contains("T"))
-    assert(FrontMatterFence.split(openYaml) == Right((None, openYaml)))
-    assert(FrontMatterFence.withoutFence(openYaml) == Right(("", openYaml)))
-    assert(PrettyPrint.peelFrontMatter(openYaml) == Right(("", openYaml)))
-    assert(FrontMatterFence.split(rule) == Right((None, rule)))
     assert(FrontMatterFence.withoutFence("---\n---") == Right(("---\n---", "")))
   }
 
-  test("page load records crlf and toml and keeps an unclosed yaml fence as body") {
+  test("page load records crlf, toml, and an unclosed yaml fence") {
     val config: String =
       """title: Fence
         |description: fence load
@@ -298,11 +296,8 @@ final class FrontMatterSpec extends AnyFunSuite:
 
       refused("toml", "toml-front-matter")
       refused("open-toml", "unclosed-front-matter")
+      refused("open", "unclosed-front-matter")
       refused("cr", "crlf")
-      val open: MarkupPage = markup("open")
-      assert(open.content.get.frontMatter.title.isEmpty)
-      assert(open.markupContent(sectionId = None, isTerminal = true).exists(_.getText.contains("Visible sentence stays.")))
-      assert(!site.errorLog.recorded(open.sourcePath.get, PageErrorKind.MalformedFrontMatter))
     finally
       if NioFiles.exists(dir) then
         NioFiles.walk(dir).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete)

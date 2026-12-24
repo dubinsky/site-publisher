@@ -140,6 +140,11 @@ final class AsciiDocSpec extends AnyFunSuite:
     val (notes, _) = harvest(xml)
     assert(notes.size == 1)
     assert(Xml.toString(notes.values.head.nodes).contains("Same note"))
+    val finished: Xml.Element = Footnote.finish(xml, PageErrorReporter.Silent)
+    val finishedDump: String = render(finished)
+    assert(finishedDump.contains("""id="_footnote_src_1""""), finishedDump)
+    assert(finishedDump.contains("""id="_footnote_src_1_2""""), finishedDump)
+    assert(finishedDump.contains("""href="#_footnote_src_1_2""""), finishedDump)
   }
 
   test("footnote after unconstrained emphasis with no source space has no separating HTML space") {

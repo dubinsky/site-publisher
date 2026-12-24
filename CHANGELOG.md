@@ -33,7 +33,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   that contain `?`, `.`, `:`, or a leading digit.
 - A rewritten asset URL keeps its query string.
 - `/tags.html` keeps the space-to-hyphen slug and suffixes a colliding tag id.
-  Heading and glossary ids stay on the slug alone.
+- Heading and glossary ids collapse whitespace and suffix a colliding generated id.
+- An unclosed YAML `---` front-matter fence is `unclosed-front-matter`.
+- A closed multi-line `%%...%%` comment is omitted, including across lines.
+- A Markdown admonition title keeps emphasis, code, and links.
+- A reused footnote keeps one body and gives each occurrence its own src id and backlink.
+- A wiki `^id` that conflicts with an existing id stays addressable, and duplicate `^id`s are reported.
 - An inline footnote keeps a Markdown link in the note, and a lone backtick is
   literal text.
 - A href, wiki-link target, alias, or permalink keeps a last-dot suffix in the name

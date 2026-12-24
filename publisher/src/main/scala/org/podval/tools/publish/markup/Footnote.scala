@@ -27,6 +27,13 @@ enum FootnoteSeries derives CanEqual:
 
 // Details of the footnote internal representation.
 object Footnote:
+  final class Occurrences:
+    private val seen: scala.collection.mutable.Map[String, Int] = scala.collection.mutable.Map.empty
+    def next(correlationId: String): Int =
+      val n: Int = seen.getOrElse(correlationId, 0) + 1
+      seen(correlationId) = n
+      n
+
   private object CorrelationId extends XmlAttribute("footnote-correlation-id")
 
   private object LinkClass extends CssClass("footnote-link")
@@ -310,9 +317,10 @@ object Footnote:
           .toSeq
           .sortBy(_.number)
     val toAdd: Seq[Footnote] = treeDocs ++ leftoverDocs
+    val occurrences: Map[String, Int] = occurrenceCounts(wrapped, footnotes)
     val listed: Xml.Element =
       if toAdd.isEmpty then wrapped
-      else wrapped.setChildren(wrapped.getChildren ++ seriesDivs(toAdd, footnotes, table = false))
+      else wrapped.setChildren(wrapped.getChildren ++ seriesDivs(toAdd, footnotes, table = false, occurrences))
     chrome.fold(listed): (code, dir) =>
       listed.transform: element =>
         if element.hasClass("footnotes") then element.set(XmlAttribute.Lang, code).set("dir", dir)
@@ -325,7 +333,7 @@ object Footnote:
     attachTip: Boolean,
     report: PageErrorReporter
   ): Xml.Element =
-    resolveLink(element, combined, emitted, attachTip, report, withId = attachTip)
+    resolveLink(element, combined, emitted, attachTip, report, withId = attachTip, occurrence = 1)
 
   def resolveLink(
     element: Xml.Element,
@@ -333,7 +341,8 @@ object Footnote:
     emitted: Map[String, Footnote],
     attachTip: Boolean,
     report: PageErrorReporter,
-    withId: Boolean
+    withId: Boolean,
+    occurrence: Int = 1
   ): Xml.Element =
     if !isLink(element) then element
     else
@@ -347,7 +356,7 @@ object Footnote:
             case None => element
             case Some(footnote) =>
               // Tooltip copies must not steal src ids; transclusion copies skip tips but still need them.
-              val numbered: Xml.Element = footnote.link(withId = withId)
+              val numbered: Xml.Element = footnote.link(withId = withId, occurrence = occurrence)
               if !attachTip then numbered
               else
                 val content: Xml.Nodes = footnote.nodes.filterNot(_.isWhitespace)
@@ -615,14 +624,30 @@ object Footnote:
         if ids.isEmpty then withChildren
         else
           val notes: Seq[Footnote] = ids.flatMap(footnotes.get)
-          val lists: Seq[Xml.Element] = seriesDivs(notes, footnotes, table = true)
+          val lists: Seq[Xml.Element] = seriesDivs(
+            notes,
+            footnotes,
+            table = true,
+            occurrenceCounts(element, footnotes)
+          )
           Xml
             .element(XmlElement.Div)
             .addClass("table-with-notes")
             .setChildren(withChildren +: lists)
 
-  private def emitBody(footnote: Footnote, footnotes: Map[String, Footnote]): Xml.Element =
-    footnote.body(nestedChildren(footnote, footnotes))
+  private def emitBody(
+    footnote: Footnote,
+    footnotes: Map[String, Footnote],
+    occurrences: Map[String, Int]
+  ): Xml.Element =
+    footnote.body(nestedChildren(footnote, footnotes), occurrences)
+
+  private def occurrenceCounts(
+    tree: Xml.Element,
+    footnotes: Map[String, Footnote]
+  ): Map[String, Int] =
+    val ids: Seq[String] = linkIds(tree) ++ footnotes.values.toSeq.flatMap(footnote => linkIds(footnote.nodes))
+    ids.groupBy(identity).view.mapValues(_.size).toMap
 
   private def nestedChildren(parent: Footnote, footnotes: Map[String, Footnote]): Seq[Footnote] =
     footnotes.values
@@ -652,7 +677,8 @@ object Footnote:
   private def seriesDivs(
     notes: Seq[Footnote],
     footnotes: Map[String, Footnote],
-    table: Boolean
+    table: Boolean,
+    occurrences: Map[String, Int]
   ): Seq[Xml.Element] =
     Seq(FootnoteSeries.Foot, FootnoteSeries.End).flatMap: series =>
       val ofSeries: Seq[Footnote] = notes.filter(_.series == series)
@@ -662,7 +688,7 @@ object Footnote:
         val classed: Xml.Element =
           val withTable: Xml.Element = if table then base.addClass("table-footnotes") else base
           if series == FootnoteSeries.Foot then withTable.addClass("source-footnotes") else withTable
-        Seq(classed.setChildren(ofSeries.map(emitBody(_, footnotes))))
+        Seq(classed.setChildren(ofSeries.map(emitBody(_, footnotes, occurrences))))
 
   /** Number each series from 1, in `ids` order. */
   private def numberBySeries(
@@ -689,7 +715,28 @@ object Footnote:
     attachTip: Boolean,
     report: PageErrorReporter
   ): Xml.Element =
-    val resolved: Xml.Element = resolveLink(element, combined, emitted, attachTip, report)
+    resolveTree(element, combined, emitted, attachTip, report, Occurrences())
+
+  private def resolveTree(
+    element: Xml.Element,
+    combined: Map[String, Footnote],
+    emitted: Map[String, Footnote],
+    attachTip: Boolean,
+    report: PageErrorReporter,
+    occurrences: Occurrences
+  ): Xml.Element =
+    val occurrence: Int =
+      if attachTip && isLink(element) then occurrences.next(getCorrelationId(element))
+      else 1
+    val resolved: Xml.Element = resolveLink(
+      element,
+      combined,
+      emitted,
+      attachTip,
+      report,
+      withId = attachTip,
+      occurrence = occurrence
+    )
     resolved.setChildren(resolved.getChildren.map: child =>
       child.asElement.fold(child): el =>
         resolveTree(
@@ -697,7 +744,8 @@ object Footnote:
           combined,
           emitted,
           attachTip && !PlainText.isTip(el),
-          report
+          report,
+          occurrences
         )
     )
 
@@ -722,10 +770,14 @@ final class Footnote(
 
   private def markerText: String = authoredMarker.getOrElse(seriesLabel)
 
-  private def linkId: String = scope match
-    case FootnoteScope.Document => s"${series.stem}_src_$number"
-    case FootnoteScope.Table(k) => s"_table_${k}_${series.table}_src_$seriesLabel"
-    case FootnoteScope.Nested(_) => s"${parentBodyId.getOrElse("")}_${series.nested}_src_$seriesLabel"
+  private def linkId: String = linkIdFor(1)
+
+  private def linkIdFor(occurrence: Int): String =
+    val base: String = scope match
+      case FootnoteScope.Document => s"${series.stem}_src_$number"
+      case FootnoteScope.Table(k) => s"_table_${k}_${series.table}_src_$seriesLabel"
+      case FootnoteScope.Nested(_) => s"${parentBodyId.getOrElse("")}_${series.nested}_src_$seriesLabel"
+    if occurrence <= 1 then base else s"${base}_$occurrence"
 
   private[markup] def bodyId: String = scope match
     case FootnoteScope.Document => s"${series.stem}_$number"
@@ -737,7 +789,7 @@ final class Footnote(
     case FootnoteScope.Table(_) => Some("table")
     case FootnoteScope.Nested(_) => Some("nested")
 
-  def link(withId: Boolean = true): Xml.Element =
+  def link(withId: Boolean = true, occurrence: Int = 1): Xml.Element =
     val result: Xml.Element = Xml
       .element(XmlElement.A)
       .add(Footnote.LinkClass)
@@ -745,18 +797,20 @@ final class Footnote(
       .setText(markerText)
     val withScope: Xml.Element = scopeName.fold(result)(result.set(Footnote.ScopeAttr, _))
     val marked: Xml.Element = Footnote.markSeries(withScope, series)
-    if withId then marked.setId(linkId) else marked
+    if withId then marked.setId(linkIdFor(occurrence)) else marked
 
-  def body(nested: Seq[Footnote] = Seq.empty): Xml.Element =
+  def body(nested: Seq[Footnote] = Seq.empty, occurrences: Map[String, Int] = Map.empty): Xml.Element =
+    val count: Int = occurrences.getOrElse(correlationId, 1).max(1)
+    val backs: Xml.Nodes = (1 to count).map(backLink)
     val kids: Xml.Nodes =
-      if nested.isEmpty then backLink +: nodes
+      if nested.isEmpty then backs ++ nodes
       else
         val list: Xml.Element = Xml
           .element(XmlElement.Span)
           .addClass("footnotes")
           .addClass("nested-footnotes")
-          .setChildren(nested.map(child => child.body()))
-        (backLink +: nodes) :+ list
+          .setChildren(nested.map(child => child.body(Seq.empty, occurrences)))
+        (backs ++ nodes) :+ list
     val result: Xml.Element = Xml
       .element(XmlElement.Span)
       .add(Footnote.BodyClass)
@@ -767,11 +821,11 @@ final class Footnote(
     contentLang.fold(marked): code =>
       marked.set(XmlAttribute.Lang, code.authored).set("dir", code.direction)
 
-  private def backLink: Xml.Element = Footnote.markSeries(
+  private def backLink(occurrence: Int): Xml.Element = Footnote.markSeries(
     Xml
       .element(XmlElement.A)
       .add(Footnote.BackLinkClass)
-      .setHref(s"#$linkId")
+      .setHref(s"#${linkIdFor(occurrence)}")
       .setText(markerText),
     series
   )

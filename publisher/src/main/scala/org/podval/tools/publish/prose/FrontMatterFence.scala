@@ -26,10 +26,8 @@ object FrontMatterFence:
       else
         val marker: String = if toml then "+++" else "---"
         close(raw, marker) match
-          case None if toml =>
-            Scan.Failed(ProseFailure.Malformed("unclosed-front-matter"))
           case None =>
-            Scan.NoFence
+            Scan.Failed(ProseFailure.Malformed("unclosed-front-matter"))
           case Some(_) if toml =>
             Scan.Failed(ProseFailure.Malformed("toml-front-matter"))
           case Some(fence) =>

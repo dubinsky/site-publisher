@@ -128,11 +128,11 @@ object MarkdownMarkup extends Markup(
     for
       first <- children.headOption.flatMap(_.asElement).filter(_.isElement(XmlElement.P))
       (typeName, fold, title, firstBody) <- splitObsidianMarker(first)
-    yield Admonition.make(typeName, title, firstBody ++ children.tail, fold)
+    yield Admonition.makeNodes(typeName, title, firstBody ++ children.tail, fold)
 
   private def splitObsidianMarker(
     paragraph: Xml.Element
-  ): Option[(String, Option[Boolean], Option[String], Xml.Nodes)] =
+  ): Option[(String, Option[Boolean], Xml.Nodes, Xml.Nodes)] =
     val nodes: Xml.Nodes = paragraph.getChildren.toList
     nodes.headOption.flatMap(_.asText).flatMap: text =>
       val nl: Int = text.indexOf('\n')
@@ -141,15 +141,65 @@ object MarkdownMarkup extends Markup(
       admonitionMarker.findPrefixMatchOf(firstLine).map: matched =>
         val typeName: String = matched.group(1).toLowerCase
         val fold: Option[Boolean] = Option(matched.group(2)).map(_ == "+")
-        val title: Option[String] = Option(firstLine.substring(matched.end).trim).filter(_.nonEmpty)
-        val leftover: Xml.Nodes =
-          val fromText: Xml.Nodes =
-            if afterNewline.isEmpty then Nil else List(Xml.text(afterNewline))
-          dropLeadingBreaks(fromText ++ nodes.tail)
+        val titleStart: String = firstLine.substring(matched.end)
+        val (title, leftover) =
+          if nl >= 0 then
+            (trimTitle(titleNodes(titleStart, Seq.empty)), dropLeadingBreaks(
+              Option.when(afterNewline.nonEmpty)(Xml.text(afterNewline)).toSeq ++ nodes.tail
+            ))
+          else takeTitle(titleStart, nodes.tail)
         val firstBody: Xml.Nodes =
           if leftover.isEmpty then Seq.empty
           else Seq(paragraph.setChildren(leftover))
         (typeName, fold, title, firstBody)
+
+  // Title is the rest of the first line, including emphasis, code, and links.
+  private def takeTitle(start: String, rest: Xml.Nodes): (Xml.Nodes, Xml.Nodes) =
+    def loop(acc: Xml.Nodes, remaining: Xml.Nodes): (Xml.Nodes, Xml.Nodes) =
+      remaining match
+        case head :: tail =>
+          head.asText match
+            case Some(text) =>
+              val nl: Int = text.indexOf('\n')
+              if nl < 0 then loop(acc :+ head, tail)
+              else
+                val before: String = text.substring(0, nl)
+                val after: String = text.substring(nl + 1)
+                val title: Xml.Nodes = if before.isEmpty then acc else acc :+ Xml.text(before)
+                val leftover: Xml.Nodes =
+                  Option.when(after.nonEmpty)(Xml.text(after)).toSeq ++ tail
+                (trimTitle(title), dropLeadingBreaks(leftover))
+            case None if head.asElement.exists(_.isElement(XmlElement.Br)) =>
+              (trimTitle(acc), dropLeadingBreaks(tail))
+            case None =>
+              loop(acc :+ head, tail)
+        case Nil =>
+          (trimTitle(acc), Seq.empty)
+    loop(titleNodes(start, Seq.empty), rest.toList)
+
+  private def titleNodes(start: String, rest: Xml.Nodes): Xml.Nodes =
+    Option.when(start.nonEmpty)(Xml.text(start)).toSeq ++ rest
+
+  private def trimTitle(nodes: Xml.Nodes): Xml.Nodes =
+    val trimmedLeft: Xml.Nodes = nodes.dropWhile(_.asText.exists(_.forall(_.isWhitespace)))
+    val left: Xml.Nodes = trimmedLeft match
+      case head :: tail =>
+        head.asText match
+          case Some(text) =>
+            val stripped: String = text.dropWhile(_.isWhitespace)
+            if stripped.isEmpty then tail else Xml.text(stripped) +: tail
+          case None => trimmedLeft
+      case other => other
+    val reversed: Xml.Nodes = left.reverse.dropWhile(_.asText.exists(_.forall(_.isWhitespace)))
+    val right: Xml.Nodes = reversed match
+      case head :: tail =>
+        head.asText match
+          case Some(text) =>
+            val stripped: String = text.reverse.dropWhile(_.isWhitespace).reverse
+            if stripped.isEmpty then tail.reverse else (Xml.text(stripped) +: tail).reverse
+          case None => reversed.reverse
+      case Nil => Seq.empty
+    right.filterNot(_.isWhitespace)
 
   @tailrec
   private def dropLeadingBreaks(nodes: Xml.Nodes): Xml.Nodes =
