@@ -982,6 +982,7 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     assert(!sitemap.contains("notes-alias"), sitemap)
     assert(!sitemap.contains("about-alias"), sitemap)
     assert(!sitemap.contains("/assets/"), sitemap)
+    assert(!sitemap.contains("/errors.html"), sitemap)
     val robots: String = html("robots.txt")
     assert(robots.contains("https://fixture.test/sitemap.xml"), robots)
     val feedRaw: String = htmlRaw("feed.xml")
@@ -990,6 +991,9 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     assert(feed.contains("hello"), feed)
     assert(feed.contains("Greeting from the newest fixture post"), feed)
     assert(feed.contains("<name>Test Author</name>"), feed)
+    assert(feed.contains("""<title type="text">Site Publisher Fixture</title>"""), feed)
+    assert(feed.contains("""<title type="text">hello</title>"""), feed)
+    assert(!feed.contains("""<title type="html">"""), feed)
   }
 
   test("pages advertise the Atom feed") {

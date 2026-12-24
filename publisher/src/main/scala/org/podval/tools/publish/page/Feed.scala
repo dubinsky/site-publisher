@@ -41,7 +41,7 @@ final class Feed(site: Site) extends SyntheticXmlAsset(site, Feed.path):
     val atomNs: String = "http://www.w3.org/2005/Atom"
     val prologue: Seq[Xml.Element] = Seq(
       element("id", absoluteUrl(Feed.path)),
-      element("title", site.config.title, typeAttr := "html"),
+      element("title", site.config.title, typeAttr := "text"),
       element("subtitle", site.config.description),
       element("generator", Seo.generatorName, attr("uri") := Seo.generatorUrl),
       link(
@@ -80,7 +80,7 @@ final class Feed(site: Site) extends SyntheticXmlAsset(site, Feed.path):
     element(
       "entry",
       Seq(
-        element("title", page.title, typeAttr := "html"),
+        element("title", page.title, typeAttr := "text"),
         link(
           href := url,
           rel := "alternate",

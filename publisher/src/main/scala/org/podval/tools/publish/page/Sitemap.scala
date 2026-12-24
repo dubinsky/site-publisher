@@ -40,6 +40,7 @@ final class Sitemap(site: Site) extends SyntheticXmlAsset(site, Sitemap.path):
     .filter(_.path.extension.contains(HtmlMarkup.extension))
     .filterNot(_.isAlias)
     .filterNot(underAssets)
+    .filterNot(_.path.toString == "/errors.html")
     .map: page =>
       val loc: Xml.Element = element("loc", Seo.canonical(page))
       // Date format: 2009-08-07T14:30:00-04:00

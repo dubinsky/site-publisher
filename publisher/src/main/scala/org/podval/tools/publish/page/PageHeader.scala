@@ -7,6 +7,7 @@ import org.podval.tools.publish.path.UrlPath
 import org.podval.tools.publish.util.{Date, Icon}
 import org.podval.xml.{Xml, XmlAttribute, XmlElement}
 import org.podval.xml.dsl.{*, given}
+import java.util.Locale
 
 object PageHeader:
   def of(page: MarkupPage): Xml.Element = of(page, page)
@@ -88,9 +89,19 @@ object PageHeader:
         join(
           join(
             join(
-              timeHtml(Option.when(page.dateModified.nonEmpty)(Messages.text("meta.published")), page.date, "page-published"),
+              timeHtml(
+                Option.when(page.dateModified.nonEmpty)(Messages.text("meta.published")),
+                page.date,
+                "page-published",
+                page.site.language.locale
+              ),
               "•",
-              timeHtml(Some(Messages.text("meta.updated")), page.dateModified, "page-modified")
+              timeHtml(
+                Some(Messages.text("meta.updated")),
+                page.dateModified,
+                "page-modified",
+                page.site.language.locale
+              )
             ),
             "•",
             page.author.fold(Seq.empty): author =>
@@ -113,10 +124,10 @@ object PageHeader:
     then left ++ Seq(span(className := "bullet-divider", text)) ++ right
     else left ++ right
 
-  private def timeHtml(label: Option[String], date: Option[Date], cls: String): Seq[Xml.Element] =
+  private def timeHtml(label: Option[String], date: Option[Date], cls: String, locale: Locale): Seq[Xml.Element] =
     date.fold(Seq.empty): date =>
       label.fold(Seq.empty)(label => Seq(span(className := "meta-label", label))) ++
-        Seq(time(className := cls, datetime := date.toString, date.toShortString))
+        Seq(time(className := cls, datetime := date.toString, date.toShortString(locale)))
 
   def collectorPageHeader(page: MarkupPage): Xml.Element = collectorPageHeader(page, page)
 

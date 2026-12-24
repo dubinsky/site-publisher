@@ -92,7 +92,8 @@ final class AlternatesSpec extends AnyFunSuite:
       assert(back.contains("""lang="ru""""), back)
       assert(back.contains("""hreflang="ru""""), back)
       assert(translation.contains(">русский<"), translation)
-      assert(openTag(translation, "<html").contains("""lang="en""""), translation)
+      assert(openTag(translation, "<html").contains("""lang="ru""""), translation)
+      assert(!openTag(translation, "<html").contains("""lang="en""""), translation)
       assert(translation.contains("""rel="canonical" href="https://language.test/about-en.html""""), translation)
       assert(translation.contains("""hreflang="x-default" href="https://language.test/about.html""""), translation)
       assert(translation.contains("""hreflang="en" href="https://language.test/about-en.html""""), translation)
@@ -125,15 +126,18 @@ final class AlternatesSpec extends AnyFunSuite:
       "doc-ru.xml" -> tei("")
     )): (_, target) =>
       val directory: String = html(target, "en/about.html")
-      assert(openTag(directory, "<html").contains("""lang="en""""), directory)
+      assert(openTag(directory, "<html").contains("""lang="ru""""), directory)
+      assert(!openTag(directory, "<html").contains("""lang="en""""), directory)
       assert(!directory.contains("""class="nav-item translation""""), directory)
       assert(!directory.contains("hreflang"), directory)
 
       val noted: String = html(target, "en/noted.html")
-      assert(openTag(noted, "<html").contains("""lang="en""""), noted)
+      assert(openTag(noted, "<html").contains("""lang="ru""""), noted)
+      assert(!openTag(noted, "<html").contains("""lang="en""""), noted)
 
       val crossed: String = html(target, "ru/about-en.html")
-      assert(openTag(crossed, "<html").contains("""lang="en""""), crossed)
+      assert(openTag(crossed, "<html").contains("""lang="ru""""), crossed)
+      assert(!openTag(crossed, "<html").contains("""lang="en""""), crossed)
 
       val agreedDir: String = html(target, "ru/about-ru.html")
       assert(openTag(agreedDir, "<html").contains("""lang="ru""""), agreedDir)
