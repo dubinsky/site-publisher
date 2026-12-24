@@ -1,11 +1,18 @@
 /* language support */
 /* render Arabic, Persian, Ottoman, Hebrew and Yiddish as rtl */
-[lang="ar"], [lang="ota"], [lang="fa"], [lang="he"], [lang="yi"], [lang*="-Arab-AR"], [lang*="_Arab_AR"] {
+[lang="ar" i], [lang^="ar-" i], [lang^="ar_" i],
+[lang="ota" i], [lang^="ota-" i], [lang^="ota_" i],
+[lang="fa" i], [lang^="fa-" i], [lang^="fa_" i],
+[lang="he" i], [lang^="he-" i], [lang^="he_" i],
+[lang="yi" i], [lang^="yi-" i], [lang^="yi_" i],
+[lang*="-Arab-AR" i], [lang*="-Arab_AR" i], [lang*="_Arab-AR" i], [lang*="_Arab_AR" i] {
     direction: rtl;
     text-align: right;
 }
 /* render Latin and some other scripts as ltr */
-[lang="en"], [lang="fr"], [lang="de"], [lang="it"], [lang="ru"], [lang="pl"], [lang="sv"], [lang="lt"], [lang="la"], [lang="ar-Latn"], [lang|="ar-Latn"], [lang="ota-Latn"], [lang|="ota-Latn"] {
+[lang="en"], [lang="fr"], [lang="de"], [lang="it"], [lang="ru"], [lang="pl"], [lang="sv"], [lang="lt"], [lang="la"],
+[lang="ar-Latn" i], [lang^="ar-Latn-" i], [lang^="ar-Latn_" i], [lang^="ar_Latn" i],
+[lang="ota-Latn" i], [lang^="ota-Latn-" i], [lang^="ota-Latn_" i], [lang^="ota_Latn" i] {
     direction: ltr;
     text-align: left;
 }
