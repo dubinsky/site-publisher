@@ -320,15 +320,16 @@ final class SearchSpec extends AnyFunSuite:
       val name: String = record(json, "/people/Zalman.html")
       assert(name.contains(""""kind":"name""""), name)
 
-      val collection: String = record(json, "/archive/rgada/index.html")
+      val collection: String = record(json, "/archive/rgada/")
       assert(collection.contains(""""kind":"collection""""), collection)
       assert(collection.contains(""""text":"Заголовок дела\nКраткое описание дела.""""), collection)
       assert(!collection.contains("Только в теле документа"), collection)
+      assert(!json.contains(""""href":"/archive/""""), json)
       assert(!json.contains(""""href":"/archive/index.html""""), json)
 
       assert(json.contains(""""href":"/book.html""""), json)
       assert(!json.contains("\"/book/"), json)
-      val home: String = record(json, "/index.html")
+      val home: String = record(json, "/")
       assert(home.contains(""""kind":"note""""), home)
       val book: String = record(json, "/book.html")
       assert(book.contains(""""kind":"note""""), book)

@@ -4,7 +4,7 @@ import org.podval.tools.publish.markup.{BibliographyItem, Citation, EntityKind, 
   Pb, Section, Tip, Toc, Transclusion, WikiLink}
 import org.podval.tools.publish.markup.Transclusion.*
 import AuthoredTransclusion.Source
-import org.podval.tools.publish.path.{Path, UrlPath}
+import org.podval.tools.publish.path.Path
 import org.podval.tools.publish.util.Strings
 import org.podval.xml.{Xml, XmlAttribute, XmlElement}
 
@@ -391,11 +391,10 @@ object TransclusionExpand:
       .setChildren(Seq(header, body))
 
   private def chromePermalink(sourcePage: FullMarkupPage, region: Region): String =
-    val path: String = sourcePage.publishedPath.toString
     region match
-      case Region.Whole | Region.Preamble => UrlPath.encodePath(path)
-      case Region.Section(id) => UrlPath.encodeUrl(path, Some(id))
-      case Region.Block(id) => UrlPath.encodeUrl(path, Some(id))
+      case Region.Whole | Region.Preamble => sourcePage.publicHref()
+      case Region.Section(id) => sourcePage.publicHref(Some(id))
+      case Region.Block(id) => sourcePage.publicHref(Some(id))
 
   private def chromeLabel(
     sourcePage: FullMarkupPage,
@@ -501,12 +500,12 @@ object TransclusionExpand:
     else if org.podval.tools.publish.markup.Section.isPermalink(element) then
       element.getHref.filter(_.startsWith("#")).fold(element): hash =>
         val id: String = hash.drop(1)
-        element.setHref(UrlPath.encodeUrl(sourcePage.publishedPath.toString, Some(id)))
+        element.setHref(sourcePage.publicHref(Some(id)))
     else element.getHref match
       case Some(href) if href.startsWith("#") =>
         val id: String = href.drop(1)
         if ids.contains(id) then element.setHref(s"#$prefix$id")
-        else element.setHref(UrlPath.encodeUrl(sourcePage.publishedPath.toString, Some(id)))
+        else element.setHref(sourcePage.publicHref(Some(id)))
       case Some(href) if Link.isInternal(element) =>
         // The text node is the label and may be gone. `data-wiki-ref` is the key, not the label.
         val linkRef: String = element.get("data-wiki-ref").filter(_.nonEmpty).getOrElse(href)
@@ -551,7 +550,7 @@ object TransclusionExpand:
         case Some(viewer) =>
           originalId.fold(prefixed): id =>
             NamedWindows.setXmlTarget(
-              prefixed.setHref(UrlPath.encodeUrl(viewer.publishedPath.toString, Some(id))),
+              prefixed.setHref(viewer.publicHref(Some(id))),
               viewer
             )
 

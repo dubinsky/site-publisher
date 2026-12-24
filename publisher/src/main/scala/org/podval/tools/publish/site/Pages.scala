@@ -5,7 +5,7 @@ import org.podval.store.{Store, Stores}
 import org.podval.tools.publish.markup.{EntityKind, EntityListSpec, FrontMatter, PageErrorKind, PageErrorReporter}
 import org.podval.tools.publish.page.{Alias, Alternates, DirectoryPage,
   EmbeddedAsset, EntityListPage, EntityLists, EntityListsContent, FacsimilePage, FacsimilePages, Feed,
-  GraphJson, GraphPage, ResolvedLink, MapPage, MarkupPage, MentionsJson, Page, PageParticipation,
+  GraphJson, GraphPage, NotFound, ResolvedLink, MapPage, MarkupPage, MentionsJson, Page, PageParticipation,
   PageRegistry, PageResolver, PageScanner, PageSource, PlaceMap, Robots,
   SearchJson, SearchPage, Sitemap, StoreBind, StoreIndexPage, StoreIndexes, StoreTree,
   YearIndexPage}
@@ -46,6 +46,12 @@ final class Pages(private[publish] val site: Site):
   private[site] def findViaAlias(path: Path): Option[Page] = resolver.findViaAlias(path)
 
   def rewriteRequest(request: Path): Option[Path] = resolver.rewriteRequest(request)
+
+  def redirectRequest(pathname: String): Option[String] =
+    CollectionAliases.redirectTarget(pathname, collectionAliasEntries).orElse:
+      rewriteRequest(Path.fromHref(pathname)).flatMap: written =>
+        val target: String = CollectionAliases.canonicalPath(written, collectionAliasEntries)
+        Option.when(target != pathname)(target)
 
   def resolve(
     ref: String,
@@ -113,6 +119,7 @@ final class Pages(private[publish] val site: Site):
     if get(Sitemap.path).isEmpty then add(Sitemap(site))
     if get(Robots.path).isEmpty then add(Robots(site))
     if get(Feed.path).isEmpty then add(Feed(site))
+    if get(NotFound.path).isEmpty then add(NotFound(site))
 
     resolveStores()
     addStoreIndexes()

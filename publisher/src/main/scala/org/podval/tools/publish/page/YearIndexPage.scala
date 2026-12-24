@@ -3,7 +3,7 @@ package org.podval.tools.publish.page
 import org.opentorah.calendar.roman.Julian
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup.{Messages, PlainText, TeiDate}
-import org.podval.tools.publish.path.{Path, UrlPath}
+import org.podval.tools.publish.path.Path
 import org.podval.tools.publish.site.Site
 import org.podval.tools.publish.util.Icon
 import org.podval.xml.Xml
@@ -200,7 +200,7 @@ final class YearIndexPage(
       className := "year-row",
       span(className := "date", filing.label),
       NamedWindows.setXmlTarget(
-        a(className := "archive-path", href := UrlPath.encodePath(page.publishedPath.toString), linkText(page)),
+        a(className := "archive-path", href := page.publicHref(), linkText(page)),
         page
       ),
       descriptionText(page).map(text => p(className := "description", text))

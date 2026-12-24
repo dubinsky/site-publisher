@@ -29,7 +29,7 @@ final class MessagesSpec extends AnyFunSuite:
     "graph.loadFailed", "graph.node", "graph.edge", "graph.status", "graph.large",
     "pages.posts", "pages.postsAll", "pages.tags", "pages.tagsAll", "pages.byTag",
     "pages.backlinks", "pages.embedded", "pages.category", "pages.newer", "pages.older",
-    "pages.pagination", "pages.rss", "pages.sitemap",
+    "pages.pagination", "pages.rss", "pages.sitemap", "pages.notFound", "pages.notFoundBody",
     "date.calendar", "date.date", "date.from", "date.to", "date.notBefore", "date.notAfter",
     "date.julian", "date.gregorian", "date.jewish",
     "admonition.note", "admonition.tip", "admonition.warning", "admonition.important", "admonition.caution"

@@ -3,7 +3,6 @@ package org.podval.tools.publish.page
 import org.podval.metadata.{Language, Name, TermCatalog}
 import org.podval.store.Selector
 import org.podval.tools.publish.markup.{Messages, PageErrorReporter, TeiMarkup}
-import org.podval.tools.publish.path.UrlPath
 import org.podval.tools.publish.util.{Date, Icon}
 import org.podval.xml.{Xml, XmlAttribute, XmlElement}
 import org.podval.xml.dsl.{*, given}
@@ -201,7 +200,7 @@ object PageHeader:
 
   private def ancestorCrumb(page: Page): Xml.Element =
     NamedWindows.setXmlTarget(
-      Xml.element(XmlElement.A).setHref(UrlPath.encodePath(page.publishedPath.toString)).setText(ArchivePath.crumbLabel(page)),
+      Xml.element(XmlElement.A).setHref(page.publicHref()).setText(ArchivePath.crumbLabel(page)),
       page
     )
 

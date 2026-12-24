@@ -447,10 +447,10 @@ A page whose file name is `index` drops that file only when that directory will 
 A nested index under an alias prefix stays the written file.
 See Collection aliases.
 `archive-index.html` is a different file name and stays.
-In-page links stay on the written `index.html` path.
+In-page links use that same public path.
 Atom links, Atom ids, and `xml:base` stay on the written path.
 An Atom id drops only `.html`, so a directory index id is still `…/notes/index`.
-The `robots.txt` Sitemap line is the sitemap file.
+`robots.txt` is `User-agent: *`, `Allow: /`, and the sitemap file.
 The scheme is `https` for a site whose old `url` said `http`.
 
 A link whose host equals `domain` is a self-link, for `http` and for `https`.
@@ -476,10 +476,11 @@ The same encoder is used for every internal href, the Atom links, search and gra
 The sitemap lists that canonical URL and omits an alias refresh page, because the alias and its target share one canonical URL.
 It also omits HTML under `/assets/` and `/errors.html`.
 A shallow clone omits sitemap `lastmod`, because every path would otherwise share the grafted tip.
-`og:type` is `article` when the page has a date, else `website`.
-JSON-LD `@type` is `WebSite` (home), `BlogPosting` (dated/post), or `WebPage`; the article `itemtype` matches.
+`og:type` is `article` when the page has a date or is a post, else `website`.
+JSON-LD `@type` is `WebSite` (home, including a configured `home:` page), `BlogPosting` (dated/post), or `WebPage`.
 Generator is this publisher (`https://github.com/dubinsky/site-publisher`), including Atom `<generator>`.
-No images, Facebook, or webmaster proofs.
+Site `image` and front-matter `image` emit `og:image` and `twitter:image`.
+Front-matter `noindex`, `/errors.html`, and a generated `/404.html` emit `noindex` and stay out of the sitemap.
 
 Page `description` is also the feed `<summary>` and the `/posts` list teaser (`p.post-excerpt`) when set.
 Not an auto-excerpt of the body; site `description` is not a fallback there.
@@ -978,7 +979,7 @@ An alias's own index is the exception: its public URL is the directory (`/name/`
 A nested `index.html` under that same prefix stays the written file, and its canonical URL does too, because `/col/sub/`
 301s to `/col/sub.html`.
 A request that is already the public URL is not redirected.
-Local `serve()` still rewrites in place and answers 200.
+Local `serve()` 301s to the same public URL as the Worker, with `Cache-Control: no-store`.
 Route the Worker only at alias prefixes (`ng.alter-rebbe.org/rgada`, `/rgada/`, and `/rgada/*`)
 so CSS/JS/images go straight to GitHub and do not count as Worker requests.
 `/rgada*` would also match `/rgada-notes`.
@@ -996,8 +997,7 @@ written `…/029/facsimile.html` (reorder `facsimile` after the document; then `
 Alias prefix + `.html` alone would look for `…/facsimile/029.html` and 404.
 `Pages.find` / `rewriteRequest` / local `serve()` already do this; the Worker must too.
 The alias table stores raw segments.
-The local server matches `URI.getPath()`, which is already decoded, so a request for `%3F` or `%20` sees `?` or a space.
-The Worker decodes `url.pathname` one segment at a time before the same match.
+The local server and the Worker decode `pathname` one segment at a time before the same match.
 `%3F`, `%20`, `%25`, and UTF-8 bytes become the raw prefix.
 A decoded slash stays inside its segment as `%2F`, so it does not become a path separator.
 A segment that is not a UTF-8 percent-encoding is left for the host.

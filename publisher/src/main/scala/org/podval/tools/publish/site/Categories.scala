@@ -3,7 +3,6 @@ package org.podval.tools.publish.site
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup.{CategoryTarget, Messages, PageErrorKind}
 import org.podval.tools.publish.page.{AuthoredHarvest, FullMarkupPage, MarkupPage, NamedWindows, Page}
-import org.podval.tools.publish.path.UrlPath
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
 
@@ -60,7 +59,7 @@ final class Categories:
 object Categories:
   private def chip(page: Page): Xml.Element = a(
     className := "page-category",
-    href := UrlPath.encodePath(page.publishedPath.toString),
+    href := page.publicHref(),
     NamedWindows.targetAttr(page).map(name => target := name),
     page.title
   )

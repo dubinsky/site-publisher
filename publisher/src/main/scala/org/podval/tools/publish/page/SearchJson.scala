@@ -111,7 +111,7 @@ object SearchJson:
     val (date, years) = whenOf(page, kind)
     val (archive, archiveLabel) = archiveOf(page)
     Record(
-      href = page.publishedPath.toString,
+      href = page.publicPath,
       title = page.title,
       kind = kind,
       date = date,

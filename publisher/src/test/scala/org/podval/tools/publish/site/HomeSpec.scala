@@ -94,7 +94,9 @@ final class HomeSpec extends AnyFunSuite:
     ): (_, target) =>
       val index: String = html(target, "index.html")
       assert(index.toLowerCase.contains("refresh"), index)
-      assert(index.contains("/doc/index.html"), index)
+      assert(index.contains("/doc/"), index)
+      assert(index.contains("""rel="canonical""""), index)
+      assert(index.contains("""charset"""), index)
       assert(!index.contains("""class="directory""""), index)
       assert(File(target, "doc.html").isFile)
       val toc: String = html(target, "doc/index.html")
@@ -148,6 +150,8 @@ final class HomeSpec extends AnyFunSuite:
       val resolved = site.pages.resolve("/index.html", None, about).get
       assert(resolved.page eq indexPage)
       val aboutHtml: String = html(target, "about.html")
+      assert(aboutHtml.contains("<title>Home Fixture</title>"), aboutHtml)
+      assert(aboutHtml.contains(""""@type":"WebSite""""), aboutHtml)
       assert(!aboutHtml.contains("""class="citation-copy""""), aboutHtml)
       assert(!aboutHtml.contains("citation_"), aboutHtml)
       assert(!aboutHtml.contains("z:"), aboutHtml)

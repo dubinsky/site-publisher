@@ -41,10 +41,12 @@ final class Sitemap(site: Site) extends SyntheticXmlAsset(site, Sitemap.path):
     .filterNot(_.isAlias)
     .filterNot(underAssets)
     .filterNot(_.path.toString == "/errors.html")
+    .filterNot(_.path.toString == "/404.html")
+    .filterNot(_.noindex)
     .map: page =>
       val loc: Xml.Element = element("loc", Seo.canonical(page))
       // Date format: 2009-08-07T14:30:00-04:00
-      val lastmod: Option[Xml.Element] = page.dateModifiedGit.map: date =>
+      val lastmod: Option[Xml.Element] = page.updatedAt.map: date =>
         element("lastmod", date.toString)
       element("url", Seq(loc) ++ lastmod.toSeq)
 

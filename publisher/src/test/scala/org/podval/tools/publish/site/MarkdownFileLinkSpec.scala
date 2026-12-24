@@ -150,7 +150,7 @@ final class MarkdownFileLinkSpec extends AnyFunSuite:
       val cafe = sourcePage(site, Seq("notes", "SystemAdministration", "Café"))
       val adminHtml: String = pageHtml(dir, admin)
       assert(
-        adminHtml.contains(s"""href="${UrlPath.encodePath(assistant.publishedPath.toString)}""""),
+        adminHtml.contains(s"""href="${assistant.publicHref()}""""),
         adminHtml
       )
       assert(!adminHtml.contains("#no-such"), adminHtml)
@@ -174,10 +174,10 @@ final class MarkdownFileLinkSpec extends AnyFunSuite:
       assert(!todayHtml.contains("./2026-04-12.md"), todayHtml)
       assert(!todayHtml.contains("2026/04/13/2026-04-12"), todayHtml)
       val yesterdayLink: String = anchorByText(todayHtml, "yesterday")
-      assert(yesterdayLink.contains("""href="/2026/04/12/index.html""""), yesterdayLink)
+      assert(yesterdayLink.contains("""href="/2026/04/12/""""), yesterdayLink)
       assert(!yesterdayLink.contains("unresolved-link"), yesterdayLink)
       val absoluteLink: String = anchorByText(todayHtml, "abs")
-      assert(absoluteLink.contains("""href="/2026/04/12/index.html""""), absoluteLink)
+      assert(absoluteLink.contains("""href="/2026/04/12/""""), absoluteLink)
       assert(!absoluteLink.contains("unresolved-link"), absoluteLink)
       assert(!absoluteLink.contains("/days/2026-04-12.md"), absoluteLink)
       val written: String = tagContaining(todayHtml, """href="/2026/04/12/index.md"""")
@@ -252,7 +252,7 @@ final class MarkdownFileLinkSpec extends AnyFunSuite:
       val nested = sourcePage(site, Seq("nested", "index"))
       val nestedFile = sourcePage(site, Seq("nested", "folder", "file"))
       val nestedHtml: String = pageHtml(dir, nested)
-      assert(nestedHtml.contains(s"""href="${nestedFile.publishedPath}""""), nestedHtml)
+      assert(nestedHtml.contains(s"""href="${nestedFile.publicHref()}""""), nestedHtml)
       val escaped: String = tagContaining(nestedHtml, "%2e%2e%2f%2e%2e%2fsecret.md")
       assert(escaped.contains("unresolved-link"), escaped)
       assert(!nestedHtml.contains("OutsideSecretBody"), nestedHtml)

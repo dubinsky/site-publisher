@@ -238,6 +238,14 @@ header-pages:
 Omitted or empty means no header links (up/prev/next and format icons still appear).
 Unknown entries are recorded on the Errors page.
 
+Optional `image` is the site social image: a site file or an absolute `http(s)` URL.
+A page front-matter `image` overrides it.
+Omitted means no `og:image`.
+
+----
+image: assets/images/share.png
+----
+
 Optional `facsimiles-url` is the base URL of a facsimile JPEG site (trailing slash as in the collector
 `tei@facsimilesUrl`).
 Omitted means none.
@@ -417,6 +425,8 @@ Useful fields:
   That is the gear, the collection table, and the search page.
 - `tags`, `categories` (<<categories>>), `aliases`
 - `icon`, `permalink`, `post`, `date`
+- `image` — page social image; overrides site `image`
+- `noindex` — keep the page out of search results and the sitemap
 - `pdf` - see <<pdf>>
 - `asset` — copy the markup file as an asset (no dialect processing, no site chrome).
   Standalone sidecar only: `name.yml` / `name.yaml` next to `name.html` (or `.md`, `.adoc`, `.xml`, …)
@@ -700,8 +710,9 @@ A slash, `.`, `..`, or a dotted suffix such as `col.v2` is an error (`file name:
 A blank or whitespace-only `@alias` installs no prefix and records no error.
 The attribute stays in the file as written.
 The publisher does not write a Refresh file at `/rgada.html`; `Pages.find`, emitted hrefs (including canonical/sitemap),
-and `serve()` rewrite `/rgada/003` to the written `…/3140/003.html`.
+and `serve()` 301 `/rgada/003` to the public URL, the same target as the Worker.
 `serve()` does the same for an extensionless path and for `.html`.
+A `--serve` redirect sends `Cache-Control: no-store`.
 A request that already names another extension, including the published TEI `….xml`, is that file.
 Inbound old collector facsimile URLs `/rgada/facsimile/003` rewrite the same way (see <<facsimiles>>).
 Front-matter `permalink` / `aliases` remain for leaf Refresh pages.
@@ -1246,27 +1257,32 @@ A `nav.pagination` sits under the list.
 [#seo]
 == SEO
 
-No extra config.
+Site `image` and page front-matter `image` / `noindex` are the extra keys.
 Each HTML page `<head>` gets a document title (`Page | Site title`; home is just the site title),
 `meta name="generator"` pointing at this publisher, description, author, canonical URL, Open Graph, and JSON-LD (`WebSite`
 / `BlogPosting` / `WebPage`).
 `twitter:card`, `twitter:title`, and `twitter:description` stay.
 `twitter:site` is not emitted.
+When a social image is set, `og:image` and `twitter:image` are the absolute URL, and `twitter:card` is `summary_large_image`.
 
-Taken from existing fields: site `title`, `description`, `domain`, `author`, `lang`; page `title`, `description`,
-`author`, `lang`, `date` (and git/`modified_time` for modified).
-No image, Facebook, or webmaster keys.
+Taken from existing fields: site `title`, `description`, `domain`, `author`, `lang`, `image`; page `title`, `description`,
+`author`, `lang`, `date` (and git/`modified_time` for modified), `image`, `noindex`.
+A post or a dated page is `article` / `BlogPosting`.
+The configured `home:` page is home for the title and JSON-LD.
+`og:locale` is `language_TERRITORY`; a known language with no region uses a default territory (`en_US`, `ru_RU`).
 The canonical URL of a page written as `index.html` is the directory (`/` or `/notes/`) when that directory will not 301
-to another file, and the sitemap `<loc>` uses that same URL.
+to another file, and the sitemap `<loc>` and in-page links use that same URL.
 Each path segment of an emitted internal URL is percent-encoded: space is `%20`, `?` is `%3F`, `#` is `%23`, `%` is
 `%25`, and the controls and the characters `"`, `<`, `>`, `\`, backtick, `{`, `}`, `|`, and `^` are encoded.
 A `#fragment` stays raw.
 Letters, digits, `-._~`, sub-delimiters such as `@`, and non-ASCII characters stay raw.
-The sitemap omits an alias refresh page, HTML pages under `/assets/`, and `/errors.html`.
+The sitemap omits an alias refresh page, HTML pages under `/assets/`, `/errors.html`, `/404.html`, and a `noindex` page.
+`/errors.html` and a generated `/404.html` also emit `noindex`.
 A nested `index.html` under an alias prefix stays the written file.
 See <<directories>>.
 A file such as `archive-index.html` stays that file.
-Links in the page stay on `index.html`.
+Generate writes `/404.html` when the site does not already have that file.
+`robots.txt` is `User-agent: *`, `Allow: /`, and the sitemap URL.
 
 [#graph]
 == Graph

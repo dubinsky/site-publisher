@@ -3,7 +3,7 @@ package org.podval.tools.publish.page
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup.{LanguageClass, Messages, PageErrorKind, PlainText, SearchQuery, TaskList,
   TaskQuery}
-import org.podval.tools.publish.path.UrlPath
+import org.podval.tools.publish.path.{Path, UrlPath}
 import org.podval.tools.publish.site.Site
 import org.podval.xml.{Xml, XmlElement}
 import org.podval.xml.dsl.{*, given}
@@ -64,7 +64,7 @@ final class QueryBlock(site: Site):
 
   private def taskList(listed: Seq[TaskQuery.Listed]): Xml.Element =
     val items: Seq[Xml.Element] = listed.map: task =>
-      TaskList.asItem(Xml.element("li"), task.done, Seq(a(href := UrlPath.encodePath(task.href), task.text)))
+      TaskList.asItem(Xml.element("li"), task.done, Seq(a(href := site.publicHref(Path.fromHref(task.href)), task.text)))
     TaskList.asList(Xml.element("ul").setChildren(items)).addClass("task-query")
 
   private def queryList(records: Seq[SearchJson.Record]): Xml.Element =

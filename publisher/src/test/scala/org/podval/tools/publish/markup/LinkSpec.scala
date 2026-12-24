@@ -182,7 +182,7 @@ final class LinkSpec extends AnyFunSuite:
     withSite: site =>
       val home: Page = pageNamed(site, "Home")
       val toc: ResolvedLink = resolve("/book/book/index.html", None, home).get
-      assert(toc.url == "/book/book/index.html")
+      assert(toc.url == "/book/book/")
       val full: ResolvedLink = resolve("/book/book.html", None, home).get
       assert(full.url == "/book/book.html")
       val wiki: ResolvedLink = resolve("Nested Book", None, home).get
@@ -193,7 +193,7 @@ final class LinkSpec extends AnyFunSuite:
     withSite: site =>
       val alpha: Page = site.pages.pages.find(_.path == Path("book", "book", "Alpha").html).get
       val link: ResolvedLink = resolve("index.html", None, alpha).get
-      assert(link.url == "/book/book/index.html")
+      assert(link.url == "/book/book/")
   }
 
   test("permalink prefix /short/child and wiki short/child resolve under the aliased directory") {
@@ -204,7 +204,7 @@ final class LinkSpec extends AnyFunSuite:
       val wiki: ResolvedLink = resolve("short/child", None, home).get
       assert(wiki.url == "/aliased/child.html")
       val collection: ResolvedLink = resolve("/short", None, home).get
-      assert(collection.url == "/aliased/index.html")
+      assert(collection.url == "/aliased/")
       assert(resolve("/short/missing", None, home).isEmpty)
       val dotted: ResolvedLink = resolve("/short/255.2", None, home).get
       assert(dotted.url == "/aliased/255.2.html")
@@ -228,7 +228,7 @@ final class LinkSpec extends AnyFunSuite:
       val doc: ResolvedLink = resolve("/rgada/003", None, home).get
       assert(doc.url == "/archive/rgada/category/VII/inventory/2/case/3140/003.html")
       val collection: ResolvedLink = resolve("/rgada", None, home).get
-      assert(collection.url == "/archive/rgada/category/VII/inventory/2/case/3140/index.html")
+      assert(collection.url == "/archive/rgada/category/VII/inventory/2/case/3140/")
       val long: ResolvedLink = resolve(
         "/archive/rgada/category/VII/inventory/2/case/3140/003",
         None,

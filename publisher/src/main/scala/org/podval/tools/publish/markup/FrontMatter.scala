@@ -20,7 +20,7 @@ final case class FrontMatter(
   export fields.{
     title, description, author, lang, tags, categories, aliases, permalink,
     post, postTitle, date, icon, iconStyle, tocDepth, chunk, chunkDepth, pdf, asset,
-    bibliography, csl, citation
+    bibliography, csl, citation, image, noindex
   }
 
   // Debug dump of the decoded fields plus stashed keys.
@@ -57,6 +57,8 @@ object FrontMatter:
     csl: Option[String] = None,
     // Notes only. `false` opts a note out. Other page kinds ignore it.
     citation: Boolean = true,
+    image: Option[String] = None,
+    noindex: Boolean = false,
   )
 
   enum PermalinkRead:
