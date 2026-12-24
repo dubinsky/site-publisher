@@ -315,6 +315,9 @@ final class PageLanguageSpec extends AnyFunSuite:
       assert(css.contains("""[lang="sv"]"""), css)
       assert(css.contains("""[lang="lt"]"""), css)
       assert(css.contains("""[lang="la"]"""), css)
+      assert(css.contains("""[lang^="he_" i]"""), css)
+      assert(css.contains("""[lang^="ar_Latn" i]"""), css)
+      assert(css.contains("""[lang^="ota_Latn" i]"""), css)
 
       val doc: String = html(target, "col/000.html")
       val root: String = openTag(doc, "<html")
@@ -656,6 +659,19 @@ final class PageLanguageSpec extends AnyFunSuite:
       assert(tip.contains("""class="glossary-tip""""), tip)
       assert(tip.contains("""lang="he""""), tip)
       assert(tip.contains("""dir="rtl""""), tip)
+  }
+
+  test("TEI text xml:lang he_IL keeps the authored token") {
+    withFiles(Map(
+      "_site_config.yml" -> siteConfig,
+      "leaf.xml" -> tei(
+        "he_IL",
+        body = """<p>עברית</p>"""
+      )
+    )): (_, target) =>
+      val doc: String = html(target, "leaf.html")
+      val text: String = openTag(doc, "<text")
+      assert(text.contains("""lang="he_IL""""), text)
   }
 
   test("note xml:lang he_IL keeps the authored token and rtl") {
