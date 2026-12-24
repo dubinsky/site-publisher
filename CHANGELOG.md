@@ -11,6 +11,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   `ar-Latn` is left-to-right.
 - Splitting a paragraph around a transclusion keeps the paragraph id on the first
   piece only.
+- An unresolved link inside a transclusion is marked `unresolved-link` and
+  reported on the host page.
 - The generator rejects a missing source directory, an extra positional argument,
   and an unknown `--` flag.
 - A named-window page jumps to a fragment with `getElementById`, including ids

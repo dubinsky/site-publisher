@@ -457,3 +457,64 @@ final class TransclusionSpec extends AnyFunSuite:
       val afterAt: Int = host.indexOf("after")
       assert(first >= 0 && first < afterAt, host)
   }
+
+  test("an unresolved link inside a transclusion is marked and reported on the host") {
+    withSite(Map(
+      "_site_config.yml" -> config,
+      "index.md" -> "Home.\n",
+      "source.md" ->
+        """---
+          |title: Source
+          |---
+          |See [[no-such-page]] and [[gone|Label]].
+          |""".stripMargin,
+      "host.md" ->
+        """---
+          |title: Host
+          |---
+          |![[source]]
+          |""".stripMargin
+    )): (_, target) =>
+      val host: String = html(target, "host.html")
+      val copyAt: Int = host.indexOf("""class="transclusion"""")
+      assert(copyAt >= 0, host)
+      val copyHtml: String = host.substring(copyAt)
+      assert(copyHtml.contains("unresolved-link"), copyHtml)
+      assert(copyHtml.contains("no-such-page") || copyHtml.contains("[[no-such-page]]"), copyHtml)
+      val errors: String = html(target, "errors.html")
+      assert(errors.contains("unresolved internal link"), errors)
+      assert(errors.contains("no-such-page"), errors)
+      assert(errors.contains("gone"), errors)
+      assert(errors.contains("host.md"), errors)
+  }
+
+  test("a relative markdown link inside a transclusion resolves from the source file") {
+    withSite(Map(
+      "_site_config.yml" -> config,
+      "index.md" -> "Home.\n",
+      "sub/source.md" ->
+        """---
+          |title: Source
+          |---
+          |See [Other](other.md).
+          |""".stripMargin,
+      "sub/other.md" ->
+        """---
+          |title: Other
+          |---
+          |Other body.
+          |""".stripMargin,
+      "host.md" ->
+        """---
+          |title: Host
+          |---
+          |![[sub/source]]
+          |""".stripMargin
+    )): (_, target) =>
+      val host: String = html(target, "host.html")
+      val copyAt: Int = host.indexOf("""class="transclusion"""")
+      assert(copyAt >= 0, host)
+      val copyHtml: String = host.substring(copyAt)
+      assert(copyHtml.contains("""href="/sub/other.html""""), copyHtml)
+      assert(!copyHtml.contains("unresolved-link"), copyHtml)
+  }
