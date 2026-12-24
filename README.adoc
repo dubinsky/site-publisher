@@ -9,7 +9,7 @@ image:https://img.shields.io/maven-central/v/org.podval.tools.site-publisher/org
 
 Generate and publish websites.
 
-For motivation and design choices, see https://dub.podval.org/notes/Publishing/Site%20Publisher.html[Site Publisher].
+For motivation and design choices, see link:design.md[design.md].
 
 This file is about how to *use* the generator and the *syntax* of each construct in each markup.
 
@@ -372,7 +372,7 @@ Since I am writing this site generator for my own use, it is going to be opinion
 - no layouts
 
 Those constraints are spelled out in the Design section of
-https://dub.podval.org/notes/Publishing/Site%20Publisher.html[Site Publisher].
+link:design.md[design.md].
 
 [#markup]
 == Markup

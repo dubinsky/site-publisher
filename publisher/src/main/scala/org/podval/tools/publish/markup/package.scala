@@ -5,7 +5,7 @@ package org.podval.tools.publish
 /** Dialects: `HtmlMarkup`, `MarkdownMarkup`, `AsciiDocMarkup`, `TeiMarkup`, `DocBookMarkup`
   * (`XmlMarkup` is the shared `.xml` extension).
   * Shared IR stays in this package (`Footnote`, `Section`, `Citation`, `Figure`, …).
-  * Pipeline: dub.podval.org note `Publishing/Site Publisher`, Design / Pipeline.
+  * Pipeline: `design.md`, Design / Pipeline.
   * TEI and DocBook emit that IR in their converters.
   * Markdown, AsciiDoc, and HTML finish in `HtmlIr.normalize`.
   * `Strike.normalize` must not see a TEI `s`. TEI `s` is a sentence.
