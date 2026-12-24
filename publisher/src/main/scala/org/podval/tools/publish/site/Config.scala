@@ -103,6 +103,39 @@ object Config:
     val search: SearchYaml = SearchYaml()
   )
 
+  private object Fields:
+    def from(config: Config): Fields = Fields(
+      title = config.title,
+      description = config.description,
+      domain = config.domain.written,
+      author = config.author,
+      email = config.email,
+      timezone = config.timezone.map(_.getId),
+      lang = config.lang,
+      favicon = config.favicon.map(_.href),
+      attribution = config.attribution.map(attribution =>
+        AttributionYaml(attribution.name, attribution.domain.map(_.written))
+      ),
+      license = config.license.map(license => LicenseYaml(license.name, license.link.map(_.written))),
+      googleAnalytics = config.googleAnalytics.map(_.written),
+      paginatePosts = config.paginatePosts,
+      headerPages = config.headerPages.map(_.configSpelling),
+      home = config.home.map(_.configSpelling),
+      facsimilesUrl = config.facsimilesUrl.map(_.written),
+      namedWindows = config.namedWindows,
+      checkLinks = config.checkLinks,
+      teiDefaultCalendar = config.teiDefaultCalendar.map(_.xmlId),
+      graph = GraphYaml(
+        enabled = config.graph.enabled,
+        includeTransclusions = config.graph.includeTransclusions,
+        excludePathPrefixes = config.graph.excludePathPrefixes.map(_.written)
+      ),
+      search = SearchYaml(
+        enabled = config.search.enabled,
+        excludePathPrefixes = config.search.excludePathPrefixes.map(_.written)
+      )
+    )
+
   private val schema: Schema[Fields] = Schema.derived
 
   private val codec: YamlCodec[Fields] = schema
@@ -110,37 +143,7 @@ object Config:
     .instance(TypeId.of[LanguageCode], LanguageCode.codec)
     .derive
 
-  def encodeToString(config: Config): String = codec.encodeToString(Fields(
-    title = config.title,
-    description = config.description,
-    domain = config.domain.written,
-    author = config.author,
-    email = config.email,
-    timezone = config.timezone.map(_.getId),
-    lang = config.lang,
-    favicon = config.favicon.map(_.href),
-    attribution = config.attribution.map(attribution =>
-      AttributionYaml(attribution.name, attribution.domain.map(_.written))
-    ),
-    license = config.license.map(license => LicenseYaml(license.name, license.link.map(_.written))),
-    googleAnalytics = config.googleAnalytics.map(_.written),
-    paginatePosts = config.paginatePosts,
-    headerPages = config.headerPages.map(_.configSpelling),
-    home = config.home.map(_.configSpelling),
-    facsimilesUrl = config.facsimilesUrl.map(_.written),
-    namedWindows = config.namedWindows,
-    checkLinks = config.checkLinks,
-    teiDefaultCalendar = config.teiDefaultCalendar.map(_.xmlId),
-    graph = GraphYaml(
-      enabled = config.graph.enabled,
-      includeTransclusions = config.graph.includeTransclusions,
-      excludePathPrefixes = config.graph.excludePathPrefixes.map(_.written)
-    ),
-    search = SearchYaml(
-      enabled = config.search.enabled,
-      excludePathPrefixes = config.search.excludePathPrefixes.map(_.written)
-    )
-  ))
+  def encodeToString(config: Config): String = codec.encodeToString(Fields.from(config))
 
   /** Decode `_site_config.yml`. An unknown key, including under `graph`, `search`, `attribution`, or
     * `license`, is an error.
@@ -153,12 +156,8 @@ object Config:
       else decodeFields(YamlBlank.nullBlankLang(omitBlankCalendar(yaml)))
     decoded.flatMap: fields =>
       for
-        timezone <- fields.timezone.fold[Either[String, Option[ZoneId]]](Right(None))(raw =>
-          zoneId(raw).map(Some(_))
-        )
-        teiDefaultCalendar <- fields.teiDefaultCalendar.fold[Either[String, Option[TeiCalendar]]](Right(None))(raw =>
-          TeiCalendar.parse(raw).map(Some(_))
-        )
+        timezone <- parseOptional(fields.timezone)(zoneId)
+        teiDefaultCalendar <- parseOptional(fields.teiDefaultCalendar)(TeiCalendar.parse)
         domain <- Hostname.parse("domain", fields.domain)
         attribution <- attributionError(fields.attribution)
         _ <- licenseError(fields.license).toLeft(())
@@ -169,25 +168,16 @@ object Config:
               case None => Right(Some(License(raw.name)))
               case Some(link) =>
                 HttpUrl.parse("license.link", link).map(url => Some(License(raw.name, Some(url))))
-        googleAnalytics <- fields.googleAnalytics.fold[Either[String, Option[GoogleAnalyticsId]]](Right(None))(raw =>
-          GoogleAnalyticsId.parse(raw).map(Some(_))
-        )
+        googleAnalytics <- parseOptional(fields.googleAnalytics)(GoogleAnalyticsId.parse)
         favicon <- favicon(fields.favicon)
-        home <- fields.home match
-          case None => Right(None)
-          case Some(raw) => pagePath("home", raw).map(Some(_))
-        headerPages <- fields.headerPages.foldLeft[Either[String, List[Path]]](Right(Nil)): (acc, raw) =>
-          acc.flatMap(parsed => pagePath("header-pages entry", raw).map(parsed :+ _))
+        home <- parseOptional(fields.home)(pagePath("home", _))
+        headerPages <- traverse(fields.headerPages)(pagePath("header-pages entry", _))
         facsimilesUrl <- fields.facsimilesUrl match
           case None => Right(None)
           case Some(raw) if raw.trim.isEmpty => Right(None)
           case Some(raw) => HttpUrl.parse("facsimiles-url", raw).map(Some(_))
-        graphPrefixes <- fields.graph.excludePathPrefixes.foldLeft[Either[String, List[ExcludePrefix]]](Right(Nil)):
-          (acc, raw) =>
-            acc.flatMap(parsed => ExcludePrefix.parse("graph.exclude-path-prefixes", raw).map(parsed :+ _))
-        searchPrefixes <- fields.search.excludePathPrefixes.foldLeft[Either[String, List[ExcludePrefix]]](Right(Nil)):
-          (acc, raw) =>
-            acc.flatMap(parsed => ExcludePrefix.parse("search.exclude-path-prefixes", raw).map(parsed :+ _))
+        graphPrefixes <- traverse(fields.graph.excludePathPrefixes)(ExcludePrefix.parse("graph.exclude-path-prefixes", _))
+        searchPrefixes <- traverse(fields.search.excludePathPrefixes)(ExcludePrefix.parse("search.exclude-path-prefixes", _))
         paginatePosts <- fields.paginatePosts match
           case Some(n) if n < 1 => Left(s"paginate-posts must be at least 1: $n")
           case other => Right(other)
@@ -220,6 +210,13 @@ object Config:
           excludePathPrefixes = searchPrefixes
         )
       )
+
+  private def parseOptional[A](raw: Option[String])(parse: String => Either[String, A]): Either[String, Option[A]] =
+    raw.fold[Either[String, Option[A]]](Right(None))(value => parse(value).map(Some(_)))
+
+  private def traverse[A](values: List[String])(parse: String => Either[String, A]): Either[String, List[A]] =
+    values.foldLeft[Either[String, List[A]]](Right(Nil)): (acc, raw) =>
+      acc.flatMap(parsed => parse(raw).map(parsed :+ _))
 
   private def decodeFields(yaml: Yaml): Either[String, Fields] =
     try Right(codec.decodeValue(yaml))

@@ -18,7 +18,7 @@ final class PageErrorSpec extends AnyFunSuite:
     assert(PageErrorKind.all.forall(_.id.nonEmpty))
   }
 
-  test("message is the logged sentence, with the cause text and the trailing space") {
+  test("message is the logged sentence, with the cause text when a cause is present") {
     val path: Path = Path(Seq("bad"), Some("md"))
     val withCause: PageError = PageError(
       path,
@@ -28,5 +28,5 @@ final class PageErrorSpec extends AnyFunSuite:
     )
     val without: PageError = withCause.copy(causeMessage = None)
     assert(withCause.message == "malformed XML: malformed XML (Markdown) (/bad.md) Input length = 1")
-    assert(without.message == "malformed XML: malformed XML (Markdown) (/bad.md) ")
+    assert(without.message == "malformed XML: malformed XML (Markdown) (/bad.md)")
   }

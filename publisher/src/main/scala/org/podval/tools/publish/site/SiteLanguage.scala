@@ -20,7 +20,3 @@ final case class SiteLanguage(code: Option[LanguageCode]) derives CanEqual:
     * A raw token uses that token. A known code uses `language.name`. */
   def locale: Locale =
     code.fold(Locale.ROOT)(parsed => Locale.forLanguageTag(parsed.code.replace('_', '-')))
-
-object SiteLanguage:
-  def fromConfig(lang: Option[LanguageCode]): SiteLanguage =
-    SiteLanguage(lang)

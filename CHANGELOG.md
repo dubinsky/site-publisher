@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- Nested `.gitignore` files apply under their directory. Git `HEAD` is a `generateSite` input.
+- Render-time errors fail the build unless `treatErrorsAsWarnings` is true. `/errors.html` is written after PDFs.
+  A missing category hub stays non-fatal. The generate action still defaults `treat-errors-as-warnings` to true.
+- Alias Worker routes are `/{prefix}`, `/{prefix}/`, and `/{prefix}/*`, and Wrangler TOML strings are escaped.
 - The design note lives in `design.md`.
 - Direction and script follow `-` and `_` subtags. `he_IL` is right-to-left, and
   `ar-Latn` is left-to-right.

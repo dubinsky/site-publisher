@@ -21,7 +21,9 @@ final class ExternalLinks(site: Site):
     .build()
 
   def check(xml: Xml.Element, source: PageSource): Unit =
-    if site.config.checkLinks then walk(xml, source)
+    if site.config.checkLinks then
+      site.logExternalLinkCheck()
+      walk(xml, source)
 
   private def walk(element: Xml.Element, source: PageSource): Unit =
     if !Transclusion.isChrome(element) && !element.isElement(XmlElement.Code) then

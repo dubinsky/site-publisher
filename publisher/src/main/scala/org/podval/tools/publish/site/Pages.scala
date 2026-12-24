@@ -121,7 +121,14 @@ final class Pages(private[publish] val site: Site):
     installHome()
     headerPagesVar = resolveHeaderPages()
 
-    // Report conflicting pages
+    resolver.indexEntities()
+    resolveEntityLists()
+    // After entity-list pages exist. Earlier `resolveOption` reads must not stick.
+    pages.foreach(page => StoreTree.node(page).freeze())
+    siteStoreVar = Some(StoreTree.siteStore(pages, Names(site.config.title)))
+    installCollectionAliases()
+
+    // Report conflicting pages after entity lists and collection aliases exist.
     pages
       .groupBy(_.path)
       .filter(_._2.length > 1)
@@ -129,15 +136,11 @@ final class Pages(private[publish] val site: Site):
       .foreach((path: Path, pages: List[Page]) => site.error(
         path,
         PageErrorKind.Duplicate,
-        s"Duplicates for the path $path: ${pages.map(_.title).tail.mkString(", ")}"
+        s"Duplicates for the path $path: ${pages.map(page =>
+          page.sourcePath.fold(page.title)(source => s"${page.title} ($source)")
+        ).mkString(", ")}"
       ))
 
-    resolver.indexEntities()
-    resolveEntityLists()
-    // After entity-list pages exist. Earlier `resolveOption` reads must not stick.
-    pages.foreach(page => StoreTree.node(page).freeze())
-    siteStoreVar = Some(StoreTree.siteStore(pages, Names(site.config.title)))
-    installCollectionAliases()
     alternatesVar = Alternates.build(site)
     Page.reportReadings(site)
 
@@ -212,12 +215,6 @@ final class Pages(private[publish] val site: Site):
           Some(CollectionAliases.Entry(from, None, real.path))
         case None =>
           None
-
-  /** Public href. Alias prefixes stay inbound (`findViaAlias`, the worker table).
-    * They are not substituted into emitted hrefs. */
-  def publishedPath(page: Page): Path = publishedPath(page.real.path)
-
-  def publishedPath(path: Path): Path = path
 
   private var selectorHopsVar: Set[Seq[String]] = Set.empty
 

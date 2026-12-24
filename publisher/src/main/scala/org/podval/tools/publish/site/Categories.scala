@@ -91,5 +91,6 @@ object Categories:
     site.error(
       from.sourcePath.getOrElse(from.path),
       PageErrorKind.Unresolved,
-      s"unresolved category '$raw'"
+      s"unresolved category '$raw'",
+      failsBuild = false
     )

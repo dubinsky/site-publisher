@@ -1,5 +1,6 @@
 package org.podval.tools.publish.page
 
+import org.podval.tools.publish.layout.SiteLayout
 import org.podval.tools.publish.util.{Files, Icon}
 import com.microsoft.playwright.{Browser, BrowserType, Playwright, Page as PlaywrightPage}
 import com.microsoft.playwright.options.{Margin, Media, WaitUntilState}
@@ -63,14 +64,14 @@ object PdfPage:
   // sets $GRADLE_USER_HOME/ms-playwright); else ~/.gradle/ms-playwright.
   def browsersPath: String =
     sys.env.getOrElse(
-      "PLAYWRIGHT_BROWSERS_PATH",
-      File(File(System.getProperty("user.home")), ".gradle/ms-playwright").getAbsolutePath
+      SiteLayout.PLAYWRIGHT_BROWSERS_PATH,
+      SiteLayout.defaultPlaywrightBrowsersPath
     )
 
   def playwright: Playwright = Playwright.create(
     Playwright.CreateOptions().setEnv(java.util.Map.of(
-      "PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS", "1",
-      "PLAYWRIGHT_BROWSERS_PATH", browsersPath
+      SiteLayout.PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS, "1",
+      SiteLayout.PLAYWRIGHT_BROWSERS_PATH, browsersPath
     ))
   )
 

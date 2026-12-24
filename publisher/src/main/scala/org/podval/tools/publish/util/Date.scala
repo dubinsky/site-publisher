@@ -16,15 +16,15 @@ object Date:
   private def shortFormat(locale: Locale): DateTimeFormatter =
     DateTimeFormatter.ofPattern("LLL d, yyyy", locale)
 
-  final class Local(val value: LocalDate) extends Date:
+  final case class Local(value: LocalDate) extends Date derives CanEqual:
     override def localDate: LocalDate = value
     override def toString: String = value.toString
 
-  final class LocalTime(val value: LocalDateTime) extends Date:
+  final case class LocalTime(value: LocalDateTime) extends Date derives CanEqual:
     override def localDate: LocalDate = value.toLocalDate
     override def toString: String = value.toString
 
-  final class OffsetTime(val value: OffsetDateTime) extends Date:
+  final case class OffsetTime(value: OffsetDateTime) extends Date derives CanEqual:
     override def localDate: LocalDate = value.toLocalDate
     override def toString: String = value.toString
 

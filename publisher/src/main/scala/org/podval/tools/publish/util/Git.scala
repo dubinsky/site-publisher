@@ -16,8 +16,18 @@ import java.time.Instant
   * The source directory may sit below the work tree (`docs/` has no `.git`).
   * `findGitDir` walks up and also accepts a worktree `.git` file.
   */
-final class Git(sourceDirectory: File):
-  private lazy val opened: Option[Git.Opened] = Git.open(sourceDirectory)
+final class Git(sourceDirectory: File) extends AutoCloseable:
+  private var openedVar: Option[Option[Git.Opened]] = None
+
+  private def opened: Option[Git.Opened] =
+    openedVar.getOrElse:
+      val value: Option[Git.Opened] = Git.open(sourceDirectory)
+      openedVar = Some(value)
+      value
+
+  override def close(): Unit =
+    openedVar.foreach(_.foreach(_.repo.close()))
+    openedVar = None
 
   // Equivalent to running: git log -1 -- path/to/file
   // `filePath` is the site source path (`/index.md`). The log path is relative to the work tree.
