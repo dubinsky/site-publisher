@@ -435,3 +435,25 @@ final class TransclusionSpec extends AnyFunSuite:
       assert(!graph.contains("archive-years"), graph)
       assert(!graph.contains(""""kind":"transclude""""), graph)
   }
+
+  test("a paragraph id stays on the first split piece only") {
+    withSite(Map(
+      "_site_config.yml" -> config,
+      "index.md" -> "Home.\n",
+      "target.md" ->
+        """---
+          |title: Target
+          |---
+          |## Alpha
+          |
+          |Alpha body.
+          |""".stripMargin,
+      "host.md" -> "See ![[target#Alpha]] after. ^keep\n"
+    )): (_, target) =>
+      val host: String = html(target, "host.html")
+      assert(host.contains("""id="keep""""), host)
+      assert(host.indexOf("""id="keep"""") == host.lastIndexOf("""id="keep""""), host)
+      val first: Int = host.indexOf("""id="keep"""")
+      val afterAt: Int = host.indexOf("after")
+      assert(first >= 0 && first < afterAt, host)
+  }

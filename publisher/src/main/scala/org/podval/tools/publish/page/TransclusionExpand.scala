@@ -6,7 +6,7 @@ import org.podval.tools.publish.markup.Transclusion.*
 import AuthoredTransclusion.Source
 import org.podval.tools.publish.path.{Path, UrlPath}
 import org.podval.tools.publish.util.Strings
-import org.podval.xml.{Xml, XmlElement}
+import org.podval.xml.{Xml, XmlAttribute, XmlElement}
 
 object TransclusionExpand:
   private[publish] def hasInlined(
@@ -165,16 +165,23 @@ object TransclusionExpand:
     else if asides.size == 1 && kids.forall(node => node.isWhitespace || node.asElement.exists(isChrome))
     then asides
     else
-      def loop(rest: Xml.Nodes): Xml.Nodes =
+      def dropIds(piece: Xml.Element): Xml.Element =
+        piece.remove(XmlAttribute.Id).remove(XmlAttribute.XmlId)
+
+      def loop(rest: Xml.Nodes, keepId: Boolean): Xml.Nodes =
         if rest.isEmpty then Seq.empty
         else
           val (run: Xml.Nodes, after: Xml.Nodes) = rest.span(node => !node.asElement.exists(isChrome))
+          val emit: Boolean = !run.forall(_.isWhitespace)
           val runPart: Xml.Nodes =
-            if run.forall(_.isWhitespace) then Seq.empty else Seq(paragraph.setChildren(run))
+            if !emit then Seq.empty
+            else
+              val piece: Xml.Element = paragraph.setChildren(run)
+              Seq(if keepId then piece else dropIds(piece))
           after.headOption.flatMap(_.asElement) match
-            case Some(aside) if isChrome(aside) => runPart ++ Seq(aside) ++ loop(after.tail)
+            case Some(aside) if isChrome(aside) => runPart ++ Seq(aside) ++ loop(after.tail, keepId && !emit)
             case _ => runPart
-      loop(kids)
+      loop(kids, keepId = true)
 
   private def expandHop(
     anchor: Xml.Element,
