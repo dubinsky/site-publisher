@@ -100,7 +100,25 @@ final class CloudflareRewriteSpec extends AnyFunSuite:
     ),
     Expect("/col/./doc", "/col/./doc", "doc", None, "doc", doc, Some("/col/doc.html")),
     Expect("foo", "/foo", "foo", None, "foo", plain("foo"), None),
-    Expect("foo.", "/foo.", "foo.", None, "foo.", plain("foo."), None)
+    Expect("foo.", "/foo.", "foo.", None, "foo.", plain("foo."), None),
+    Expect(
+      "/col/v1.2b",
+      "/col/v1.2b",
+      "v1.2b",
+      None,
+      "v1.2b",
+      plain("v1.2b"),
+      Some("/col/v1.2b.html")
+    ),
+    Expect(
+      "/col/Scala 3.5 notes",
+      "/col/Scala 3.5 notes",
+      "Scala 3.5 notes",
+      None,
+      "Scala 3.5 notes",
+      plain("Scala 3.5 notes"),
+      Some("/col/Scala 3.5 notes.html")
+    )
   )
 
   private def cloudflare(name: String): File =
@@ -116,6 +134,14 @@ final class CloudflareRewriteSpec extends AnyFunSuite:
     val actual: Array[Byte] = NioFiles.readAllBytes(cloudflare("language-codes.js").toPath)
     val expected: Array[Byte] = WorkerTables.languageCodesJs.getBytes(StandardCharsets.UTF_8)
     assert(actual.sameElements(expected))
+  }
+
+  test("rewrite.js published extensions match Href.publishedExtensions") {
+    val rewrite: String = Files.read(cloudflare("rewrite.js"))
+    org.podval.tools.publish.path.Href.publishedExtensions.toSeq.sorted.foreach: extension =>
+      assert(rewrite.contains(s"\"$extension\""), extension)
+    assert(parsePathJson("/col/v1.2b") == """{"path":["col","v1.2b"],"extension":null}""")
+    assert(parsePathJson("/search.json") == """{"path":["search"],"extension":"json"}""")
   }
 
   test("pathname cases match Scala and the worker") {

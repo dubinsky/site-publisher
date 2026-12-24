@@ -44,5 +44,25 @@ object Href:
     val parts: Seq[String] = trimmed.split("/").toSeq.map(_.trim).filterNot(_.isEmpty)
     if parts.isEmpty then new Href(absolute, Seq.empty, "", None)
     else
-      val (name: String, extension: Option[String]) = Files.nameAndExtension(parts.last)
+      val (name: String, extension: Option[String]) = pageNameAndExtension(parts.last)
       new Href(absolute, parts.init :+ name, name, extension)
+
+  // A wiki-link target, alias, permalink, or inbound URL names a page.
+  // Split a last-dot suffix only when it is a published file type.
+  // On-disk files still use `Files.nameAndExtension`.
+  private[publish] def pageNameAndExtension(fullName: String): (String, Option[String]) =
+    Files.nameAndExtension(fullName) match
+      case split @ (_, Some(extension)) if isPublishedExtension(extension) => split
+      case _ => (fullName, None)
+
+  private[publish] def isPublishedExtension(extension: String): Boolean =
+    publishedExtensions.contains(extension.toLowerCase)
+
+  private[publish] val publishedExtensions: Set[String] = Set(
+    "html", "md", "markdown", "adoc", "asciidoc", "xml",
+    "jpg", "jpeg", "png", "gif", "webp", "svg", "ico",
+    "ogg", "mp3", "wav", "m4a", "mp4", "webm", "ogv", "m4v", "pdf",
+    "json", "txt", "css", "js",
+    "yaml", "yml",
+    "pgp", "gpg", "pub"
+  )

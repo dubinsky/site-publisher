@@ -88,6 +88,21 @@ final class PathSpec extends AnyFunSuite:
     assert(Path.fromHref("/short/255.2.html").extension.contains("html"))
   }
 
+  test("fromHref keeps a last-dot suffix that is not a published file type") {
+    val notes: Path = Path.fromHref("/Scala 3.5 notes")
+    assert(notes.toString == "/Scala 3.5 notes")
+    assert(notes.fileName == "Scala 3.5 notes")
+    assert(notes.extension.isEmpty)
+    val version: Path = Path.fromHref("/notes/v1.2b")
+    assert(version.toString == "/notes/v1.2b")
+    assert(version.fileName == "v1.2b")
+    assert(version.extension.isEmpty)
+    assert(Path.fromHref("/notes/v1.2b.html").fileName == "v1.2b")
+    assert(Path.fromHref("/notes/v1.2b.html").extension.contains("html"))
+    assert(Path.fromHref("/search.json").extension.contains("json"))
+    assert(Path.fromHref("clip.mp4").extension.contains("mp4"))
+  }
+
   test("resolveFrom joins relative html hrefs to the page directory") {
     val chunk: Path = Path("book", "book", "Alpha").html
     assert(chunk.resolveFrom("index.html").toString == "/book/book/index.html")

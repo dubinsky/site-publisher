@@ -82,6 +82,18 @@ final class LinkSpec extends AnyFunSuite:
         "Dotted document id under the aliased directory.\n"
       )
       Files.write(
+        File(dir, "Scala 3.5 notes.md"),
+        "Notes whose name has a dot followed by text.\n"
+      )
+      Files.write(
+        File(dir, "versioned.md"),
+        """---
+          |permalink: /notes/v1.2b
+          |---
+          |Versioned permalink.
+          |""".stripMargin
+      )
+      Files.write(
         File(dir, "archive/rgada/category/VII/inventory/2/case/3140.xml"),
         """<collection n="3140" alias="rgada">
           |  <title>Case 3140</title>
@@ -198,6 +210,16 @@ final class LinkSpec extends AnyFunSuite:
       assert(dotted.url == "/aliased/255.2.html")
       val dottedWiki: ResolvedLink = resolve("short/255.2", None, home).get
       assert(dottedWiki.url == "/aliased/255.2.html")
+  }
+
+  test("wiki links and permalinks keep a last-dot suffix that is not a published file type") {
+    withSite: site =>
+      val home: Page = pageNamed(site, "Home")
+      val wiki: ResolvedLink = resolve("Scala 3.5 notes", None, home).get
+      assert(wiki.url == "/Scala%203.5%20notes.html")
+      val permalink: ResolvedLink = resolve("/notes/v1.2b", None, home).get
+      assert(permalink.url == "/versioned.html")
+      assert(site.pages.pages.exists(_.path == Path("notes", "v1.2b").html))
   }
 
   test("collection XML alias prefix resolves and shortens hrefs") {
@@ -379,7 +401,9 @@ final class LinkSpec extends AnyFunSuite:
       val image: String = tagContaining(page, """src="/a.png#fig"""")
       assert(!image.contains("?"), image)
       assert(page.contains("""href="notes?v=1""""), page)
-      assert(Path.fromHref("a.png?v=1").extension.contains("png?v=1"))
+      assert(Path.fromHref("a.png?v=1").fileName == "a.png?v=1")
+      assert(Path.fromHref("a.png?v=1").extension.isEmpty)
+      assert(Path.fromHref("a.png").extension.contains("png"))
     finally
       NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
   }

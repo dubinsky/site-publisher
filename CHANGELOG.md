@@ -7,6 +7,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- A href, wiki-link target, alias, or permalink keeps a last-dot suffix in the name
+  unless that suffix is a published file type.
+  `[[Scala 3.5 notes]]`, a post titled `Scala 3.5 notes`, and permalink `/notes/v1.2b` resolve.
 - Playwright browser cache keys include the Playwright version.
   Dependabot checks GitHub Actions in `.github/workflows` and `.github/actions/*`.
 - Atom feed and entry titles use `type="text"`.
