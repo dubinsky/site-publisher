@@ -63,6 +63,9 @@ final class JsSpec extends AnyFunSuite:
     assert(script.contains(Highlights.themeAttribute))
     assert(script.contains("""getAttribute("data-hljs-dark")"""))
     assert(script.contains("""getAttribute("data-hljs-media-off")"""))
+    assert(script.contains("decodeURIComponent"))
+    assert(script.contains("document.getElementById(id)"))
+    assert(!script.contains("querySelector(decodeURI(window.location.hash))"))
   }
 
   test("quote escapes quotes, ampersand, angle brackets, and controls") {
