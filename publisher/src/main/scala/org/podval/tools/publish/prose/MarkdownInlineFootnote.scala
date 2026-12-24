@@ -71,31 +71,38 @@ object MarkdownInlineFootnote extends Parser.ParserExtension with HtmlRenderer.H
         case parser: InlineParser => parser.getLastBracket != null
         case _ => true
 
-  // `]` inside a backtick span does not close the note. `^[` nests. `\]` does not close.
+  // `]` inside a backtick span does not close the note. `[` / `]` nest. `\]` does not close.
+  // An unmatched backtick run is literal text.
   private def closingBracket(input: BasedSequence, open: Int): Int =
     val length: Int = input.length
     var index: Int = open + 2
     var depth: Int = 1
     var closed: Int = -1
-    var failed: Boolean = false
-    while index < length && closed < 0 && !failed do
+    while index < length && closed < 0 do
       val ch: Char = input.charAt(index)
       if ch == '\\' && index + 1 < length && escapable(input.charAt(index + 1)) then
         index += 2
       else if ch == '`' then
-        skipCodeSpan(input, index) match
-          case -1 => failed = true
-          case after => index = after
-      else if ch == '^' && index + 1 < length && input.charAt(index + 1) == '[' then
+        val after: Int = skipCodeSpan(input, index)
+        if after >= 0 then index = after
+        else index = afterOpeningTicks(input, index)
+      else if ch == '[' then
         depth += 1
-        index += 2
+        index += 1
       else if ch == ']' then
         depth -= 1
         if depth == 0 then closed = index
         else index += 1
       else
         index += 1
-    if failed then -1 else closed
+    closed
+
+  private def afterOpeningTicks(input: BasedSequence, open: Int): Int =
+    val length: Int = input.length
+    var index: Int = open
+    while index < length && input.charAt(index) == '`' do
+      index += 1
+    index
 
   private def skipCodeSpan(input: BasedSequence, open: Int): Int =
     val length: Int = input.length
