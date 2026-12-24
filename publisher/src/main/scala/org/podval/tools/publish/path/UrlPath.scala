@@ -4,14 +4,14 @@ import java.nio.charset.StandardCharsets
 
 /** Percent-encoding for a URL that is about to be written.
   * `Path.toString` and `Path.publicPath` stay the written path.
-  * `/` and a trailing `/` stay. A `#fragment` is appended raw by [[encodeUrl]].
+  * `/` and a trailing `/` stay. A query and a `#fragment` are appended raw by [[encodeUrl]].
   */
 object UrlPath:
   def encodePath(path: String): String =
     path.split("/", -1).map(encodeSegment).mkString("/")
 
-  def encodeUrl(path: String, fragment: Option[String]): String =
-    encodePath(path) + fragment.fold("")(value => s"#$value")
+  def encodeUrl(path: String, fragment: Option[String], query: Option[String] = None): String =
+    encodePath(path) + query.getOrElse("") + fragment.fold("")(value => s"#$value")
 
   private def encodeSegment(segment: String): String =
     @scala.annotation.tailrec

@@ -24,3 +24,8 @@ final class UrlPathSpec extends AnyFunSuite:
     assert(UrlPath.encodeUrl("/notes.html", None) == "/notes.html")
     assert(UrlPath.encodeUrl("", Some("id")) == "#id")
   }
+
+  test("a query stays raw and sits before the fragment") {
+    assert(UrlPath.encodeUrl("/pixel.svg", None, Some("?v=2")) == "/pixel.svg?v=2")
+    assert(UrlPath.encodeUrl("/pixel.svg", Some("x"), Some("?v=2")) == "/pixel.svg?v=2#x")
+  }
