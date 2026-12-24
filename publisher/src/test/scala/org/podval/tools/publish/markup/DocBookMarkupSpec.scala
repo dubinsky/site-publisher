@@ -289,7 +289,9 @@ final class DocBookMarkupSpec extends AnyFunSuite:
     val backs: Seq[String] = finished.gather(el =>
       Option.when(el.hasClass("footnote-backlink"))(el.getText.trim)
     )
-    assert(backs == Seq("*", "2"), dumped)
+    assert(backs == Seq("*", "*", "2"), dumped)
+    assert(dumped.contains("""id="_footnote_src_1""""), dumped)
+    assert(dumped.contains("""id="_footnote_src_1_2""""), dumped)
   }
 
   test("footnote after text or a preceding element has no separating HTML space") {
