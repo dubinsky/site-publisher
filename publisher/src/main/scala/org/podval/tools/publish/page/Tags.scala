@@ -37,13 +37,9 @@ final class Tags(site: Site) extends SyntheticMarkupPage(site, Path("tags").html
   private lazy val tagIds: Map[String, String] =
     tagsAll.foldLeft(Map.empty[String, String] -> Set.empty[String]):
       case ((ids, used), tag) =>
-        val id: String = unusedId(IdGenerator.toId(tag), used)
+        val id: String = IdGenerator.unused(IdGenerator.toId(tag), used)
         (ids.updated(tag, id), used + id)
     ._1
-
-  private def unusedId(base: String, used: Set[String]): String =
-    if !used.contains(base) then base
-    else Iterator.from(2).map(n => s"$base-$n").dropWhile(used.contains).next()
 
   private def tagId(tag: String): String =
     tagIds.getOrElse(tag, IdGenerator.toId(tag))

@@ -383,3 +383,56 @@ final class SectionSpec extends AnyFunSuite:
     finally
       NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
   }
+
+  test("generated page suffixes a duplicate heading id") {
+    val path: NioPath = NioFiles.createTempDirectory("site-publisher-dup-heading")
+    try
+      val dir: File = path.toFile
+      Files.write(
+        File(dir, "_site_config.yml"),
+        """title: Dup Heading
+          |description: duplicate heading ids
+          |domain: dup.test
+          |author: Test
+          |email: test@dup.test
+          |""".stripMargin
+      )
+      Files.write(File(dir, "index.md"), "Home.\n")
+      Files.write(File(dir, "notes.md"), "## Notes\n\nOne.\n\n## Notes\n\nTwo.\n")
+      val target: File = File(dir, "_site")
+      val site: Site = Site(SiteOptions(
+        sourceDirectoryPath = dir.getAbsolutePath,
+        targetDirectoryNameOpt = Some(target.getAbsolutePath),
+        treatErrorsAsWarnings = true,
+        logLevel = Level.WARN
+      ))
+      site.generate()
+      val page: String = Files.read(File(target, "notes.html"))
+      assert(page.contains("""id="Notes""""), page)
+      assert(page.contains("""id="Notes-2""""), page)
+    finally
+      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
+  }
+
+  test("duplicate generated heading ids get a numeric suffix") {
+    var reported: Seq[PageErrorKind] = Seq.empty
+    val reporter: PageErrorReporter = new PageErrorReporter:
+      override def error(
+        kind: PageErrorKind,
+        message: String,
+        cause: Option[Throwable] = None
+      ): Unit = reported = reported :+ kind
+    val first: Xml.Element = Section.mark(Xml.element(XmlElement.Div)).setId("Notes").setChildren(Chunk(
+      Section.markHeading(Xml.element("h2").setChildren(Chunk(Xml.text("Notes")))),
+      Xml.element(XmlElement.P).setChildren(Chunk(Xml.text("one")))
+    ))
+    val second: Xml.Element = Section.mark(Xml.element(XmlElement.Div)).setId("Notes").setChildren(Chunk(
+      Section.markHeading(Xml.element("h2").setChildren(Chunk(Xml.text("Notes")))),
+      Xml.element(XmlElement.P).setChildren(Chunk(Xml.text("two")))
+    ))
+    val xml: Xml.Element = Xml.element(XmlElement.Div).setChildren(Chunk(first, second))
+    val uniqued: Xml.Element = GeneratedIds.uniquify(xml, reporter)
+    val ids: Seq[String] = uniqued.gather(el => Option.when(Section.is(el))(el.getId.getOrElse(""))).toSeq
+    assert(ids == Seq("Notes", "Notes-2"), render(uniqued))
+    assert(reported.contains(PageErrorKind.Duplicate), reported.toString)
+  }

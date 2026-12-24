@@ -49,6 +49,14 @@ object Admonition:
     body: Xml.Nodes,
     fold: Option[Boolean] = None
   )(using Language.Spec): Xml.Element =
+    makeNodes(typeName, title.map(_.trim).filter(_.nonEmpty).map(Xml.text).toSeq, body, fold)
+
+  def makeNodes(
+    typeName: String,
+    title: Xml.Nodes,
+    body: Xml.Nodes,
+    fold: Option[Boolean] = None
+  )(using Language.Spec): Xml.Element =
     val kind: Kind = Kind.parse(typeName)
     val dataType: String = Kind.dataType(kind)
     // An authored title stays. Empty type is the literal Note, not admonition.note.
@@ -57,10 +65,12 @@ object Admonition:
       case Kind.Other(token) => token.head.toUpper.toString + token.tail
       case Kind.Note | Kind.Tip | Kind.Important | Kind.Caution | Kind.Warning =>
         Messages.text("admonition." + dataType)
-    val label: String = title.map(_.trim).filter(_.nonEmpty).getOrElse(displayTitle)
+    val label: Xml.Nodes =
+      val authored: Xml.Nodes = title.filterNot(_.isWhitespace)
+      if authored.isEmpty then Seq(Xml.text(displayTitle)) else authored
     val titleElement: Xml.Element = fold match
-      case Some(_) => Xml.element("summary").add(TitleClass).setText(label)
-      case None => Xml.element(XmlElement.Div).add(TitleClass).setText(label)
+      case Some(_) => Xml.element("summary").add(TitleClass).setChildren(label)
+      case None => Xml.element(XmlElement.Div).add(TitleClass).setChildren(label)
     val children: Xml.Nodes = titleElement +: body.filterNot(_.isWhitespace)
     val element: Xml.Element = fold match
       case Some(true) => Xml.element("details").set("open", "open")

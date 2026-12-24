@@ -1,6 +1,6 @@
 package org.podval.tools.publish.markup
 
-import org.podval.xml.{CssClass, Xml}
+import org.podval.xml.{CssClass, Xml, XmlElement}
 
 final class WikiBlock(
   val id: String
@@ -15,9 +15,10 @@ object WikiBlock:
     element.getId match
       case Some(idExisting) =>
         errorReporter.error(
-          kind = PageErrorKind.NoId,
+          kind = PageErrorKind.Duplicate,
           message = s"Block id '$id' conflicts with existing id '$idExisting'"
         )
-        element
+        val anchor: Xml.Element = Xml.element(XmlElement.A).add(BlockClass).setId(id)
+        element.setChildren(element.getChildren :+ anchor)
       case None =>
         element.add(BlockClass).setId(id)

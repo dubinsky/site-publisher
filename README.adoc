@@ -401,6 +401,7 @@ Recognized by extension:
 == Frontmatter
 
 Internal (YAML between `---` lines in the markup file) or external (same basename, `.yaml` / `.yml`).
+A file that starts with `---` and never closes that fence is `unclosed-front-matter`.
 Do not use both.
 
 Obsidian treats internal YAML as https://help.obsidian.md/properties[Properties]; it stores extra keys but does not
@@ -469,7 +470,8 @@ No category page is created for it.
 `!+++[[Note.base]]+++` and `!+++[[Note.base#View]]+++` are Obsidian queries and are omitted, with no error.
 The member page header lists each category beside its tags.
 `/tags.html` uses a space-to-hyphen slug for each tag id.
-When two tags share that slug, the later tag in sorted order gets a numeric suffix.
+Heading and glossary ids use the same slug, with every whitespace run collapsed to `-`.
+When two tags, generated headings, or generated glossary terms share that slug, the later one gets a numeric suffix.
 A wiki link in the body is a backlink.
 It does not put the page in that list.
 A page may name several categories.
@@ -495,6 +497,8 @@ Block ids: `^id` at the end of a paragraph, or on its own line after a list, tab
 before the id).
 The id is letters, digits, and dashes (`[A-Za-z0-9-]+`).
 Link with `+++[[note#^id]]+++`.
+If that element already has an id, the existing id stays and a separate anchor carries the block id.
+A duplicate `^id` on the same page is reported; the first one resolves.
 
 Obsidian embeds of **pages** (`+++![[note]]+++`, `+++![[note#heading]]+++`, `+++![[note#^block]]+++`) copy that authored
 region into the host (any markup on the target).
@@ -1770,6 +1774,7 @@ Markdown:: FlexMark: use `[^id]` in the text; define `[^id]:` later.
 [source,markdown]
 ----
 See this [^note] and again [^note].
+A reused note keeps one body. Each occurrence gets its own src id and backlink.
 See this too ^[Written here.]
 
 [^note]: A note.
@@ -2153,6 +2158,9 @@ Markdown:: Obsidian core https://help.obsidian.md/callouts[callouts] (`> [!type]
 > [!tip] Save time
 > Use the shortcut.
 
+> [!tip] Use **this** option
+> The title keeps the emphasis.
+
 > [!faq]- Hidden
 > Secret.
 ----
@@ -2372,6 +2380,7 @@ See ==remember this== and ==🔴Important== here.
 
 `%%comment%%` is omitted.
 An inline comment is omitted in a paragraph, a heading, a list item, and bold.
+A closed inline comment may span lines.
 A line that begins with `%%`, after at most three spaces or after a quote or list marker, hides until the next `%%`.
 That includes a list continuation, and it includes blank lines and Markdown between the markers.
 Four spaces and `%%` under `- item` are still the item and start a block comment.

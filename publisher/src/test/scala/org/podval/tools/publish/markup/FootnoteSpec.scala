@@ -476,6 +476,47 @@ final class FootnoteSpec extends AnyFunSuite:
     assert(links.size == 2, dumped)
     assert(links.forall(_.getText == "a"), dumped)
     assert(!dumped.contains("""id="_footnote_1""""), dumped)
+    val srcIds: Seq[String] = links.flatMap(_.getId)
+    assert(srcIds.distinct.size == srcIds.size, dumped)
+    assert(srcIds.contains("_table_1_fn_src_a"), dumped)
+    assert(srcIds.contains("_table_1_fn_src_a_2"), dumped)
+    val backs: Seq[String] = finished.gather(el =>
+      Option.when(el.hasClass("footnote-backlink"))(el.getHref.getOrElse(""))
+    )
+    assert(backs.contains("#_table_1_fn_src_a"), dumped)
+    assert(backs.contains("#_table_1_fn_src_a_2"), dumped)
+  }
+
+  test("a reused document footnote gets unique src ids and a backlink per occurrence") {
+    val xml: Xml.Element = Xml.element(XmlElement.Div).setChildren(Chunk(
+      Footnote.link("a"),
+      Xml.element(XmlElement.P).setChildren(Chunk(Xml.text("and again"))),
+      Footnote.link("a"),
+      Footnote.body("a", Chunk(Xml.text("shared")))
+    ))
+    val finished: Xml.Element = Footnote.finish(xml, PageErrorReporter.Silent)
+    val dumped: String = render(finished)
+    assert(dumped.contains("""id="_footnote_src_1""""), dumped)
+    assert(dumped.contains("""id="_footnote_src_1_2""""), dumped)
+    assert(dumped.contains("""href="#_footnote_src_1""""), dumped)
+    assert(dumped.contains("""href="#_footnote_src_1_2""""), dumped)
+  }
+
+  test("a reused nested footnote gets unique src ids") {
+    val xml: Xml.Element = Xml.element(XmlElement.Div).setChildren(Chunk(
+      Footnote.link("outer"),
+      Footnote.body("outer", Chunk(
+        Footnote.link("inner"),
+        Xml.text(" and "),
+        Footnote.link("inner"),
+        Footnote.body("inner", Chunk(Xml.text("inner note")))
+      ))
+    ))
+    val finished: Xml.Element = Footnote.finish(xml, PageErrorReporter.Silent)
+    val dumped: String = render(finished)
+    assert(dumped.contains("""id="_footnote_1_n_src_a""""), dumped)
+    assert(dumped.contains("""id="_footnote_1_n_src_a_2""""), dumped)
+    assert(dumped.contains("""href="#_footnote_1_n_src_a_2""""), dumped)
   }
 
   test("two ids in one table are a then b") {

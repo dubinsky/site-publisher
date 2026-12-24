@@ -11,13 +11,19 @@ object WikiBlocks:
   def apply(
     xml: Xml.Element,
     errorReporter: PageErrorReporter
-  ): WikiBlocks = new WikiBlocks(
-    xml.gather(element =>
-      if !WikiBlock.is(element) then None else element
-        .getId
-        .map(WikiBlock(_))
-        .orElse:
-          errorReporter.error(PageErrorKind.NoId, s"Defect: No id on block $element")
-          None
+  ): WikiBlocks =
+    val seen: scala.collection.mutable.Set[String] = scala.collection.mutable.Set.empty
+    new WikiBlocks(
+      xml.gather: element =>
+        if !WikiBlock.is(element) then None
+        else element.getId match
+          case None =>
+            errorReporter.error(PageErrorKind.NoId, s"Defect: No id on block $element")
+            None
+          case Some(id) if seen.contains(id) =>
+            errorReporter.error(PageErrorKind.Duplicate, s"Duplicate block id '$id'")
+            None
+          case Some(id) =>
+            seen += id
+            Some(WikiBlock(id))
     )
-  )

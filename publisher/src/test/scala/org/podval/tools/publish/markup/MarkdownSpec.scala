@@ -142,6 +142,41 @@ final class MarkdownSpec extends AnyFunSuite:
     assert(!found.head.getText.contains("^blk"), render(xml))
   }
 
+  test("a block id on an element that already has an id keeps that id and adds an anchor") {
+    var reported: Seq[(PageErrorKind, String)] = Seq.empty
+    val reporter: PageErrorReporter = new PageErrorReporter:
+      override def error(
+        kind: PageErrorKind,
+        message: String,
+        cause: Option[Throwable] = None
+      ): Unit = reported = reported :+ (kind -> message)
+    val marked: Xml.Element = WikiBlock.mark(
+      Xml.element(XmlElement.P).setId("keep").setChildren(Seq(Xml.text("Intro"))),
+      "blk",
+      reporter
+    )
+    val dumped: String = render(marked)
+    assert(marked.getId.contains("keep"), dumped)
+    assert(reported.exists(_._1 == PageErrorKind.Duplicate), reported.toString)
+    val anchors: Seq[Xml.Element] = wikiBlocks(marked)
+    assert(anchors.size == 1, dumped)
+    assert(anchors.head.getId.contains("blk"), dumped)
+  }
+
+  test("duplicate block ids are reported and the first one resolves") {
+    var reported: Seq[PageErrorKind] = Seq.empty
+    val reporter: PageErrorReporter = new PageErrorReporter:
+      override def error(
+        kind: PageErrorKind,
+        message: String,
+        cause: Option[Throwable] = None
+      ): Unit = reported = reported :+ kind
+    val xml: Xml.Element = process("One ^same\n\nTwo ^same\n")
+    val blocks: WikiBlocks = WikiBlocks(xml, reporter)
+    assert(reported.contains(PageErrorKind.Duplicate), reported.toString)
+    assert(blocks.resolve("same").isDefined, render(xml))
+  }
+
   test("standalone ^id after a list attaches to the list, not a leftover paragraph") {
     val xml: Xml.Element = process(
       """- a
@@ -1182,6 +1217,15 @@ final class MarkdownSpec extends AnyFunSuite:
     assert(result.body.getText.contains("%%"), dumped)
     assert(result.body.getText.contains("text"), dumped)
     assert(headingIs(result, "Yes"), dumped)
+  }
+
+  test("a closed multi-line inline comment is omitted") {
+    val xml: Xml.Element = process("text %%private\nstill private%% more\n")
+    val dumped: String = render(xml)
+    assert(xml.getText.contains("text"), dumped)
+    assert(xml.getText.contains("more"), dumped)
+    assert(!xml.getText.contains("private"), dumped)
+    assert(!xml.getText.contains("%%"), dumped)
   }
 
   test("escaped percent signs publish as percent signs") {

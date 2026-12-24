@@ -518,3 +518,34 @@ final class TransclusionSpec extends AnyFunSuite:
       assert(copyHtml.contains("""href="/sub/other.html""""), copyHtml)
       assert(!copyHtml.contains("unresolved-link"), copyHtml)
   }
+
+  test("a reused host footnote keeps unique src ids on the host and the copy") {
+    withSite(Map(
+      "_site_config.yml" -> config,
+      "index.md" -> "Home.\n",
+      "target.md" ->
+        """---
+          |title: Target
+          |---
+          |See [^n] and again [^n].
+          |
+          |[^n]: Target note.
+          |""".stripMargin,
+      "host.md" ->
+        """Host [^h] and again [^h].
+          |
+          |![[target]]
+          |
+          |[^h]: Host note.
+          |""".stripMargin
+    )): (_, target) =>
+      val host: String = html(target, "host.html")
+      assert(host.contains("""id="_footnote_src_1""""), host)
+      assert(host.contains("""id="_footnote_src_1_2""""), host)
+      val copyAt: Int = host.indexOf("""class="transclusion"""")
+      assert(copyAt >= 0, host)
+      val copyHtml: String = host.substring(copyAt)
+      val copyIds: Seq[String] = """id="(_footnote_src_[^"]+)"""".r.findAllMatchIn(copyHtml).map(_.group(1)).toSeq
+      assert(copyIds.nonEmpty, copyHtml)
+      assert(copyIds.distinct.size == copyIds.size, copyHtml)
+  }
