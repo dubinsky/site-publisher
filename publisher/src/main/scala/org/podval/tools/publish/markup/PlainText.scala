@@ -14,7 +14,7 @@ object PlainText:
   /** Diplomatic `text/body` only. Not the tree after `TeiMarkup.process`. */
   def diplomaticBody(root: Xml.Element): String =
     val body: Option[Xml.Element] =
-      root.childElements.find(_.isNamed("text")).flatMap(_.childElements.find(_.isNamed("body")))
+      root.childNamed("text").flatMap(_.childNamed("body"))
     val raw: String = body.fold("")(element => new Diplomatic(element).result())
     raw.replaceAll("\\s+", " ").trim
 

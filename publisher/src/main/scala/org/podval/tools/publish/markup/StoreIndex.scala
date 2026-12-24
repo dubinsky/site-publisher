@@ -168,7 +168,7 @@ object StoreIndex:
 
   private def fillDecoded(element: Xml.Element, raw: StoreIndex): StoreIndex =
     val axisElement: Option[Xml.Element] =
-      element.childElements.find(_.isNamed("by"))
+      element.childNamed("by")
     val parsed: ParsedSelector = parseSelector(axisElement.flatMap(_.getNonEmpty("selector")))
     val axis: Option[Axis] = parsed match
       case ParsedSelector.Good(file) => Some(Axis(Some(file)))

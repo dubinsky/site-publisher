@@ -24,19 +24,19 @@ final class DocumentHeader(
 
 object DocumentHeader:
   def fromRoot(xml: Xml.Element): DocumentHeader =
-    val header: Option[Xml.Element] = child(xml, "teiHeader")
-    val titleStmt: Option[Xml.Element] = header.flatMap(child(_, "fileDesc")).flatMap(child(_, "titleStmt"))
-    val profileDesc: Option[Xml.Element] = header.flatMap(child(_, "profileDesc"))
-    val date: Option[Xml.Element] = profileDesc.flatMap(child(_, "creation")).flatMap(child(_, "date"))
+    val header: Option[Xml.Element] = xml.childNamed("teiHeader")
+    val titleStmt: Option[Xml.Element] = header.flatMap(_.childNamed("fileDesc")).flatMap(_.childNamed("titleStmt"))
+    val profileDesc: Option[Xml.Element] = header.flatMap(_.childNamed("profileDesc"))
+    val date: Option[Xml.Element] = profileDesc.flatMap(_.childNamed("creation")).flatMap(_.childNamed("date"))
     val (filedDate, citationWhen, temporalDate) =
       date.fold((TeiDate.emptyFiling, Option.empty[String], false))(TeiDate.filed)
     new DocumentHeader(
-      description = profileDesc.flatMap(child(_, "abstract")),
+      description = profileDesc.flatMap(_.childNamed("abstract")),
       date = date,
       filedDate = filedDate,
       citationWhen = citationWhen,
       temporalDate = temporalDate,
-      authors = titleStmt.toSeq.flatMap(children(_, "author")),
+      authors = titleStmt.toSeq.flatMap(_.childrenNamed("author")),
       addressee = profileDesc.flatMap(addresseeOf),
       transcribers = editors(titleStmt, "transcriber"),
       translators = editors(titleStmt, "translator"),
@@ -70,7 +70,7 @@ object DocumentHeader:
 
   private def textAttribute(xml: Xml.Element, attribute: XmlAttribute): Option[LanguageCode] =
     if !xml.isNamed("TEI") then None
-    else LanguageCode.parse(child(xml, "text").flatMap(_.get(attribute)))
+    else LanguageCode.parse(xml.childNamed("text").flatMap(_.get(attribute)))
 
   /** `correspAction/@type="received"`, otherwise `persName/@role="addressee"`. */
   private def addresseeOf(profileDesc: Xml.Element): Option[Xml.Element] =
@@ -97,10 +97,4 @@ object DocumentHeader:
       t == "true" || t == "1"
 
   private def editors(titleStmt: Option[Xml.Element], role: String): Seq[Xml.Element] =
-    titleStmt.toSeq.flatMap(children(_, "editor")).filter(editorRole(_, role))
-
-  private def children(element: Xml.Element, name: String): Seq[Xml.Element] =
-    element.childElements.filter(_.isNamed(name)).toSeq
-
-  private def child(element: Xml.Element, name: String): Option[Xml.Element] =
-    children(element, name).headOption
+    titleStmt.toSeq.flatMap(_.childrenNamed("editor")).filter(editorRole(_, role))
