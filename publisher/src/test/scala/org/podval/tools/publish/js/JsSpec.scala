@@ -66,6 +66,28 @@ final class JsSpec extends AnyFunSuite:
     assert(script.contains("decodeURIComponent"))
     assert(script.contains("document.getElementById(id)"))
     assert(!script.contains("querySelector(decodeURI(window.location.hash))"))
+    assert(script.contains("beforeprint"))
+    assert(script.contains("afterprint"))
+    assert(script.contains("expandPrintDetails"))
+    assert(script.contains("restorePrintDetails"))
+    val printPath: String = "/org/podval/tools/publish/page/print-details.js"
+    val printStream = getClass.getResourceAsStream(printPath)
+    assert(printStream != null, s"missing classpath resource $printPath")
+    val printScript: String =
+      Using.resource(printStream)(in => new String(in.readAllBytes(), StandardCharsets.UTF_8))
+    assert(printScript.contains("details.admonition"))
+    assert(printScript.contains(".year-index details"))
+    assert(printScript.contains("details.collection-gap"))
+    assert(!printScript.contains("backlinks"))
+    assert(!printScript.contains("site-settings"))
+    val tocPath: String = "/org/podval/tools/publish/page/fill-toc-page-numbers.js"
+    val tocStream = getClass.getResourceAsStream(tocPath)
+    assert(tocStream != null, s"missing classpath resource $tocPath")
+    val tocScript: String =
+      Using.resource(tocStream)(in => new String(in.readAllBytes(), StandardCharsets.UTF_8))
+    assert(tocScript.contains("decodeURIComponent"))
+    assert(tocScript.contains("catch"))
+    assert(tocScript.contains("pageEl.textContent = ''"))
   }
 
   test("quote escapes quotes, ampersand, angle brackets, and controls") {

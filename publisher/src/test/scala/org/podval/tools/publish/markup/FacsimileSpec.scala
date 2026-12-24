@@ -199,7 +199,7 @@ final class FacsimileSpec extends AnyFunSuite:
       assert(declares(figureRule, "max-width: 100%"), figureRule)
       val imgRule: String = cssDeclaration(css, ".facsimile-scroller img")
       assert(declares(imgRule, "width: 100%"), imgRule)
-      assert(declares(imgRule, "aspect-ratio: 2 / 3"), imgRule)
+      assert(declares(imgRule, "aspect-ratio: auto 2 / 3"), imgRule)
       assert(viewer.contains("""id="p000-1""""), viewer)
       assert(viewer.contains("""href="/col/000.html#p000-1""""), viewer)
       assert(viewer.contains("""target="text""""), viewer)

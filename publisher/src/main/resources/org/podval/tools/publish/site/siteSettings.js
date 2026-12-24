@@ -146,6 +146,9 @@
     });
   }
 
+  window.addEventListener("beforeprint", expandPrintDetails);
+  window.addEventListener("afterprint", restorePrintDetails);
+
   if (document.readyState === "loading")
     document.addEventListener("DOMContentLoaded", init);
   else

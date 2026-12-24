@@ -1125,6 +1125,14 @@ the element is left unwrapped.
 <fw type="pageNum" place="right" hand="#pencilHand">6</fw>
 ----
 
+[#tei-lines]
+== TEI verse lines
+
+A TEI `<l>` is a block line.
+When the line has `@n` or `@lineno`, the publisher draws that value in the start margin.
+`@lineno` wins when both are present.
+The number follows text direction, so an RTL line keeps the number on the start side.
+
 [#tei-choice]
 == TEI `choice`
 
@@ -1184,6 +1192,7 @@ translation `/alias/facsimile/P-xx` (shared original).
 New pages emit only the new URL.
 
 The JPEG for `pb@n` is `{facsimiles-url}{directory of the TEI file}/{n}.jpg`.
+The viewer image fills the column width and keeps the scan's own proportions.
 A trailing slash on the config value is optional.
 `pb@facs` overrides that URL.
 Missing `pb@missing` pages are omitted from the scroller.
@@ -1587,6 +1596,8 @@ AsciiDoc, TEI, and DocBook have no in-body placeholder; use `chunk` / `toc-depth
 Front matter `pdf: true` prints `P.html` to `P.pdf` (Chromium).
 The site header on `P.html` (and on chunked pages, if any) gets a PDF icon linking to it.
 The site header is hidden in print, so the PDF itself does not include those icons.
+Print and PDF open folded admonitions, year-index sections, and collection-index gap lists.
+Backlinks and the header settings menu stay closed.
 
 
 [#tables]

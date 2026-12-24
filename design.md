@@ -1508,7 +1508,8 @@ When it is set, each `DocumentContent` with a non-missing `pb` gets a synthetic 
 Published path follows collection `alias` (`/rgada/003/facsimile.html`).
 JPEG `src` is `{facsimiles-url}{TEI source directory}/{n}.jpg` (the collection folder in the GCS tree, not
 `publishedPath`), and the viewer `img` also has `loading="lazy"`; `.facsimile-scroller figure` is `width: 100%` of the
-column, and the img reserves `aspect-ratio: 2 / 3` against that figure; `pb@facs` wins.
+column, and the img reserves `aspect-ratio: auto 2 / 3` against that figure so a loaded scan keeps its
+intrinsic ratio and 2:3 is only the placeholder; `pb@facs` wins.
 Missing `pb`s are omitted from the scroller.
 
 `TeiMarkup` emits `a.pb` with `id="p{n}"` and the FA solid `images` icon (Regular is Pro and would be blank); it does
@@ -2062,6 +2063,11 @@ Authored `listBibl` is kept (not cited-only, not auto-appended).
 Markup-independent.
 Front matter `pdf: true` adds a `PdfPage` at `P.pdf` (Chromium print of `P.html`, written last).
 Site-header format icons on the HTML (and chunks) link to it; the header is `display: none` in print.
+Before the probe print, `PdfPage` opens closed `details.admonition`, `.year-index details`, and
+`details.collection-gap`. Backlinks and header settings stay closed. Browser print uses the same
+open/restore pair from `print-details.js`, wired in `siteSettings.js` on `beforeprint`/`afterprint`.
+TOC leaders keep a `0` placeholder for column width on the probe print; unmatched or undecodable
+fragments are cleared on the second pass so the PDF does not show `0`.
 
 ### Native XML pretty-print
 

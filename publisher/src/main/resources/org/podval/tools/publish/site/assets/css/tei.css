@@ -243,6 +243,27 @@ l {
     width: auto;
 }
 
+/* TEI line numbers: `@n` on the line, or an authored `lineno`. */
+l[lineno],
+l[n] {
+    position: relative;
+    padding-inline-start: 2.5em;
+}
+
+l[lineno]:before,
+l[n]:before {
+    position: absolute;
+    inset-inline-start: 0;
+}
+
+l[lineno]:before {
+    content: attr(lineno);
+}
+
+l[n]:not([lineno]):before {
+    content: attr(n);
+}
+
 /* A rule drawn above this block. After the verse-paragraph margin reset. */
 [rend~="rule-above"] {
     border-top: 1px solid currentColor;
@@ -251,12 +272,6 @@ l {
 
 tei-p[rend~="rule-above"] {
     margin-top: 0.5em;
-}
-
-l[lineno]:before {
-    content: attr(lineno);
-    position: absolute;
-    left: 2em;
 }
 
 lb:after {
