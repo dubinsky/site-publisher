@@ -217,8 +217,16 @@ export function run(cytoscape) {
       paintGraph(cy);
     });
 
+    function fromTyping(event) {
+      var target = event.target;
+      if (!target || target.nodeType !== 1) return false;
+      var tag = target.tagName;
+      return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable;
+    }
+
     document.addEventListener("keydown", function (e) {
       if (e.key === "/" && search && document.activeElement !== search) {
+        if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || fromTyping(e)) return;
         e.preventDefault();
         search.focus();
       }
