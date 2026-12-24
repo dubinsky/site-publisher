@@ -515,6 +515,8 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     val script: String = html("assets/js/facsimile-aside.js")
     assert(script.contains("1312"), script)
     assert(script.contains("data-facsimile-src"), script)
+    assert(script.contains(".pb[aria-current]"), script)
+    assert(!script.contains("a.pb[aria-current]"), script)
     assert(script.contains("aside.transclusion"), script)
     assert(script.contains("preventDefault"), script)
     assert(script.contains("getComputedStyle"), script)
