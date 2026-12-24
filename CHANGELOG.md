@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- The design note lives in `design.md`.
 - Direction and script follow `-` and `_` subtags. `he_IL` is right-to-left, and
   `ar-Latn` is left-to-right.
 - Splitting a paragraph around a transclusion keeps the paragraph id on the first

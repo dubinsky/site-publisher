@@ -2,7 +2,7 @@
 
 ## Documentation
 
-Design (pipeline, IR, why) goes in the Obsidian note `dub.podval.org/notes/Publishing/Site Publisher.md` under
+Design (pipeline, IR, why) goes in `design.md` under
 **Design**, with a per-feature subsection when a feature has IR or non-obvious architecture.
 
 User documentation (how to run the generator; syntax of each construct in each markup) stays in this repo’s
