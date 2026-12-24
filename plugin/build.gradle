@@ -53,6 +53,15 @@ tasks.named('test', Test) {
   useJUnitPlatform()
 }
 
+tasks.register('testGenerateWrangler', Exec) {
+  workingDir = file('..')
+  commandLine 'node', '.github/actions/deploy-alias-worker/generate-wrangler.test.mjs'
+}
+
+tasks.named('check') {
+  dependsOn 'testGenerateWrangler'
+}
+
 tasks.named('javadoc', Javadoc) {
   options.addStringOption('Xdoclint:none', '-quiet')
 }
