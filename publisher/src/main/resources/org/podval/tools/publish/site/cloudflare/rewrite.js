@@ -10,7 +10,8 @@ const languageCodeSet = new Set(languageCodes);
 export function decodedPathname(pathname) {
   if (pathname == null) return null;
   try {
-    return String(pathname).split("/").map((segment) => decodeURIComponent(segment)).join("/");
+    // Keep a decoded slash inside the segment so the later split on `/` cannot invent a separator.
+    return String(pathname).split("/").map((segment) => decodeURIComponent(segment).replaceAll("/", "%2F")).join("/");
   } catch (e) {
     return null;
   }
@@ -25,6 +26,29 @@ const publishedExtensions = new Set([
   "yaml", "yml",
   "pgp", "gpg", "pub"
 ]);
+
+// Same reserved set as org.podval.tools.publish.path.UrlPath.encodePath.
+const punctuation = new Set([" ", "?", "#", "%", "\"", "<", ">", "\\", "`", "{", "}", "|", "^"].map((ch) => ch.codePointAt(0)));
+
+function reserved(cp) {
+  return cp <= 0x1f || cp === 0x7f || punctuation.has(cp);
+}
+
+function encodeSegment(segment) {
+  let out = "";
+  for (const ch of segment) {
+    const cp = ch.codePointAt(0);
+    if (reserved(cp)) {
+      const bytes = new TextEncoder().encode(ch);
+      for (const b of bytes) out += "%" + b.toString(16).toUpperCase().padStart(2, "0");
+    } else out += ch;
+  }
+  return out;
+}
+
+export function encodePath(path) {
+  return String(path).split("/").map(encodeSegment).join("/");
+}
 
 export function parsePath(pathname) {
   const segments = String(pathname).split("/").map((s) => s.trim()).filter((s) => s.length > 0);

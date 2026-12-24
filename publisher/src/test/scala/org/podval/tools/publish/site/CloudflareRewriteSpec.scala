@@ -247,8 +247,45 @@ final class CloudflareRewriteSpec extends AnyFunSuite:
     assert(source.sliding(call.length).count(_ == call) == 1)
     assert(!source.contains("redirectTarget(url.pathname)"))
     assert(!source.contains("decodeURIComponent"))
+    assert(source.contains("encodePath(target)"))
     val rewrite: String = Files.read(cloudflare("rewrite.js"))
     assert(rewrite.contains("export function decodedPathname"))
+    assert(rewrite.contains("export function encodePath"))
+  }
+
+  test("encodePath matches UrlPath.encodePath") {
+    val samples: Seq[String] = Seq(
+      "/a b/c?d.html",
+      "/notes/",
+      "/",
+      "/100%.html",
+      "/a#b.html",
+      "/\"<>\\`{}|^",
+      "/\u0001\u007f",
+      "/книги/a-b_c.d~e@f!$&'()*+,;=:"
+    )
+    samples.foreach: raw =>
+      assert(encodePathJs(raw) == org.podval.tools.publish.path.UrlPath.encodePath(raw), raw)
+  }
+
+  test("worker redirect encodes a target segment that contains %") {
+    val table: Seq[CollectionAliases.Entry] = Seq(
+      new CollectionAliases.Entry(Seq("col"), Some(Seq("100%")), Path("100%").html)
+    )
+    val path: NioPath = NioFiles.createTempDirectory("cloudflare-encode-redirect")
+    try
+      val aliases: File = path.resolve(CollectionAliases.fileName).toFile
+      Files.write(aliases, CollectionAliases.json(table))
+      val location: String = workerLocation(aliases, "https://fixture.test/col/001")
+      assert(location == "https://fixture.test/100%25/001.html", location)
+    finally
+      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
+  }
+
+  test("decodedPathname keeps %2F inside one segment") {
+    val decoded: String = decodedPathnameJs("/col/foo%2Fbar")
+    assert(decoded == "/col/foo%2Fbar", decoded)
+    assert(parsePathJson(decoded) == """{"path":["col","foo%2Fbar"],"extension":null}""")
   }
 
   test("url.pathname decodes onto the raw alias prefix") {
@@ -342,6 +379,35 @@ final class CloudflareRewriteSpec extends AnyFunSuite:
         |""".stripMargin
     val lines: Array[String] = nodeScript(aliases, script, "ENCODED", encoded).split("\n", 2)
     (lines.head, if lines.length > 1 then lines(1) else "")
+
+  private def encodePathJs(path: String): String =
+    val script: String =
+      """import { encodePath } from "./rewrite.js";
+        |process.stdout.write(encodePath(process.env.PATHNAME));
+        |""".stripMargin
+    nodeScript(cloudflare("rewrite.js"), script, "PATHNAME", path)
+
+  private def decodedPathnameJs(pathname: String): String =
+    val script: String =
+      """import { decodedPathname } from "./rewrite.js";
+        |const decoded = decodedPathname(process.env.PATHNAME);
+        |process.stdout.write(decoded == null ? "" : String(decoded));
+        |""".stripMargin
+    nodeScript(cloudflare("rewrite.js"), script, "PATHNAME", pathname)
+
+  private def workerLocation(aliases: File, request: String): String =
+    // worker.js imports collection-aliases.json; drive the same steps here.
+    val driven: String =
+      """import { readFileSync } from "node:fs";
+        |import { decodedPathname, encodePath, redirectTarget } from "./rewrite.js";
+        |const aliases = JSON.parse(readFileSync(process.env.ALIASES, "utf8"));
+        |const url = new URL(process.env.REQUEST);
+        |const pathname = decodedPathname(url.pathname);
+        |const target = redirectTarget(pathname, aliases);
+        |if (target != null) url.pathname = encodePath(target);
+        |process.stdout.write(url.toString());
+        |""".stripMargin
+    nodeScript(aliases, driven, "REQUEST", request)
 
   private def parsePathJson(pathname: String): String =
     val script: String =

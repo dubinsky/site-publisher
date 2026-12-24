@@ -1,4 +1,4 @@
-import { decodedPathname, redirectTarget } from "./rewrite.js";
+import { decodedPathname, encodePath, redirectTarget } from "./rewrite.js";
 import aliases from "./collection-aliases.json";
 
 export default {
@@ -8,7 +8,7 @@ export default {
     if (pathname == null) return fetch(request);
     const target = redirectTarget(pathname, aliases);
     if (target == null) return fetch(request);
-    url.pathname = target;
+    url.pathname = encodePath(target);
     return Response.redirect(url.toString(), 301);
   }
 };
