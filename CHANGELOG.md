@@ -7,6 +7,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- The generator rejects a missing source directory, an extra positional argument,
+  and an unknown `--` flag.
+- A named-window page jumps to a fragment with `getElementById`, including ids
+  that contain `?`, `.`, `:`, or a leading digit.
+- A rewritten asset URL keeps its query string.
+- `/tags.html` keeps the space-to-hyphen slug and suffixes a colliding tag id.
+  Heading and glossary ids stay on the slug alone.
+- An inline footnote keeps a Markdown link in the note, and a lone backtick is
+  literal text.
 - A href, wiki-link target, alias, or permalink keeps a last-dot suffix in the name
   unless that suffix is a published file type.
   `[[Scala 3.5 notes]]`, a post titled `Scala 3.5 notes`, and permalink `/notes/v1.2b` resolve.
