@@ -410,6 +410,29 @@ final class MarkdownSpec extends AnyFunSuite:
     assert(finishedDump.contains("inner"), finishedDump)
   }
 
+  test("a Markdown link inside an inline footnote stays in the note") {
+    val xml: Xml.Element = process("See ^[see [Smith](https://x) p. 3].\n")
+    val dumped: String = render(xml)
+    assert(Footnote.linkIds(xml).size == 1, dumped)
+    val (notes, _) = harvest(xml)
+    val noteNodes: String = render(Xml.element(XmlElement.Span).setChildren(notes.values.head.nodes))
+    assert(noteNodes.contains("Smith"), noteNodes)
+    assert(noteNodes.contains("https://x"), noteNodes)
+    assert(noteNodes.contains("p. 3"), noteNodes)
+    assert(!dumped.contains("(https://x) p. 3]"), dumped)
+  }
+
+  test("a lone backtick inside an inline footnote is literal") {
+    val xml: Xml.Element = process("See ^[before ` after].\n")
+    val dumped: String = render(xml)
+    assert(Footnote.linkIds(xml).size == 1, dumped)
+    val (notes, _) = harvest(xml)
+    val noteNodes: String = render(Xml.element(XmlElement.Span).setChildren(notes.values.head.nodes))
+    assert(noteNodes.contains("before"), noteNodes)
+    assert(noteNodes.contains("after"), noteNodes)
+    assert(noteNodes.contains("`"), noteNodes)
+  }
+
   test("a ] inside backticks does not close an inline footnote") {
     val xml: Xml.Element = process("See ^[before `]` after].\n")
     val dumped: String = render(xml)
