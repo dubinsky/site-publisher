@@ -11,12 +11,12 @@ final class SiteOptionsSpec extends AnyFunSuite:
   private def parsed(args: String*): SiteOptions =
     SiteOptions.forArgs(args.toArray) match
       case Right(options) => options
-      case Left(flag) => fail(s"bad --$flag")
+      case Left(message) => fail(message)
 
   private def rejected(args: String*): String =
     SiteOptions.forArgs(args.toArray) match
-      case Left(flag) => flag
-      case Right(_) => fail("expected a bad flag")
+      case Left(message) => message
+      case Right(_) => fail("expected a rejected command line")
 
   test("positional source directory and defaults") {
     val options: SiteOptions = parsed("/path/to/source")
@@ -69,7 +69,7 @@ final class SiteOptionsSpec extends AnyFunSuite:
   }
 
   test("--pretty-print=yes is rejected") {
-    assert(rejected("/src", "--pretty-print=yes") == "pretty-print")
+    assert(rejected("/src", "--pretty-print=yes") == "bad --pretty-print")
   }
 
   test("--pretty-print=True is on") {
@@ -77,7 +77,7 @@ final class SiteOptionsSpec extends AnyFunSuite:
   }
 
   test("--log-level=loud is rejected") {
-    assert(rejected("/src", "--log-level=loud") == "log-level")
+    assert(rejected("/src", "--log-level=loud") == "bad --log-level")
   }
 
   test("--sentence-per-line=TRUE is on") {
@@ -100,7 +100,20 @@ final class SiteOptionsSpec extends AnyFunSuite:
   }
 
   test("a bad width is rejected") {
-    assert(rejected("/src", "--width") == "width")
+    assert(rejected("/src", "--width") == "bad --width")
+  }
+
+  test("a missing source directory is rejected") {
+    assert(rejected() == "missing source directory")
+    assert(rejected("--serve") == "missing source directory")
+  }
+
+  test("an extra positional argument is rejected") {
+    assert(rejected("/src", "/other") == "unexpected argument: /other")
+  }
+
+  test("an unknown -- flag is rejected") {
+    assert(rejected("/src", "--serv") == "unknown option --serv")
   }
 
   test("--pretty-print with --serve is rejected before a site is built") {

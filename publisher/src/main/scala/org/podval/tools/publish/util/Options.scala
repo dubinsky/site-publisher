@@ -9,7 +9,7 @@ final class Options(
   def positional(position: Int): String = positionalArgs(position)
 
   def positionals: List[String] = positionalArgs
-  
+
   private val options: List[(String, String)] = optionArgs.map(_.substring(2)).map: string =>
     val eqIndex = string.indexOf('=')
     if eqIndex != -1
@@ -20,6 +20,9 @@ final class Options(
     .find(_._1 == name)
     .map(_._2)
     .orElse(sys.env.get(s"${environmentVariablesPrefix}_${name.toUpperCase.replaceAll("-", "_")}"))
+
+  def unknown(allowed: Set[String]): Option[String] =
+    options.map(_._1).find(name => !allowed.contains(name))
   
   def booleanOption(name: String): Either[String, Boolean] =
     booleanOption(name, absent = false)

@@ -407,8 +407,8 @@ object Site:
 
   def main(args: Array[String]): Unit =
     SiteOptions.forArgs(args) match
-      case Left(flag) =>
-        Console.err.println(s"bad --$flag")
+      case Left(message) =>
+        Console.err.println(message)
         sys.exit(2)
       case Right(options) =>
         Site.rejectPrettyPrintWithServe(options)
