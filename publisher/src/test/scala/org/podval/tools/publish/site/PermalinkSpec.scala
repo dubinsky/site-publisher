@@ -78,7 +78,22 @@ final class PermalinkSpec extends AnyFunSuite:
         |---
         |Dated relative.
         |""".stripMargin,
-    "_posts/2026-08-01-hello.md" -> "Hello from a directory post.\n"
+    "_posts/2026-08-01-hello.md" -> "Hello from a directory post.\n",
+    "notes/dotted.md" ->
+      """---
+        |permalink: /notes/v1.2b
+        |---
+        |Dotted permalink.
+        |""".stripMargin,
+    "notes/titled.md" ->
+      """---
+        |title: Titled Post
+        |post: true
+        |post-title: Scala 3.5 notes
+        |date: 2026-07-04
+        |---
+        |Dotted post title.
+        |""".stripMargin
   )
 
   test("absolute permalink, auto-post, and _posts are posts; a relative permalink is an error") {
@@ -123,6 +138,12 @@ final class PermalinkSpec extends AnyFunSuite:
       assert(autoRefresh.contains("/notes/same-name.html"), autoRefresh)
       val aboutRefresh: String = html(target, "about-page.html")
       assert(aboutRefresh.contains("/about.html"), aboutRefresh)
+      val dottedRefresh: String = html(target, "notes/v1.2b.html")
+      assert(dottedRefresh.contains("/notes/dotted.html"), dottedRefresh)
+      assert(!File(target, "notes/v1.html").isFile)
+      val titledRefresh: String = html(target, "2026/07/04/Scala 3.5 notes.html")
+      assert(titledRefresh.contains("/notes/titled.html"), titledRefresh)
+      assert(!File(target, "2026/07/04/Scala 3.html").isFile)
 
       val posts: String = html(target, "posts.html")
       assert(posts.contains("/notes/custom.html"), posts)

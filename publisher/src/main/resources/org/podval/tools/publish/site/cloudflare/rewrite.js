@@ -16,6 +16,16 @@ export function decodedPathname(pathname) {
   }
 }
 
+// Same set as org.podval.tools.publish.path.Href.publishedExtensions.
+const publishedExtensions = new Set([
+  "html", "md", "markdown", "adoc", "asciidoc", "xml",
+  "jpg", "jpeg", "png", "gif", "webp", "svg", "ico",
+  "ogg", "mp3", "wav", "m4a", "mp4", "webm", "ogv", "m4v", "pdf",
+  "json", "txt", "css", "js",
+  "yaml", "yml",
+  "pgp", "gpg", "pub"
+]);
+
 export function parsePath(pathname) {
   const segments = String(pathname).split("/").map((s) => s.trim()).filter((s) => s.length > 0);
   if (segments.length === 0) return { path: [], extension: null };
@@ -25,7 +35,13 @@ export function parsePath(pathname) {
   const ext = last.slice(dot + 1);
   // Empty (`foo.`) and digit-only (`255.2`) suffixes stay in the name.
   // ASCII digits on purpose: `255.٢` is one name in Scala and an extension here.
-  if (ext.length === 0 || [...ext].every((c) => c >= "0" && c <= "9")) {
+  // An ASCII suffix that is not a published file type stays in the name (`v1.2b`, `Scala 3.5 notes`).
+  const ascii = [...ext].every((c) => c.charCodeAt(0) <= 0x7f);
+  if (
+    ext.length === 0 ||
+    [...ext].every((c) => c >= "0" && c <= "9") ||
+    (ascii && !publishedExtensions.has(ext.toLowerCase()))
+  ) {
     return { path: segments, extension: null };
   }
   return { path: [...segments.slice(0, -1), last.slice(0, dot)], extension: ext };
