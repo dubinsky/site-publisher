@@ -33,13 +33,28 @@ final class Tags(site: Site) extends SyntheticMarkupPage(site, Path("tags").html
     .distinct
     .sorted
 
+  // Space-to-hyphen slug, then a numeric suffix when two tags share that slug.
+  private lazy val tagIds: Map[String, String] =
+    tagsAll.foldLeft(Map.empty[String, String] -> Set.empty[String]):
+      case ((ids, used), tag) =>
+        val id: String = unusedId(IdGenerator.toId(tag), used)
+        (ids.updated(tag, id), used + id)
+    ._1
+
+  private def unusedId(base: String, used: Set[String]): String =
+    if !used.contains(base) then base
+    else Iterator.from(2).map(n => s"$base-$n").dropWhile(used.contains).next()
+
+  private def tagId(tag: String): String =
+    tagIds.getOrElse(tag, IdGenerator.toId(tag))
+
   private def withTag(tag: String): List[Page] = markupPages
     .filter(indexedTags(_).contains(tag))
     .sortBy(_.title)
 
   def tagRef(tag: String): Xml.Element = a(
     className := "page-tag",
-    href := UrlPath.encodeUrl(path.toString, Some(IdGenerator.toId(tag))),
+    href := UrlPath.encodeUrl(path.toString, Some(tagId(tag))),
     Icon.tag.html,
     tag
   )
@@ -52,7 +67,7 @@ final class Tags(site: Site) extends SyntheticMarkupPage(site, Path("tags").html
       h2(Messages.text("pages.byTag")),
       ul(tagsAll.map(tag =>
         li(
-          h3(className := "page-tag", id := IdGenerator.toId(tag), tag),
+          h3(className := "page-tag", id := tagId(tag), tag),
           Page.pageList(withTag(tag), cls = Some("post-link"))
         )
       ))
