@@ -2,7 +2,7 @@ package org.podval.tools.publish.page
 
 import org.podval.tools.publish.markup.{PlainText, SearchQuery, TaskQuery, TeiDate}
 import org.podval.tools.publish.path.{Path, UrlPath}
-import org.podval.tools.publish.site.Site
+import org.podval.tools.publish.site.{CollectionAliases, Site}
 import org.podval.tools.publish.util.{Icon, Json}
 import org.podval.xml.Xml
 import java.nio.charset.StandardCharsets
@@ -20,7 +20,7 @@ object SearchJson:
   private[publish] final case class TaskBit(text: String, done: Boolean)
 
   private[publish] final class Record(
-    val href: String,
+    val href: Path,
     val title: String,
     val kind: SearchKind,
     val date: String,
@@ -31,29 +31,32 @@ object SearchJson:
     val lang: String,
     val text: String,
     val fileName: String,
-    val source: String,
+    val source: Option[Path],
     val tags: Seq[String],
     val tasks: Seq[TaskBit],
     val target: Option[String]
   )
 
   def collect(site: Site, tasks: Seq[TaskQuery.Listed]): Seq[Record] =
-    site.pages.pages.flatMap(page => asRecord(page, tasks)).sortBy(_.href)
+    site.pages.pages.flatMap(page => asRecord(page, tasks)).sortBy(_.href.toString)
 
   def hit(record: Record): SearchQuery.Hit =
     SearchQuery.Hit(
       tokens = SearchQuery.tokens(record.text),
       tags = record.tags,
       fileName = record.fileName,
-      sourcePath = record.source,
+      sourcePath = record.source.map(_.toString).getOrElse(""),
       tasks = record.tasks.map(task => SearchQuery.TaskText(SearchQuery.tokens(task.text), task.done))
     )
+
+  def publicHref(site: Site, record: Record): String =
+    CollectionAliases.canonicalPath(record.href, site.pages.collectionAliasEntries).written
 
   def emit(site: Site): String =
     val records: Seq[Record] = site.queryBlock.records
     val characters: Int = records.map(_.text.length).sum
     val json: String =
-      Json.obj(Seq("version" -> version.toString, "records" -> Json.arr(records.map(recordJson))))
+      Json.obj(Seq("version" -> version.toString, "records" -> Json.arr(records.map(record => recordJson(site, record)))))
     val bytes: Int = json.getBytes(StandardCharsets.UTF_8).length
     site.log.info(s"search: ${records.size} records, $characters characters, $bytes bytes → $path")
     if characters > warnCharacters then
@@ -66,7 +69,7 @@ object SearchJson:
     GraphOwner.included(page, page.site.config.search.excludePathPrefixes)
       .filterNot(_.isReading)
       .flatMap: owner =>
-        val href: String = owner.publishedPath.toString
+        val href: Path = owner.publishedPath
         recordOf(owner, tasks.filter(_.href == href))
 
   private def recordOf(page: FullMarkupPage, tasks: Seq[TaskQuery.Listed]): Option[Record] =
@@ -111,7 +114,7 @@ object SearchJson:
     val (date, years) = whenOf(page, kind)
     val (archive, archiveLabel) = archiveOf(page)
     Record(
-      href = page.publicPath,
+      href = page.publishedPath,
       title = page.title,
       kind = kind,
       date = date,
@@ -122,7 +125,7 @@ object SearchJson:
       lang = langOf(page),
       text = text,
       fileName = fileLabel(page),
-      source = page.sourcePath.map(_.toString).getOrElse(""),
+      source = page.sourcePath,
       tags = page.tags,
       tasks = tasks.map(task => TaskBit(task.text, task.done)),
       target = NamedWindows.targetAttr(page)
@@ -162,9 +165,9 @@ object SearchJson:
   private def archivePage(page: Page): Option[Page] =
     rootStore(page).flatMap(root => StoreTree.archiveUnder(page, root))
 
-  private def recordJson(record: Record): String =
+  private def recordJson(site: Site, record: Record): String =
     val fields: Seq[(String, String)] = Seq(
-      "href" -> Json.string(UrlPath.encodePath(record.href)),
+      "href" -> Json.string(UrlPath.encodePath(publicHref(site, record))),
       "title" -> Json.string(record.title),
       "kind" -> Json.string(record.kind.token),
       "date" -> Json.string(record.date),
@@ -175,7 +178,7 @@ object SearchJson:
       "lang" -> Json.string(record.lang),
       "text" -> Json.string(record.text),
       "file" -> Json.string(record.fileName),
-      "source" -> Json.string(record.source),
+      "source" -> Json.string(record.source.map(_.toString).getOrElse("")),
       "tags" -> Json.arr(record.tags.map(Json.string)),
       "tasks" -> Json.arr(record.tasks.map(taskJson))
     ) ++ record.target.toList.map(name => "target" -> Json.string(name))

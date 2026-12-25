@@ -73,6 +73,8 @@ object Categories:
     seen: Set[Page]
   ): (List[CategoryLink], Set[Page]) =
     target match
+      case CategoryTarget.Blank(_) =>
+        (acc, seen)
       case CategoryTarget.Unparsed(raw) =>
         unresolved(site, from, raw)
         (acc, seen)

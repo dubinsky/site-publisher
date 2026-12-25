@@ -2,6 +2,7 @@ package org.podval.tools.publish.util
 
 import scala.jdk.CollectionConverters.IterableHasAsScala
 import scala.util.control.NonFatal
+import org.podval.tools.publish.path.Path
 import org.eclipse.jgit.api.Git as JGit
 import org.eclipse.jgit.lib.{Constants, Repository, SymbolicRef}
 import org.eclipse.jgit.revwalk.RevWalk
@@ -32,10 +33,10 @@ final class Git(sourceDirectory: File) extends AutoCloseable:
 
   // Equivalent to running: git log -1 -- path/to/file
   // `filePath` is the site source path (`/index.md`). The log path is relative to the work tree.
-  def modificationDate(filePath: String): Option[Instant] = opened.flatMap: opened =>
+  def modificationDate(filePath: Path): Option[Instant] = opened.flatMap: opened =>
     // A shallow clone reports the grafted tip for every path, so lastmod would be identical.
     Option.when(!Git.shallow(opened.repo)):
-      val relative: String = Git.repoRelative(opened.prefix, filePath)
+      val relative: String = Git.repoRelative(opened.prefix, filePath.toString)
       Option.when(relative.nonEmpty)(relative).flatMap: path =>
         opened.git.log
           .addPath(path)
@@ -47,19 +48,19 @@ final class Git(sourceDirectory: File) extends AutoCloseable:
     .flatten
 
   /** Branch tip. Header icon. None when origin is not GitHub, the branch cannot be named, or the path is empty. */
-  def blobUrl(sourcePath: String): Option[String] =
+  def blobUrl(sourcePath: Path): Option[String] =
     opened.flatMap(opened => Git.branchOf(opened.repo)).flatMap(ref => refBlobUrl(sourcePath, ref))
 
   /** Build HEAD. Citation tail and TEI ptr. None when there is no HEAD, origin is not GitHub, or the path is empty.
     * Does not require a branch name. The SHA is `head`, not `modificationDate`.
     * Full `commit.getName`, never abbreviated.
     */
-  def commitBlobUrl(sourcePath: String): Option[String] =
+  def commitBlobUrl(sourcePath: Path): Option[String] =
     head.map(_.sha).flatMap(sha => refBlobUrl(sourcePath, sha))
 
-  private def refBlobUrl(sourcePath: String, ref: String): Option[String] =
+  private def refBlobUrl(sourcePath: Path, ref: String): Option[String] =
     opened.flatMap: opened =>
-      val relative: String = Git.repoRelative(opened.prefix, sourcePath)
+      val relative: String = Git.repoRelative(opened.prefix, sourcePath.toString)
       for
         web <- Git.githubWeb(Git.originUrl(opened.repo))
         if relative.nonEmpty && ref.nonEmpty

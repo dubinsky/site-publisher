@@ -9,7 +9,7 @@ import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
 
 final class Tags(site: Site) extends SyntheticMarkupPage(site, Path("tags").html):
-  override def participation: PageParticipation = PageParticipation(listedInDirectory = true)
+  override def participation: PageParticipation = PageParticipation.Listed
 
   override def titleDefault: String =
     given Language.Spec = site.languageSpec

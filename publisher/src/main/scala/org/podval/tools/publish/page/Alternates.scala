@@ -64,25 +64,24 @@ object Alternates:
 
   /** After the scan, once every source page and its published path exist. */
   def build(site: Site): Index =
-    val authored: Seq[MarkupPage] = site.pages.pages.collect:
-      case page: MarkupPage if page.source.isDefined => page
+    val authored: Seq[(MarkupPage, Path)] = site.pages.pages.collect:
+      case page: MarkupPage => page.sourcePath.map(source => (page, source))
+    .flatten
     // Agreement is reported while reading. Do it before `throwIfErrors`.
-    authored.foreach(_.lang)
+    authored.foreach(_._1.lang)
 
-    val clusters: Seq[Cluster] = authored.flatMap: original =>
-      val source: Path = original.sourcePath.get
+    val clusters: Seq[Cluster] = authored.flatMap: (original, source) =>
       if suffixCode(source).isDefined || alternateDirectoryLanguage(source).isDefined then None
       else
-        val suffixes: Seq[MarkupPage] = authored.filter: page =>
-          page.sourcePath.exists(other => isSuffixSibling(source, other))
-        val directories: Seq[MarkupPage] = authored.filter: page =>
-          page.sourcePath.exists(other => isDirectorySibling(source, other))
+        val suffixes: Seq[(MarkupPage, Path)] = authored.filter: (_, other) =>
+          isSuffixSibling(source, other)
+        val directories: Seq[(MarkupPage, Path)] = authored.filter: (_, other) =>
+          isDirectorySibling(source, other)
         val tagged: Seq[(MarkupPage, String, Option[Language])] =
-          suffixes.flatMap: page =>
-            val parsed: FileName = FileName(page.sourcePath.get.fileName)
-            parsed.lang.map(language => (page, language.name, Some(language)))
-          ++ directories.flatMap: page =>
-            alternateDirectoryLanguage(page.sourcePath.get).map(language => (page, language.name, Some(language)))
+          suffixes.flatMap: (page, other) =>
+            FileName(other.fileName).lang.map(language => (page, language.name, Some(language)))
+          ++ directories.flatMap: (page, other) =>
+            alternateDirectoryLanguage(other).map(language => (page, language.name, Some(language)))
         val collapsed: Seq[Member] = dedupe(site, tagged.distinctBy(_._1))
         val (clashes: Seq[Member], kept: Seq[Member]) = collapsed.partition(_.code == original.lang)
         reportCodeClash(site, original, clashes)

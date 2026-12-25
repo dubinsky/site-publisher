@@ -188,8 +188,8 @@ final class StoreIndexesSpec extends AnyFunSuite:
       assert(derzhavinResolved.hop.map(_.selector) != StoreTree.by(derzhavinResolved.page).map(_.selector))
       val rgada = root.store.flatMap(_.boundChildren.find(_.store.exists(content =>
         content.alias match
-          case StoreIndex.ParsedAlias.Good(file) => file.name == "rgada"
-          case StoreIndex.ParsedAlias.Absent | StoreIndex.ParsedAlias.Bad(_) => false
+          case StoreIndex.ParsedFile.Good(file) => file.name == "rgada"
+          case StoreIndex.ParsedFile.Absent | StoreIndex.ParsedFile.Bad(_) => false
       )))
       assert(rgada.isDefined)
       assert(tree.resolve("/rgada").last.names.hasName("РГАДА"))
@@ -661,8 +661,8 @@ final class StoreIndexesSpec extends AnyFunSuite:
 
       val keep: Page = page("/keep.xml")
       keep.store.get.alias match
-        case StoreIndex.ParsedAlias.Good(file) => assert(file.name == "file.1")
-        case StoreIndex.ParsedAlias.Absent | StoreIndex.ParsedAlias.Bad(_) =>
+        case StoreIndex.ParsedFile.Good(file) => assert(file.name == "file.1")
+        case StoreIndex.ParsedFile.Absent | StoreIndex.ParsedFile.Bad(_) =>
           fail(keep.store.get.alias.toString)
       assert(table.exists(_.from == Seq("file.1")), table.map(_.from).toString)
       assert(!table.exists(_.from == Seq("file")), table.map(_.from).toString)
@@ -671,8 +671,8 @@ final class StoreIndexesSpec extends AnyFunSuite:
 
       val pad: Page = page("/pad.xml")
       pad.store.get.alias match
-        case StoreIndex.ParsedAlias.Good(file) => assert(file.name == "col")
-        case StoreIndex.ParsedAlias.Absent | StoreIndex.ParsedAlias.Bad(_) =>
+        case StoreIndex.ParsedFile.Good(file) => assert(file.name == "col")
+        case StoreIndex.ParsedFile.Absent | StoreIndex.ParsedFile.Bad(_) =>
           fail(pad.store.get.alias.toString)
       val col: Seq[CollectionAliases.Entry] = table.filter(_.from == Seq("col"))
       assert(col.map(_.index) == Seq(pad.path), table.map(entry => entry.from -> entry.index).toString)
@@ -681,8 +681,8 @@ final class StoreIndexesSpec extends AnyFunSuite:
       val strip: Page = page("/strip.xml")
       assert(strip.path.file(site.targetDirectory).isFile, strip.path.toString)
       strip.store.get.alias match
-        case StoreIndex.ParsedAlias.Bad(text) => assert(text == "col.v2")
-        case StoreIndex.ParsedAlias.Absent | StoreIndex.ParsedAlias.Good(_) =>
+        case StoreIndex.ParsedFile.Bad(text) => assert(text == "col.v2")
+        case StoreIndex.ParsedFile.Absent | StoreIndex.ParsedFile.Good(_) =>
           fail(strip.store.get.alias.toString)
       assert(!table.exists(_.from == Seq("col.v2")), table.map(_.from).toString)
       assert(site.pages.rewriteRequest(Path.fromHref("/col")).contains(pad.path))
@@ -694,8 +694,8 @@ final class StoreIndexesSpec extends AnyFunSuite:
       Seq("/slash.xml" -> "a/b", "/dot.xml" -> ".", "/dots.xml" -> "..").foreach: (source, text) =>
         val bad: Page = page(source)
         bad.store.get.alias match
-          case StoreIndex.ParsedAlias.Bad(found) => assert(found == text)
-          case StoreIndex.ParsedAlias.Absent | StoreIndex.ParsedAlias.Good(_) =>
+          case StoreIndex.ParsedFile.Bad(found) => assert(found == text)
+          case StoreIndex.ParsedFile.Absent | StoreIndex.ParsedFile.Good(_) =>
             fail(bad.store.get.alias.toString)
         assert(times(s"alias '$text' is not a file name") == 1, errors)
       Seq(".", "..", "a", "b").foreach: segment =>
@@ -703,14 +703,14 @@ final class StoreIndexesSpec extends AnyFunSuite:
         assert(site.pages.rewriteRequest(Path.fromHref("/" + segment)).isEmpty)
 
       page("/blank.xml").store.get.alias match
-        case StoreIndex.ParsedAlias.Absent => ()
+        case StoreIndex.ParsedFile.Absent => ()
         case other => fail(other.toString)
       assert(rows("/blank.xml").forall(!_.contains("alias '")), errors)
 
       val nest: Page = page("/nest.xml")
       assert(nest.store.get.boundChildren.exists(_.sourcePath.exists(_.toString == "/nest/child.xml")))
       page("/nest/child.xml").store.get.alias match
-        case StoreIndex.ParsedAlias.Absent => ()
+        case StoreIndex.ParsedFile.Absent => ()
         case other => fail(other.toString)
       assert(!errors.contains("collection alias is empty"), errors)
   }

@@ -1,5 +1,6 @@
 package org.podval.tools.publish.markup
 
+import org.podval.tools.publish.path.Path
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 import java.util.Locale
@@ -16,7 +17,7 @@ object TaskQuery:
     done: Boolean,
     due: Option[LocalDate],
     priority: Int,
-    href: String
+    href: Path
   )
 
   private val duePattern = "📅\\s*(\\d{4}-\\d{2}-\\d{2})".r

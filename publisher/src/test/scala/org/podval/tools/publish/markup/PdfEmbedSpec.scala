@@ -30,8 +30,7 @@ final class PdfEmbedSpec extends AnyFunSuite:
   test("fromRef with page and height") {
     val target: WikiLink.Target = WikiLink.Target(
       transclude = true,
-      path = "sample.pdf",
-      fragment = Some("page=2&height=480"),
+      target = WikiLink.Ref("sample.pdf", Some("page=2&height=480")),
       pixels = None,
       title = Some("Handout")
     )
@@ -44,7 +43,7 @@ final class PdfEmbedSpec extends AnyFunSuite:
     assert(dumped.contains("Open PDF: Handout"), dumped)
     assert(dumped.contains("--pdf-embed-height: 480px"), dumped)
     val px: Xml.Element = PdfEmbed.fromRef(
-      target.copy(fragment = Some("page=2&height=480px")),
+      target.copy(target = target.target.copy(fragment = Some("page=2&height=480px"))),
       Xml.element(XmlElement.A)
     )
     assert(render(px).contains("--pdf-embed-height: 480px"), render(px))
@@ -146,8 +145,7 @@ final class PdfEmbedSpec extends AnyFunSuite:
     val reporter: RecordingReporter = RecordingReporter()
     val target: WikiLink.Target = WikiLink.Target(
       transclude = true,
-      path = "sample.pdf",
-      fragment = Some("page=0&height=10em"),
+      target = WikiLink.Ref("sample.pdf", Some("page=0&height=10em")),
       pixels = None,
       title = None
     )

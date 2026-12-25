@@ -156,13 +156,11 @@ object MentionsJson:
   private def filesOf(page: Page): Seq[(EntityList, Path)] = page match
     case list: EntityListPage if list.spec.kind == EntityKind.Person =>
       Seq(list.spec -> jsonPath(list.catalog, list.spec))
-    case _ if page.doc.exists(_.asEntityLists.isDefined) =>
-      val index = page.doc.flatMap(_.asEntityLists).get.index
-      EntityLists.kept(index, page.site.pages.pages).collect:
-        case (spec, _) if spec.kind == EntityKind.Person =>
-          spec -> jsonPath(page, spec)
     case _ =>
-      Seq.empty
+      page.doc.flatMap(_.asEntityLists).toSeq.flatMap: lists =>
+        EntityLists.kept(lists.index, page.site.pages.pages).collect:
+          case (spec, _) if spec.kind == EntityKind.Person =>
+            spec -> jsonPath(page, spec)
 
   /** A place or org list page is not a catalog, and it does not advertise the note. */
   private def noteOf(page: Page): Option[Page] =

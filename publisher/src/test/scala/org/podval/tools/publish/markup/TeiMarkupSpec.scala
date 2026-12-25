@@ -253,7 +253,7 @@ final class TeiMarkupSpec extends AnyFunSuite:
     val bad: Seq[StoreListing.BadSelector] =
       index.listings.collect { case row: StoreListing.BadSelector => row }
     assert(bad.map(row => (row.file.name, row.selector)) == Seq(("derzhavin.xml", "a/b")), bad)
-    assert(index.parsedSelector == StoreIndex.ParsedSelector.Bad("a/b"), index.parsedSelector)
+    assert(index.parsedSelector == StoreIndex.ParsedFile.Bad("a/b"), index.parsedSelector)
     assert(index.laterSelectorFailures.isEmpty, index.laterSelectorFailures)
     assert(index.selector.isEmpty, index.selector)
   }
@@ -270,7 +270,7 @@ final class TeiMarkupSpec extends AnyFunSuite:
     assert(members.map(_.selector.map(_.name)) == Seq(Some("book")), members)
     assert(index.selector.exists(_.name == "book"), index.selector)
     index.parsedSelector match
-      case StoreIndex.ParsedSelector.Good(file) => assert(file.name == "book", file.name)
+      case StoreIndex.ParsedFile.Good(file) => assert(file.name == "book", file.name)
       case other => fail(other.toString)
     assert(index.laterSelectorFailures.isEmpty, index.laterSelectorFailures)
   }
@@ -287,7 +287,7 @@ final class TeiMarkupSpec extends AnyFunSuite:
     assert(members.map(_.file.name) == Seq("derzhavin.xml"), members)
     assert(members.map(_.selector.map(_.name)) == Seq(None), members)
     assert(index.selector.isEmpty, index.selector)
-    assert(index.parsedSelector == StoreIndex.ParsedSelector.Absent, index.parsedSelector)
+    assert(index.parsedSelector == StoreIndex.ParsedFile.Absent, index.parsedSelector)
     assert(index.laterSelectorFailures.isEmpty, index.laterSelectorFailures)
   }
 
@@ -298,7 +298,7 @@ final class TeiMarkupSpec extends AnyFunSuite:
         |  <by selector="a/b"/>
         |</store>""".stripMargin
     )).get
-    assert(index.parsedSelector == StoreIndex.ParsedSelector.Absent, index.parsedSelector)
+    assert(index.parsedSelector == StoreIndex.ParsedFile.Absent, index.parsedSelector)
     assert(index.laterSelectorFailures == Seq("a/b"), index.laterSelectorFailures)
     assert(index.selector.isEmpty, index.selector)
   }
@@ -316,7 +316,7 @@ final class TeiMarkupSpec extends AnyFunSuite:
     )).get
     assert(StoreListing.members(index.listings).isEmpty, index.listings)
     assert(index.listings.collect { case row: StoreListing.BadSelector => row.file.name } == Seq("a.xml", "b.xml"))
-    assert(index.parsedSelector == StoreIndex.ParsedSelector.Bad("a/b"), index.parsedSelector)
+    assert(index.parsedSelector == StoreIndex.ParsedFile.Bad("a/b"), index.parsedSelector)
     assert(index.laterSelectorFailures == Seq("a/b"), index.laterSelectorFailures)
     assert(index.selector.isEmpty, index.selector)
   }
@@ -324,7 +324,7 @@ final class TeiMarkupSpec extends AnyFunSuite:
   test("a bare bad by records the selector and adds no listing row") {
     val index: StoreIndex = StoreIndex(parse("""<store><by selector=".."/></store>""")).get
     assert(index.listings.isEmpty, index.listings)
-    assert(index.parsedSelector == StoreIndex.ParsedSelector.Bad(".."), index.parsedSelector)
+    assert(index.parsedSelector == StoreIndex.ParsedFile.Bad(".."), index.parsedSelector)
     assert(index.laterSelectorFailures.isEmpty, index.laterSelectorFailures)
     assert(index.selector.isEmpty, index.selector)
   }
@@ -334,7 +334,7 @@ final class TeiMarkupSpec extends AnyFunSuite:
     assert(index.selector.exists(_.name == "book"), index.selector)
     assert(index.listings.isEmpty, index.listings)
     index.parsedSelector match
-      case StoreIndex.ParsedSelector.Good(file) => assert(file.name == "book", file.name)
+      case StoreIndex.ParsedFile.Good(file) => assert(file.name == "book", file.name)
       case other => fail(other.toString)
     assert(index.laterSelectorFailures.isEmpty, index.laterSelectorFailures)
   }
@@ -381,37 +381,31 @@ final class TeiMarkupSpec extends AnyFunSuite:
 
   test("store and collection harvest optional alias") {
     val store: StoreIndex = StoreIndex(parse("""<store alias="rgada"><title>x</title></store>""")).get
-    assert(store.alias.contains("rgada"))
     store.parsedAlias match
-      case StoreIndex.ParsedAlias.Good(file) => assert(file.name == "rgada")
-      case StoreIndex.ParsedAlias.Absent | StoreIndex.ParsedAlias.Bad(_) =>
+      case StoreIndex.ParsedFile.Good(file) => assert(file.name == "rgada")
+      case StoreIndex.ParsedFile.Absent | StoreIndex.ParsedFile.Bad(_) =>
         fail(store.parsedAlias.toString)
     assert(!store.isCollection)
     val collection: StoreIndex = StoreIndex(parse("""<collection n="3140"><title>x</title></collection>""")).get
-    assert(collection.alias.isEmpty)
-    assert(collection.parsedAlias == StoreIndex.ParsedAlias.Absent)
+    assert(collection.parsedAlias == StoreIndex.ParsedFile.Absent)
     assert(collection.isCollection)
 
     val empty: StoreIndex = StoreIndex(parse("""<store alias=""/>""")).get
-    assert(empty.alias.contains(""))
-    assert(empty.parsedAlias == StoreIndex.ParsedAlias.Absent)
+    assert(empty.parsedAlias == StoreIndex.ParsedFile.Absent)
     val spaces: StoreIndex = StoreIndex(parse("""<store alias="   "/>""")).get
-    assert(spaces.alias.contains("   "))
-    assert(spaces.parsedAlias == StoreIndex.ParsedAlias.Absent)
+    assert(spaces.parsedAlias == StoreIndex.ParsedFile.Absent)
 
     val padded: StoreIndex = StoreIndex(parse("""<store alias="  rgada  "/>""")).get
-    assert(padded.alias.contains("  rgada  "))
     padded.parsedAlias match
-      case StoreIndex.ParsedAlias.Good(file) => assert(file.name == "rgada")
-      case StoreIndex.ParsedAlias.Absent | StoreIndex.ParsedAlias.Bad(_) =>
+      case StoreIndex.ParsedFile.Good(file) => assert(file.name == "rgada")
+      case StoreIndex.ParsedFile.Absent | StoreIndex.ParsedFile.Bad(_) =>
         fail(padded.parsedAlias.toString)
 
     Seq("file.1", "255.2", "foo.", ".svg", "lvia1799-2", "col.v2.3").foreach: name =>
       val index: StoreIndex = StoreIndex(parse(s"""<store alias="$name"/>""")).get
-      assert(index.alias.contains(name), index.alias)
       index.parsedAlias match
-        case StoreIndex.ParsedAlias.Good(file) => assert(file.name == name, index.parsedAlias)
-        case StoreIndex.ParsedAlias.Absent | StoreIndex.ParsedAlias.Bad(_) =>
+        case StoreIndex.ParsedFile.Good(file) => assert(file.name == name, index.parsedAlias)
+        case StoreIndex.ParsedFile.Absent | StoreIndex.ParsedFile.Bad(_) =>
           fail(index.parsedAlias.toString)
 
     Seq(".", "..", "a/b", "col.v2", "file.svg", "a.b.c").foreach: name =>
@@ -420,26 +414,23 @@ final class TeiMarkupSpec extends AnyFunSuite:
       )).get
       assert(index.isCollection)
       assert(index.titles.exists(_.getText.contains("kept")), index.titles.map(_.getText))
-      assert(index.alias.contains(name), index.alias)
       index.parsedAlias match
-        case StoreIndex.ParsedAlias.Bad(text) => assert(text == name, index.parsedAlias)
-        case StoreIndex.ParsedAlias.Absent | StoreIndex.ParsedAlias.Good(_) =>
+        case StoreIndex.ParsedFile.Bad(text) => assert(text == name, index.parsedAlias)
+        case StoreIndex.ParsedFile.Absent | StoreIndex.ParsedFile.Good(_) =>
           fail(index.parsedAlias.toString)
   }
 
-  test("alias decode keeps the raw attribute") {
+  test("alias decode keeps the parsed file") {
     val padded: StoreIndex = StoreIndex(parse("""<store alias="  rgada  "/>""")).get
-    assert(padded.alias.contains("  rgada  "), padded.alias)
     padded.parsedAlias match
-      case StoreIndex.ParsedAlias.Good(file) => assert(file.name == "rgada")
-      case StoreIndex.ParsedAlias.Absent | StoreIndex.ParsedAlias.Bad(_) =>
+      case StoreIndex.ParsedFile.Good(file) => assert(file.name == "rgada")
+      case StoreIndex.ParsedFile.Absent | StoreIndex.ParsedFile.Bad(_) =>
         fail(padded.parsedAlias.toString)
 
     val dotted: StoreIndex = StoreIndex(parse("""<store alias="col.v2"/>""")).get
-    assert(dotted.alias.contains("col.v2"), dotted.alias)
     dotted.parsedAlias match
-      case StoreIndex.ParsedAlias.Bad(text) => assert(text == "col.v2")
-      case StoreIndex.ParsedAlias.Absent | StoreIndex.ParsedAlias.Good(_) =>
+      case StoreIndex.ParsedFile.Bad(text) => assert(text == "col.v2")
+      case StoreIndex.ParsedFile.Absent | StoreIndex.ParsedFile.Good(_) =>
         fail(dotted.parsedAlias.toString)
   }
 

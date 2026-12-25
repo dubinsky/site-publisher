@@ -16,7 +16,7 @@ final class ChunkedMarkupPage(
   markupPage.site,
   markupPage.path.add(name).html
 ):
-  override def participation: PageParticipation = PageParticipation(listedInDirectory = true)
+  override def participation: PageParticipation = PageParticipation.Listed
 
   override def markupContent: Option[Xml.Element] = markupPage.markupContent(
     sectionId = sectionId,

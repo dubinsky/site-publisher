@@ -183,8 +183,8 @@ final class CitationSpec extends AnyFunSuite:
     withSite: (site, target) =>
       val casePage: Page = site.pages.pages.find(_.store.exists(content =>
         content.alias match
-          case StoreIndex.ParsedAlias.Good(file) => file.name == "niab57"
-          case StoreIndex.ParsedAlias.Absent | StoreIndex.ParsedAlias.Bad(_) => false
+          case StoreIndex.ParsedFile.Good(file) => file.name == "niab57"
+          case StoreIndex.ParsedFile.Absent | StoreIndex.ParsedFile.Bad(_) => false
       )).get
       assert(casePage.publishedPath.toString == "/archive/niab/fund/2640/inventory/1/case/57/index.html")
       assert(ArchivePath.collectionAddress(casePage) == address)
@@ -216,8 +216,8 @@ final class CitationSpec extends AnyFunSuite:
 
       val book: Page = site.pages.pages.find(_.store.exists(content =>
         content.alias match
-          case StoreIndex.ParsedAlias.Good(file) => file.name == "dubnov"
-          case StoreIndex.ParsedAlias.Absent | StoreIndex.ParsedAlias.Bad(_) => false
+          case StoreIndex.ParsedFile.Good(file) => file.name == "dubnov"
+          case StoreIndex.ParsedFile.Absent | StoreIndex.ParsedFile.Bad(_) => false
       )).get
       assert(book.store.exists(_.isInstanceOf[CollectionContent]))
       assert(!book.publishedPath.toString.contains("/dubnov/"), book.publishedPath.toString)

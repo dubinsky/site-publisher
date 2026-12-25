@@ -414,6 +414,15 @@ Rejected names are dropped.
 Pretty-print does not re-encode store membership, so a `<file>` authored inside `<by>` stays there.
 `XmlCodec.Include` and `XmlName.isInclude` are unchanged.
 
+### Site config strings
+
+`Config.decode` trims every string scalar.
+Required keys are `title`, `description`, `domain`, `author`, and `email`.
+A present optional key is not treated as omitted when the value is blank.
+`timezone`, `favicon`, `lang`, `tei-default-calendar`, and `facsimiles-url` follow that rule.
+`Attribution` and `License` store the trimmed name.
+`paginate-posts` is a positive integer when the key is present.
+
 ### Site domain
 
 `_site_config.yml` `domain` is the site's hostname, such as `www.alter-rebbe.org` or `alter-rebbe.org`.
@@ -421,7 +430,9 @@ Pretty-print does not re-encode store membership, so a `<file>` authored inside 
 The `www` label is part of the host when it is written.
 The site is that host's root.
 The field has no scheme and no path.
-Surrounding space is an error, and so is a blank value.
+Every `_site_config.yml` string scalar is trimmed.
+A required field that is blank after trim is an error, and so is an optional key that is present and blank after trim.
+A blank `domain` is that error.
 So is a scheme, a port, a user, a path, a query, a fragment, or a name with no dot.
 Parsing `https://` plus the value must yield that host and nothing else.
 The spelling in the file is kept.

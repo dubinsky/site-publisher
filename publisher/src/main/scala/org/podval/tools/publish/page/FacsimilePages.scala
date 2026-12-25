@@ -3,6 +3,7 @@ package org.podval.tools.publish.page
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup.{Figure, Messages, Pb}
 import org.podval.tools.publish.path.{Path, UrlPath}
+import org.podval.tools.publish.site.HttpUrl
 import org.podval.xml.{CssClass, Xml, XmlAttribute, XmlElement}
 
 /** Per-document facsimile viewer: JPEG URLs and scroller XML. `pb` hrefs are filled at render. */
@@ -55,8 +56,13 @@ object FacsimilePages:
           sibling.baseName == base
       .headOption.getOrElse(stripped)
 
-  def imageFor(document: FullMarkupPage, n: String, pb: Pb)(using Language.Spec): (String, String) =
-    val base: String = document.site.config.facsimilesUrl.get.written
+  def imageFor(
+    document: FullMarkupPage,
+    n: String,
+    pb: Pb,
+    facsimilesUrl: HttpUrl
+  )(using Language.Spec): (String, String) =
+    val base: String = facsimilesUrl.written
     val sourceDir: Seq[String] = document.sourcePath.map(_.path.init).getOrElse(Seq.empty)
     val url: String = imageUrl(base, sourceDir, n, pb.facs)
     val alt: String = Messages.text("format.facsimileAlt", "n" -> displayName(document, n))
@@ -79,15 +85,19 @@ object FacsimilePages:
             case full: FullMarkupPage if needed(full) =>
               val found: Option[(String, Pb)] = present(full).find((n, _) => Pb.pageId(n) == id)
               found.fold(targeted): (n, pb) =>
-                val (url, alt) = imageFor(full, n, pb)
-                targeted.set("data-facsimile-src", url).set("data-facsimile-alt", alt)
+                full.site.config.facsimilesUrl.fold(targeted): facsimilesUrl =>
+                  val (url, alt) = imageFor(full, n, pb, facsimilesUrl)
+                  targeted.set("data-facsimile-src", url).set("data-facsimile-alt", alt)
             case _ => targeted
 
   /** Primary `img` has no `src`: `display: none` would not cancel that fetch. */
   def aside(document: FullMarkupPage): Xml.Element =
     given Language.Spec = document.site.languageSpec
     val (n, pb) = present(document).head
-    val (url, alt) = imageFor(document, n, pb)
+    val facsimilesUrl: HttpUrl = document.site.config.facsimilesUrl match
+      case Some(url) => url
+      case None => return Xml.element(XmlElement.Aside)
+    val (url, alt) = imageFor(document, n, pb, facsimilesUrl)
     val img: Xml.Element = Xml.element(XmlElement.Img)
       .addClass("facsimile-aside-img")
       .set(XmlAttribute.Alt, alt)
@@ -132,7 +142,10 @@ object FacsimilePages:
 
   private def pageFigure(document: FullMarkupPage, n: String, pb: Pb)(using Language.Spec): Xml.Element =
     val id: String = Pb.pageId(n)
-    val (url, alt) = imageFor(document, n, pb)
+    val facsimilesUrl: HttpUrl = document.site.config.facsimilesUrl match
+      case Some(url) => url
+      case None => return Xml.element(XmlElement.Figure)
+    val (url, alt) = imageFor(document, n, pb, facsimilesUrl)
     val display: String = displayName(document, n)
     val img: Xml.Element = Xml.element(XmlElement.Img)
       .setId(id)

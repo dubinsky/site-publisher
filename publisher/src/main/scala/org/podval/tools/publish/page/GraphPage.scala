@@ -12,7 +12,7 @@ import org.podval.xml.dsl.{*, given}
 import java.util.Locale
 
 final class GraphPage(site: Site) extends SyntheticMarkupPage(site, Path("graph").html):
-  override def participation: PageParticipation = PageParticipation(listedInDirectory = true)
+  override def participation: PageParticipation = PageParticipation.Listed
 
   override def titleDefault: String =
     given Language.Spec = site.languageSpec

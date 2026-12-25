@@ -13,19 +13,22 @@ private[publish] object StoreBind:
       case page: MarkupPage =>
         page.store.foreach: store =>
           if store.hasMembershipList then
-            val children: List[Page] = bind(store, page, pages.findBySource(_))
+            val children: List[Page] = page.sourcePath.toList.flatMap(sourcePath =>
+              bind(store, page, sourcePath, pages.findBySource(_))
+            )
             val listed: List[Page] = CollectionIndex.listingChildren(store, children)
             store.setBoundChildren(listed)
             page match
               case directory: DirectoryPage =>
                 directory.setStoreChildren(listed)
               case _ =>
-            hops = hops ++ selectorHops(
-              page.sourcePath.get.indexedDirectory,
-              StoreListing.members(store.listings).flatMap(_.selector),
-              listed.flatMap(_.sourcePath.map(_.path)),
-              isAuthoredDirectory
-            )
+            page.sourcePath.foreach: sourcePath =>
+              hops = hops ++ selectorHops(
+                sourcePath.indexedDirectory,
+                StoreListing.members(store.listings).flatMap(_.selector),
+                listed.flatMap(_.sourcePath.map(_.path)),
+                isAuthoredDirectory
+              )
           else store match
             case _: CollectionContent =>
               page match
@@ -72,9 +75,9 @@ private[publish] object StoreBind:
   def bind(
     store: StoreContent,
     page: MarkupPage,
+    sourcePath: Path,
     findBySource: Path => Option[Page]
   ): List[Page] =
-    val sourcePath: Path = page.sourcePath.get
     store.resolvedPaths(sourcePath).zip(StoreListing.members(store.listings)).toList.flatMap: (resolved, member) =>
       findBySource(resolved) match
         case None =>
@@ -84,7 +87,9 @@ private[publish] object StoreBind:
           Some(child)
 
   def reportUnlisted(store: StoreContent, page: MarkupPage, allPages: Seq[Page]): Unit =
-    val sourcePath: Path = page.sourcePath.get
+    page.sourcePath.foreach(sourcePath => reportUnlisted(store, page, sourcePath, allPages))
+
+  private def reportUnlisted(store: StoreContent, page: MarkupPage, sourcePath: Path, allPages: Seq[Page]): Unit =
     // Not the indexed directory: `manual/index` does not prefix `manual/about.md`.
     val indexed: Seq[String] = sourcePath.path
     val listed: Set[Path] = store.resolvedPaths(sourcePath).toSet

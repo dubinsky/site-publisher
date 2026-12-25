@@ -13,11 +13,7 @@ final class MapPage(
   site: Site,
   places: Seq[Page]
 ) extends ClosedIndexPage(site, Path("map").html):
-  override def participation: PageParticipation = PageParticipation(
-    leafIndex = true,
-    leafAlias = true,
-    absorption = PageParticipation.Absorption.MarkupProse
-  )
+  override def participation: PageParticipation = PageParticipation.LeafAliasProse
 
   override def titleDefault: String =
     given Language.Spec = site.languageSpec

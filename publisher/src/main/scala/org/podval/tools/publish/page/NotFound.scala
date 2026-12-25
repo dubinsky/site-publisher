@@ -9,7 +9,7 @@ import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
 
 final class NotFound(site: Site) extends SyntheticMarkupPage(site, NotFound.path):
-  override def participation: PageParticipation = PageParticipation(listedInDirectory = false)
+  override def participation: PageParticipation = PageParticipation.Unlisted
 
   override def titleDefault: String =
     given Language.Spec = site.languageSpec

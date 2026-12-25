@@ -224,13 +224,13 @@ final class CloudflareRewriteSpec extends AnyFunSuite:
         ("/col/case/57/", "/col/case/57.html", "/col/case/57.html"),
         ("/col/doc/index.html", "/col/doc/index.html", "")
       )
-      assert(CollectionAliases.canonicalPath(Path("name", "index").html, table) == "/name/")
-      assert(CollectionAliases.canonicalPath(Path("col", "index").html, table) == "/col/")
-      assert(CollectionAliases.canonicalPath(Path("col", "sub", "index").html, table) == "/col/sub/index.html")
-      assert(CollectionAliases.canonicalPath(Path("col", "case", "57", "index").html, table) == "/col/case/57/index.html")
-      assert(CollectionAliases.canonicalPath(Path("notes", "index").html, table) == "/notes/")
+      assert(CollectionAliases.canonicalPath(Path("name", "index").html, table).written == "/name/")
+      assert(CollectionAliases.canonicalPath(Path("col", "index").html, table).written == "/col/")
+      assert(CollectionAliases.canonicalPath(Path("col", "sub", "index").html, table).written == "/col/sub/index.html")
+      assert(CollectionAliases.canonicalPath(Path("col", "case", "57", "index").html, table).written == "/col/case/57/index.html")
+      assert(CollectionAliases.canonicalPath(Path("notes", "index").html, table).written == "/notes/")
       assert(
-        CollectionAliases.canonicalPath(Path("archive", "niab", "case", "57", "index").html, table) ==
+        CollectionAliases.canonicalPath(Path("archive", "niab", "case", "57", "index").html, table).written ==
           "/archive/niab/case/57/"
       )
       cases.foreach: (pathname, rewritten, redirect) =>

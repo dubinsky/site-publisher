@@ -10,10 +10,7 @@ import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
 
 final class SearchPage(site: Site) extends SyntheticMarkupPage(site, Path("search").html):
-  override def participation: PageParticipation = PageParticipation(
-    leafIndex = true,
-    leafAlias = true
-  )
+  override def participation: PageParticipation = PageParticipation.LeafAlias
 
   override def titleDefault: String =
     given Language.Spec = site.languageSpec

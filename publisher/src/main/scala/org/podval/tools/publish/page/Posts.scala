@@ -41,7 +41,7 @@ object Posts:
     else localDate(s"${path.path(0)}-${path.path(1)}-${path.path(2)}").toOption
 
 final class Posts(site: Site) extends SyntheticMarkupPage(site, Path("posts").html):
-  override def participation: PageParticipation = PageParticipation(listedInDirectory = true)
+  override def participation: PageParticipation = PageParticipation.Listed
 
   override def titleDefault: String =
     given Language.Spec = site.languageSpec
@@ -60,7 +60,7 @@ final class Posts(site: Site) extends SyntheticMarkupPage(site, Path("posts").ht
     .sortBy(_.date)
     .reverse
 
-  def pageSize: Option[Int] = site.config.paginatePosts
+  def pageSize: Option[Int] = site.config.paginatePosts.map(_.value)
 
   def pager: Seq[Page] = this +: paged
 
