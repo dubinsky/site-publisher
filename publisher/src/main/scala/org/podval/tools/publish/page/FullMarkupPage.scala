@@ -1,7 +1,7 @@
 package org.podval.tools.publish.page
 
 import org.podval.tools.publish.js
-import org.podval.tools.publish.markup.{HtmlMarkup, PageErrorKind}
+import org.podval.tools.publish.markup.{FrontMatter, HtmlMarkup, PageErrorKind}
 import org.podval.tools.publish.path.Path
 import org.podval.tools.publish.site.Site
 import org.podval.xml.Xml
@@ -28,18 +28,21 @@ abstract class FullMarkupPage(site: Site, path: Path) extends MarkupPage(site, p
 
   final def aliases: Seq[Alias] =
     postAlias.toSeq ++
-      frontMatter.aliases.map(alias => Alias(site, this, alias)) ++
+      frontMatter.aliasHrefs.map(alias => Alias.fromHref(site, this, alias)) ++
       frontMatter.permalink.toSeq.map(alias => new Alias(site, this, alias.withExtension(HtmlMarkup.extension)))
 
-  private def postAlias: Option[Alias] = if !frontMatter.post then None else date match
-    case None =>
-      site.error(path, PageErrorKind.NoDate, s"No date for an automatic blog post")
-      None
-    case Some(found) =>
-      val title: String = frontMatter.postTitle.getOrElse(path.fileName)
-      val alias: Alias = Alias(site, this, Posts.path(found.localDate, title).html.withoutHtml.toString)
-      alias.rememberPostDate(found.localDate)
-      Some(alias)
+  private def postAlias: Option[Alias] = frontMatter.posting match
+    case FrontMatter.Post.No => None
+    case FrontMatter.Post.Yes(postTitle) =>
+      date match
+        case None =>
+          site.error(path, PageErrorKind.NoDate, s"No date for an automatic blog post")
+          None
+        case Some(found) =>
+          val title: String = postTitle.getOrElse(path.fileName)
+          val alias: Alias = Alias(site, this, Posts.path(found.localDate, title).html.withoutHtml.toString)
+          alias.rememberPostDate(found.localDate)
+          Some(alias)
 
   final def tocDepth: Int = frontMatter.tocDepth.getOrElse(2)
   final def hasToc: Boolean = chunk || frontMatter.tocDepth.isDefined
