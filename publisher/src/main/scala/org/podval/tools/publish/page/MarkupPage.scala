@@ -38,10 +38,10 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
     if !languagesDiffer then element
     else element.set(XmlAttribute.Lang, interfaceCode).set("dir", interfaceDir)
 
-  /** Document `lang` when it differs from the interface. */
+  /** Document `lang` and `dir` when the language differs from the interface. */
   final def withDocumentLang(element: Xml.Element): Xml.Element =
     if !languagesDiffer then element
-    else element.set(XmlAttribute.Lang, lang)
+    else element.set(XmlAttribute.Lang, lang).set("dir", languageCode.direction)
 
   /** Owning full page for a chunk. Every other page, including the facsimile viewer, is `this`. */
   protected def proseOwner: MarkupPage = this

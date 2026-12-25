@@ -104,30 +104,16 @@
         display: none !important;
     }
 
-    /* Always inline in PDF/print; the header toggle is screen-only. */
+    /* Always inline in PDF/print; the header toggle is screen-only.
+       A stored off choice is screen-only. Print keeps the expansion, the correction, and the regularization. */
     .glossary-tip,
-    .citation-tip {
-        display: inline;
-        position: static;
-        left: auto;
-        top: auto;
-        z-index: auto;
-        min-width: 0;
-        max-width: none;
-        padding: 0;
-        border: none;
-        background: none;
-        box-shadow: none;
-        white-space: inherit;
-    }
-
-    /* A stored off choice is screen-only. Print keeps the expansion, the correction, and the regularization. */
+    .citation-tip,
     html.abbr-expand-off choice > expan,
     html.abbr-expand-off choice > corr,
     html.abbr-expand-off choice > reg {
         display: inline;
         position: static;
-        left: auto;
+        inset-inline-start: auto;
         top: auto;
         z-index: auto;
         min-width: 0;
@@ -293,7 +279,7 @@
     ul.toc > li.toc-section-selected > .toc-page-number {
         flex: 0 0 2.5em;
         order: 3;
-        text-align: right;
+        text-align: end;
         font-variant-numeric: tabular-nums;
     }
 
@@ -301,7 +287,7 @@
     ul.toc > li.toc-section-selected > ul.toc {
         flex: 1 0 100%;
         order: 4;
-        margin-left: 0;
+        margin-inline-start: 0;
         width: 100%;
         max-width: 100%;
         min-width: 0;
@@ -310,17 +296,17 @@
 
     ul.toc ul.toc > li.toc-section > a,
     ul.toc ul.toc > li.toc-section-selected > a {
-        padding-left: 1.5em;
+        padding-inline-start: 1.5em;
     }
 
     ul.toc ul.toc ul.toc > li.toc-section > a,
     ul.toc ul.toc ul.toc > li.toc-section-selected > a {
-        padding-left: 3em;
+        padding-inline-start: 3em;
     }
 
     ul.toc ul.toc ul.toc ul.toc > li.toc-section > a,
     ul.toc ul.toc ul.toc ul.toc > li.toc-section-selected > a {
-        padding-left: 4.5em;
+        padding-inline-start: 4.5em;
     }
 
     mark {

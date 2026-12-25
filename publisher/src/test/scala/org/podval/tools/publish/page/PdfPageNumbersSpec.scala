@@ -56,6 +56,49 @@ final class PdfPageNumbersSpec extends AnyFunSuite:
       stamped.close()
   }
 
+  test("stampOuterEdge mirrors outer-edge folios for a right-to-left document") {
+    val pdf: File = File.createTempFile("folios-rtl-", ".pdf")
+    pdf.deleteOnExit()
+    val font: PDType1Font = PDType1Font(Standard14Fonts.FontName.HELVETICA)
+    val document = PDDocument()
+    try
+      for i <- 1 to 3 do
+        val page = PDPage()
+        document.addPage(page)
+        val stream = PDPageContentStream(document, page)
+        try
+          stream.beginText()
+          stream.setFont(font, 12f)
+          stream.newLineAtOffset(100, 400)
+          stream.showText(s"body-$i")
+          stream.endText()
+        finally
+          stream.close()
+      document.save(pdf)
+    finally
+      document.close()
+
+    PdfPageNumbers.stampOuterEdge(pdf, PdfPageSize.letter, PdfFolioStyle.fallback, rtl = true)
+
+    val stamped = Loader.loadPDF(pdf)
+    try
+      val pages = stamped.getPages
+      assert(pages.getCount == 3)
+      for i <- 0 until 3 do
+        val pageNumber: Int = i + 1
+        val page = pages.get(i)
+        val glyphs: Seq[Glyph] = glyphsOn(stamped, pageNumber)
+        val folio: Glyph = glyphs.find(_.text == pageNumber.toString).getOrElse:
+          fail(s"page $pageNumber has no folio; got ${glyphs.map(_.text)}")
+        val mid: Float = page.getCropBox.getWidth / 2f
+        if pageNumber % 2 == 0 then
+          assert(folio.x > mid, s"RTL even page $pageNumber folio x=${folio.x} should be right of $mid")
+        else
+          assert(folio.x < mid, s"RTL odd page $pageNumber folio x=${folio.x} should be left of $mid")
+    finally
+      stamped.close()
+  }
+
   test("stampOuterEdge uses the FolioStyle face and size from the page fonts") {
     val pdf: File = File.createTempFile("folios-style-", ".pdf")
     pdf.deleteOnExit()

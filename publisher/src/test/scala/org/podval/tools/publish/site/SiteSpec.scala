@@ -3,7 +3,7 @@ package org.podval.tools.publish.site
 import org.podval.tools.publish.TempSite
 import org.apache.pdfbox.Loader
 import org.apache.pdfbox.text.PDFTextStripper
-import org.podval.tools.publish.page.{PdfNamedDestinations, StoreAxis}
+import org.podval.tools.publish.page.{EmbeddedAsset, PdfNamedDestinations, StoreAxis}
 import org.podval.tools.publish.util.{Files, Git}
 import org.scalatest.BeforeAndAfterAll
 import org.scalatest.funsuite.AnyFunSuite
@@ -407,13 +407,16 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     assert(tei.contains("choice > expan"), tei)
     assert(tei.contains("font-style: italic"), tei)
     assert(tei.contains("html.abbr-expand-off"), tei)
-    val tipAt: Int = tei.indexOf("html.abbr-expand-off choice > expan,")
-    assert(tipAt >= 0, tei)
-    val tipBlock: String = tei.substring(tipAt, tei.indexOf("}", tipAt))
+    val tipAt: Int = prose.indexOf("html.abbr-expand-off choice > expan,")
+    assert(tipAt >= 0, prose)
+    val tipBlock: String = prose.substring(tipAt, prose.indexOf("}", tipAt))
     assert(tipBlock.contains("html.abbr-expand-off choice > reg"), tipBlock)
     assert(tipBlock.contains("display: none"), tipBlock)
     assert(tipBlock.contains("position: absolute"), tipBlock)
+    assert(tipBlock.contains("inset-inline-start: 0"), tipBlock)
     assert(!tipBlock.contains("font-style: italic"), tipBlock)
+    val abbrFontAt: Int = prose.indexOf("html.abbr-expand-off choice > expan,\nhtml.abbr-expand-off choice > corr,\nhtml.abbr-expand-off choice > reg {\n    font-style: normal;")
+    assert(abbrFontAt >= 0, prose)
     val clearedAt: Int = tei.indexOf("html.abbr-expand-off choice > expan:before")
     val clearedBlock: String = tei.substring(clearedAt, tei.indexOf("}", clearedAt))
     assert(clearedBlock.contains("choice orig + reg:before"), clearedBlock)
@@ -489,8 +492,8 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
 
   test("in-page jumps clear the sticky header") {
     val base: String = html("assets/css/base.css")
-    assert(base.contains("scroll-margin-top: calc(var(--header-height) + 3px + 0.75rem)"), base)
-    assert(base.contains("top: calc(var(--header-height) + 3px)"), base)
+    assert(base.contains("scroll-margin-top: calc(var(--sticky-offset) + 0.75rem)"), base)
+    assert(base.contains("top: var(--sticky-offset)"), base)
     assert(base.contains("font-size: 1.1em"), base)
     assert(base.contains(""":not(html)[lang="he" i]"""), base)
     assert(base.contains(""":not(html)[lang="yi" i]"""), base)
@@ -498,6 +501,7 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     assert(base.contains(""":not(html)[lang="yi" i], :not(html)[lang^="yi-" i], :not(html)[lang^="yi_" i] { font-size: 1.1em;"""), base)
     assert(!base.contains("""[lang="yi" i], [lang^="yi-" i], [lang^="yi_" i] { font-size: 1.1em;"""), base)
     assert(!base.contains("scroll-margin-top: calc(var(--header-height) + 6px + 0.75rem)"), base)
+    assert(!base.contains("scroll-margin-top: calc(var(--header-height) + 3px + 0.75rem)"), base)
     assert(base.contains("max-width: 800px"), base)
     val narrowAt: Int = base.indexOf("@media screen and (max-width: 800px)")
     assert(narrowAt >= 0, base)
@@ -512,10 +516,25 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     val prose: String = html("assets/css/prose.css")
     val base: String = html("assets/css/base.css")
     assert(chrome.contains("max-width: 600px"), chrome)
+    assert(chrome.contains("max-width: 480px"), chrome)
+    assert(chrome.contains("min-width: 1100px"), chrome)
+    assert(chrome.contains("max-width: 960px"), chrome)
     assert(prose.contains("min-width: 800px"), prose)
     assert(!chrome.contains("max-width: var(--on-"), chrome)
     assert(!chrome.contains("min-width: var(--on-"), chrome)
     assert(!base.contains("max-width: var(--on-"), base)
+    val tokensBreak: String = html("assets/css/tokens.css")
+    assert(tokensBreak.contains("480px"), tokensBreak)
+    assert(tokensBreak.contains("600px"), tokensBreak)
+    assert(tokensBreak.contains("800px"), tokensBreak)
+    assert(tokensBreak.contains("960px"), tokensBreak)
+    assert(tokensBreak.contains("1100px"), tokensBreak)
+    assert(tokensBreak.contains("1312px"), tokensBreak)
+    assert(tokensBreak.contains("--sticky-offset:"), tokensBreak)
+    assert(tokensBreak.contains("--spacing-unit:"), tokensBreak)
+    List("base.css", "chrome.css", "prose.css", "tei.css", "print.css", "facsimile-aside.css").foreach: name =>
+      val sheet: String = html(s"assets/css/$name")
+      assert(!sheet.contains("var(--spacing-unit"), s"$name still uses a legacy spacing alias")
     assert(chrome.contains("html.wide .page-content > .wrapper"), chrome)
     assert(chrome.contains("--content-width: 1800px"), chrome)
     assert(!html("assets/css/style.css").contains("custom-variables"), html("assets/css/style.css"))
@@ -526,6 +545,16 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     val chromeAt: Int = style.indexOf("chrome.css")
     val asideAt: Int = style.indexOf("facsimile-aside.css")
     assert(chromeAt >= 0 && asideAt > chromeAt, style)
+    val imported: List[String] = EmbeddedAsset.importedStyleSheets.map(name => s"""@import "$name.css"""")
+    imported.foldLeft(0): (from, needle) =>
+      val at: Int = style.indexOf(needle, from)
+      assert(at >= from, s"missing or out of order $needle in $style")
+      at + needle.length
+    EmbeddedAsset.importedStyleSheets.foreach: name =>
+      assert(
+        EmbeddedAsset.resourcesList.exists(_.toString == s"/assets/css/$name.css"),
+        name
+      )
     val css: String = html("assets/css/facsimile-aside.css")
     assert(css.contains("@media screen and (min-width: 1312px)"), css)
     assert(css.contains("html.facsimile-aside:not(.facsimile-aside-off)"), css)
@@ -533,9 +562,9 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     assert(css.contains("object-fit: contain"), css)
     assert(css.contains("box-sizing: border-box"), css)
     assert(css.contains("position: sticky"), css)
-    assert(css.contains("top: calc(var(--header-height) + 3px)"), css)
+    assert(css.contains("top: var(--sticky-offset)"), css)
     assert(
-      css.contains("height: calc(100dvh - var(--header-height) - 3px - var(--spacing-unit) - var(--space-3))"),
+      css.contains("height: calc(100dvh - var(--sticky-offset) - var(--space-6) - var(--space-3))"),
       css
     )
     assert(css.contains("max-width: var(--content-width)"), css)
@@ -549,7 +578,7 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     assert(css.contains("align-self: auto"), css)
     assert(css.contains("a.pb[data-facsimile-blank]"), css)
     assert(
-      css.contains("min-height: calc(100dvh - var(--header-height) - 3px - var(--spacing-unit) - var(--space-3))"),
+      css.contains("min-height: calc(100dvh - var(--sticky-offset) - var(--space-6) - var(--space-3))"),
       css
     )
     assert(css.contains("aside.transclusion a.pb[data-facsimile-blank]"), css)

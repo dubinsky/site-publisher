@@ -132,7 +132,10 @@ object Footnote:
       .set(CorrelationId, correlationId)
       .setChildren(content)
     putMarker(
-      markSeries(contentLang.fold(span)(code => span.set(XmlAttribute.Lang, code.authored)), series),
+      markSeries(
+        contentLang.fold(span)(code => span.set(XmlAttribute.Lang, code.authored).set("dir", code.direction)),
+        series
+      ),
       marker
     )
 

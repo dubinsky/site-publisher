@@ -27,7 +27,7 @@
     --space-5: 1.5rem;
     --space-6: 2rem;
 
-    /* Names kept so older rules and overrides still resolve. */
+    /* Kept so a site `theme.css` can still override the old names. Publisher rules use `--space-*`. */
     --spacing-unit: var(--space-6);
     --spacing-unit-half: var(--space-4);
     --spacing-unit-third: var(--space-2);
@@ -37,8 +37,12 @@
     --header-bar: 2.75rem;
     /* Two-row desktop: --step-2 title at line-height 1.2, --space-1 gap, then the bar. */
     --header-height: calc(var(--header-bar) + 1.5rem + var(--space-1));
+    /* Sticky site header: --header-height plus the 2px top and 1px bottom borders. */
+    --sticky-offset: calc(var(--header-height) + 3px);
 
-    /* Breakpoints are literals in @media (600px, 800px). var() is not valid there. */
+    /* Breakpoints are literals in @media. var() is not valid there.
+       480px document-header stack; 600px phone header; 800px table overflow and
+       collection stack; 801–960px collection scroll; 1100px TOC rail; 1312px facsimile aside. */
 
     --brand-color: #818181;
     --brand-color-light: color-mix(in oklab, var(--brand-color), white 40%);
@@ -60,7 +64,7 @@
     --border-color-02: color-mix(in oklab, var(--brand-color), white 35%);
     --border-color-03: var(--brand-color-dark);
 
-    --table-text-align: left;
+    --table-text-align: start;
     --table-text-color: color-mix(in oklab, var(--heading-color), white 18%);
     /* Collector Minima: #f0f0f0 head, #f7f7f7 even rows, #dedede / #c9c9c9 head border. */
     --table-zebra-color: #f7f7f7;

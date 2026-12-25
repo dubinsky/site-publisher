@@ -1,13 +1,11 @@
-/* language support */
-/* render Arabic, Persian, Ottoman, Hebrew and Yiddish as rtl */
-[lang="ar" i], [lang^="ar-" i], [lang^="ar_" i],
-[lang="ota" i], [lang^="ota-" i], [lang^="ota_" i],
-[lang="fa" i], [lang^="fa-" i], [lang^="fa_" i],
-[lang="he" i], [lang^="he-" i], [lang^="he_" i],
-[lang="yi" i], [lang^="yi-" i], [lang^="yi_" i],
-[lang*="-Arab-AR" i], [lang*="-Arab_AR" i], [lang*="_Arab-AR" i], [lang*="_Arab_AR" i] {
+/* Direction comes from HTML `dir`, which the renderer stamps from LanguageCode. */
+[dir="ltr"] {
+    direction: ltr;
+    text-align: start;
+}
+[dir="rtl"] {
     direction: rtl;
-    text-align: right;
+    text-align: start;
 }
 /* Noto Serif Hebrew sits smaller than Noto Serif at the same px size. Nested lang keeps the outer size.
    html is excluded so a Hebrew or Yiddish site language does not grow rem. */
@@ -23,32 +21,25 @@
 :not(html)[lang^="yi_" i] [lang="yi" i], :not(html)[lang^="yi_" i] [lang^="yi-" i], :not(html)[lang^="yi_" i] [lang^="yi_" i] {
     font-size: inherit;
 }
-/* render Latin and some other scripts as ltr */
-[lang="en"], [lang="fr"], [lang="de"], [lang="it"], [lang="ru"], [lang="pl"], [lang="sv"], [lang="lt"], [lang="la"],
-[lang="ar-Latn" i], [lang^="ar-Latn-" i], [lang^="ar-Latn_" i], [lang^="ar_Latn" i],
-[lang="ota-Latn" i], [lang^="ota-Latn-" i], [lang^="ota-Latn_" i], [lang^="ota_Latn" i] {
-    direction: ltr;
-    text-align: left;
-}
-/* Interface direction wins over html lang, including alignment, which inherits. */
+/* Interface direction wins over a nested `[dir]`, including alignment, which inherits. */
 html[dir="ltr"] {
     direction: ltr;
-    text-align: left;
+    text-align: start;
 }
 html[dir="rtl"] {
     direction: rtl;
-    text-align: right;
+    text-align: start;
 }
 
 html {
     font-size: var(--base-font-size);
 }
 
-/* The sticky offset is --header-height plus a 2px top border and a 1px bottom border.
-   A wrapped title can exceed the token. The offset stays on each fragment. scroll-padding on the
-   page also lowers sticky table headers and the TOC rail. */
+/* The sticky offset is --sticky-offset. A wrapped title can exceed the token.
+   The offset stays on each fragment. scroll-padding on the page also lowers
+   sticky table headers and the TOC rail. */
 [id] {
-    scroll-margin-top: calc(var(--header-height) + 3px + 0.75rem);
+    scroll-margin-top: calc(var(--sticky-offset) + 0.75rem);
 }
 
 body, h1, h2, h3, h4, h5, h6, p, tei-p, blockquote, pre, hr, dl, dd, ol, ul, figure {
@@ -71,12 +62,12 @@ body {
 }
 
 h1, h2, h3, h4, h5, h6, p, blockquote, ul, ol, dl, figure, div.footnotes {
-    margin-bottom: var(--spacing-unit-half);
+    margin-bottom: var(--space-4);
 }
 
 hr {
-    margin-top: var(--spacing-unit);
-    margin-bottom: var(--spacing-unit);
+    margin-top: var(--space-6);
+    margin-bottom: var(--space-6);
 }
 
 main {
@@ -124,7 +115,7 @@ p, tei-p {
 }
 
 ul, ol {
-    margin-left: var(--spacing-unit);
+    margin-inline-start: var(--space-6);
 }
 
 li > ul,
@@ -237,7 +228,7 @@ code {
 }
 
 div.highlight, figure.highlight {
-    margin-bottom: var(--spacing-unit-half);
+    margin-bottom: var(--space-4);
 }
 
 .hljs {
@@ -251,11 +242,10 @@ pre code.hljs {
 .wrapper {
     max-width: var(--content-width);
     margin: 0 auto;
-    padding: 0 var(--spacing-unit);
+    padding: 0 var(--space-6);
 
     @media screen and (max-width: 600px) {
-        padding-right: var(--spacing-unit-two-thirds);
-        padding-left: var(--spacing-unit-two-thirds);
+        padding-inline: var(--space-4);
     }
 }
 
@@ -264,7 +254,7 @@ pre code.hljs {
 }
 
 .icon-span {
-    padding-right: 0.3em;
+    padding-inline-end: 0.3em;
 }
 
 .svg-icon {
@@ -277,7 +267,7 @@ pre code.hljs {
 }
 
 table {
-    margin-bottom: var(--spacing-unit);
+    margin-bottom: var(--space-6);
     text-align: var(--table-text-align);
     color: var(--table-text-color);
     border-collapse: collapse;
@@ -288,7 +278,7 @@ table {
     }
 
     th, td {
-        padding: var(--spacing-unit-third) var(--spacing-unit-half);
+        padding: var(--space-2) var(--space-4);
     }
 
     th {
@@ -309,9 +299,8 @@ table {
         /* Above a positioned mark in a body cell (a date, a name). Below the site header. */
         z-index: 1;
         background-color: var(--table-header-bg-color);
-        /* Clear the sticky site header: --header-height plus the 2px top and 1px bottom borders.
-           A wrapped title can exceed the token. */
-        top: calc(var(--header-height) + 3px);
+        /* Clear the sticky site header. A wrapped title can exceed the token. */
+        top: var(--sticky-offset);
     }
 
     @media screen and (max-width: 800px) {

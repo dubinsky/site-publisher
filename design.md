@@ -106,8 +106,10 @@ Opinionated, because I am writing this for myself:
 - no layouts
 
 The layout is Minima-inspired CSS and HTML, not a Jekyll theme engine.
-Sheets are `tokens.css`, `base.css`, `chrome.css`, `prose.css`, `tei.css`, and `print.css`, imported by `style.css`.
+Sheets are `tokens.css`, `base.css`, `chrome.css`, `facsimile-aside.css`, `prose.css`, `tei.css`, and `print.css`, imported by `style.css`.
+`EmbeddedAsset.importedStyleSheets` is that cascade. `resourcesList` publishes those files plus `style.css`, the viewer sheets, and the scripts.
 `facsimile.css` is linked only on the viewer page.
+`graph.css` is linked only on the graph page.
 `tei.css` stays on every page: a transclusion copies TEI elements into the host, and the host is often Markdown.
 
 Code lives in `site-publisher`.
@@ -713,11 +715,12 @@ The cascade that stores the code is in Alternates.
 `html lang` is the site language token, not the document.
 The document language stays on the content.
 The interface is the site language: `dir` and `data-interface-lang` on `<html>`.
-The existing `[lang]` rules set both `direction` and `text-align`, and alignment inherits.
-`direction` on `html[dir]` alone would leave `text-align: right` from `<html lang="he" dir="ltr">`.
+The renderer stamps `dir` from `LanguageCode.direction` wherever a content `lang` can change direction.
+CSS `[dir]` sets `direction` and `text-align: start`. Alignment inherits.
 `html[dir="ltr"]` and `html[dir="rtl"]` set both properties.
-Their specificity is higher than `[lang]`, so the chrome stays with the interface even when the document language would
+Their specificity is higher than `[dir]`, so the chrome stays with the interface even when the document language would
 flip it.
+A later `LanguageCode` coverage change does not need a matching `[lang]` table in `base.css`.
 A `[lang]` element whose primary tag is `he` or `yi` is `1.1em`, except `html`.
 `<html lang>` is the site language token, and `1.1em` on `html` would grow every `rem`.
 A nested element with the same language inherits that size, so the bump is not applied twice.

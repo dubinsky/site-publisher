@@ -29,7 +29,7 @@ code .callout {
 
 .callout-list {
     margin-top: var(--space-2);
-    margin-left: var(--spacing-unit);
+    margin-inline-start: var(--space-6);
 }
 
 .callout-list > li {
@@ -44,7 +44,7 @@ code .callout {
     --admonition-accent: var(--link-base-color);
     margin: var(--space-4) 0;
     padding: var(--space-3) var(--space-4);
-    border-left: 4px solid var(--admonition-accent);
+    border-inline-start: 4px solid var(--admonition-accent);
     background-color: color-mix(in oklab, var(--admonition-accent), var(--background-color) 88%);
 }
 
@@ -102,8 +102,8 @@ details.admonition > summary.admonition-title {
  */
 aside.transclusion {
     margin: var(--space-4) 0;
-    padding: 0 0 0 var(--space-4);
-    border-left: 3px solid var(--border-color-03);
+    padding-inline-start: var(--space-4);
+    border-inline-start: 3px solid var(--border-color-03);
 }
 
 .transclusion-header {
@@ -136,7 +136,7 @@ dt {
 }
 
 dd {
-    margin-left: 1.125em;
+    margin-inline-start: 1.125em;
     margin-bottom: 1.25em;
 }
 
@@ -159,10 +159,15 @@ dd > p:last-child {
     position: relative;
 }
 
-.glossary-tip, .footnote-tip, .citation-tip, .date-tip, .gap-tip, .unclear-tip, .hand-tip {
+/* Shared tip chrome. TEI abbreviation and page-break tips use the same box. */
+.glossary-tip, .footnote-tip, .citation-tip, .date-tip, .gap-tip, .unclear-tip, .hand-tip,
+.pb-tip,
+html.abbr-expand-off choice > expan,
+html.abbr-expand-off choice > corr,
+html.abbr-expand-off choice > reg {
     display: none;
     position: absolute;
-    left: 0;
+    inset-inline-start: 0;
     top: calc(100% + 0.25em);
     z-index: 10;
     box-sizing: border-box;
@@ -179,6 +184,20 @@ dd > p:last-child {
     text-align: start;
     /* A manuscript line hangs its wrap. The tip must not inherit that indent. */
     text-indent: 0;
+}
+
+html.abbr-expand-off choice > expan,
+html.abbr-expand-off choice > corr,
+html.abbr-expand-off choice > reg {
+    font-style: normal;
+}
+
+.pb-tip {
+    width: max-content;
+    min-width: 0;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    white-space: nowrap;
 }
 
 .date-tip {
@@ -261,7 +280,7 @@ html.glossary-expand .citation-ref:hover > .citation-tip,
 html.glossary-expand .citation-ref:focus-within > .citation-tip {
     display: inline;
     position: static;
-    left: auto;
+    inset-inline-start: auto;
     top: auto;
     z-index: auto;
     min-width: 0;
@@ -319,7 +338,7 @@ a.footnote-link, a.footnote-backlink {
 }
 
 a.footnote-backlink {
-    padding-right: var(--space-1);
+    padding-inline-end: var(--space-1);
 }
 
 /* One bidi paragraph per note, so Hebrew in one note does not pull the next number. */
@@ -328,12 +347,12 @@ a.footnote-backlink {
 }
 
 .footnote + .footnote {
-    padding-left: var(--space-2);
+    padding-inline-start: var(--space-2);
 }
 
 blockquote {
     color: var(--brand-color);
-    padding-left: var(--spacing-unit-half);
+    padding-inline-start: var(--space-4);
     font-size: 1.05rem;
     font-style: italic;
     /* Containing block for ::before. A float is painted on the previous printed page. */
@@ -351,12 +370,12 @@ blockquote {
 blockquote::before {
     content: "\201c";
     position: absolute;
-    left: var(--spacing-unit-half);
+    inset-inline-start: var(--space-4);
     top: 0;
     font-size: 2.75em;
     font-weight: bold;
     line-height: .6em;
-    margin-left: -.6em;
+    margin-inline-start: -.6em;
     color: var(--quote-mark);
     text-shadow: 0 1px 2px rgba(0, 0, 0, .1);
 }
@@ -369,7 +388,7 @@ blockquote::before {
 .quote-attribution {
     margin-top: var(--space-2);
     font-size: 0.9375em;
-    text-align: right;
+    text-align: end;
 }
 
 .quote-attribution br {
@@ -388,14 +407,14 @@ blockquote::before {
 .page-body h4,
 .page-body h5,
 .page-body h6 {
-    margin-top: var(--spacing-unit);
+    margin-top: var(--space-6);
 }
 
 /* Sectanchors + sectlinks: § on hover; heading text is a permalink.
  * Heading rank is section nesting, not hN vs tei-head. */
 .page-body .section > .heading {
     position: relative;
-    margin-top: var(--spacing-unit);
+    margin-top: var(--space-6);
     font-size: var(--step-3);
 }
 
@@ -421,7 +440,7 @@ blockquote::before {
     position: absolute;
     z-index: 1;
     width: 1.5ex;
-    margin-left: -1.5ex;
+    margin-inline-start: -1.5ex;
     display: block;
     text-decoration: none;
     visibility: hidden;
@@ -452,8 +471,8 @@ blockquote::before {
 }
 
 .task-list {
-    margin-left: 0;
-    padding-left: var(--spacing-unit-two-thirds);
+    margin-inline-start: 0;
+    padding-inline-start: var(--space-4);
 }
 
 .task-list-item {
@@ -461,8 +480,8 @@ blockquote::before {
 
     &-checkbox {
         position: relative;
-        margin-right: var(--spacing-unit-third);
-        margin-left: calc(var(--spacing-unit) * -0.5);
+        margin-inline-end: var(--space-2);
+        margin-inline-start: calc(var(--space-6) * -0.5);
         appearance: none;
         border: 8px solid var(--border-color-01);
         vertical-align: text-top;
@@ -490,7 +509,7 @@ blockquote::before {
     display: inline-block;
     background: var(--brand-color-very-light);
     padding: 0 var(--space-2);
-    margin-right: var(--space-2);
+    margin-inline-end: var(--space-2);
     border-radius: 4px;
     color: var(--text-color);
     font-size: 90%;
@@ -532,7 +551,7 @@ ul.page-list {
 
         > li.backlinks-collection > ul {
             list-style-type: none;
-            margin-left: var(--space-4);
+            margin-inline-start: var(--space-4);
         }
     }
 }
@@ -544,12 +563,12 @@ ul.page-list {
         list-style-type: none;
 
         .backlinks-count {
-            float: right;
+            float: inline-end;
         }
 
         > li.backlinks-collection > ul {
             list-style-type: none;
-            margin-left: var(--space-4);
+            margin-inline-start: var(--space-4);
         }
 
         .backlinks-list li {
@@ -597,8 +616,9 @@ div.toc ul {
 div.toc a:link,
 div.toc a:visited {
     display: block;
-    padding: 0.2rem 0.4rem 0.2rem 0.7rem;
-    border-left: 2px solid transparent;
+    padding-block: 0.2rem;
+    padding-inline: 0.7rem 0.4rem;
+    border-inline-start: 2px solid transparent;
     color: var(--text-color);
     text-decoration: none;
 }
@@ -609,18 +629,18 @@ div.toc a:focus-visible {
 }
 
 div.toc ul ul a {
-    padding-left: 1.3rem;
+    padding-inline-start: 1.3rem;
 }
 
 div.toc ul ul ul a {
-    padding-left: 1.9rem;
+    padding-inline-start: 1.9rem;
 }
 
 .toc-current > a:link,
 .toc-current > a:visited {
     font-weight: 700;
     color: var(--link-base-color);
-    border-left-color: var(--link-base-color);
+    border-inline-start-color: var(--link-base-color);
 }
 
 .toc-ancestor > a:link,
@@ -635,18 +655,18 @@ div.toc ul ul ul a {
 }
 
 .csl-bib-body {
-    margin-top: var(--spacing-unit);
+    margin-top: var(--space-6);
 }
 
 .csl-entry {
     display: block;
     margin-top: 0.4em;
-    padding-left: 2em;
+    padding-inline-start: 2em;
     text-indent: -2em;
 }
 
 ul.bibliography, ol.bibliography {
-    padding-left: 1.5em;
+    padding-inline-start: 1.5em;
 }
 
 .bibliography-item {

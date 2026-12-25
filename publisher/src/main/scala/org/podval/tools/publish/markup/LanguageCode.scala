@@ -18,7 +18,7 @@ enum LanguageCode derives CanEqual:
     case Known(_, token) => token
     case Raw(token) => token
 
-  /** `base.css` `[lang]` direction of `authored`. */
+  /** HTML `dir` of `authored`. CSS reads `[dir]`; it does not re-derive direction from `[lang]`. */
   def direction: String = LanguageCode.directionOf(authored)
 
   /** `DocumentHeaderTable.hasDocumentScript`. Not the direction rule: `ar-Latn` is still the Arabic blocks. */
