@@ -406,8 +406,23 @@ object DocBookMarkup extends Markup(
       if fragment.exists(biblIds.contains) then element
       else
         val key: Option[String] = fragment.filter(Citation.isBibKey)
-        val locator: Option[String] = element.getNonEmpty("xrefstyle")
+        val locator: Option[String] = bibliorefLocator(element, fragment)
         key.fold(element)(k => Citation.cite(Citation.Mode.Parenthetical, Seq(Citation.Item(k, locator))))
+
+  // `@xrefstyle` is a style hint. The locator is `@begin` / `@end` / `@units`, or authored text
+  // that is not the empty-link fill (`@xreflabel` or the id).
+  private def bibliorefLocator(element: Xml.Element, fragment: Option[String]): Option[String] =
+    val begin: Option[String] = element.getNonEmpty("begin")
+    val end: Option[String] = element.getNonEmpty("end")
+    val units: Option[String] = element.getNonEmpty("units")
+    val fromRange: Option[String] = begin.map: start =>
+      val span: String = end.fold(start)(stop => s"$start–$stop")
+      units.fold(span)(unit => s"$unit $span")
+    fromRange.orElse:
+      val text: String = element.getText.trim
+      val filled: Option[String] =
+        element.getNonEmpty("xreflabel").orElse(fragment)
+      Option.when(text.nonEmpty && !filled.contains(text))(text)
 
   private def convertCode(element: Xml.Element): Option[Xml.Nodes] =
     val language: Option[String] =

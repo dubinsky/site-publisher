@@ -1152,27 +1152,33 @@ final class TeiMarkupSpec extends AnyFunSuite:
   test("place=foot is a source series separate from place=end") {
     val xml: Xml.Element = process(
       """<p>A<note place="foot">source</note> B<note place="end">encoder</note>
-        |C<note place="foot" n="*">star</note> D<note>plain</note>.</p>""".stripMargin
+        |C<note place="foot" n="*">star</note> D<note>plain</note>
+        |E<note place="bottom">foot of page</note> F<note place="margin">margin note</note>.</p>""".stripMargin
     )
-    assert(Footnote.linkIds(xml).size == 3, render(xml))
+    assert(Footnote.linkIds(xml).size == 4, render(xml))
     val finished: Xml.Element = Footnote.finish(xml, PageErrorReporter.Silent)
     val dumped: String = render(finished)
     assert(dumped.contains("""id="_source_fn_1""""), dumped)
     assert(dumped.contains("""id="_source_fn_2""""), dumped)
+    assert(dumped.contains("""id="_source_fn_3""""), dumped)
     assert(dumped.contains("""id="_footnote_1""""), dumped)
     assert(!dumped.contains("""id="_footnote_2""""), dumped)
-    assert(!dumped.contains("""id="_source_fn_3""""), dumped)
+    assert(!dumped.contains("""id="_source_fn_4""""), dumped)
+    assert(dumped.contains("""place="margin""""), dumped)
+    assert(dumped.contains("margin note"), dumped)
+    assert(dumped.contains("<note>plain</note>") || dumped.contains(">plain</note>"), dumped)
     assert(dumped.contains("source-footnotes"), dumped)
     assert(dumped.contains("""data-footnote-series="foot""""), dumped)
     assert(dumped.indexOf("source-footnotes") < dumped.indexOf("""id="_footnote_1""""), dumped)
     val links: Seq[String] = finished.gather(el =>
       Option.when(el.hasClass("footnote-link"))(el.getText.trim)
     )
-    assert(links == Seq("1", "1", "*"), dumped)
+    assert(links == Seq("1", "1", "*", "3"), dumped)
     val leftover: Seq[Xml.Element] = finished.gather(el =>
       Option.when(el.isNamed("note"))(el)
     )
     assert(leftover.exists(_.getText.contains("plain")), dumped)
+    assert(leftover.exists(_.getText.contains("margin note")), dumped)
   }
 
   test("place=foot in a table is a table-local source letter") {
