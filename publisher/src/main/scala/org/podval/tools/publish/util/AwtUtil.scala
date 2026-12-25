@@ -5,19 +5,9 @@ import java.awt.Color
 object AwtUtil:
   def parseColor(css: String): Color =
     val s: String = css.trim
-    hexColor(s)
-      .orElse(rgbColor(s))
+    rgbColor(s)
       .orElse(oklabColor(s))
       .getOrElse(throw IllegalArgumentException(s"Unrecognized CSS color: $css"))
-
-  private def hexColor(s: String): Option[Color] =
-    if !s.startsWith("#") then None else
-      val hex: String = s.substring(1)
-      val full: String =
-        if hex.length == 3 then hex.flatMap(c => s"$c$c")
-        else if hex.length >= 6 then hex.substring(0, 6)
-        else hex
-      Some(Color.decode("#" + full))
 
   private val rgb = """rgba?\(([^)/]+)\)""".r
 

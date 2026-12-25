@@ -44,10 +44,8 @@ object LinkContext:
   private def shortenContext(isBefore: Boolean, string: String): String =
     if string.length <= contextLengthHalf then string else if isBefore then
       val result = string.substring(string.length - contextLengthHalf)
-      val prefix = /*if result.startsWith(" ") then "" else*/ "..."
-      prefix + result.trim
+      "..." + result.trim
     else
       val result = string.substring(0, contextLengthHalf)
-      val suffix = /*if result.endsWith(" ") then "" else*/ "..."
-      result.trim + suffix
+      result.trim + "..."
 

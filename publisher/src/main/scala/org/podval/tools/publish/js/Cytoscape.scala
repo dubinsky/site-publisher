@@ -6,10 +6,7 @@ object Cytoscape extends JSLibrary:
 
   override def isModule: Boolean = true
 
-  override def cdn: String = cdn(
-    s"${JSLibrary.cloudFlare}cytoscape/$version",
-    s"${JSLibrary.jsDelivr}cytoscape@$version/dist"
-  )
+  override def cdn: String = s"${JSLibrary.cloudFlare}cytoscape/$version"
 
   override def inlineJs: Some[String] = Some:
     val cytoscape: String = Js.quote(JSLibrary.join(cdn, "cytoscape.esm.min.mjs"))

@@ -11,7 +11,4 @@ object MathJax extends JSLibrary:
   override val inlineJs: Some[String] =
     Some("MathJax = { tex: { inlineMath: {'[+]': [['$', '$']]} } };")
 
-  override def cdn: String = cdn(
-    s"${JSLibrary.cloudFlare}mathjax/$version",
-    s"${JSLibrary.jsDelivr}mathjax@$version"
-  )
+  override def cdn: String = s"${JSLibrary.cloudFlare}mathjax/$version"

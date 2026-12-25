@@ -70,10 +70,6 @@ hr {
     margin-bottom: var(--space-6);
 }
 
-main {
-    display: block;
-}
-
 img {
     max-width: 100%;
     vertical-align: middle;

@@ -1,6 +1,6 @@
 package org.podval.tools.publish.prose
 
-import org.podval.tools.publish.util.{Files, Ignore, ObsidianConfig, Options}
+import org.podval.tools.publish.util.{Files, Ignore, ObsidianConfig, Options, PackageVersion}
 import java.io.File
 import java.nio.file.Path as NioPath
 import scala.util.Try
@@ -57,7 +57,7 @@ object ProsePrettyPrint:
       includeDrafts,
       ObsidianConfig.requireDailyNotes(
         directory.getAbsoluteFile,
-        ObsidianConfig.packageVersion(classOf[ProsePrettyPrint.type])
+        PackageVersion.of(classOf[ProsePrettyPrint.type])
       )
     )
 

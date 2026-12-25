@@ -11,11 +11,6 @@ trait HeadContribution:
 abstract class JSLibrary extends HeadContribution:
   def cdn: String
 
-  final protected def cdn(forCloudFlare: => String, forJsDelivr: => String): String =
-    if JSLibrary.preferCloudFlare
-    then forCloudFlare
-    else forJsDelivr
-
   def stylesheet: Option[String] = None
 
   /** Stylesheet links. The default is one link from [[stylesheet]]. */
@@ -57,8 +52,6 @@ object JSLibrary:
     val base: String = cdn.stripSuffix("/")
     val rest: String = path.dropWhile(_ == '/')
     if base.isEmpty then s"/$rest" else s"$base/$rest"
-
-  val preferCloudFlare: Boolean = true
 
   // search: https://cdnjs.com/
   val cloudFlare: String = "https://cdnjs.cloudflare.com/ajax/libs/"
