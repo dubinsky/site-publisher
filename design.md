@@ -1447,7 +1447,8 @@ Site `tei-default-calendar` applies only when `@calendar` is omitted.
 `@calendar="#julian"` and `@calendar="#gregorian"` select that calendar.
 Any other `@calendar` value is `InvalidDate`.
 A reversed range is `InvalidDate` and the element is left unchanged.
-Temporal values follow the W3C date grammar: optional leading `-`, fixed-width fields, optional time on a full day.
+Temporal values follow the W3C date grammar: optional leading `-`, two-digit month and day, optional time on a full day.
+A year may be shorter than four digits, as in corpus `when="797-11-23"`.
 The corpus is not being rewritten to `@when-custom`.
 None of the five attributes means no tooltip (bibliography imprint `<date>1994</date>`).
 
