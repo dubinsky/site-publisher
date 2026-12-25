@@ -92,7 +92,7 @@ final class QueryBlock(site: Site):
   private def listed(li: Xml.Element, href: Path): TaskQuery.Listed =
     val text: String = taskText(li)
     val done: Boolean = li.childElements.exists: element =>
-      TaskList.isCheckbox(element) && element.get("checked").contains("checked")
+      TaskList.isCheckbox(element) && element.get("checked").isDefined
     TaskQuery.Listed(text, done, TaskQuery.dueDate(text), TaskQuery.priority(text), href)
 
   private def taskText(li: Xml.Element): String =

@@ -2,7 +2,7 @@ package org.podval.tools.publish.site
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup.Messages
-import org.podval.tools.publish.page.{MarkupPage, NamedWindows, StoreIndexes}
+import org.podval.tools.publish.page.{MarkupPage, NamedWindows, PageOrder, StoreIndexes}
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
 
@@ -19,7 +19,8 @@ final class BackLinks:
       .filterNot(_.from == page)
       .groupBy(_.from)
       .toSeq
-      .sortBy(_._1.title)
+      .sortWith: (left, right) =>
+        PageOrder.ordering(left._1).lt(left._1, right._1)
 
     if page.hasSyntheticContent && !page.isDirectory || pageBackLinks.isEmpty then None else Some:
       given Language.Spec = page.site.languageSpec

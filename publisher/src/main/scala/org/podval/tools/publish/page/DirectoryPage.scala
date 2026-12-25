@@ -5,7 +5,6 @@ import org.podval.tools.publish.site.Site
 import org.podval.tools.publish.util.{Files, Icon}
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
-import java.util.Locale
 
 object DirectoryPage:
   val fileName: String = Path.indexSegment
@@ -99,7 +98,7 @@ final class DirectoryPage(site: Site, path: Path) extends FullMarkupPage(site, p
     .filter(_.listedInDirectory)
 
   private def directories: List[Page] =
-    filesystemChildren.filter(_.isDirectory).sortBy(_.title)
+    PageOrder.byTitle(filesystemChildren.filter(_.isDirectory)).toList
 
   private def pages: List[Page] =
-    filesystemChildren.filterNot(_.isDirectory).sortBy(_.title.toLowerCase(Locale.ROOT))
+    PageOrder.byTitle(filesystemChildren.filterNot(_.isDirectory)).toList
