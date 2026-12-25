@@ -7,14 +7,18 @@ import java.util.Locale
 object WikiLink:
   final case class PixelSize(width: Int, height: Option[Int], raw: String)
 
+  final case class Ref(href: String, fragment: Option[String]):
+    def written: String = fragment.fold(href)(value => s"$href#$value")
+
   final case class Target(
     transclude: Boolean,
-    path: String,
-    fragment: Option[String],
+    target: Ref,
     pixels: Option[PixelSize],
     title: Option[String]
   ):
-    def ref: String = fragment.fold(path)(value => s"$path#$value")
+    def path: String = target.href
+    def fragment: Option[String] = target.fragment
+    def ref: String = target.written
 
     def displayLabel: String = title.orElse(pixels.map(_.raw)).getOrElse(ref)
 
@@ -52,7 +56,7 @@ object WikiLink:
     val token: Option[String] = label.map(_.trim).filter(text => text.nonEmpty && text != ref)
     val pixels: Option[PixelSize] = token.flatMap(pixelSize)
     val title: Option[String] = if pixels.nonEmpty then None else token
-    Target(transclude, path, fragment, pixels, title)
+    Target(transclude, Ref(path, fragment), pixels, title)
 
   private def fromAnchor(element: Xml.Element, ref: String): Target =
     val (path: String, fragmentRaw: Option[String]) = Strings.splitFirst(ref, '#')
@@ -62,7 +66,7 @@ object WikiLink:
     val width: Option[Int] = element.get("data-wiki-width").flatMap(positiveInt)
     val height: Option[Int] = element.get("data-wiki-height").flatMap(positiveInt)
     val pixels: Option[PixelSize] = width.map(w => PixelSize(w, height, caption.getOrElse(w.toString)))
-    Target(isTranscluded(element), path, fragment, pixels, caption)
+    Target(isTranscluded(element), Ref(path, fragment), pixels, caption)
 
   private def positiveInt(raw: String): Option[Int] =
     raw.toIntOption.filter(_ > 0)

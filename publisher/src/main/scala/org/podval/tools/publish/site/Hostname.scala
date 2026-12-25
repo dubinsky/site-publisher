@@ -8,13 +8,13 @@ final case class Hostname private (written: String) derives CanEqual:
 
 object Hostname:
   private[site] def parse(field: String, raw: String): Either[String, Hostname] =
-    error(field, raw) match
+    val trimmed: String = raw.trim
+    error(field, trimmed) match
       case Some(message) => Left(message)
-      case None => Right(Hostname(raw))
+      case None => Right(Hostname(trimmed))
 
   private def error(field: String, raw: String): Option[String] =
-    if raw.trim.isEmpty then Some(s"$field is blank")
-    else if raw != raw.trim then Some(s"$field has surrounding space")
+    if raw.isEmpty then Some(s"$field is blank")
     else
       val parsed: Option[URI] =
         try Some(URI("https://" + raw))

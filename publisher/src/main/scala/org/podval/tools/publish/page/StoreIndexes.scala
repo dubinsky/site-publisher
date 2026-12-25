@@ -19,7 +19,8 @@ object StoreIndexes:
       page.sourcePath.exists(_.path.length == 1)
 
   def pagePath(root: Page, suffix: String): Path =
-    Path(Seq(s"${root.sourcePath.get.fileName}-$suffix")).html
+    val fileName: String = root.sourcePath.map(_.fileName).getOrElse(root.path.fileName)
+    Path(Seq(s"$fileName-$suffix")).html
 
   def pageTitle(root: Page, kind: StoreIndexPage.Kind): String =
     given Language.Spec = root.site.languageSpec

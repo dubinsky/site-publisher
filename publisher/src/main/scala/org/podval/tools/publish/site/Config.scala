@@ -2,7 +2,7 @@ package org.podval.tools.publish.site
 
 import org.podval.tools.publish.markup.{LanguageCode, TeiCalendar}
 import org.podval.tools.publish.path.Path
-import org.podval.tools.publish.util.{Files, Media, SchemaUtil, Strings, YamlBlank}
+import org.podval.tools.publish.util.{Files, Media, SchemaUtil, Strings}
 import zio.blocks.schema.Schema
 import zio.blocks.schema.yaml.{Yaml, YamlCodec, YamlCodecError, YamlFormat, YamlReader}
 import zio.blocks.typeid.TypeId
@@ -21,7 +21,7 @@ final class Config private (
   val attribution: Option[Config.Attribution] = None,
   val license: Option[Config.License] = None,
   val googleAnalytics: Option[GoogleAnalyticsId] = None,
-  val paginatePosts: Option[Int] = None,
+  val paginatePosts: Option[PositiveInt] = None,
   val headerPages: List[Path] = List.empty,
   val home: Option[Path] = None,
   val facsimilesUrl: Option[HttpUrl] = None,
@@ -46,17 +46,33 @@ object Config:
 
   /** Party to name when crediting the site. `domain` is a hostname in the same form as `Config.domain`.
     * Independent of `license`. */
-  final class Attribution(
+  final class Attribution private[site] (
     val name: String,
     val domain: Option[Hostname] = None
   )
+
+  object Attribution:
+    private[site] def parse(name: String, domain: Option[String]): Either[String, Attribution] =
+      required("attribution.name", name).flatMap: trimmed =>
+        domain match
+          case None => Right(Attribution(trimmed))
+          case Some(raw) =>
+            Hostname.parse("attribution.domain", raw).map(host => Attribution(trimmed, Some(host)))
 
   final class License private[site] (
     val name: String,
     val link: Option[HttpUrl] = None
   )
 
-  final class Favicon private[site] (val href: String, val mediaType: String)
+  object License:
+    private[site] def parse(name: String, link: Option[String]): Either[String, License] =
+      required("license.name", name).flatMap: trimmed =>
+        link match
+          case None => Right(License(trimmed))
+          case Some(raw) =>
+            HttpUrl.parse("license.link", raw).map(url => License(trimmed, Some(url)))
+
+  final class Favicon private[site] (val href: Path, val mediaType: String)
 
   private final class AttributionYaml(
     val name: String,
@@ -88,7 +104,7 @@ object Config:
     val author: String,
     val email: String,
     val timezone: Option[String] = None,
-    val lang: Option[LanguageCode] = None,
+    val lang: Option[String] = None,
     val favicon: Option[String] = None,
     val image: Option[String] = None,
     val attribution: Option[AttributionYaml] = None,
@@ -113,15 +129,15 @@ object Config:
       author = config.author,
       email = config.email,
       timezone = config.timezone.map(_.getId),
-      lang = config.lang,
-      favicon = config.favicon.map(_.href),
+      lang = config.lang.map(_.authored),
+      favicon = config.favicon.map(_.href.toString),
       image = config.image,
       attribution = config.attribution.map(attribution =>
         AttributionYaml(attribution.name, attribution.domain.map(_.written))
       ),
       license = config.license.map(license => LicenseYaml(license.name, license.link.map(_.written))),
       googleAnalytics = config.googleAnalytics.map(_.written),
-      paginatePosts = config.paginatePosts,
+      paginatePosts = config.paginatePosts.map(_.value),
       headerPages = config.headerPages.map(_.configSpelling),
       home = config.home.map(_.configSpelling),
       facsimilesUrl = config.facsimilesUrl.map(_.written),
@@ -143,7 +159,6 @@ object Config:
 
   private val codec: YamlCodec[Fields] = schema
     .deriving(YamlFormat.deriver)
-    .instance(TypeId.of[LanguageCode], LanguageCode.codec)
     .derive
 
   def encodeToString(config: Config): String = codec.encodeToString(Fields.from(config))
@@ -156,43 +171,42 @@ object Config:
     val unknown: List[String] = SchemaUtil.unknownKeys(yaml, schema)
     val decoded: Either[String, Fields] =
       if unknown.nonEmpty then Left(s"Unknown config keys: ${unknown.mkString(", ")}")
-      else decodeFields(YamlBlank.nullBlankLang(omitBlankCalendar(yaml)))
+      else decodeFields(yaml)
     decoded.flatMap: fields =>
       for
+        title <- required("title", fields.title)
+        description <- required("description", fields.description)
+        author <- required("author", fields.author)
+        email <- required("email", fields.email)
         timezone <- parseOptional(fields.timezone)(zoneId)
-        teiDefaultCalendar <- parseOptional(fields.teiDefaultCalendar)(TeiCalendar.parse)
+        teiDefaultCalendar <- parseOptional(fields.teiDefaultCalendar)(calendar)
+        lang <- parseOptional(fields.lang)(language)
         domain <- Hostname.parse("domain", fields.domain)
-        attribution <- attributionError(fields.attribution)
-        _ <- licenseError(fields.license).toLeft(())
+        attribution <- fields.attribution match
+          case None => Right(None)
+          case Some(raw) => Attribution.parse(raw.name, raw.domain).map(Some(_))
         license <- fields.license match
           case None => Right(None)
-          case Some(raw) =>
-            raw.link match
-              case None => Right(Some(License(raw.name)))
-              case Some(link) =>
-                HttpUrl.parse("license.link", link).map(url => Some(License(raw.name, Some(url))))
+          case Some(raw) => License.parse(raw.name, raw.link).map(Some(_))
         googleAnalytics <- parseOptional(fields.googleAnalytics)(GoogleAnalyticsId.parse)
         favicon <- favicon(fields.favicon)
         image <- image(fields.image)
         home <- parseOptional(fields.home)(pagePath("home", _))
         headerPages <- traverse(fields.headerPages)(pagePath("header-pages entry", _))
-        facsimilesUrl <- fields.facsimilesUrl match
-          case None => Right(None)
-          case Some(raw) if raw.trim.isEmpty => Right(None)
-          case Some(raw) => HttpUrl.parse("facsimiles-url", raw).map(Some(_))
+        facsimilesUrl <- parseOptional(fields.facsimilesUrl)(HttpUrl.parse("facsimiles-url", _))
         graphPrefixes <- traverse(fields.graph.excludePathPrefixes)(ExcludePrefix.parse("graph.exclude-path-prefixes", _))
         searchPrefixes <- traverse(fields.search.excludePathPrefixes)(ExcludePrefix.parse("search.exclude-path-prefixes", _))
         paginatePosts <- fields.paginatePosts match
-          case Some(n) if n < 1 => Left(s"paginate-posts must be at least 1: $n")
-          case other => Right(other)
+          case None => Right(None)
+          case Some(n) => PositiveInt.parse("paginate-posts", n).map(Some(_))
       yield Config(
-        title = fields.title.trim,
-        description = fields.description,
+        title = title,
+        description = description,
         domain = domain,
-        author = fields.author,
-        email = fields.email,
+        author = author,
+        email = email,
         timezone = timezone,
-        lang = fields.lang,
+        lang = lang,
         favicon = favicon,
         image = image,
         attribution = attribution,
@@ -228,40 +242,30 @@ object Config:
     catch case error: YamlCodecError =>
       Left(Option(error.getMessage).getOrElse(error.getClass.getName))
 
-  // Stock `Schema[ZoneId]` trims. A padded id must stay a decode error. The calendar name is trimmed.
-  private def zoneId(raw: String): Either[String, ZoneId] =
-    try Right(ZoneId.of(raw))
-    catch case _: DateTimeException => Left(s"Unknown timezone '$raw'")
-
-  // A whitespace-only calendar is omitted. A blank timezone is left for `ZoneId.of`.
-  private def omitBlankCalendar(yaml: Yaml): Yaml = yaml match
-    case Yaml.Mapping(entries) =>
-      Yaml.Mapping(entries.filterNot {
-        case (Yaml.Scalar("tei-default-calendar", _), Yaml.Scalar(raw, _)) => raw.trim.isEmpty
-        case _ => false
-      })
-    case other => other
-
-  // A blank name is rejected here and trimmed at render. `domain` is a hostname, stored as written.
-  private def attributionError(raw: Option[AttributionYaml]): Either[String, Option[Attribution]] =
-    raw.fold(Right(None)): attribution =>
-      if attribution.name.trim.isEmpty then Left("attribution.name is blank")
-      else attribution.domain match
-        case None => Right(Some(Attribution(attribution.name)))
-        case Some(domain) =>
-          Hostname.parse("attribution.domain", domain).map(host => Some(Attribution(attribution.name, Some(host))))
-
-  private def pagePath(field: String, raw: String): Either[String, Path] =
+  private def required(field: String, raw: String): Either[String, String] =
     val trimmed: String = raw.trim
     if trimmed.isEmpty then Left(s"$field is blank")
-    else Right(Path.fromHref(trimmed))
+    else Right(trimmed)
+
+  private def zoneId(raw: String): Either[String, ZoneId] =
+    required("timezone", raw).flatMap: trimmed =>
+      try Right(ZoneId.of(trimmed))
+      catch case _: DateTimeException => Left(s"Unknown timezone '$trimmed'")
+
+  private def calendar(raw: String): Either[String, TeiCalendar] =
+    required("tei-default-calendar", raw).flatMap(TeiCalendar.parse)
+
+  private def language(raw: String): Either[String, LanguageCode] =
+    required("lang", raw).map(LanguageCode.parseToken)
+
+  private def pagePath(field: String, raw: String): Either[String, Path] =
+    required(field, raw).map(Path.fromHref)
 
   private def image(raw: Option[String]): Either[String, Option[String]] =
     raw.fold[Either[String, Option[String]]](Right(None)): value =>
-      if value.trim.isEmpty then Left("image is blank")
-      else if value != value.trim then Left("image has surrounding space")
-      else if value.contains("://") then HttpUrl.parse("image", value).map(url => Some(url.written))
-      else siteFile("image", value).map(Some(_))
+      required("image", value).flatMap: trimmed =>
+        if trimmed.contains("://") then HttpUrl.parse("image", trimmed).map(url => Some(url.written))
+        else siteFile("image", trimmed).map(Some(_))
 
   private def siteFile(field: String, value: String): Either[String, String] =
     val segments: Option[Seq[String]] =
@@ -289,14 +293,12 @@ object Config:
 
   private def favicon(raw: Option[String]): Either[String, Option[Favicon]] =
     raw.fold[Either[String, Option[Favicon]]](Right(None)): value =>
-      if value.trim.isEmpty then Left("favicon is blank")
-      else if value != value.trim then Left("favicon has surrounding space")
-      else
+      required("favicon", value).flatMap: trimmed =>
         val segments: Option[Seq[String]] =
-          if value.contains("://") || value.startsWith("//") then None
-          else if value.contains('?') || value.contains('#') || value.contains('\\') then None
+          if trimmed.contains("://") || trimmed.startsWith("//") then None
+          else if trimmed.contains('?') || trimmed.contains('#') || trimmed.contains('\\') then None
           else
-            val body: String = if value.startsWith("/") then value.drop(1) else value
+            val body: String = if trimmed.startsWith("/") then trimmed.drop(1) else trimmed
             // -1 keeps a trailing empty segment from a trailing slash.
             val parts: Seq[String] = body.split("/", -1).toSeq
             val oneFile: Boolean =
@@ -307,16 +309,12 @@ object Config:
                   Strings.isDriveLetterSegment(segment)
             Option.when(oneFile)(parts)
         segments match
-          case None => Left(s"favicon is not a site file: $value")
+          case None => Left(s"favicon is not a site file: $trimmed")
           case Some(parts) =>
             Files.nameAndExtension(parts.last) match
-              case (_, None) => Left(s"favicon has no image suffix: $value")
+              case (_, None) => Left(s"favicon has no image suffix: $trimmed")
               case (_, Some(extension)) =>
                 Media.imageMediaType(extension) match
-                  case None => Left(s"favicon is not an image: $value")
-                  case Some(media) => Right(Some(Favicon("/" + parts.mkString("/"), media)))
-
-  private def licenseError(license: Option[LicenseYaml]): Option[String] = license.flatMap: license =>
-    if license.name.trim.isEmpty then Some("license.name is blank")
-    else if license.link.exists(_.trim.isEmpty) then Some("license.link is blank")
-    else None
+                  case None => Left(s"favicon is not an image: $trimmed")
+                  case Some(media) =>
+                    Right(Some(Favicon(Path.fromHref("/" + parts.mkString("/")), media)))

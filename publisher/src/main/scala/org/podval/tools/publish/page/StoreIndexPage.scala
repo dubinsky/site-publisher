@@ -13,10 +13,7 @@ final class StoreIndexPage(
   val root: Page,
   val kind: StoreIndexPage.Kind
 ) extends ClosedIndexPage(site, path):
-  override def participation: PageParticipation = PageParticipation(
-    leafIndex = true,
-    absorption = PageParticipation.Absorption.AnyMarkup
-  )
+  override def participation: PageParticipation = PageParticipation.LeafIndex
 
   override def titleDefault: String = StoreIndexes.pageTitle(root, kind)
 

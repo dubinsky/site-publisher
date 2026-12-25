@@ -111,7 +111,7 @@ object Seo:
     val path: String = CollectionAliases.canonicalPath(
       page.publishedPath,
       page.site.pages.collectionAliasEntries
-    )
+    ).written
     page.site.https(UrlPath.encodePath(path))
 
   private def socialImage(page: MarkupPage): Option[String] =

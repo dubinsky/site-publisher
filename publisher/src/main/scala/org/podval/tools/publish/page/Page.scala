@@ -68,7 +68,7 @@ abstract class Page(
     site.publicHref(publishedPath, fragment, query)
 
   final def publicPath: String =
-    CollectionAliases.canonicalPath(publishedPath, site.pages.collectionAliasEntries)
+    CollectionAliases.canonicalPath(publishedPath, site.pages.collectionAliasEntries).written
 
   final def noindex: Boolean =
     path.toString == "/errors.html" ||
@@ -186,7 +186,7 @@ abstract class Page(
     frontMatter.permalink.flatMap(Posts.date)
 
   final def dateModified: Option[Date] = content(_.frontMatter.modifiedTime)
-  final def dateModifiedGit: Option[Instant] = sourcePath.map(_.toString).flatMap(site.git.modificationDate)
+  final def dateModifiedGit: Option[Instant] = sourcePath.flatMap(site.git.modificationDate)
 
   /** `date` as an RFC 3339 instant in the site zone. */
   final def publishedAt: Option[OffsetDateTime] = date.map(Date.toOffsetDateTime(_, site.zone))

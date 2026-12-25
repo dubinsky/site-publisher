@@ -8,7 +8,7 @@ import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
 
 final class Errors(site: Site) extends SyntheticMarkupPage(site, Path("errors").html):
-  override def participation: PageParticipation = PageParticipation(listedInDirectory = true)
+  override def participation: PageParticipation = PageParticipation.Listed
 
   override def titleDefault: String = "Errors"
   override protected def descriptionDefault: Option[String] = Some("Site errors by kind")

@@ -14,10 +14,7 @@ final class EntityListPage(
   /** The catalog this list was built from. The parent directory is not that page when the catalog is a leaf file. */
   val catalog: Page
 ) extends SyntheticMarkupPage(site, path):
-  override def participation: PageParticipation = PageParticipation(
-    listedInDirectory = true,
-    absorption = PageParticipation.Absorption.MarkupProse
-  )
+  override def participation: PageParticipation = PageParticipation.ListedProse
 
   override def keepUnauthoredFragment: Boolean = true
 

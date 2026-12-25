@@ -215,7 +215,8 @@ private[publish] final class PageScanner(
       )
     else
       val markupPath: Path = sidecarChoice.map(_._1).getOrElse(markupSorted.head)
-      val storeProse: Option[Path] = sidecarChoice.flatMap(_._2)
+      val storeProse: Option[(Path, Markup)] = sidecarChoice.flatMap(_._2).flatMap: prosePath =>
+        prosePath.extension.flatMap(Markup.forExtension).map(markup => (prosePath, markup))
       // A store page keeps the XML. Pass-through is only the asset stem decided above.
       val passThrough: Boolean = assetStem
       if passThrough && markupPath.fileName != DirectoryPage.fileName then
@@ -249,7 +250,7 @@ private[publish] final class PageScanner(
     sourcePath: Path,
     frontMatterStandAlone: Option[Path],
     path: Path,
-    storeProse: Option[Path] = None,
+    storeProse: Option[(Path, Markup)] = None,
     postDay: Option[LocalDate] = None
   ): Option[Page] =
     resolveMarkup(sourcePath, frontMatterStandAlone).flatMap: (markup, parsed) =>
@@ -263,8 +264,7 @@ private[publish] final class PageScanner(
         )
         markupPage.setSource(pageSource)
         parsed.foreach(read => pageSource.cache(read.frontMatter, read.xml))
-        storeProse.foreach: prosePath =>
-          val proseMarkup: Markup = prosePath.extension.flatMap(Markup.forExtension).get
+        storeProse.foreach: (prosePath, proseMarkup) =>
           val proseSource: PageSource = PageSource(
             page = markupPage,
             markup = proseMarkup,
@@ -285,8 +285,7 @@ private[publish] final class PageScanner(
   ): Option[(Markup, Option[MarkupRead.Parsed])] =
     if !sourcePath.extension.contains(XmlMarkup.extension) then
       // forName() only passes markup extensions.
-      val markup: Markup = sourcePath.extension.flatMap(Markup.forExtension).get
-      Some(markup, None)
+      sourcePath.extension.flatMap(Markup.forExtension).map(markup => (markup, None))
     else
       MarkupRead.read(
         markup = XmlMarkup,
@@ -341,7 +340,7 @@ private[publish] object PageScanner:
     val markup: Path,
     val standAloneFrontMatter: Option[Path],
     val passThrough: Boolean = false,
-    val storeProse: Option[Path] = None
+    val storeProse: Option[(Path, Markup)] = None
   )
 
   private[publish] final case class ForName(

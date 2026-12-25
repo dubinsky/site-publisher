@@ -1,5 +1,6 @@
 package org.podval.tools.publish.util
 
+import org.podval.tools.publish.path.Path
 import org.scalatest.funsuite.AnyFunSuite
 import java.io.File
 import java.nio.charset.StandardCharsets
@@ -73,9 +74,9 @@ final class GitSpec extends AnyFunSuite:
     val git: Git = Git(module.getParentFile)
     try
       val sha: String = git.head.get.sha
-      val pinned: String = git.commitBlobUrl("/README.adoc").get
+      val pinned: String = git.commitBlobUrl(Path.fromHref("/README.adoc")).get
       assert(pinned.contains(s"/blob/$sha"), pinned)
-      val tip: String = git.blobUrl("/README.adoc").get
+      val tip: String = git.blobUrl(Path.fromHref("/README.adoc")).get
       assert(tip.contains("/blob/"), tip)
       assert(!tip.contains(sha), tip)
     finally
@@ -96,8 +97,8 @@ final class GitSpec extends AnyFunSuite:
       commit(root, "second", "2020-06-01T00:00:00Z")
       val git: Git = Git(root.toFile)
       try
-        assert(git.modificationDate("/first.md").contains(Instant.parse("2020-01-01T00:00:00Z")))
-        assert(git.modificationDate("/second.md").contains(Instant.parse("2020-06-01T00:00:00Z")))
+        assert(git.modificationDate(Path.fromHref("/first.md")).contains(Instant.parse("2020-01-01T00:00:00Z")))
+        assert(git.modificationDate(Path.fromHref("/second.md")).contains(Instant.parse("2020-06-01T00:00:00Z")))
       finally
         git.close()
   }
@@ -114,8 +115,8 @@ final class GitSpec extends AnyFunSuite:
         git(root, "clone", "--no-local", "--depth", "1", root.toUri.toString, shallow.toString)
         val gitClone: Git = Git(shallow.toFile)
         try
-          assert(gitClone.modificationDate("/first.md").isEmpty)
-          assert(gitClone.modificationDate("/second.md").isEmpty)
+          assert(gitClone.modificationDate(Path.fromHref("/first.md")).isEmpty)
+          assert(gitClone.modificationDate(Path.fromHref("/second.md")).isEmpty)
         finally
           gitClone.close()
       finally

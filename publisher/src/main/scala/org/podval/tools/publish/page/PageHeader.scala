@@ -299,7 +299,7 @@ object PageHeader:
         Seq(head) ++ tail.flatMap(link => Seq(span(className := "bullet-divider", "·"): Xml.Node, link))
 
   private def sourceLink(page: Page): Option[Xml.Element] =
-    page.sourcePath.map(_.toString).flatMap(page.site.git.blobUrl).map: url =>
+    page.sourcePath.flatMap(page.site.git.blobUrl).map: url =>
       given Language.Spec = page.site.languageSpec
       val tip: String = Messages.text("meta.githubTip")
       a(
@@ -325,7 +325,7 @@ object PageHeader:
     * It is not `Git.modificationDate` and not the branch-tip icon URL. */
   private def clipboardCitation(page: Page): String =
     val sentence: String = CitationSentence.of(page)
-    val file: Option[String] = page.sourcePath.map(_.toString).flatMap(page.site.git.commitBlobUrl)
+    val file: Option[String] = page.sourcePath.flatMap(page.site.git.commitBlobUrl)
     if sentence.nonEmpty && file.nonEmpty then s"$sentence ${file.get}"
     else if sentence.nonEmpty then sentence
     else file.getOrElse("")

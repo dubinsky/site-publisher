@@ -222,12 +222,12 @@ object CollectionIndex:
         result :+ (None, documents)
       else result
     else if documents.isEmpty then
-      error(page, s"No documents for part from=${parts.head.from}")
+      error(page, s"No documents for part from=${partFrom(parts.head)}")
       split(page, result, parts.tail, documents)
     else if parts.length == 1 then
       result :+ take(page, parts.head, documents)
     else
-      val nextFrom: String = parts.tail.head.from
+      val nextFrom: String = partFrom(parts.tail.head)
       val (partDocuments: Seq[Page], tail: Seq[Page]) = documents.span(doc => doc.baseName != nextFrom)
       split(page, result :+ take(page, parts.head, partDocuments), parts.tail, tail)
 
@@ -237,12 +237,15 @@ object CollectionIndex:
     documents: Seq[Page]
   ): (Option[Xml.Element], Seq[Page]) =
     if documents.isEmpty then
-      error(page, s"No documents for part from=${part.from}")
+      error(page, s"No documents for part from=${partFrom(part)}")
       (part.title, documents)
     else
-      if documents.head.baseName != part.from then
-        error(page, s"Incorrect 'from' document: expected ${part.from}, got ${documents.head.baseName}")
+      if documents.head.baseName != partFrom(part) then
+        error(page, s"Incorrect 'from' document: expected ${partFrom(part)}, got ${documents.head.baseName}")
       (part.title, documents)
+
+  private def partFrom(part: CollectionPart): String =
+    part.file.fold(_ => part.from, _.name)
 
   private def error(page: Page, message: String): Unit =
     page.sourcePath.foreach: sourcePath =>

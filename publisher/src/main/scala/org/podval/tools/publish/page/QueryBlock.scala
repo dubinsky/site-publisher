@@ -64,12 +64,12 @@ final class QueryBlock(site: Site):
 
   private def taskList(listed: Seq[TaskQuery.Listed]): Xml.Element =
     val items: Seq[Xml.Element] = listed.map: task =>
-      TaskList.asItem(Xml.element("li"), task.done, Seq(a(href := site.publicHref(Path.fromHref(task.href)), task.text)))
+      TaskList.asItem(Xml.element("li"), task.done, Seq(a(href := site.publicHref(task.href), task.text)))
     TaskList.asList(Xml.element("ul").setChildren(items)).addClass("task-query")
 
   private def queryList(records: Seq[SearchJson.Record]): Xml.Element =
     ul(className := "query-results").setChildren:
-      records.map(record => li(a(href := UrlPath.encodePath(record.href), record.title)))
+      records.map(record => li(a(href := UrlPath.encodePath(SearchJson.publicHref(site, record)), record.title)))
 
   private def fence(element: Xml.Element, language: String): Option[String] =
     if !element.isElement(XmlElement.Pre) then None
@@ -85,11 +85,11 @@ final class QueryBlock(site: Site):
   private def harvestTasks(): Seq[TaskQuery.Listed] =
     site.pages.pages.flatMap: page =>
       GraphOwner.of(page).filter(_ eq page).toSeq.flatMap: owner =>
-        val href: String = owner.publishedPath.toString
+        val href: Path = owner.publishedPath
         AuthoredHarvest.linkContents(owner).flatMap: content =>
           content.xml.gather(element => Option.when(TaskList.isItem(element))(listed(element, href)))
 
-  private def listed(li: Xml.Element, href: String): TaskQuery.Listed =
+  private def listed(li: Xml.Element, href: Path): TaskQuery.Listed =
     val text: String = taskText(li)
     val done: Boolean = li.childElements.exists: element =>
       TaskList.isCheckbox(element) && element.get("checked").contains("checked")

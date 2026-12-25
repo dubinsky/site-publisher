@@ -12,7 +12,7 @@ final class PagedMarkupPage(
   postsPage.site,
   postsPage.path.add(name).html
 ):
-  override def participation: PageParticipation = PageParticipation(listedInDirectory = true)
+  override def participation: PageParticipation = PageParticipation.Listed
 
   override def markupContent: Option[Xml.Element] = postsPage.markupContent
 

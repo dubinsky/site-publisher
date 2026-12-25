@@ -9,11 +9,12 @@ import org.podval.xml.{Xml, XmlAttribute, XmlDocument, XmlName}
   */
 object TeiStamp:
   def render(page: FullMarkupPage): String =
-    page.source.get.readRaw() match
-      case MarkupRead.Parsed(_, raw) =>
-        TeiXmlWriterConfig.render(XmlDocument.xml(stamp(page, raw)))
-      case MarkupRead.Malformed(_, _) =>
-        ""
+    page.source.fold(""): source =>
+      source.readRaw() match
+        case MarkupRead.Parsed(_, raw) =>
+          TeiXmlWriterConfig.render(XmlDocument.xml(stamp(page, raw)))
+        case MarkupRead.Malformed(_, _) =>
+          ""
 
   private def stamp(page: FullMarkupPage, raw: Xml.Element): Xml.Element =
     val (pre, rest) = raw.getChildren.span(node => !node.asElement.exists(_.isNamed("teiHeader")))
@@ -109,7 +110,7 @@ object TeiStamp:
     val sha: Option[String] = page.site.git.head.map(_.sha)
     val when: Option[String] = page.site.git.head.map(head => page.site.publishedWhen(head.time))
     val ptr: Option[Xml.Element] =
-      page.sourcePath.map(_.toString).flatMap(page.site.git.commitBlobUrl).map: url =>
+      page.sourcePath.flatMap(page.site.git.commitBlobUrl).map: url =>
         elem(root, "ptr").set("target", url)
     val base: Xml.Element = elem(root, "change", Seq(para(root, revisionSentence(sha))) ++ ptr.toSeq)
     val change: Xml.Element = when.fold(base)(value => base.set("when", value))

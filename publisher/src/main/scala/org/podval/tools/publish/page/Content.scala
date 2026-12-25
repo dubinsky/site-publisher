@@ -119,11 +119,11 @@ object Content:
         val label: IndexLabel =
           resolveLabel(source, merged.ref, merged.plural, authored = merged.names.nonEmpty)
         val axis: StoreAxis = merged.parsedSelector match
-          case StoreIndex.ParsedSelector.Absent =>
+          case StoreIndex.ParsedFile.Absent =>
             StoreAxis.Absent
-          case StoreIndex.ParsedSelector.Bad(text) =>
+          case StoreIndex.ParsedFile.Bad(text) =>
             StoreAxis.Bad(text)
-          case StoreIndex.ParsedSelector.Good(file) =>
+          case StoreIndex.ParsedFile.Good(file) =>
             source.page.site.terms.forName(file.name) match
               case Some(term) => StoreAxis.Resolved(file, Selector(term.id, term.names))
               case None =>
@@ -151,12 +151,19 @@ object Content:
             if !recorded(PageErrorKind.FileName, detail) then
               source.error(PageErrorKind.FileName, detail)
           merged.parsedAlias match
-            case StoreIndex.ParsedAlias.Bad(text) =>
+            case StoreIndex.ParsedFile.Bad(text) =>
               val detail: String = s"alias '$text' is not a file name"
               if !recorded(PageErrorKind.FileName, detail) then
                 source.error(PageErrorKind.FileName, detail)
-            case StoreIndex.ParsedAlias.Absent | StoreIndex.ParsedAlias.Good(_) =>
+            case StoreIndex.ParsedFile.Absent | StoreIndex.ParsedFile.Good(_) =>
               ()
+          merged.parts.foreach: part =>
+            part.file match
+              case Left(text) =>
+                val detail: String = s"part from '$text' is not a file name"
+                if !recorded(PageErrorKind.FileName, detail) then
+                  source.error(PageErrorKind.FileName, detail)
+              case Right(_) => ()
           merged.pageType match
             case PageType.Unknown(token) =>
               val detail: String = s"unknown pageType '$token'"
@@ -330,7 +337,7 @@ sealed abstract class StoreContent(
   val description: Option[Xml.Element],
   val body: Option[Xml.Element],
   /** Harvested TEI `@alias`. Only `Good` is wrapped as `org.podval.store.Alias`. */
-  val alias: StoreIndex.ParsedAlias,
+  val alias: StoreIndex.ParsedFile,
   val axis: StoreAxis
 ) extends Content:
   def isCollection: Boolean = this match
@@ -384,7 +391,7 @@ final class CollectionContent(
   title: Option[Xml.Element],
   description: Option[Xml.Element],
   body: Option[Xml.Element],
-  alias: StoreIndex.ParsedAlias,
+  alias: StoreIndex.ParsedFile,
   axis: StoreAxis,
   val parts: Seq[CollectionPart],
   val pageType: PageType
@@ -412,7 +419,7 @@ final class PlainStore(
   title: Option[Xml.Element],
   description: Option[Xml.Element],
   body: Option[Xml.Element],
-  alias: StoreIndex.ParsedAlias,
+  alias: StoreIndex.ParsedFile,
   axis: StoreAxis
 ) extends StoreContent(label, listings, names, title, description, body, alias, axis):
   override def xml: Xml.Element = Xml.element(XmlRoot.TeiFileRoot.Store.localName)

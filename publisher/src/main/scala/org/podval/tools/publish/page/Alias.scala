@@ -12,7 +12,7 @@ final class Alias(
   site,
   path
 ) with PageWithContent:
-  override def participation: PageParticipation = PageParticipation(listedInDirectory = true)
+  override def participation: PageParticipation = PageParticipation.Listed
 
   override def real: Page = page.real
 

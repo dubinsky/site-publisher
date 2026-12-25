@@ -29,8 +29,7 @@ final case class StoreIndex(
   ref: Option[String] = None,
   plural: Boolean = false,
   n: Option[String] = None,
-  alias: Option[String] = None,
-  parsedAlias: StoreIndex.ParsedAlias = StoreIndex.ParsedAlias.Absent,
+  parsedAlias: StoreIndex.ParsedFile = StoreIndex.ParsedFile.Absent,
   pageType: PageType = PageType.Manuscript,
   names: Seq[Name] = Seq.empty,
   titles: Seq[Xml.Element] = Seq.empty,
@@ -39,7 +38,7 @@ final case class StoreIndex(
   parts: Seq[CollectionPart] = Seq.empty,
   axis: Option[StoreIndex.Axis] = None,
   listings: Seq[StoreListing] = Seq.empty,
-  parsedSelector: StoreIndex.ParsedSelector = StoreIndex.ParsedSelector.Absent,
+  parsedSelector: StoreIndex.ParsedFile = StoreIndex.ParsedFile.Absent,
   // Bad `<by>` texts other than the axis element. The axis text is `parsedSelector`.
   laterSelectorFailures: Seq[String] = Seq.empty,
   // Tag field: the wrapper is `<collection>` or `<store>`.
@@ -102,12 +101,7 @@ object StoreIndex:
   private val xmlCodec: XmlCodec[XmlIndex] =
     XmlCodec.derived[XmlIndex, Boolean]("isCollection", rootTag)
 
-  private[publish] enum ParsedSelector derives CanEqual:
-    case Absent
-    case Good(file: StoreFile)
-    case Bad(text: String)
-
-  private[publish] enum ParsedAlias derives CanEqual:
+  private[publish] enum ParsedFile derives CanEqual:
     case Absent
     case Good(file: StoreFile)
     case Bad(text: String)
@@ -115,41 +109,40 @@ object StoreIndex:
   private def fillDecoded(element: Xml.Element, raw: XmlIndex): StoreIndex =
     val axisElement: Option[Xml.Element] =
       element.childNamed("by")
-    val parsed: ParsedSelector = parseSelector(raw.axis.flatMap(_.selector))
+    val parsed: ParsedFile = parseSelector(raw.axis.flatMap(_.selector))
     val axis: Option[Axis] = parsed match
-      case ParsedSelector.Good(file) => Some(Axis(Some(file)))
-      case ParsedSelector.Absent | ParsedSelector.Bad(_) => None
+      case ParsedFile.Good(file) => Some(Axis(Some(file)))
+      case ParsedFile.Absent | ParsedFile.Bad(_) => None
     // Not by text: a second `<by>` with the same bad selector still counts.
     val laterFailures: Seq[String] = element.gather(
       gatherElement = el =>
         if !el.isNamed("by") || axisElement.exists(_ eq el) then None
         else parseSelector(el.getNonEmpty("selector")) match
-          case ParsedSelector.Bad(text) => Some(text)
-          case ParsedSelector.Absent | ParsedSelector.Good(_) => None,
+          case ParsedFile.Bad(text) => Some(text)
+          case ParsedFile.Absent | ParsedFile.Good(_) => None,
       stopAtCode = false
     ).distinct
-    val parsedAlias: ParsedAlias =
+    val parsedAlias: ParsedFile =
       raw.alias.map(_.trim).filter(_.nonEmpty) match
-        case None => ParsedAlias.Absent
+        case None => ParsedFile.Absent
         case Some(text) =>
           StoreFile.parse(text) match
-            case Left(rejected) => ParsedAlias.Bad(rejected)
+            case Left(rejected) => ParsedFile.Bad(rejected)
             case Right(file) =>
               Files.nameAndExtension(file.name) match
-                case (_, Some(_)) => ParsedAlias.Bad(file.name)
-                case (_, None) => ParsedAlias.Good(file)
+                case (_, Some(_)) => ParsedFile.Bad(file.name)
+                case (_, None) => ParsedFile.Good(file)
     StoreIndex(
       ref = raw.ref,
       plural = raw.plural,
       n = raw.n,
-      alias = raw.alias,
       parsedAlias = parsedAlias,
       pageType = raw.pageType,
       names = raw.names,
       titles = raw.titles,
       description = raw.description,
       body = raw.body,
-      parts = raw.parts,
+      parts = raw.parts.map(parsePart),
       axis = axis,
       listings = listedFiles(element),
       parsedSelector = parsed,
@@ -158,13 +151,18 @@ object StoreIndex:
     )
 
   // `StoreFile.parse` does not trim. Empty after trim is absent, not an error.
-  private def parseSelector(raw: Option[String]): ParsedSelector =
+  private def parseSelector(raw: Option[String]): ParsedFile =
     raw.map(_.trim).filter(_.nonEmpty) match
-      case None => ParsedSelector.Absent
+      case None => ParsedFile.Absent
       case Some(text) =>
         StoreFile.parse(text) match
-          case Right(file) => ParsedSelector.Good(file)
-          case Left(rejected) => ParsedSelector.Bad(rejected)
+          case Right(file) => ParsedFile.Good(file)
+          case Left(rejected) => ParsedFile.Bad(rejected)
+
+  private def parsePart(part: CollectionPart): CollectionPart =
+    StoreFile.parse(part.from) match
+      case Right(file) => part.copy(from = file.name)
+      case Left(_) => part
 
   // Include elements contribute nothing. Empty text is not a member.
   // A slash, `.`, or `..` is rejected, not resolved.
@@ -177,9 +175,9 @@ object StoreIndex:
             StoreFile.parse(text) match
               case Left(rejected) => StoreListing.Rejected(rejected)
               case Right(file) => parseSelector(by.flatMap(_.getNonEmpty("selector"))) match
-                case ParsedSelector.Good(selector) => StoreListing.Member(file, Some(selector))
-                case ParsedSelector.Absent => StoreListing.Member(file, None)
-                case ParsedSelector.Bad(selector) => StoreListing.BadSelector(file, selector)
+                case ParsedFile.Good(selector) => StoreListing.Member(file, Some(selector))
+                case ParsedFile.Absent => StoreListing.Member(file, None)
+                case ParsedFile.Bad(selector) => StoreListing.BadSelector(file, selector)
         else None,
       isContext = _.isNamed("by"),
       stopAtCode = false

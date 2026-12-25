@@ -96,7 +96,7 @@ final class Site(options: SiteOptions) extends HeadContribution:
     query: Option[String] = None
   ): String =
     UrlPath.encodeUrl(
-      CollectionAliases.canonicalPath(path, pages.collectionAliasEntries),
+      CollectionAliases.canonicalPath(path, pages.collectionAliasEntries).written,
       fragment,
       query
     )
@@ -189,7 +189,7 @@ final class Site(options: SiteOptions) extends HeadContribution:
 
   lazy val favicon: Option[Xml.Element] =
     config.favicon.map: icon =>
-      link(rel := "icon", href := UrlPath.encodePath(icon.href), `type` := icon.mediaType)
+      link(rel := "icon", href := UrlPath.encodePath(icon.href.toString), `type` := icon.mediaType)
 
   def prettyPrint(): Unit = PrettyPrint.run(options)
 

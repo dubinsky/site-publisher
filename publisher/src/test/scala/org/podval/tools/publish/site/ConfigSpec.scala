@@ -36,22 +36,27 @@ final class ConfigSpec extends AnyFunSuite:
     assert(decode(required).facsimilesUrl.isEmpty)
   }
 
-  test("title is trimmed once and a blank title stays blank") {
+  test("required strings are trimmed and a blank required string is an error") {
     val padded: Config = decode(required.replace("title: T\n", "title: \"  Site  \"\n"))
     assert(padded.title == "Site")
     assert(SiteCredit.from(padded).title.contains("Site"))
-    val blank: Config = decode(required.replace("title: T\n", "title: \"   \"\n"))
-    assert(blank.title == "")
-    assert(SiteCredit.from(blank).title.isEmpty)
+    assert(decodeError(required.replace("title: T\n", "title: \"   \"\n")) == "title is blank")
+    assert(decode(required.replace("description: D\n", "description: \"  Docs  \"\n")).description == "Docs")
+    assert(decodeError(required.replace("description: D\n", "description: \"   \"\n")) == "description is blank")
+    assert(decode(required.replace("author: A\n", "author: \"  Ada  \"\n")).author == "Ada")
+    assert(decodeError(required.replace("author: A\n", "author: \"\"\n")) == "author is blank")
+    assert(decode(required.replace("email: a@t.test\n", "email: \"  a@t.test  \"\n")).email == "a@t.test")
+    assert(decodeError(required.replace("email: a@t.test\n", "email: \"   \"\n")) == "email is blank")
     val named: Config = decode(required + "attribution:\n  name: \"  Party  \"\n")
-    assert(named.attribution.get.name == "  Party  ")
+    assert(named.attribution.get.name == "Party")
     assert(SiteCredit.from(named).attributionName.contains("Party"))
   }
 
-  test("facsimiles-url is trimmed and whitespace-only is absent") {
+  test("facsimiles-url is trimmed and a blank value is an error") {
     val padded: Config = decode(required + "facsimiles-url: \"  https://cdn.example/facs/  \"\n")
     assert(padded.facsimilesUrl.exists(_.written == "https://cdn.example/facs/"))
-    assert(decode(required + "facsimiles-url: \"   \"\n").facsimilesUrl.isEmpty)
+    assert(decodeError(required + "facsimiles-url: \"   \"\n") == "facsimiles-url is blank")
+    assert(decodeError(required + "facsimiles-url: \"\"\n") == "facsimiles-url is blank")
   }
 
   test("a blank google-analytics id is rejected and a padded id is trimmed") {
@@ -152,13 +157,13 @@ final class ConfigSpec extends AnyFunSuite:
   }
 
   test("a blank timezone is a decode error") {
-    val message: String = decodeError(required + "timezone: \"\"\n")
-    assert(message.contains("Unknown timezone ''"), message)
+    assert(decodeError(required + "timezone: \"\"\n") == "timezone is blank")
+    assert(decodeError(required + "timezone: \"   \"\n") == "timezone is blank")
   }
 
-  test("a padded timezone is a decode error") {
-    val message: String = decodeError(required + "timezone: \" UTC \"\n")
-    assert(message.contains("Unknown timezone ' UTC '"), message)
+  test("a padded timezone is stored trimmed") {
+    val zone: ZoneId = ZoneId.of("UTC")
+    assert(decode(required + "timezone: \" UTC \"\n").timezone.contains(zone))
   }
 
   test("padded tei-default-calendar trims") {
@@ -173,8 +178,9 @@ final class ConfigSpec extends AnyFunSuite:
     assert(message.contains("Unknown tei-default-calendar 'hebrew'"), message)
   }
 
-  test("whitespace-only tei-default-calendar is omitted") {
-    assert(decode(required + "tei-default-calendar: \"   \"\n").teiDefaultCalendar.isEmpty)
+  test("whitespace-only tei-default-calendar is an error") {
+    assert(decodeError(required + "tei-default-calendar: \"   \"\n") == "tei-default-calendar is blank")
+    assert(decodeError(required + "tei-default-calendar: \"\"\n") == "tei-default-calendar is blank")
   }
 
   test("lang Russian decodes to Known and encodes Russian") {
@@ -191,9 +197,15 @@ final class ConfigSpec extends AnyFunSuite:
     assert(yaml.contains("zz"), yaml)
   }
 
-  test("whitespace-only and omitted lang are none") {
-    assert(decode(required + "lang: \"   \"\n").lang.isEmpty)
+  test("whitespace-only lang is an error and omitted lang is none") {
+    assert(decodeError(required + "lang: \"   \"\n") == "lang is blank")
+    assert(decodeError(required + "lang: \"\"\n") == "lang is blank")
     assert(decode(required).lang.isEmpty)
+  }
+
+  test("padded lang is stored trimmed") {
+    val config: Config = decode(required + "lang: \"  ru  \"\n")
+    assert(config.lang.exists(_.authored == "ru"))
   }
 
   test("omitted favicon is none") {
@@ -215,16 +227,19 @@ final class ConfigSpec extends AnyFunSuite:
     )
     cases.foreach: (raw, href, mediaType) =>
       val icon: Config.Favicon = decode(required + s"favicon: $raw\n").favicon.get
-      assert(icon.href == href, raw)
+      assert(icon.href.toString == href, raw)
       assert(icon.mediaType == mediaType, raw)
+  }
+
+  test("padded favicon is stored trimmed") {
+    val icon: Config.Favicon = decode(required + "favicon: \"  favicon.ico  \"\n").favicon.get
+    assert(icon.href.toString == "/favicon.ico")
   }
 
   test("bad favicon values are rejected") {
     val cases: Seq[(String, String)] = Seq(
       ("\"\"", "favicon is blank"),
       ("\"   \"", "favicon is blank"),
-      ("\" favicon.ico\"", "favicon has surrounding space"),
-      ("\"favicon.ico \"", "favicon has surrounding space"),
       ("\"https://cdn.example/favicon.ico\"", "favicon is not a site file: https://cdn.example/favicon.ico"),
       ("\"//cdn.example/favicon.ico\"", "favicon is not a site file: //cdn.example/favicon.ico"),
       ("\"icon.png?v=1\"", "favicon is not a site file: icon.png?v=1"),
@@ -255,7 +270,7 @@ final class ConfigSpec extends AnyFunSuite:
     assert(!yaml.contains("favicon: favicon.ico"), yaml)
     assert(!yaml.contains("image/x-icon"), yaml)
     val again: Config = decode(yaml)
-    assert(again.favicon.get.href == "/favicon.ico")
+    assert(again.favicon.get.href.toString == "/favicon.ico")
     assert(again.favicon.get.mediaType == "image/x-icon")
   }
 
@@ -562,12 +577,15 @@ final class ConfigSpec extends AnyFunSuite:
     assert(message.contains("Unknown config keys: attribution.link"), message)
   }
 
+  test("padded domain is stored trimmed") {
+    val config: Config = decode(required.replace("domain: t.test\n", "domain: \"  fixture.test  \"\n"))
+    assert(config.domain.written == "fixture.test")
+  }
+
   test("domain rejects blank, space, and a non-hostname") {
     val cases: Seq[(String, String)] = Seq(
       ("\"\"", "domain is blank"),
       ("\"   \"", "domain is blank"),
-      ("\" fixture.test\"", "domain has surrounding space"),
-      ("\"fixture.test \"", "domain has surrounding space"),
       ("\"https://fixture.test\"", "domain is not a hostname"),
       ("\"http://fixture.test\"", "domain is not a hostname"),
       ("\"fixture.test:443\"", "domain is not a hostname"),
@@ -587,8 +605,6 @@ final class ConfigSpec extends AnyFunSuite:
     val cases: Seq[(String, String)] = Seq(
       ("\"\"", "attribution.domain is blank"),
       ("\"   \"", "attribution.domain is blank"),
-      ("\" fixture.test\"", "attribution.domain has surrounding space"),
-      ("\"fixture.test \"", "attribution.domain has surrounding space"),
       ("\"https://fixture.test\"", "attribution.domain is not a hostname"),
       ("\"http://fixture.test\"", "attribution.domain is not a hostname"),
       ("\"fixture.test:443\"", "attribution.domain is not a hostname"),
@@ -622,13 +638,13 @@ final class ConfigSpec extends AnyFunSuite:
     assert(!nulledYaml.split('\n').exists(_.contains("paginate-posts")), nulledYaml)
 
     val ten: Config = decode(required + "paginate-posts: 10\n")
-    assert(ten.paginatePosts == Some(10))
+    assert(ten.paginatePosts.map(_.value) == Some(10))
     val tenYaml: String = Config.encodeToString(ten)
     assert(tenYaml.split('\n').contains("paginate-posts: 10"), tenYaml)
-    assert(decode(tenYaml).paginatePosts == Some(10))
+    assert(decode(tenYaml).paginatePosts.map(_.value) == Some(10))
 
-    assert(decode(required + "paginate-posts: 1\n").paginatePosts == Some(1))
-    assert(decode(required + "paginate-posts: \"10\"\n").paginatePosts == Some(10))
+    assert(decode(required + "paginate-posts: 1\n").paginatePosts.map(_.value) == Some(1))
+    assert(decode(required + "paginate-posts: \"10\"\n").paginatePosts.map(_.value) == Some(10))
 
     assert(decodeError(required + "paginate-posts: 0\n") == "paginate-posts must be at least 1: 0")
     assert(decodeError(required + "paginate-posts: -3\n") == "paginate-posts must be at least 1: -3")

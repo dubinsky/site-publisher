@@ -19,10 +19,7 @@ final class YearIndexPage(
   root: Page,
   documents: Seq[Page]
 ) extends ClosedIndexPage(site, StoreIndexes.pagePath(root, StoreIndexes.yearsSuffix)):
-  override def participation: PageParticipation = PageParticipation(
-    leafIndex = true,
-    absorption = PageParticipation.Absorption.AnyMarkup
-  )
+  override def participation: PageParticipation = PageParticipation.LeafIndex
 
   override def keepUnauthoredFragment: Boolean = true
 

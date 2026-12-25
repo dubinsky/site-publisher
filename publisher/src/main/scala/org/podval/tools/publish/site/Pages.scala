@@ -50,7 +50,7 @@ final class Pages(private[publish] val site: Site):
   def redirectRequest(pathname: String): Option[String] =
     CollectionAliases.redirectTarget(pathname, collectionAliasEntries).orElse:
       rewriteRequest(Path.fromHref(pathname)).flatMap: written =>
-        val target: String = CollectionAliases.canonicalPath(written, collectionAliasEntries)
+        val target: String = CollectionAliases.canonicalPath(written, collectionAliasEntries).written
         Option.when(target != pathname)(target)
 
   def resolve(

@@ -7,7 +7,7 @@ import org.podval.tools.publish.site.Site
 import org.podval.xml.Xml
 
 abstract class FullMarkupPage(site: Site, path: Path) extends MarkupPage(site, path):
-  override def participation: PageParticipation = PageParticipation(listedInDirectory = true)
+  override def participation: PageParticipation = PageParticipation.Listed
 
   final override def prev: Option[Page] = parent.flatMap(_.prev(this))
   override def next: Option[Page] = parent.flatMap(_.next(this))
@@ -44,5 +44,5 @@ abstract class FullMarkupPage(site: Site, path: Path) extends MarkupPage(site, p
   final def tocDepth: Int = frontMatter.tocDepth.getOrElse(2)
   final def hasToc: Boolean = chunk || frontMatter.tocDepth.isDefined
   final def chunk: Boolean = frontMatter.chunk
-  final def chunkDepth: Int = frontMatter.chunkDepth.getOrElse(2)
+  final def chunkDepth: Int = frontMatter.chunkDepth
   final def pdf: Boolean = frontMatter.pdf

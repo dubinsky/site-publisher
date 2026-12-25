@@ -109,6 +109,9 @@ The CLI and the Gradle plugin default to `false`.
 Gradle `site { }` is process flags: `treatErrorsAsWarnings`, `includeDrafts`, `logLevel`, `production`, and pretty-print
 width and sentence-per-line.
 `_site_config.yml` is the site (`Config.decode`).
+Every string scalar is trimmed.
+A required field (`title`, `description`, `domain`, `author`, `email`) that is blank after trim is an error.
+An optional key that is present and blank after trim is an error.
 YAML `google-analytics` is the measurement id.
 `Site.googleAnalytics` emits the snippet only when Gradle `production` is true.
 
@@ -242,6 +245,22 @@ header-pages:
 Omitted or empty means no header links (up/prev/next and format icons still appear).
 Unknown entries are recorded on the Errors page.
 
+Optional `timezone` is an IANA zone id, such as `America/New_York`.
+Omitted means the JVM default zone.
+See <<tei-dates>>.
+
+----
+timezone: America/New_York
+----
+
+Optional `favicon` is a site image file.
+The published `<link rel="icon">` uses the normalized site path.
+Omitted means no icon link.
+
+----
+favicon: favicon.ico
+----
+
 Optional `image` is the site social image: a site file or an absolute `http(s)` URL.
 A page front-matter `image` overrides it.
 Omitted means no `og:image`.
@@ -283,7 +302,8 @@ named-windows: true
 `attribution` names the party to credit.
 `name` is required.
 `domain` is optional.
-`domain` is a hostname in the same form as the site `domain`: no scheme, no path, and surrounding space is rejected.
+`domain` is a hostname in the same form as the site `domain`: no scheme, no path.
+Surrounding space is trimmed.
 A blank field is an error.
 The copied citation and the stamped TEI `authority` use that attribution whether or not the site has a `license`.
 

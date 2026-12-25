@@ -52,8 +52,8 @@ object StoreTree:
               kids.flatMap: child =>
                 val segment: Option[String] =
                   child.store.map(_.alias) match
-                    case Some(StoreIndex.ParsedAlias.Good(file)) => Some(file.name)
-                    case Some(StoreIndex.ParsedAlias.Absent | StoreIndex.ParsedAlias.Bad(_)) | None =>
+                    case Some(StoreIndex.ParsedFile.Good(file)) => Some(file.name)
+                    case Some(StoreIndex.ParsedFile.Absent | StoreIndex.ParsedFile.Bad(_)) | None =>
                       None
                 segment.map: name =>
                   val target: Path =
@@ -123,9 +123,9 @@ object StoreTree:
       pages.filter(_.doc.exists(_.asEntityLists.isDefined)).map(node)
     val aliases: Seq[Store] = unparented.flatMap: wrapped =>
       pageOf(wrapped).flatMap(_.store).map(_.alias) match
-        case Some(StoreIndex.ParsedAlias.Good(file)) =>
+        case Some(StoreIndex.ParsedFile.Good(file)) =>
           Some(StoreAlias(Names(file.name), Path(Seq(wrapped))))
-        case Some(StoreIndex.ParsedAlias.Absent | StoreIndex.ParsedAlias.Bad(_)) | None =>
+        case Some(StoreIndex.ParsedFile.Absent | StoreIndex.ParsedFile.Bad(_)) | None =>
           None
     val kids: Seq[Store] = unparented ++ entityLists ++ aliases
     new Stores[Store]:

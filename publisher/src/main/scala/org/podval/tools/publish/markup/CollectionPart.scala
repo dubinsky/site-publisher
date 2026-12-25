@@ -10,7 +10,8 @@ final case class CollectionPart(
   n: Option[String] = None,
   from: String,
   title: Option[Xml.Element] = None
-) derives CanEqual, Schema
+) derives CanEqual, Schema:
+  def file: Either[String, StoreFile] = StoreFile.parse(from)
 
 object CollectionPart:
   val codec: XmlCodec[CollectionPart] = XmlCodec.derived

@@ -1,5 +1,6 @@
 package org.podval.tools.publish.markup
 
+import org.podval.tools.publish.path.Path
 import org.scalatest.funsuite.AnyFunSuite
 import java.time.LocalDate
 
@@ -13,7 +14,7 @@ final class TaskQuerySpec extends AnyFunSuite:
     due: Option[LocalDate] = None,
     priority: Int = TaskQuery.normalPriority
   ): TaskQuery.Listed =
-    TaskQuery.Listed(text, done, due, priority, "/note.html")
+    TaskQuery.Listed(text, done, due, priority, Path.fromHref("/note.html"))
 
   private def instructions(source: String): TaskQuery.Instructions =
     TaskQuery.parse(source) match

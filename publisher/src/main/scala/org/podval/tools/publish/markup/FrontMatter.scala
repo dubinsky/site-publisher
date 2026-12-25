@@ -49,7 +49,7 @@ object FrontMatter:
     iconStyle: Option[Icon.Style] = None,
     tocDepth: Option[Int] = None,
     chunk: Boolean = false,
-    chunkDepth: Option[Int] = None,
+    chunkDepth: Int = 2,
     pdf: Boolean = false,
     // Stand-alone sidecar only: copy the markup file as an asset (`Pages.forName`).
     asset: Boolean = false,
@@ -118,6 +118,7 @@ object FrontMatter:
     case (Yaml.Scalar("citation", _), Yaml.Scalar("true", Some(YamlTag.Bool))) => true
     case (Yaml.Scalar("citation", _), _) => false
     case (_, Yaml.Scalar("false", Some(YamlTag.Bool))) => true
+    case (Yaml.Scalar("chunk-depth", _), Yaml.Scalar("2", _)) => true
     case (_, Yaml.Sequence(elements)) if elements.isEmpty => true
     case _ => false
 
@@ -161,8 +162,8 @@ object FrontMatter:
       val (yaml, permalinkError, absolute) = takePermalink(YamlBlank.nullBlankLang(YamlReader.read(input)))
       val decoded: Fields = codec.decodeValue(yaml)
       val kept: Fields = decoded.copy(categories = decoded.categories.filter:
-        case CategoryTarget.Ref(raw, _) => raw.trim.nonEmpty
-        case CategoryTarget.Unparsed(raw) => raw.trim.nonEmpty
+        case CategoryTarget.Blank(_) => false
+        case CategoryTarget.Ref(_, _) | CategoryTarget.Unparsed(_) => true
       )
       val fields: Fields = absolute.fold(kept)(path => kept.copy(permalink = Some(path)))
       val extraKeys: Chunk[(Yaml, Yaml)] = yaml match

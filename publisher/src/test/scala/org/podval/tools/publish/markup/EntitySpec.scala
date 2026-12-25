@@ -419,7 +419,7 @@ final class EntitySpec extends AnyFunSuite:
       site.generate()
       val head = site.git.head.get
       val doc: Page = site.pages.pages.find(_.publishedPath.toString == "/doc.html").get
-      val source: String = doc.sourcePath.get.toString
+      val source = doc.sourcePath.get
       val url: String = site.git.commitBlobUrl(source).get
       val tei: String = html(target, "doc.xml")
       val revAt: Int = tei.indexOf("<revisionDesc")
