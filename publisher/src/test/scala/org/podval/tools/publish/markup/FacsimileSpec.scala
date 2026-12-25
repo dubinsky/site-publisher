@@ -269,6 +269,11 @@ final class FacsimileSpec extends AnyFunSuite:
       assert(transcription.indexOf("page-format-tei") > transcription.indexOf("fa-images"), transcription)
       assert(!documentLinks(viewer).contains("Опубликованный TEI"), viewer)
       assert(!documentLinks(transcription).contains("Опубликованный TEI"), transcription)
+      val cue: String = documentLinks(transcription)
+      assert(cue.contains("""<a class="facsimile-cue" href="/col/000/facsimile.html" target="facsimile""""), cue)
+      assert(cue.contains("""class="facsimile-cue-label">Факсимиле</span>"""), cue)
+      assert(cue.contains("fa-images"), cue)
+      assert(!documentLinks(viewer).contains("facsimile-cue"), viewer)
   }
 
   test("collection Страницы numbers go to the transcription") {
@@ -327,6 +332,7 @@ final class FacsimileSpec extends AnyFunSuite:
       assert(translation.contains("""href="/col/001/facsimile.html#p001-1""""), translation)
       assert(!htmlClassTokens(openTag(translation, "<html")).contains("facsimile-aside"), translation)
       assert(!translation.contains("""<aside class="facsimile-aside""""), translation)
+      assert(documentLinks(translation).contains("""href="/col/001/facsimile.html""""), translation)
       assert(!translation.contains("data-facsimile-src"), translation)
       assert(!translation.contains("/assets/js/facsimile-aside.js"), translation)
       val original: String = html(target, "col/001.html")
@@ -352,6 +358,7 @@ final class FacsimileSpec extends AnyFunSuite:
       assert(!transcription.contains("/facsimile.html"), transcription)
       assert(!htmlClassTokens(openTag(transcription, "<html")).contains("facsimile-aside"), transcription)
       assert(!transcription.contains("""<aside class="facsimile-aside""""), transcription)
+      assert(!transcription.contains("facsimile-cue"), transcription)
       assert(!transcription.contains("/assets/js/facsimile-aside.js"), transcription)
       assert(!transcription.contains("""id="setting-facsimile-aside""""), transcription)
       assert(!html(target, "index.html").contains("""id="setting-facsimile-aside""""))

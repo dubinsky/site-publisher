@@ -1701,6 +1701,12 @@ Script split: the off-class `facsimile-aside-off` is in `siteSettings.js` (`defa
 The milestone walker is the classic script `/assets/js/facsimile-aside.js`, loaded only on the owning full
 transcription.
 
+Below that width the pane is not shown, and the header icon is behind the collapsed menu on a phone.
+`PageHeader.facsimileCue` adds `a.facsimile-cue` (icon and the `facsimile` heading) to `.document-links` of a document that has a viewer, except on the viewer itself.
+`facsimile-aside.css` hides it inside the same 1312px `@media` block, and only while `html.facsimile-aside` is not `facsimile-aside-off`, so the pane and the button are never both offered.
+`FacsimilePages.asideMedia` is the one Scala spelling of that query.
+`a.pb` is `inline-block` with `min-height: 1.5rem` so the page mark is a 24px target.
+
 1312px is the media query after the minimum row of an 800px text column plus wrapper padding plus gap plus 420px, with
 the scan at most 40rem, and between 1312 and 1528 only the aside shrinks.
 
