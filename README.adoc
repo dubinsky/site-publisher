@@ -47,6 +47,7 @@ XML ignores both flags.
 A directory walk formats prose files and ignores other files.
 That walk uses the same ignore rules as site pretty-print: `.gitignore`, `_site_ignore`, and the built-in skip list
 (`.*`, `_*`, `README.md`, and the rest of that list).
+`--include-drafts` (default false) makes the walk format `_drafts`, as it does for site pretty-print.
 A named file is still formatted when the walk would skip it.
 Exit code 1 is a skipped prose file, such as bad UTF-8.
 A named non-prose file still exits 1.

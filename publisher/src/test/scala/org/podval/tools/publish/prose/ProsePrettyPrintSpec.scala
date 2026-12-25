@@ -99,6 +99,28 @@ final class ProsePrettyPrintSpec extends AnyFunSuite:
       assert(Files.readString(dir.resolve("keep.md")).contains("Hello world.\nNext."))
   }
 
+  test("--include-drafts reflows _drafts in a directory walk") {
+    withDir: dir =>
+      val note: Path = dir.resolve("_drafts").resolve("note.md")
+      Files.createDirectories(note.getParent)
+      Files.writeString(note, "Hello world. Next.\n")
+      Files.writeString(dir.resolve("keep.md"), "Hello world. Next.\n")
+      assert(ProsePrettyPrint.run(Array("--include-drafts", dir.toString)) == 0)
+      assert(Files.readString(note) == "Hello world.\nNext.\n")
+      assert(Files.readString(dir.resolve("keep.md")) == "Hello world.\nNext.\n")
+  }
+
+  test("--include-drafts=false leaves _drafts and a bad value is refused") {
+    withDir: dir =>
+      val note: Path = dir.resolve("_drafts").resolve("note.md")
+      Files.createDirectories(note.getParent)
+      Files.writeString(note, "Hello world. Next.\n")
+      assert(ProsePrettyPrint.run(Array("--include-drafts=false", dir.toString)) == 0)
+      assert(Files.readString(note) == "Hello world. Next.\n")
+      assert(ProsePrettyPrint.run(Array("--include-drafts=maybe", dir.toString)) == 2)
+      assert(Files.readString(note) == "Hello world. Next.\n")
+  }
+
   test("a directory reflows markdown and leaves xml bytes unchanged") {
     withDir: dir =>
       val xml: String =
