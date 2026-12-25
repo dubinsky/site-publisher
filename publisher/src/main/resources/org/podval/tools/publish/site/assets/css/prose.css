@@ -177,6 +177,8 @@ dd > p:last-child {
     white-space: normal;
     unicode-bidi: isolate;
     text-align: start;
+    /* A manuscript line hangs its wrap. The tip must not inherit that indent. */
+    text-indent: 0;
 }
 
 .date-tip {
