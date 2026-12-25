@@ -718,14 +718,14 @@ table.document-header {
 
 @media screen and (max-width: 480px) {
     table.document-header,
-    table.document-header tbody,
-    table.document-header tr,
-    table.document-header td {
+    table.document-header > tbody,
+    table.document-header > tbody > tr,
+    table.document-header > tbody > tr > td {
         display: block;
         width: 100%;
     }
 
-    table.document-header .heading {
+    table.document-header > tbody > tr > .heading {
         width: auto;
         padding-bottom: 0;
     }
