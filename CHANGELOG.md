@@ -132,6 +132,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - chore: dependency updates
 - Apply plugin id `org.podval.tools.scala` 2.5.0.
 - Pin org.podval.tools.scalajs 2.5.0.
+- Task-list checkboxes no longer write the no-op `readonly` attribute. CDN links for Cytoscape, Font Awesome, highlight.js, and MathJax come from cdnjs only, since `preferCloudFlare` was always on. `AwtUtil.parseColor` reads `rgb()` and `oklab()`, the forms a computed style has. A tree index without a selector label has no empty `<li><em>`. `main` is no longer set to `display: block`.
 
 ## [0.13.0] - 2026-12-13
 

@@ -23,7 +23,7 @@ final class PdfFolioStyleSpec extends AnyFunSuite:
       "fontSizePx" -> java.lang.Double.valueOf(18.0),
       "fontWeight" -> java.lang.Integer.valueOf(700),
       "italic" -> java.lang.Boolean.TRUE,
-      "color" -> "#112233"
+      "color" -> "rgb(17, 34, 51)"
     ))
     assert(math.abs(style.fontSizePt - 13.5f) < 0.01f, style.fontSizePt)
     assert(style.fontWeight == 700, style.fontWeight)

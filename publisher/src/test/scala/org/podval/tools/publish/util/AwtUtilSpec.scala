@@ -6,8 +6,7 @@ import java.awt.Color
 final class AwtUtilSpec extends AnyFunSuite:
   given CanEqual[Color, Color] = CanEqual.derived
 
-  test("parseColor understands hex and rgb") {
-    assert(AwtUtil.parseColor("#333333") == Color(0x33, 0x33, 0x33))
+  test("parseColor understands rgb") {
     assert(AwtUtil.parseColor("rgb(51, 51, 51)") == Color(51, 51, 51))
     assert(AwtUtil.parseColor("rgb(51 51 51)") == Color(51, 51, 51))
   }

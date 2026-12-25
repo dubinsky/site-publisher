@@ -1,7 +1,7 @@
 package org.podval.tools.publish.prose
 
 import org.podval.tools.publish.markup.{FrontMatter, Markup, XmlMarkup, XmlRoot}
-import org.podval.tools.publish.util.{Files, Ignore, ObsidianConfig}
+import org.podval.tools.publish.util.{Files, Ignore, ObsidianConfig, PackageVersion}
 import org.podval.xml.{Xml, XmlParser}
 import org.slf4j.Logger
 import java.io.File
@@ -25,7 +25,7 @@ object PrettyPrint:
         includeDrafts,
         ObsidianConfig.requireDailyNotes(
           root,
-          ObsidianConfig.packageVersion(classOf[PrettyPrint.type])
+          PackageVersion.of(classOf[PrettyPrint.type])
         )
       ),
       log = log,

@@ -40,13 +40,11 @@ object StoreIndexes:
     val selectorLabel: String =
       StoreTree.by(storePage).map(_.selector).map(PageHeader.selectorDisplayName(_, storePage.site.languageSpec))
         .getOrElse("")
+    val selectorItem: Option[Xml.Element] = Option.when(selectorLabel.nonEmpty)(li(em(selectorLabel)))
     val entered: List[Page] = storePage :: stack
     val items: Seq[Xml.Element] = StoreTree.childPages(storePage).map(child => treeItem(child, entered))
     div(className := "tree-index",
-      ul(
-        li(em(selectorLabel)),
-        li(ul(items))
-      )
+      ul(selectorItem.toSeq :+ li(ul(items)))
     )
 
   private def treeItem(page: Page, stack: List[Page]): Xml.Element =

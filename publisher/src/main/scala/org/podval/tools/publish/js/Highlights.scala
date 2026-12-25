@@ -32,10 +32,7 @@ final class Highlights(languages: Set[String]) extends JSLibrary:
 
   override val inlineJs: Some[String] = Some("hljs.highlightAll();")
 
-  override def cdn: String = cdn(
-    s"${JSLibrary.cloudFlare}highlight.js/$version",
-    s"${JSLibrary.jsDelivr}@highlightjs/cdn-assets@$version"
-  )
+  override def cdn: String = s"${JSLibrary.cloudFlare}highlight.js/$version"
 
 object Highlights:
   val themeAttribute: String = "data-hljs-theme"

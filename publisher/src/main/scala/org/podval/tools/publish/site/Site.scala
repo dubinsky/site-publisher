@@ -9,7 +9,7 @@ import org.podval.tools.publish.prose.ProseOptions
 import org.podval.tools.publish.layout.SiteLayout
 import org.podval.tools.publish.page.{AuthoredHarvest, EmbeddedAsset, Errors, MarkupPage, Page, PageContent, PdfPage,
   Posts, QueryBlock, SiteChrome, Tags}
-import org.podval.tools.publish.util.{Files, Git, Http, Ignore, Logging, ObsidianConfig}
+import org.podval.tools.publish.util.{Files, Git, Http, Ignore, Logging, ObsidianConfig, PackageVersion}
 import org.podval.xml.{Xml, XmlParser}
 import org.podval.xml.dsl.{*, given}
 import com.sun.net.httpserver.HttpServer
@@ -410,7 +410,7 @@ object Site:
     require(path.startsWith("/"), path)
     s"https://${domain.written}$path"
 
-  def publisherVersion: String = ObsidianConfig.packageVersion(classOf[Site])
+  def publisherVersion: String = PackageVersion.of(classOf[Site])
 
   def requireDailyNotes(directory: File): Option[Seq[String]] =
     ObsidianConfig.requireDailyNotes(directory, publisherVersion)

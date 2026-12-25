@@ -5,6 +5,7 @@ import org.podval.tools.publish.markup.{FrontMatter, LanguageCode, Markup, PageE
 import org.podval.tools.publish.path.{FileName, Path}
 import org.podval.xml.Xml
 import scala.ref.SoftReference
+import scala.util.chaining.scalaUtilChainingOps
 
 final class PageSource(
   val page: MarkupPage,
@@ -43,6 +44,9 @@ final class PageSource(
   def setDocumentLanguage(code: LanguageCode): Unit = documentLanguageVar = Some(code)
 
   def documentLanguage: Option[LanguageCode] = documentLanguageVar
+
+  /** Loading the content stores the document language, so this reads it after the load. */
+  def documentLanguageAfterLoad: Option[LanguageCode] = content.pipe(_ => documentLanguage)
 
   /** Document code before the site fallback. Absent when the file declares nothing. */
   private var fileLanguageVar: Option[LanguageCode] = None

@@ -19,10 +19,7 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
     val siteCode: LanguageCode =
       site.language.code.getOrElse(LanguageCode.catalog(Language.English))
     source.fold(siteCode) { pageSource =>
-      pageSource.documentLanguage.getOrElse {
-        val _ = pageSource.content
-        pageSource.documentLanguage.getOrElse(siteCode)
-      }
+      pageSource.documentLanguage.orElse(pageSource.documentLanguageAfterLoad).getOrElse(siteCode)
     }
 
   final def lang: String = languageCode.code
