@@ -18,6 +18,15 @@ final class PdfEmbedSpec extends AnyFunSuite:
   private def embeds(xml: Xml.Element): Seq[Xml.Element] =
     xml.gather(element => Option.when(PdfEmbed.is(element))(element)).toSeq
 
+  private final class RecordingReporter extends PageErrorReporter:
+    var errors: Seq[(PageErrorKind, String)] = Seq.empty
+    override def error(
+      kind: PageErrorKind,
+      message: String,
+      cause: Option[Throwable] = None
+    ): Unit =
+      errors = errors :+ (kind -> message)
+
   test("fromRef with page and height") {
     val target: WikiLink.Target = WikiLink.Target(
       transclude = true,
@@ -34,6 +43,11 @@ final class PdfEmbedSpec extends AnyFunSuite:
     assert(dumped.contains("""class="pdf-embed-link""""), dumped)
     assert(dumped.contains("Open PDF: Handout"), dumped)
     assert(dumped.contains("--pdf-embed-height: 480px"), dumped)
+    val px: Xml.Element = PdfEmbed.fromRef(
+      target.copy(fragment = Some("page=2&height=480px")),
+      Xml.element(XmlElement.A)
+    )
+    assert(render(px).contains("--pdf-embed-height: 480px"), render(px))
     val objects: Seq[Xml.Element] = xml.gather(el => Option.when(el.isNamed("object"))(el)).toSeq
     assert(objects.size == 1, dumped)
     assert(objects.head.gather(el => Option.when(el.isA)(el)).nonEmpty, dumped)
@@ -126,6 +140,29 @@ final class PdfEmbedSpec extends AnyFunSuite:
     val dumped: String = render(processed)
     assert(embeds(processed).size == 1, dumped)
     assert(dumped.contains("already"), dumped)
+  }
+
+  test("invalid PDF page and height are reported and omitted") {
+    val reporter: RecordingReporter = RecordingReporter()
+    val target: WikiLink.Target = WikiLink.Target(
+      transclude = true,
+      path = "sample.pdf",
+      fragment = Some("page=0&height=10em"),
+      pixels = None,
+      title = None
+    )
+    val xml: Xml.Element = PdfEmbed.fromRef(target, Xml.element(XmlElement.A), reporter)
+    val dumped: String = render(xml)
+    assert(dumped.contains("""data="sample.pdf""""), dumped)
+    assert(!dumped.contains("#page="), dumped)
+    assert(!dumped.contains("--pdf-embed-height"), dumped)
+    assert(!dumped.contains("10em"), dumped)
+    assert(reporter.errors.map(_._1) == Seq(PageErrorKind.InvalidAttribute, PageErrorKind.InvalidAttribute), reporter.errors)
+    assert(reporter.errors.map(_._2) == Seq("invalid PDF page '0'", "invalid PDF height '10em'"), reporter.errors)
+    val injected: RecordingReporter = RecordingReporter()
+    val css: Xml.Element = PdfEmbed.make("sample.pdf", "sample.pdf", Some("480px; background: red"), injected)
+    assert(!render(css).contains("background"), render(css))
+    assert(injected.errors.map(_._2) == Seq("invalid PDF height '480px; background: red'"), injected.errors)
   }
 
   test("Markdown wiki embed stub is a transclude link until PageContent") {

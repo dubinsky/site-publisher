@@ -138,10 +138,10 @@ object PrettyPrint:
         warn(source, file, failure.reason)
         Counts().incConsidered.incMalformed
       case Right((rawPrefix, body)) =>
-        if internalSubset(body) then
-          warn(source, file, "doctype internal subset")
-          Counts().incConsidered.incInternalSubset
-        else XmlParser.parseXmlDocument(body) match
+        XmlParser.parseXmlDocument(body) match
+          case Left(error) if error.getMessage == "Doctype internal subset is not supported" =>
+            warn(source, file, "doctype internal subset")
+            Counts().incConsidered.incInternalSubset
           case Left(error) =>
             warn(source, file, error.toString)
             Counts().incConsidered.incMalformed
@@ -174,13 +174,6 @@ object PrettyPrint:
 
   def peelFrontMatter(raw: String): Either[ProseFailure, (String, String)] =
     FrontMatterFence.withoutFence(raw)
-
-  private def internalSubset(body: String): Boolean =
-    val start: Int = body.indexOf("<!DOCTYPE")
-    if start < 0 then false
-    else
-      val end: Int = body.indexOf('>', start)
-      end >= 0 && body.substring(start, end).contains('[')
 
   private def kindOf(root: Xml.Element): Counts =
     XmlRoot.of(root.getName.localName) match

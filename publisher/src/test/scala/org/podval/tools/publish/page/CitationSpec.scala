@@ -308,6 +308,21 @@ final class CitationSpec extends AnyFunSuite:
       assert(errors.contains("""id="missing-bibliography""""), errors)
   }
 
+  test("a missing bibliography file is a page error even without csl") {
+    generate(Map(
+      "cite.md" ->
+        """---
+          |bibliography: nope.bib
+          |---
+          |See [@knuth79].
+          |""".stripMargin
+    )): (_, target) =>
+      val errors: String = html(target, "errors.html")
+      val sentence: String = "missing bibliography: missing bibliography 'nope.bib'"
+      assert(times(errors, sentence) == 1, errors)
+      assert(errors.contains("""id="missing-bibliography""""), errors)
+  }
+
   test("neither bibliography nor csl is a missing-bibliography error") {
     generate(Map(
       "cite.md" -> "Body.\n"

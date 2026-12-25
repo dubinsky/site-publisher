@@ -61,6 +61,32 @@ final class WikiLinkSpec extends AnyFunSuite:
     assert(img.get("height").contains("240"))
   }
 
+  test("wiki audio uses controls=controls") {
+    val target: WikiLink.Target = WikiLink.parseTarget("![[clip.mp3]]").get
+    val audio: Xml.Element = WikiLink.embed(WikiLink.make(target), target.ref).get
+    val dumped: String = render(audio)
+    assert(audio.get("controls").contains("controls"), dumped)
+    assert(!dumped.contains("""controls="true""""), dumped)
+  }
+
+  test("an overflowing wiki size is reported and stays a title") {
+    final class Reporter extends PageErrorReporter:
+      var errors: Seq[(PageErrorKind, String)] = Seq.empty
+      override def error(
+        kind: PageErrorKind,
+        message: String,
+        cause: Option[Throwable] = None
+      ): Unit =
+        errors = errors :+ (kind -> message)
+    val reporter: Reporter = Reporter()
+    val target: WikiLink.Target = WikiLink.parseTarget("![[pixel.svg|999999999999]]").get
+    assert(target.pixels.isEmpty)
+    assert(target.title.contains("999999999999"))
+    val img: Xml.Element = WikiLink.embed(WikiLink.make(target), target.ref, reporter).get
+    assert(img.get("width").isEmpty)
+    assert(reporter.errors.map(_._2) == Seq("invalid wiki size '999999999999'"), reporter.errors)
+  }
+
   test("embed image |0 and |320x0 stay titles") {
     val zero: WikiLink.Target = WikiLink.parseTarget("![[pixel.svg|0]]").get
     assert(zero.title.contains("0"))

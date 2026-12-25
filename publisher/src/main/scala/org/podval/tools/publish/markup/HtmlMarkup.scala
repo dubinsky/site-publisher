@@ -58,7 +58,7 @@ object HtmlMarkup extends Markup(
 
     // Nest HTML sections once the title ('h1') is removed.
     val nested: Xml.Element = result.setChildren(nestSections(result.getChildren))
-    Markup.Processed(HtmlIr.normalize(nested), title)
+    Markup.Processed(HtmlIr.normalize(nested, errorReporter), title)
 
   // Wrap each HTML section at the top level in a 'div' with class 'section'.
   // Stamp `heading` on the title node. Transplant id from the header to the section.

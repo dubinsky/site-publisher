@@ -6,6 +6,7 @@ import java.net.URLEncoder
 import java.net.http.{HttpClient, HttpRequest, HttpResponse}
 import java.nio.charset.StandardCharsets
 import java.time.Duration
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
 /** TTF/OTF bytes for folio stamping. Chromium print embeds Google Fonts WOFF2 as Type3
@@ -72,11 +73,11 @@ object FolioFont:
     srcDeclaration.findAllMatchIn(css).toList.flatMap: declaration =>
       entries(declaration.group(1)).flatMap: entry =>
         srcUrl.findFirstMatchIn(entry).map: url =>
-          (url.group(1), srcFormat.findFirstMatchIn(entry).map(_.group(1).toLowerCase))
+          (url.group(1), srcFormat.findFirstMatchIn(entry).map(_.group(1).toLowerCase(Locale.ROOT)))
 
   private def preferredCandidate(candidate: (String, Option[String])): Boolean =
     val (url, format) = candidate
-    val path: String = url.takeWhile(ch => ch != '?' && ch != '#').toLowerCase
+    val path: String = url.takeWhile(ch => ch != '?' && ch != '#').toLowerCase(Locale.ROOT)
     format.exists(kind => kind == "truetype" || kind == "opentype") ||
       path.endsWith(".ttf") || path.endsWith(".otf")
 

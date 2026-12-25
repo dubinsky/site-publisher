@@ -2,6 +2,7 @@ package org.podval.tools.publish.markup
 
 import org.podval.tools.publish.util.{Files, Media, Strings}
 import org.podval.xml.{CssClass, Xml, XmlAttribute, XmlElement}
+import java.util.Locale
 
 object WikiLink:
   final case class PixelSize(width: Int, height: Option[Int], raw: String)
@@ -32,6 +33,18 @@ object WikiLink:
         width.toIntOption.filter(_ > 0).map(w => PixelSize(w, None, text))
       case _ =>
         None
+
+  private def looksLikeSize(text: String): Boolean =
+    imageSizeBoth.matches(text) || imageSizeWidth.matches(text)
+
+  private def isZeroSize(text: String): Boolean =
+    text match
+      case imageSizeBoth(width, height) =>
+        width.toIntOption.contains(0) || height.toIntOption.contains(0)
+      case imageSizeWidth(width) =>
+        width.toIntOption.contains(0)
+      case _ =>
+        false
 
   def fromStored(transclude: Boolean, ref: String, label: Option[String]): Target =
     val (path: String, fragmentRaw: Option[String]) = Strings.splitFirst(ref, '#')
@@ -106,9 +119,14 @@ object WikiLink:
     else text
 
   // see https://obsidian.md/help/embeds
-  def embed(element: Xml.Element, ref: String): Option[Xml.Element] =
+  def embed(
+    element: Xml.Element,
+    ref: String,
+    errorReporter: PageErrorReporter = PageErrorReporter.Silent
+  ): Option[Xml.Element] =
     val target: Target = fromAnchor(element, ref)
-    val embedded: Option[Xml.Element] = Files.nameAndExtension(target.path)._2.map(_.toLowerCase) match
+    reportInvalidSize(target, errorReporter)
+    val embedded: Option[Xml.Element] = Files.nameAndExtension(target.path)._2.map(_.toLowerCase(Locale.ROOT)) match
       case Some(extension) if Media.isImage(extension) =>
         // Note: FlexMark inlines image links for the ![]() references, so I do not get to do it -
         // and it does not process image sizes...
@@ -123,21 +141,25 @@ object WikiLink:
         Some(Xml
           .element(XmlElement.Audio)
           .set(XmlAttribute.Src, target.path)
-          .set("controls", true.toString)
+          .set("controls", "controls")
         )
       case Some(extension) if Media.isVideo(extension) =>
         val label: String = target.title.getOrElse(embedLabel(element, target.path))
         Some(Video.make(target.path, label))
       case Some("pdf") =>
-        Some(PdfEmbed.fromRef(target, element))
+        Some(PdfEmbed.fromRef(target, element, errorReporter))
       case _ =>
         None
     embedded.map(AssetRef.markWikiEmbed)
 
+  private def reportInvalidSize(target: Target, errorReporter: PageErrorReporter): Unit =
+    target.title.filter(looksLikeSize).filterNot(isZeroSize).filter(_ => target.pixels.isEmpty).foreach: raw =>
+      errorReporter.error(PageErrorKind.InvalidAttribute, s"invalid wiki size '$raw'")
+
   private[markup] def embedLabel(element: Xml.Element, path: String): String =
     val name: String = wikiEmbedInner(element)
     val fileName: String = Files.lastSegment(path)
-    val ext: Option[String] = Files.nameAndExtension(name)._2.map(_.toLowerCase)
+    val ext: Option[String] = Files.nameAndExtension(name)._2.map(_.toLowerCase(Locale.ROOT))
     if name.isEmpty || name == path || ext.exists(Media.isAsset) then fileName
     else name
 

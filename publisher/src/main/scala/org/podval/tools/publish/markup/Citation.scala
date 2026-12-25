@@ -87,7 +87,8 @@ object Citation:
     xml.elements(isCite)
 
   def isBibKey(token: String): Boolean =
-    token.nonEmpty && token.charAt(0).isLetter && token.forall(c => c.isLetterOrDigit || c == '_' || c == '-' || c == ':')
+    token.nonEmpty && token.charAt(0).isLetter && token.forall: c =>
+      c.isLetterOrDigit || c == '_' || c == '-' || c == ':' || c == '.' || c == '/' || c == '+'
 
   def parseKeyLocator(raw: String): Option[Item] =
     val (keyRaw, after) = raw.span(_ != ',')
@@ -106,6 +107,7 @@ object Citation:
     val parts: Seq[String] = raw.split(',').toSeq.map(_.trim).filter(_.nonEmpty)
     parts.headOption match
       case None => Seq.empty
+      case Some(first) if !isBibKey(first) => Seq.empty
       case Some(first) =>
         val (moreKeys, locatorParts) = parts.drop(1).span: token =>
           !token.exists(_.isWhitespace) && isBibKey(token) && !isLocatorWord(token)
@@ -115,9 +117,10 @@ object Citation:
         keys.dropRight(1).map(key => Item(key)) :+ Item(keys.last, locator)
 
   def isLocatorWord(token: String): Boolean =
-    locatorWords.contains(token.toLowerCase(Locale.ROOT))
+    val lower: String = token.toLowerCase(Locale.ROOT)
+    locatorWords.contains(lower) || (lower.endsWith(".") && locatorWords.contains(lower.dropRight(1)))
 
-  // `p.` is not here: the dot already fails `isBibKey`, so `knuth79, p. 12` stays one key.
+  // `p.` is a locator word with a trailing dot, so `knuth79, p. 12` stays one key.
   private val locatorWords: Set[String] = Set(
     "p", "pp", "page", "pages",
     "chapter", "chap",

@@ -4,6 +4,7 @@ import org.podval.tools.publish.util.Files
 import org.podval.xml.{CssClass, Xml, XmlAttribute, XmlElement}
 import java.net.{URI, URLDecoder}
 import java.nio.charset.StandardCharsets
+import java.util.Locale
 
 /** Markup-neutral video IR. CSS styles only these classes.
   * Local file: `<video class="video" controls>`. YouTube/Vimeo: `<iframe class="video-embed">`. */
@@ -33,13 +34,13 @@ object Video:
     if trimmed.isEmpty then None
     else
       try
-        val lower: String = trimmed.toLowerCase
+        val lower: String = trimmed.toLowerCase(Locale.ROOT)
         val absolute: String =
           if lower.startsWith("https://") || lower.startsWith("http://") then trimmed
           else if trimmed.startsWith("//") then s"https:$trimmed"
           else s"https://$trimmed"
         val uri: URI = URI(absolute)
-        val host: String = Option(uri.getHost).map(_.toLowerCase).getOrElse("")
+        val host: String = Option(uri.getHost).map(_.toLowerCase(Locale.ROOT)).getOrElse("")
         val path: Seq[String] =
           Option(uri.getRawPath).getOrElse("").split('/').toSeq.filter(_.nonEmpty).map(decode)
         if isHost(host, "player.vimeo.com") then

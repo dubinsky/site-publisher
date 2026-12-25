@@ -1,5 +1,7 @@
 package org.podval.tools.publish.util
 
+import java.util.Locale
+
 final class Options(
   args: Array[String],
   environmentVariablesPrefix: String
@@ -19,7 +21,7 @@ final class Options(
   def option(name: String): Option[String] = options
     .find(_._1 == name)
     .map(_._2)
-    .orElse(sys.env.get(s"${environmentVariablesPrefix}_${name.toUpperCase.replaceAll("-", "_")}"))
+    .orElse(sys.env.get(s"${environmentVariablesPrefix}_${name.toUpperCase(Locale.ROOT).replaceAll("-", "_")}"))
 
   def unknown(allowed: Set[String]): Option[String] =
     options.map(_._1).find(name => !allowed.contains(name))

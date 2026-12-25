@@ -10,6 +10,7 @@ import java.io.File
 import java.net.{URI, URLEncoder}
 import java.nio.charset.StandardCharsets
 import java.time.Instant
+import java.util.Locale
 
 /** Git metadata for the site source directory.
   *
@@ -137,7 +138,7 @@ object Git:
     catch case NonFatal(_) => None
 
   private def repository(host: String, path: String): Option[String] =
-    val normalized: String = host.trim.toLowerCase
+    val normalized: String = host.trim.toLowerCase(Locale.ROOT)
     val github: Boolean = normalized == "github.com" || normalized == "www.github.com"
     if !github then None
     else

@@ -78,6 +78,16 @@ final class CitationSpec extends AnyFunSuite:
     val titled: Seq[Citation.Item] = Citation.parseAsciiDocList("smith, Preface")
     assert(titled.map(_.key) == Seq("smith"))
     assert(titled.head.locator.contains("Preface"))
+    val dotted: Seq[Citation.Item] = Citation.parseAsciiDocList("knuth.79, lamport/94")
+    assert(dotted.map(_.key) == Seq("knuth.79", "lamport/94"))
+    val plus: Seq[Citation.Item] = Citation.parseAsciiDocList("smith+jones")
+    assert(plus.map(_.key) == Seq("smith+jones"))
+    val invalidFirst: Seq[Citation.Item] = Citation.parseAsciiDocList("123abc, knuth79")
+    assert(invalidFirst.isEmpty)
+    assert(Citation.isBibKey("knuth.79"))
+    assert(Citation.isBibKey("lamport/94"))
+    assert(Citation.isBibKey("smith+jones"))
+    assert(!Citation.isBibKey("123abc"))
   }
 
   test("CiteMacro.raw joins target and all positional attributes") {
@@ -223,6 +233,17 @@ final class CitationSpec extends AnyFunSuite:
     assert(items.exists((mode, item) => mode == Citation.Mode.Narrative && item.key == "lamport94"), dumped)
     assert(dumped.contains("me@host.com"), dumped)
     assert(dumped.contains("""class="bibliography""""), dumped)
+  }
+
+  test("bracket cite accepts a dotted BibTeX key") {
+    val xml: Xml.Element = MarkdownMarkup.parseOrThrow(
+      "See [@knuth.79].",
+      File("t.md")
+    )
+    val converted: Xml.Element = MarkdownCite.convertElement(xml)
+    val items: Seq[(Citation.Mode, Citation.Item)] = citeItems(converted)
+    val dumped: String = render(converted)
+    assert(items.exists((_, item) => item.key == "knuth.79"), dumped)
   }
 
   test("narrative @foo.bar stops at the dot") {

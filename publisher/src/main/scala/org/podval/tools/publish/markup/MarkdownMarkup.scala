@@ -10,6 +10,7 @@ import com.vladsch.flexmark.html.HtmlRenderer
 import com.vladsch.flexmark.parser.Parser
 import com.vladsch.flexmark.util.data.MutableDataSet
 import java.io.File
+import java.util.Locale
 import scala.annotation.tailrec
 
 object MarkdownMarkup extends Markup(
@@ -139,7 +140,7 @@ object MarkdownMarkup extends Markup(
       val firstLine: String = if nl < 0 then text else text.substring(0, nl)
       val afterNewline: String = if nl < 0 then "" else text.substring(nl + 1)
       admonitionMarker.findPrefixMatchOf(firstLine).map: matched =>
-        val typeName: String = matched.group(1).toLowerCase
+        val typeName: String = matched.group(1).toLowerCase(Locale.ROOT)
         val fold: Option[Boolean] = Option(matched.group(2)).map(_ == "+")
         val titleStart: String = firstLine.substring(matched.end)
         val (title, leftover) =

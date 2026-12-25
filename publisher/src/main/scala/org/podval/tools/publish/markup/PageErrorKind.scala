@@ -1,5 +1,7 @@
 package org.podval.tools.publish.markup
 
+import java.util.Locale
+
 /** Ids are the kebab-case of the case name (`MalformedXml` → `malformed-xml`). Do not rename cases. */
 enum PageErrorKind(val label: String) derives CanEqual:
   case MalformedFrontMatter extends PageErrorKind("malformed frontmatter")
@@ -40,6 +42,7 @@ enum PageErrorKind(val label: String) derives CanEqual:
   case UnknownPageType extends PageErrorKind("unknown page type")
   case MissingBibliography extends PageErrorKind("missing bibliography")
   case UnknownQuery extends PageErrorKind("unknown query")
+  case InvalidAttribute extends PageErrorKind("invalid attribute")
 
   override def toString: String = label
 
@@ -47,7 +50,7 @@ enum PageErrorKind(val label: String) derives CanEqual:
   final def id: String =
     productPrefix
       .replaceAll("([a-z])([A-Z])", "$1-$2")
-      .toLowerCase
+      .toLowerCase(Locale.ROOT)
 
 object PageErrorKind:
   val all: List[PageErrorKind] = PageErrorKind.values.toList

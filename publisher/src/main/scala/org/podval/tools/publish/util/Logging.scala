@@ -9,10 +9,11 @@ import ch.qos.logback.core.status.InfoStatus
 import org.slf4j.event.Level
 import org.slf4j.{Logger, LoggerFactory}
 import scala.jdk.CollectionConverters.SeqHasAsJava
+import java.util.Locale
 
 object Logging:
   def parseLevel(level: String): Either[String, Level] =
-    try Right(Level.valueOf(level.toUpperCase))
+    try Right(Level.valueOf(level.toUpperCase(Locale.ROOT)))
     catch case _: IllegalArgumentException => Left("log-level")
 
   def configureLogBack(level: Level): Unit = LoggerFactory.getILoggerFactory match
