@@ -171,11 +171,17 @@
   function resetTip(tip) {
     tip.style.left = "";
     tip.style.right = "";
+    tip.style.maxWidth = "";
   }
 
   function clampTip(tip) {
     resetTip(tip);
     var pad = 12;
+    var maxWidth = window.innerWidth - 2 * pad;
+    if (tip.getBoundingClientRect().width > maxWidth) {
+      tip.style.maxWidth = maxWidth + "px";
+      tip.style.overflowX = "auto";
+    }
     var rect = tip.getBoundingClientRect();
     var dx = 0;
     if (rect.right > window.innerWidth - pad) dx -= rect.right - (window.innerWidth - pad);
@@ -196,7 +202,10 @@
   document.addEventListener("pointerout", function () {
     requestAnimationFrame(function () {
       document.querySelectorAll(tipSelector + ", " + choiceTipSelector).forEach(function (tip) {
-        if (getComputedStyle(tip).display === "none") resetTip(tip);
+        if (getComputedStyle(tip).display === "none") {
+          resetTip(tip);
+          tip.style.overflowX = "";
+        }
       });
     });
   });

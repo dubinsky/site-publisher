@@ -1777,8 +1777,9 @@ DocBook 4 (no namespace) and 5 (default `xmlns="http://docbook.org/ns/docbook"`)
 ### Footnotes
 
 Hover tips (`span.footnote-tip` and the other `Tip` spans, plus page-break and abbreviation tips) are `left: 0` on the
-marker. On a narrow viewport that box can extend past the edge. `siteSettings.js` shifts a visible absolute tip so it
-stays in the viewport. Jumping to `span.footnote` or back to `a.footnote-link` paints `:target` with `--highlight`.
+marker. On a narrow viewport that box can extend past the edge. `siteSettings.js` caps a visible absolute tip to the
+viewport and shifts it so both edges stay inside. A range `date-tip` table can scroll inside that cap. Jumping to
+`span.footnote` or back to `a.footnote-link` paints `:target` with `--highlight`.
 
 IR: stub `span.footnote-link` with `footnote-correlation-id`; body `span.footnote` with the same id.
 Harvest gathers every body, strips inner bodies from parent `nodes` (inner stubs stay), then strips bodies from the
