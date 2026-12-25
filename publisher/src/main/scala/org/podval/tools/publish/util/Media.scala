@@ -9,6 +9,7 @@ object Media:
     "png" -> "image/png",
     "gif" -> "image/gif",
     "webp" -> "image/webp",
+    "avif" -> "image/avif",
     "svg" -> "image/svg+xml",
     "ico" -> "image/x-icon"
   )
@@ -19,10 +20,10 @@ object Media:
   def isImage(extension: String): Boolean =
     imageMediaType(extension).isDefined
 
-  private val audioExtensions: Set[String] = Set("ogg", "mp3", "wav", "m4a")
+  private val audioExtensions: Set[String] = Set("ogg", "mp3", "wav", "m4a", "flac", "opus", "aac")
   def isAudio(extension: String): Boolean = audioExtensions.contains(extension.toLowerCase(Locale.ROOT))
 
-  private val videoExtensions: Set[String] = Set("mp4", "webm", "ogv", "m4v")
+  private val videoExtensions: Set[String] = Set("mp4", "webm", "ogv", "m4v", "mov")
   def isVideo(extension: String): Boolean = videoExtensions.contains(extension.toLowerCase(Locale.ROOT))
 
   def isAsset(extension: String): Boolean =

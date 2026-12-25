@@ -2042,7 +2042,7 @@ AsciiDoc leftovers (`div.videoblock`; optional `div.title`; inner `video` or pla
 A title becomes Figure IR around the player.
 Bare HTML `<video>` gets `class` / `controls` / fallback link in `HtmlIr.normalize`; a YouTube/Vimeo iframe gets
 `class="video-embed"` (other iframes are left alone).
-Wiki `![[file.mp4]]` (`webm` / `ogv` / `m4v`) becomes the local IR in `WikiLink.embed`.
+Wiki `![[file.mp4]]` (`webm` / `ogv` / `m4v` / `mov`) becomes the local IR in `WikiLink.embed`.
 No JS player.
 
 ### Glossary

@@ -2587,7 +2587,7 @@ A local video file, or a YouTube/Vimeo player.
 Local files use HTML `<video>` (like `<audio>`).
 Local `src` is resolved like images; YouTube/Vimeo `<iframe>` URLs are left alone.
 
-Markdown:: Obsidian `+++![[file.mp4]]+++` (also `webm`, `ogv`, `m4v`).
+Markdown:: Obsidian `+++![[file.mp4]]+++` (also `webm`, `ogv`, `m4v`, `mov`).
            Alias `+++![[file.mp4|Title]]+++` is the fallback link label.
 +
 [source,markdown]
