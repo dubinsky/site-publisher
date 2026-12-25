@@ -175,7 +175,7 @@ abstract class Page(
 
   // `_posts` path, `post: true`, or absolute permalink `/YYYY/MM/DD/title`.
   final def isPost: Boolean =
-    postDate.isDefined || frontMatter.post || permalinkPostDate.isDefined
+    postDate.isDefined || frontMatter.posting != FrontMatter.Post.No || permalinkPostDate.isDefined
 
   final def date: Option[Date] =
     postDate.map(Date.Local(_))

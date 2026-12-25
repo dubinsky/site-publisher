@@ -23,6 +23,15 @@ final case class FrontMatter(
     bibliography, csl, citation, image, noindex
   }
 
+  def aliasHrefs: List[Href] = aliases.map(Href.parse)
+
+  def posting: FrontMatter.Post =
+    if post then FrontMatter.Post.Yes(postTitle) else FrontMatter.Post.No
+
+  def presence: FrontMatter.Presence =
+    if absent then FrontMatter.Presence.Absent
+    else FrontMatter.Presence.Present(permalinkError)
+
   // Debug dump of the decoded fields plus stashed keys.
   // Omits default `false`, empty lists, and `citation: true`.
   // Author files are not rewritten here; pretty-print keeps the original fence.
@@ -60,6 +69,14 @@ object FrontMatter:
     image: Option[String] = None,
     noindex: Boolean = false,
   )
+
+  enum Post derives CanEqual:
+    case No
+    case Yes(title: Option[String])
+
+  enum Presence derives CanEqual:
+    case Absent
+    case Present(permalinkError: Option[PermalinkRead.Relative])
 
   enum PermalinkRead:
     case Blank
