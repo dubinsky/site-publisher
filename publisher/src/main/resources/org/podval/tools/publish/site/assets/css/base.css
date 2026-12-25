@@ -9,17 +9,18 @@
     direction: rtl;
     text-align: right;
 }
-/* Noto Serif Hebrew sits smaller than Noto Serif at the same px size. Nested lang keeps the outer size. */
-[lang="he" i], [lang^="he-" i], [lang^="he_" i],
-[lang="yi" i], [lang^="yi-" i], [lang^="yi_" i] {
+/* Noto Serif Hebrew sits smaller than Noto Serif at the same px size. Nested lang keeps the outer size.
+   html is excluded so a Hebrew or Yiddish site language does not grow rem. */
+:not(html)[lang="he" i], :not(html)[lang^="he-" i], :not(html)[lang^="he_" i],
+:not(html)[lang="yi" i], :not(html)[lang^="yi-" i], :not(html)[lang^="yi_" i] {
     font-size: 1.1em;
 }
-[lang="he" i] [lang="he" i], [lang="he" i] [lang^="he-" i], [lang="he" i] [lang^="he_" i],
-[lang^="he-" i] [lang="he" i], [lang^="he-" i] [lang^="he-" i], [lang^="he-" i] [lang^="he_" i],
-[lang^="he_" i] [lang="he" i], [lang^="he_" i] [lang^="he-" i], [lang^="he_" i] [lang^="he_" i],
-[lang="yi" i] [lang="yi" i], [lang="yi" i] [lang^="yi-" i], [lang="yi" i] [lang^="yi_" i],
-[lang^="yi-" i] [lang="yi" i], [lang^="yi-" i] [lang^="yi-" i], [lang^="yi-" i] [lang^="yi_" i],
-[lang^="yi_" i] [lang="yi" i], [lang^="yi_" i] [lang^="yi-" i], [lang^="yi_" i] [lang^="yi_" i] {
+:not(html)[lang="he" i] [lang="he" i], :not(html)[lang="he" i] [lang^="he-" i], :not(html)[lang="he" i] [lang^="he_" i],
+:not(html)[lang^="he-" i] [lang="he" i], :not(html)[lang^="he-" i] [lang^="he-" i], :not(html)[lang^="he-" i] [lang^="he_" i],
+:not(html)[lang^="he_" i] [lang="he" i], :not(html)[lang^="he_" i] [lang^="he-" i], :not(html)[lang^="he_" i] [lang^="he_" i],
+:not(html)[lang="yi" i] [lang="yi" i], :not(html)[lang="yi" i] [lang^="yi-" i], :not(html)[lang="yi" i] [lang^="yi_" i],
+:not(html)[lang^="yi-" i] [lang="yi" i], :not(html)[lang^="yi-" i] [lang^="yi-" i], :not(html)[lang^="yi-" i] [lang^="yi_" i],
+:not(html)[lang^="yi_" i] [lang="yi" i], :not(html)[lang^="yi_" i] [lang^="yi-" i], :not(html)[lang^="yi_" i] [lang^="yi_" i] {
     font-size: inherit;
 }
 /* render Latin and some other scripts as ltr */

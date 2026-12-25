@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Collection index titles use visible text. Page-path separators are hidden from screen readers.
 - TEI `rend` tokens `underline` and `big` match as words. `caps` is small caps.
 - The prose pretty-print directory walk uses the same ignore rules as site pretty-print.
+- Hebrew and Yiddish runs are `1.1em`. `<html lang="he">` and `<html lang="yi">` keep the root size.
 - Collection indexes stack each document on a phone or tablet, with the document link first.
 - Collection index print starts the table on the first page and keeps every column on the page.
 - Footnote markers and highlighted backlink snippets meet WCAG AA contrast.
