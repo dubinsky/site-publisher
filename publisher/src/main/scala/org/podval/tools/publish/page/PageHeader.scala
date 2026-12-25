@@ -79,7 +79,10 @@ object PageHeader:
 
     val pathFull: Seq[Page] = parents(page)
     val path: Seq[Page] = if pathFull.isEmpty then pathFull else pathFull.tail
-    span(className := "page-path", path.map(page => span("/", page.ref(withIcon = false))))
+    span(
+      className := "page-path",
+      path.flatMap(page => Seq(pagePathSep, page.ref(withIcon = false)))
+    )
 
   private def articleMeta(page: MarkupPage): Xml.Element =
     given Language.Spec = page.site.languageSpec
@@ -197,6 +200,9 @@ object PageHeader:
 
   private def pathSep: Xml.Element =
     Xml.element(XmlElement.Span).addClass("store-path-sep").set("aria-hidden", "true").setText("/")
+
+  private def pagePathSep: Xml.Element =
+    Xml.element(XmlElement.Span).set("aria-hidden", "true").setText("/")
 
   private def ancestorCrumb(page: Page): Xml.Element =
     NamedWindows.setXmlTarget(

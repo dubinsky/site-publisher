@@ -7,6 +7,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- AsciiDoc rendering keeps `SafeMode.UNSAFE` for relative and parent-directory includes, and `convert` synchronizes on Asciidoctor.
+- DocBook `biblioref` reads a locator from `@begin`, `@end`, and `@units`. TEI `note place="bottom"` is a source footnote.
+- Diplomatic search text omits `fw`.
+- Page lists use the site-language collator and a file-id tie-breaker. Inline-list tags stay on `/tags` only.
+- Non-UTF-8 markup is `not UTF-8`. Collection-part `from` mismatches are `invalid attribute`.
+- PDF, reading, posts-page, and PDF-embed strings follow the site language. Year-index day headings use Russian genitive months from Messages.
+- Collection index titles use visible text. Page-path separators are hidden from screen readers.
+- TEI `rend` tokens `underline` and `big` match as words. `caps` is small caps.
+- The prose pretty-print directory walk uses the same ignore rules as site pretty-print.
 - Collection indexes stack each document on a phone or tablet, with the document link first.
 - Collection index print starts the table on the first page and keeps every column on the page.
 - Footnote markers and highlighted backlink snippets meet WCAG AA contrast.

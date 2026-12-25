@@ -46,15 +46,17 @@ final class ProsePrettyPrintSpec extends AnyFunSuite:
       assert(Files.readString(file) == "Hello world. Next.\n")
   }
 
-  test("a directory reflows README.md") {
+  test("a directory walk leaves README.md") {
     withDir: dir =>
       val readme: Path = dir.resolve("README.md")
       Files.writeString(readme, "Hello world. Next.\n")
+      Files.writeString(dir.resolve("note.md"), "Hello world. Next.\n")
       assert(ProsePrettyPrint.run(Array(dir.toString)) == 0)
-      assert(Files.readString(readme).contains("Hello world.\nNext."))
+      assert(Files.readString(readme) == "Hello world. Next.\n")
+      assert(Files.readString(dir.resolve("note.md")).contains("Hello world.\nNext."))
   }
 
-  test("a directory reflows a file named in _site_ignore") {
+  test("a directory walk honors _site_ignore") {
     withDir: dir =>
       val malformed: String = "+++\ntitle\nHello.\n"
       // `_site_ignore` sorts before the notes, so the walk sees it first.
@@ -63,7 +65,7 @@ final class ProsePrettyPrintSpec extends AnyFunSuite:
       Files.writeString(dir.resolve("open.md"), malformed)
       Files.writeString(dir.resolve("skip.md"), "Hello world. Next.\n")
       assert(ProsePrettyPrint.run(Array(dir.toString)) == 1)
-      assert(Files.readString(dir.resolve("skip.md")).contains("Hello world.\nNext."))
+      assert(Files.readString(dir.resolve("skip.md")) == "Hello world. Next.\n")
       assert(Files.readString(dir.resolve("keep.md")).contains("Hello world.\nNext."))
       assert(Files.readString(dir.resolve("open.md")) == malformed)
   }
@@ -85,14 +87,16 @@ final class ProsePrettyPrintSpec extends AnyFunSuite:
       assert(Files.readAllBytes(bad).sameElements(Array[Byte](0xff.toByte)))
   }
 
-  test("a directory reflows _drafts") {
+  test("a directory walk leaves _drafts") {
     withDir: dir =>
       val drafts: Path = dir.resolve("_drafts")
       Files.createDirectories(drafts)
       val note: Path = drafts.resolve("note.md")
       Files.writeString(note, "Hello world. Next.\n")
+      Files.writeString(dir.resolve("keep.md"), "Hello world. Next.\n")
       assert(ProsePrettyPrint.run(Array(dir.toString)) == 0)
-      assert(Files.readString(note).contains("Hello world.\nNext."))
+      assert(Files.readString(note) == "Hello world. Next.\n")
+      assert(Files.readString(dir.resolve("keep.md")).contains("Hello world.\nNext."))
   }
 
   test("a directory reflows markdown and leaves xml bytes unchanged") {
