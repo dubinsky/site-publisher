@@ -75,10 +75,7 @@ object StoreTree:
           case None =>
             page.doc.flatMap(_.asEntityLists).map: lists =>
               val prefix: Seq[String] = EntityLists.prefix(page)
-              val byId: Map[String, EntityListPage] =
-                page.site.pages.pages.collect:
-                  case p: EntityListPage if p.path.path.init == prefix => p.spec.id -> p
-                .toMap
+              val byId: Map[String, EntityListPage] = page.site.pages.entityListPages(prefix)
               val ordered: Seq[EntityListPage] = lists.index.lists.flatMap(spec => byId.get(spec.id))
               // No `names` axis: list pages are the catalog's own children. Each list is `By` of `name` on `site.terms`.
               ordered.map(node)

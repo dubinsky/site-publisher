@@ -70,13 +70,26 @@ object Alternates:
     // Agreement is reported while reading. Do it before `throwIfErrors`.
     authored.foreach(_._1.lang)
 
+    val suffixIndex: Map[(Seq[String], Option[String], String), Seq[(MarkupPage, Path)]] =
+      authored
+        .filter((_, other) => suffixCode(other).isDefined)
+        .groupBy: (_, other) =>
+          (other.path.init, other.extension, FileName(other.fileName).base)
+    val directoryIndex: Map[(Seq[String], Option[String]), Seq[(MarkupPage, Path)]] =
+      authored
+        .filter((_, other) => alternateDirectoryLanguage(other).isDefined)
+        .groupBy: (_, other) =>
+          (other.path.drop(1), other.extension)
+
     val clusters: Seq[Cluster] = authored.flatMap: (original, source) =>
       if suffixCode(source).isDefined || alternateDirectoryLanguage(source).isDefined then None
       else
-        val suffixes: Seq[(MarkupPage, Path)] = authored.filter: (_, other) =>
-          isSuffixSibling(source, other)
-        val directories: Seq[(MarkupPage, Path)] = authored.filter: (_, other) =>
-          isDirectorySibling(source, other)
+        val suffixes: Seq[(MarkupPage, Path)] =
+          suffixIndex.getOrElse((source.path.init, source.extension, source.fileName), Seq.empty)
+            .filter((_, other) => isSuffixSibling(source, other))
+        val directories: Seq[(MarkupPage, Path)] =
+          directoryIndex.getOrElse((source.path, source.extension), Seq.empty)
+            .filter((_, other) => isDirectorySibling(source, other))
         val tagged: Seq[(MarkupPage, String, Option[Language])] =
           suffixes.flatMap: (page, other) =>
             FileName(other.fileName).lang.map(language => (page, language.name, Some(language)))

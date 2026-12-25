@@ -63,6 +63,7 @@ final class PageSource(
 
   private var contentVar: Option[SoftReference[PageContent]] = None
   private var pinned: Option[PageContent] = None
+  private var rawVar: Option[MarkupRead] = None
   private var permalinkReported: Boolean = false
 
   def cache(
@@ -115,11 +116,14 @@ final class PageSource(
 
   /** Source before `process`. The published TEI is stamped from this, not from the HTML tree. */
   def readRaw(): MarkupRead =
-    MarkupRead.read(
-      markup = markup,
-      site = page.site,
-      sourcePath = sourcePath,
-      frontMatterStandAlone = frontMatterStandAlone,
-      message = "Reading TEI to publish",
-      firstReading = false
-    )
+    rawVar.getOrElse:
+      val read: MarkupRead = MarkupRead.read(
+        markup = markup,
+        site = page.site,
+        sourcePath = sourcePath,
+        frontMatterStandAlone = frontMatterStandAlone,
+        message = "Reading TEI to publish",
+        firstReading = false
+      )
+      rawVar = Some(read)
+      read

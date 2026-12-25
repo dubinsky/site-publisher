@@ -6,6 +6,7 @@ import org.podval.tools.publish.path.Path
 import org.podval.tools.publish.prose.FrontMatterFence
 import org.podval.tools.publish.site.{Pages, Site}
 import org.podval.tools.publish.util.Files
+import org.podval.xml.Xml
 import java.io.File
 import java.time.LocalDate
 
@@ -14,6 +15,8 @@ private[publish] final class PageScanner(
   registry: PageRegistry,
   pages: Pages
 ):
+  // Sidecar probe already parsed this XML. `resolveMarkup` reuses that tree and still records first-reading errors.
+  private var probedXml: Map[Path, Xml.Element] = Map.empty
   import PageScanner.{ForMarkup, ForName}
   private[publish] def scan(
     path: Seq[String],
@@ -185,15 +188,18 @@ private[publish] final class PageScanner(
             firstReading = false,
             recordErrors = false
           ) match
-            case MarkupRead.Parsed(_, element) if XmlRoot.of(element.getName.localName).contains(XmlRoot.Store) =>
-              if prose.length == 1 then Some((xml, Some(prose.head)))
-              else
-                site.error(
-                  xml,
-                  PageErrorKind.Duplicate,
-                  s"multiple prose sidecars for ${xml.fileName}: ${prose.mkString(", ")}"
-                )
-                Some((xml, None))
+            case parsed @ MarkupRead.Parsed(_, element) =>
+              probedXml = probedXml.updated(xml, parsed.xml)
+              if XmlRoot.of(element.getName.localName).contains(XmlRoot.Store) then
+                if prose.length == 1 then Some((xml, Some(prose.head)))
+                else
+                  site.error(
+                    xml,
+                    PageErrorKind.Duplicate,
+                    s"multiple prose sidecars for ${xml.fileName}: ${prose.mkString(", ")}"
+                  )
+                  Some((xml, None))
+              else None
             case MarkupRead.Malformed(_, _) if prose.length == 1 =>
               // Not installed, and not read again.
               site.error(xml, PageErrorKind.MalformedXml, s"malformed XML (${XmlMarkup.name})")
@@ -293,7 +299,8 @@ private[publish] final class PageScanner(
         sourcePath = sourcePath,
         frontMatterStandAlone = frontMatterStandAlone,
         message = "Reading to disambiguate XML dialect",
-        firstReading = true
+        firstReading = true,
+        parsedXml = probedXml.get(sourcePath)
       ) match
         case parsed @ MarkupRead.Parsed(_, xml) =>
           Markup.forElement(xml.getName.localName) match

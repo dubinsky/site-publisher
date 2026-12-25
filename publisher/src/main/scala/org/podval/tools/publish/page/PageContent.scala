@@ -4,7 +4,7 @@ import org.podval.metadata.Language
 import org.podval.tools.publish.markup
 import org.podval.tools.publish.markup.{Bibliography, BibliographyItem, Citation, DocumentHeader, EntityKind, Footnote,
   FrontMatter, GeneratedIds, Glossary, Ids, LanguageCode, PageErrorKind, PageErrorReporter, Pb, Section, Tip, Toc,
-  Transclusion, WikiBlocks, WikiLink}
+  Transclusion, WikiBlock, WikiBlocks, WikiLink}
 import org.podval.tools.publish.path.UrlPath
 import org.podval.tools.publish.util.IdGenerator
 import org.podval.xml.{Xml, XmlElement}
@@ -184,6 +184,27 @@ final class PageContent private(
   def glossaryDefinitions: Map[String, Xml.Nodes] = doc.glossaryDefinitions
   def bibliographyDefinitions: Map[String, Xml.Nodes] = doc.bibliographyDefinitions
   def localFeatures: LocalFeatures = doc.localFeatures
+
+  // One walk per document. `Region.hostOf` used to rescan the tree for every transclusion.
+  private lazy val hostRegionById: Map[String, Region] =
+    xml.gatherWithContext(
+      gatherElement = (element, context) =>
+        element.getId.filter(_.nonEmpty).map: id =>
+          val region: Region = context match
+            case Some(ctx) if WikiBlock.is(ctx) =>
+              Region.Block(ctx.getId.getOrElse(id))
+            case Some(ctx) if markup.Section.is(ctx) =>
+              Region.Section(ctx.getId.getOrElse(id))
+            case _ =>
+              Region.Preamble
+          id -> region
+      ,
+      isContext = el => markup.Section.is(el) || WikiBlock.is(el)
+    ).foldLeft(Map.empty[String, Region]): (acc, pair) =>
+      if acc.contains(pair._1) then acc else acc.updated(pair._1, pair._2)
+
+  private[page] def hostRegion(id: String): Region =
+    hostRegionById.getOrElse(id, Region.Preamble)
 
   def authoredTitle: Option[String] =
     title.map(_.getText.trim).filter(_.nonEmpty)

@@ -407,7 +407,7 @@ object TransclusionExpand:
     val regionTitle: String = region match
       case Region.Whole | Region.Preamble => pageTitle
       case Region.Section(id) =>
-        val heading: String = sourceContent.toc.flatten.find(_.id == id).map(_.title).getOrElse(id)
+        val heading: String = sourceContent.toc.findSection(id).map(_.title).getOrElse(id)
         s"$pageTitle § $heading"
       case Region.Block(id) => s"$pageTitle § ^$id"
     val defaultText: String = s"![[$href]]"

@@ -244,10 +244,15 @@ object SearchQuery:
     private def skip(text: String): String = text.dropWhile(_.isWhitespace)
 
     private def parseQuoted(text: String): Either[String, (String, String)] =
+      val acc: StringBuilder = StringBuilder()
       @tailrec
-      def loop(rest: String, acc: String): Either[String, (String, String)] =
+      def loop(rest: String): Either[String, (String, String)] =
         if rest.isEmpty then Left("unclosed quote")
-        else if rest.startsWith("\\\"") then loop(rest.substring(2), acc + "\"")
-        else if rest.startsWith("\"") then Right((acc, rest.substring(1)))
-        else loop(rest.substring(1), acc + rest.substring(0, 1))
-      loop(text, "")
+        else if rest.startsWith("\\\"") then
+          acc.append('"')
+          loop(rest.substring(2))
+        else if rest.startsWith("\"") then Right((acc.toString, rest.substring(1)))
+        else
+          acc.append(rest.head)
+          loop(rest.substring(1))
+      loop(text)

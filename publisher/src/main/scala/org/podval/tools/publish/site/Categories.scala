@@ -17,6 +17,8 @@ final class CategoryLink(
   */
 final class Categories:
   private var membershipVar: List[CategoryLink] = Nil
+  private var membersByHub: Map[Page, Seq[MarkupPage]] = Map.empty
+  private var chipsByFrom: Map[MarkupPage, Seq[Xml.Element]] = Map.empty
 
   def membership: Seq[CategoryLink] = membershipVar
 
@@ -38,16 +40,25 @@ final class Categories:
         afterInline
       case _ =>
         Nil
+    membersByHub = membershipVar
+      .groupBy(_.to)
+      .view
+      .mapValues(_.map(_.from).distinct)
+      .toMap
+    chipsByFrom = membershipVar
+      .filterNot(_.fromInline)
+      .groupBy(_.from)
+      .view
+      .mapValues(_.map(link => Categories.chip(link.to)))
+      .toMap
 
   def chips(from: MarkupPage): Seq[Xml.Element] =
-    membershipVar.filter(link => link.from == from && !link.fromInline).map(link => Categories.chip(link.to))
+    chipsByFrom.getOrElse(from, Seq.empty)
 
   def html(page: MarkupPage): Option[Xml.Element] =
     page.asFullMarkupPage.flatMap: full =>
-      val members: Seq[MarkupPage] = membershipVar
-        .filter(_.to == full)
-        .map(_.from)
-        .distinct
+      val members: Seq[MarkupPage] = membersByHub
+        .getOrElse(full, Seq.empty)
         .sorted(using PageOrder.ordering(page))
       Option.when(members.nonEmpty):
         given Language.Spec = page.site.languageSpec

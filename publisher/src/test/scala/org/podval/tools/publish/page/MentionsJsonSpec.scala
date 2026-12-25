@@ -389,7 +389,7 @@ final class MentionsJsonSpec extends AnyFunSuite:
         page.doc.exists(_.asEntityLists.isDefined) && page.sourcePath.exists(_.fileName == "name")
       ).get
       val index = catalog.doc.flatMap(_.asEntityLists).get.index
-      val kept = EntityLists.kept(index, site.pages.pages)
+      val kept = EntityLists.kept(index, site)
       assert(kept.count(_._1.kind == EntityKind.Person) == 4)
       kept.foreach: (spec, _) =>
         val relative: String = EntityLists.listPath(catalog, spec).withExtension("json").toString.stripPrefix("/")

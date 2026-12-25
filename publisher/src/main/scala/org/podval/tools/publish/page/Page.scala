@@ -80,7 +80,7 @@ abstract class Page(
   /** Directory segments that contain this page, after empty selector hops.
     * Empty means the site root. Not cached: hops are known only after `Pages.resolveStores`.
     */
-  private[page] def containingDirectory: Seq[String] =
+  private[publish] def containingDirectory: Seq[String] =
     val raw: Seq[String] =
       if isDirectory && path.path.length > 1 then path.path.init.init
       else if !isDirectory && path.path.nonEmpty then path.path.init
@@ -117,7 +117,7 @@ abstract class Page(
     */
   def keepUnauthoredFragment: Boolean =
     doc.flatMap(_.asEntityLists).exists: lists =>
-      EntityLists.kept(lists.index, site.pages.pages).length == 1
+      EntityLists.kept(lists.index, site).length == 1
 
   final def asFullMarkupPage: Option[FullMarkupPage] = this match
     case page: FullMarkupPage => Some(page)
@@ -148,15 +148,15 @@ abstract class Page(
     sourcePath.filter(_ => !parsedFileName.reading).flatMap: source =>
       val readingPath: Path =
         Path(source.path.init :+ (parsedFileName.stem + FileName.readingSuffix), source.extension)
-      site.pages.pages.collectFirst:
-        case candidate: MarkupPage if candidate.sourcePath.contains(readingPath) => candidate
+      site.pages.findBySource(readingPath).collect:
+        case candidate: MarkupPage => candidate
 
   /** The sibling this reading transcribes. Not the translation's unsuffixed original. */
   final def originalOfReading: Option[Page] =
     sourcePath.filter(_ => parsedFileName.reading).flatMap: source =>
       val originalPath: Path =
         Path(source.path.init :+ parsedFileName.transcribed.stem, source.extension)
-      site.pages.pages.find(_.sourcePath.contains(originalPath))
+      site.pages.findBySource(originalPath)
 
   final def content: Option[PageContent] = source.map(_.content)
   final def content[A](f: PageContent => Option[A]): Option[A] = content.flatMap(f)
@@ -186,7 +186,7 @@ abstract class Page(
     frontMatter.permalink.flatMap(Posts.date)
 
   final def dateModified: Option[Date] = content(_.frontMatter.modifiedTime)
-  final def dateModifiedGit: Option[Instant] = sourcePath.flatMap(site.git.modificationDate)
+  final lazy val dateModifiedGit: Option[Instant] = sourcePath.flatMap(site.git.modificationDate)
 
   /** `date` as an RFC 3339 instant in the site zone. */
   final def publishedAt: Option[OffsetDateTime] = date.map(Date.toOffsetDateTime(_, site.zone))

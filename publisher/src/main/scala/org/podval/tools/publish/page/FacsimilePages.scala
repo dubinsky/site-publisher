@@ -47,13 +47,7 @@ object FacsimilePages:
     else
       val base: String = stripped.baseName
       stripped.parent.toSeq.flatMap: directory =>
-        directory.site.pages.pages.filter: sibling =>
-          sibling.isInstanceOf[FullMarkupPage] &&
-          !sibling.isDirectory &&
-          sibling.parent.contains(directory) &&
-          !sibling.isTranslation &&
-          !sibling.isReading &&
-          sibling.baseName == base
+        directory.site.pages.originalSibling(directory, base)
       .headOption.getOrElse(stripped)
 
   def imageFor(

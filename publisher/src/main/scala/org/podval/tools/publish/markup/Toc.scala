@@ -23,6 +23,8 @@ final class Toc(sections: Seq[Section]) extends Sections(sections):
 
   def getSection(id: String): Section = getById(id)
 
+  def findSection(id: String): Option[Section] = id2section.get(id)
+
   // Select XML
   // sectionId  isTerminal  what is it?         what is included?
   // no         yes         original            everything

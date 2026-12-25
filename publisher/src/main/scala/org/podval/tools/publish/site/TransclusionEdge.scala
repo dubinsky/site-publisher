@@ -25,12 +25,15 @@ object TransclusionEdge:
     case NonAuthored
 
 final class TransclusionEdges:
-  private var edges: List[TransclusionEdge] = List.empty
+  private val edges: mutable.ListBuffer[TransclusionEdge] = mutable.ListBuffer.empty
   private val cache: mutable.HashMap[(Page, Region), Option[Xml.Element]] = mutable.HashMap.empty
+  private var hostsByTarget: Option[Map[Page, Seq[MarkupPage]]] = None
 
-  def add(more: Seq[TransclusionEdge]): Unit = edges = edges.appendedAll(more)
+  def add(more: Seq[TransclusionEdge]): Unit =
+    edges ++= more
+    hostsByTarget = None
 
-  def all: Seq[TransclusionEdge] = edges
+  def all: Seq[TransclusionEdge] = edges.toList
 
   def cached(key: (Page, Region))(compute: => Option[Xml.Element]): Option[Xml.Element] =
     cache.getOrElseUpdate(key, compute)
@@ -65,14 +68,9 @@ final class TransclusionEdges:
   def html(page: MarkupPage): Option[Xml.Element] =
     if page.hasSyntheticContent && !page.isDirectory then None
     else
-      val hosts: Seq[MarkupPage] = edges
-        .filter: edge =>
-          edge.target match
-            case TransclusionEdge.Target.Ok(to, _) => (to: Page) == (page: Page)
-            case _ => false
-        .filterNot(_.fromPage == page)
-        .map(_.fromPage)
-        .distinct
+      val hosts: Seq[MarkupPage] = hostIndex
+        .getOrElse(page, Seq.empty)
+        .filterNot(_ == page)
         .sorted(using PageOrder.ordering(page))
       if hosts.isEmpty then None
       else Some:
@@ -81,6 +79,20 @@ final class TransclusionEdges:
           h3(Messages.text("pages.embedded")),
           ul(grouped(page, hosts))
         ))
+
+  private def hostIndex: Map[Page, Seq[MarkupPage]] =
+    hostsByTarget.getOrElse:
+      val built: Map[Page, Seq[MarkupPage]] = edges.toList
+        .flatMap: edge =>
+          edge.target match
+            case TransclusionEdge.Target.Ok(to, _) => Some((to: Page) -> edge.fromPage)
+            case _ => None
+        .groupMap(_._1)(_._2)
+        .view
+        .mapValues(_.distinct)
+        .toMap
+      hostsByTarget = Some(built)
+      built
 
   private def grouped(page: MarkupPage, hosts: Seq[MarkupPage]): Seq[Xml.Element] =
     StoreIndexes.groupedCollectionItems(page.site, hosts)(

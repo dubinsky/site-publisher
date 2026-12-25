@@ -24,7 +24,8 @@ object MarkupRead:
     frontMatterStandAlone: Option[Path],
     message: String,
     firstReading: Boolean,
-    recordErrors: Boolean = true
+    recordErrors: Boolean = true,
+    parsedXml: Option[Xml.Element] = None
   ): MarkupRead =
     site.log.debug(s"$message: $sourcePath")
 
@@ -96,14 +97,18 @@ object MarkupRead:
 
             val xmlString: String = markup.xmlContent(content, sourceFile)
 
-            markup.parse(content, sourceFile) match
-              case Right(xml) =>
+            parsedXml match
+              case Some(xml) =>
                 Parsed(frontMatter, xml)
-              case Left(error) =>
-                if firstReading then
-                  record(
-                    PageErrorKind.MalformedXml,
-                    s"malformed XML (${markup.name})",
-                    Some(error)
-                  )
-                Malformed(frontMatter, s"malformed ${markup.name}: $error\n$xmlString")
+              case None =>
+                markup.parse(content, sourceFile) match
+                  case Right(xml) =>
+                    Parsed(frontMatter, xml)
+                  case Left(error) =>
+                    if firstReading then
+                      record(
+                        PageErrorKind.MalformedXml,
+                        s"malformed XML (${markup.name})",
+                        Some(error)
+                      )
+                    Malformed(frontMatter, s"malformed ${markup.name}: $error\n$xmlString")

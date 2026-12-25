@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- Page lookup uses the source index, and generation caches directory children, git dates, raw TEI reads, and font files.
 - AsciiDoc rendering keeps `SafeMode.UNSAFE` for relative and parent-directory includes, and `convert` synchronizes on Asciidoctor.
 - DocBook `biblioref` reads a locator from `@begin`, `@end`, and `@units`. TEI `note place="bottom"` is a source footnote.
 - Diplomatic search text omits `fw`.

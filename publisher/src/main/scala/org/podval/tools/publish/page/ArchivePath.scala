@@ -11,7 +11,7 @@ object ArchivePath:
   /** Drop the ancestor that is the site's only root store. A second root puts the crumb back. */
   private[page] def visibleAncestors(page: Page): Seq[Page] =
     val ancestors: Seq[Page] = StoreTree.ancestors(page)
-    page.site.pages.pages.filter(StoreIndexes.isRootStore) match
+    page.site.pages.rootStores match
       case Seq(root) => ancestors.filterNot(_.path == root.path)
       case _ => ancestors
 

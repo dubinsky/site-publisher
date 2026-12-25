@@ -59,13 +59,7 @@ object CollectionIndex:
         children
 
   def originalsUnder(directory: DirectoryPage): List[Page] =
-    directory.site.pages.pages
-      .filterNot(_.isDirectory)
-      .filter(page => page.listedInDirectory || page.leafIndex)
-      .filter(_.path.path.init == directory.path.path.init)
-      .filterNot(_.isTranslation)
-      .filterNot(_.isReading)
-      .sortBy(_.baseName)
+    directory.site.pages.originalsUnder(directory)
 
   private def listingOriginals(page: Page): Seq[Page] =
     page match

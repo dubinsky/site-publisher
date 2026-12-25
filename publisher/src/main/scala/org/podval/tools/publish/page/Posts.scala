@@ -52,13 +52,18 @@ final class Posts(site: Site) extends SyntheticMarkupPage(site, Path("posts").ht
     Some(Messages.text("pages.postsAll"))
   override protected def iconDefault: Icon = Icon.envelope
 
-  def posts: List[Page] = site
-    .pages
-    .pages
-    .filter(page => page.isPost && !page.isAlias)
-    .filterNot(page => page.isDirectory && page.source.isEmpty)
-    .sortBy(_.date)
-    .reverse
+  private var postsVar: Option[List[Page]] = None
+
+  def posts: List[Page] = postsVar.getOrElse:
+    val computed: List[Page] = site
+      .pages
+      .pages
+      .filter(page => page.isPost && !page.isAlias)
+      .filterNot(page => page.isDirectory && page.source.isEmpty)
+      .sortBy(_.date)
+      .reverse
+    postsVar = Some(computed)
+    computed
 
   def pageSize: Option[Int] = site.config.paginatePosts.map(_.value)
 
