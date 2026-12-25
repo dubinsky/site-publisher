@@ -728,6 +728,8 @@ table.document-header {
     padding: var(--space-2);
     background-color: var(--table-header-bg-color);
     border: none;
+    /* The 800px table rule sets overflow-x: auto, which clips a date tip that hangs below the cell. */
+    overflow: visible;
 
     td {
         border: none;
