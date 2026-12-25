@@ -600,6 +600,9 @@ final class TeiDateSpec extends AnyFunSuite:
     assert(invalid(unpadded._2) == Seq("Not a date (when=1799-5-1)"))
     val plus: (String, Reporter) = convert("""<date when="+1799">x</date>""")
     assert(invalid(plus._2) == Seq("Not a date (when=+1799)"))
+    val shortYear: (String, Reporter) = convert("""<date when="797-11-23">x</date>""")
+    assert(shortYear._2.errors.isEmpty, shortYear._2.errors)
+    assert(shortYear._1.contains("797 November 23"), shortYear._1)
   }
 
   test("a note child is not part of the filing label") {

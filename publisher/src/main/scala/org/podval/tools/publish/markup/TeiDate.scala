@@ -306,8 +306,9 @@ object TeiDate:
           case Seq(_, month, day) => Right(Precision.Day(year, month.toInt, day.toInt))
           case _ => Left(ParseFail.NotDate)
 
+  // Corpus dates such as `797-11-23` omit the leading digit. Month and day stay two digits.
   private def yearField(text: String): Boolean =
-    text.length >= 4 && text.forall(_.isDigit)
+    text.nonEmpty && text.forall(_.isDigit)
 
   private def twoDigits(text: String): Boolean =
     text.length == 2 && text.forall(_.isDigit)
