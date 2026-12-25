@@ -122,6 +122,9 @@ final class CollectionIndexSpec extends AnyFunSuite:
     withSite(): (_, target) =>
       val index: String = html(target, "col/index.html")
       assert(index.contains("""class="collection-index""""), index)
+      assert(index.contains("<thead>"), index)
+      assert(index.contains("""scope="col""""), index)
+      assert(index.contains("""data-label="Документ""""), index)
       assert(index.contains("Описание"), index)
       assert(index.contains("Дата"), index)
       assert(index.contains("Кто"), index)
@@ -221,12 +224,11 @@ final class CollectionIndexSpec extends AnyFunSuite:
     withSite(): (_, target) =>
       val index: String = html(target, "col/index.html")
       val documentColumn: String = index.substring(index.indexOf("collection-index"))
-      assert(documentColumn.contains("""class="document"><a href="/col/001.html">001</a>"""), documentColumn)
-      assert(!documentColumn.contains("""class="document"><a href="/col/001-ru.html""""), documentColumn)
-      assert(index.contains("""class="language">עברית<br/><a href="/col/001-ru.html">русский</a>"""), index)
+      assert(documentColumn.contains("""href="/col/001.html">001</a>"""), documentColumn)
+      assert(!documentColumn.contains("""href="/col/001-ru.html">001</a>"""), documentColumn)
+      assert(index.contains("""עברית<br/><a href="/col/001-ru.html">русский</a>"""), index)
       assert(!index.contains("עברית <a"), index)
-      assert(!index.contains("""class="language">русский<br"""), index)
-      assert(index.contains("""class="language">русский</td>"""), index)
+      assert(index.contains("""data-label="Язык">русский</td>"""), index)
   }
 
   test("original header links the autonym; translation links back; prev/next skip translations") {
@@ -517,7 +519,7 @@ final class CollectionIndexSpec extends AnyFunSuite:
       val link: Int = index.indexOf("""href="/col/ruru.html"""")
       assert(link >= 0, index)
       val row: String = index.substring(index.lastIndexOf("<tr", link), index.indexOf("</tr>", link))
-      assert(row.contains("""class="language">русский"""), row)
+      assert(row.contains("""class="language" data-label="Язык">русский"""), row)
       assert(!row.contains("ru-RU"), row)
       val page: String = html(target, "col/ruru.html")
       val root: String = page.substring(page.indexOf("<html"), page.indexOf(">", page.indexOf("<html")) + 1)

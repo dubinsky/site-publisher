@@ -5,7 +5,7 @@ import org.podval.tools.publish.markup.{EntityKind, FrontMatter, LanguageCode, P
 import org.podval.tools.publish.path.{FileName, Path}
 import org.podval.tools.publish.site.{CollectionAliases, Site}
 import org.podval.tools.publish.util.{Date, Http, Icon}
-import org.podval.xml.Xml
+import org.podval.xml.{Xml, XmlElement}
 import org.podval.xml.dsl.{*, given}
 import java.io.File
 import java.net.URI
@@ -255,11 +255,13 @@ abstract class Page(
       icon = Option.when(withIcon)(icon.getOrElse(this.icon).html)
     )
 
-  final def navRef(icon: Icon): Xml.Element = ref(
-    cls = Some("nav-item"),
-    icon = Some(icon),
-    withTitle = false
-  )
+  final def navRef(icon: Icon, label: String): Xml.Element =
+    val link: Xml.Element = pageAnchor(
+      label = None,
+      extraClass = Some("nav-item"),
+      icon = Some(icon.html(ariaHidden = true))
+    ).set("title", label).set("aria-label", label)
+    link.setChildren(link.getChildren :+ Xml.element(XmlElement.Span).addClass("nav-label").setText(label))
 
 object Page:
   def pageList(pages: Seq[Page], cls: Option[String] = None): Xml.Element = ul(

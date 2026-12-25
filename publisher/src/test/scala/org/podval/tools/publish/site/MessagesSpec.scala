@@ -6,7 +6,8 @@ import org.scalatest.funsuite.AnyFunSuite
 
 final class MessagesSpec extends AnyFunSuite:
   private val keys: Set[String] = Set(
-    "nav.menu", "nav.search", "nav.settings", "nav.content", "nav.path", "toc.title",
+    "nav.menu", "nav.search", "nav.settings", "nav.content", "nav.path",
+    "nav.up", "nav.previous", "nav.next", "toc.title",
     "settings.color", "settings.system", "settings.light", "settings.dark",
     "settings.in-text", "settings.glossary", "settings.editorial", "settings.transclusion", "settings.facsimile",
     "settings.add", "settings.del", "settings.see", "settings.plain", "settings.hidden",

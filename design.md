@@ -1219,6 +1219,9 @@ Live collector [rgada](https://www.alter-rebbe.org/rgada) is `table.collection-i
 Generated at render (`CollectionIndex`, same timing as `EntityLists`) so index XML stays empty and table hrefs are not
 backlinks.
 Columns: Описание, Дата, Кто, Кому, Язык, Документ, Страницы, Расшифровка.
+The header row is `<thead>` with `scope="col"`. Each body cell carries `data-label` for the narrow layout.
+At `max-width: 800px` the same table stacks each document as a block, with the document link first, and the column titles stay available to assistive technology.
+Print keeps the table layout, repeats `<thead>`, and lets the table break across pages.
 Date is `PageHeader.dateCell` (see TEI dates).
 Страницы page numbers are `pb` in the text (`#p{n}`, `pageType` manuscript `000`/`000об` or book numbers).
 Footer lists `pb@missing` empty vs non-empty photos.

@@ -51,8 +51,47 @@
     }
 
     table.collection-index {
+        display: table;
         min-width: 0;
         width: 100%;
+        overflow: visible;
+        font-size: 0.75rem;
+    }
+
+    table.collection-index thead {
+        display: table-header-group;
+        position: static;
+        width: auto;
+        height: auto;
+        margin: 0;
+        overflow: visible;
+        clip: auto;
+        white-space: normal;
+    }
+
+    table.collection-index tbody {
+        display: table-row-group;
+    }
+
+    table.collection-index tr {
+        display: table-row;
+    }
+
+    table.collection-index th,
+    table.collection-index td {
+        display: table-cell;
+        width: auto;
+        padding: 0.15rem 0.25rem;
+    }
+
+    table.collection-index td::before {
+        content: none;
+    }
+
+    table.collection-index .date,
+    table.collection-index .document,
+    table.collection-index .language {
+        white-space: normal;
     }
 
     .footnote-tip,
@@ -181,6 +220,17 @@
     }
 
     pre, blockquote, table, img, figure {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    /* A long index cannot fit on the first page. Keep each row intact and let the table continue. */
+    table.collection-index {
+        break-inside: auto;
+        page-break-inside: auto;
+    }
+
+    table.collection-index tr {
         break-inside: avoid;
         page-break-inside: avoid;
     }

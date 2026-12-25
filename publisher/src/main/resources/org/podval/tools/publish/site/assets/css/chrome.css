@@ -182,6 +182,10 @@
     color: var(--text-color);
 }
 
+.site-nav .nav-label {
+    display: none;
+}
+
 .site-nav a.page-format-tei {
     font-size: var(--small-font-size);
     font-weight: 600;
@@ -321,12 +325,19 @@
         display: inline-flex;
     }
 
+    .site-header.nav-open .site-header-tools {
+        flex-wrap: wrap;
+    }
+
+    .site-header-tools .site-settings {
+        order: 1;
+    }
+
     .site-nav {
         display: none;
-        position: absolute;
-        top: 100%;
-        right: 0;
-        z-index: 2;
+        position: static;
+        order: 2;
+        flex: 1 0 100%;
         flex-direction: column;
         align-items: stretch;
         gap: 0;
@@ -348,9 +359,26 @@
     }
 
     .site-nav a {
-        min-height: 0;
-        padding: var(--space-1) var(--space-3);
+        min-height: 2.75rem;
+        padding: var(--space-2) var(--space-3);
         line-height: var(--base-line-height);
+    }
+
+    .site-nav a.page-format-tei {
+        padding-left: calc(var(--space-3) + 1.25em + 0.4em);
+    }
+
+    .site-settings-menu {
+        position: fixed;
+        top: calc(var(--header-height) + 6px);
+        right: 0.75rem;
+        left: 0.75rem;
+        width: auto;
+        max-width: none;
+    }
+
+    .site-nav .nav-label {
+        display: inline;
     }
 
     /* (0, 2, 1) beats `.site-nav a`, so the desktop line-height and weight would stick. */
@@ -578,10 +606,19 @@ html.wide .page-content > .wrapper {
     color: var(--text-color);
 }
 
+.page-path a,
 .store-path a,
 .store-path a:visited {
     color: var(--text-color);
     text-decoration: none;
+}
+
+.page-path a,
+.store-path a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.5rem;
+    min-width: 1.5rem;
 }
 
 .store-path a:hover,
@@ -615,6 +652,14 @@ html.wide .page-content > .wrapper {
     text-underline-offset: 0.15em;
 }
 
+.document-links a.source-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.5rem;
+    min-height: 1.5rem;
+}
+
 .document-links a.source-link .icon-span {
     font-size: 1em;
     color: inherit;
@@ -623,7 +668,8 @@ html.wide .page-content > .wrapper {
 
 button.citation-copy {
     margin: 0;
-    padding: 0.1em 0.5em;
+    min-height: 1.5rem;
+    padding: 0.25em 0.5em;
     font: inherit;
     font-size: var(--small-font-size);
     color: var(--text-color);
@@ -670,6 +716,21 @@ table.document-header {
     }
 }
 
+@media screen and (max-width: 480px) {
+    table.document-header,
+    table.document-header tbody,
+    table.document-header tr,
+    table.document-header td {
+        display: block;
+        width: 100%;
+    }
+
+    table.document-header .heading {
+        width: auto;
+        padding-bottom: 0;
+    }
+}
+
 div.collection-counts {
     display: flex;
     flex-wrap: wrap;
@@ -693,9 +754,9 @@ div.collection-counts details.collection-gap[open] > p {
     margin-top: var(--space-2);
 }
 
-/* 56rem table plus 2rem wrapper padding on each side. overflow-x: auto is a scrollport,
-   so the column titles stick inside the table, one site-header lower than their row. */
-@media screen and (max-width: 960px) {
+/* Between the stacked layout and the wide table, the 56rem minimum still overflows.
+   overflow-x: auto is a scrollport, so the column titles stick inside the table. */
+@media screen and (min-width: 801px) and (max-width: 960px) {
     .collection-scroll {
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
@@ -744,6 +805,108 @@ table.collection-index {
         font-weight: 700;
         font-size: var(--step-1);
         color: var(--heading-color);
+    }
+}
+
+/* Phone and tablet: one document per block, document link first. The table stays in the HTML.
+   This follows the desktop table rule so display and min-width win. */
+@media screen and (max-width: 800px) {
+    table.collection-index {
+        display: block;
+        min-width: 0;
+        overflow: visible;
+    }
+
+    table.collection-index thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    table.collection-index tbody,
+    table.collection-index tr,
+    table.collection-index td {
+        display: block;
+        width: 100%;
+    }
+
+    table.collection-index tbody tr:not(:has(.part-title)) {
+        display: flex;
+        flex-direction: column;
+        margin-bottom: var(--space-3);
+        border: 1px solid var(--table-border-color);
+        background-color: var(--background-color);
+    }
+
+    table.collection-index td {
+        border: none;
+        padding: var(--space-1) var(--space-2);
+    }
+
+    /* Column percentage widths outrank a plain td rule and would keep each field in a narrow strip. */
+    table.collection-index .description,
+    table.collection-index .date,
+    table.collection-index .author,
+    table.collection-index .addressee,
+    table.collection-index .language,
+    table.collection-index .document,
+    table.collection-index .pages,
+    table.collection-index .transcriber {
+        width: auto;
+    }
+
+    table.collection-index td::before {
+        content: attr(data-label);
+        display: block;
+        font-size: var(--small-font-size);
+        font-weight: 700;
+        color: var(--heading-color);
+        white-space: nowrap;
+    }
+
+    table.collection-index td:empty {
+        display: none;
+    }
+
+    table.collection-index td > :first-child {
+        margin-top: 0;
+    }
+
+    table.collection-index td > :last-child {
+        margin-bottom: 0;
+    }
+
+    table.collection-index td.document { order: 1; }
+    table.collection-index td.date { order: 2; }
+    table.collection-index td.description { order: 3; }
+    table.collection-index td.author { order: 4; }
+    table.collection-index td.addressee { order: 5; }
+    table.collection-index td.language { order: 6; }
+    table.collection-index td.pages { order: 7; }
+    table.collection-index td.transcriber { order: 8; }
+
+    table.collection-index .date,
+    table.collection-index .document,
+    table.collection-index .language {
+        white-space: normal;
+    }
+
+    table.collection-index td.document a,
+    table.collection-index td.pages a {
+        display: inline-flex;
+        align-items: center;
+        min-width: 1.5rem;
+        min-height: 1.5rem;
+    }
+
+    table.collection-index tr:has(.part-title) td::before {
+        content: none;
     }
 }
 

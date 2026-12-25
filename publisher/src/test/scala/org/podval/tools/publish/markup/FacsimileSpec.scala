@@ -400,7 +400,7 @@ final class FacsimileSpec extends AnyFunSuite:
   test("viewer is not a directory listing sibling") {
     withSite(): (site, target) =>
       val index: String = html(target, "col/index.html")
-      assert(!index.contains("""class="document"><a href="/col/000/facsimile.html""""), index)
+      assert(!index.contains("""href="/col/000/facsimile.html">000</a>"""), index)
       val first: MarkupPage = pageNamed(site, "000").asInstanceOf[MarkupPage]
       val last: MarkupPage = pageNamed(site, "003").asInstanceOf[MarkupPage]
       val firstViewer: FacsimilePage = site.pages.facsimilePage(first).get

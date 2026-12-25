@@ -72,10 +72,12 @@
     --important: #7c4dff;
     --warning: #e65100;
     --danger: #c62828;
-    /* Encoder footnote markers. Source markers use the text color. Danger stays for missing names and deletions. */
-    --note-editorial: var(--important);
+    /* Encoder footnote markers. Source markers use the text color. Danger stays for missing names and deletions.
+       Darker than --important so the markers clear 4.5:1 on the table and body grounds. */
+    --note-editorial: #5b2fd6;
     --note-color: var(--note-editorial);
-    --highlight: #cdca32;
+    /* Backlink snippet ground. Light enough for --text-color, including the default gray text. */
+    --highlight: #f0ee9a;
     --mark: color-mix(in oklab, #ffd000 40%, var(--background-color));
     --mark-red: color-mix(in oklab, #e93147 40%, var(--background-color));
     --mark-orange: color-mix(in oklab, #ec7500 40%, var(--background-color));
@@ -133,7 +135,8 @@
         --important: color-mix(in oklab, #7c4dff, white 32%);
         --warning: color-mix(in oklab, #e65100, white 28%);
         --danger: color-mix(in oklab, #c62828, white 42%);
-        --highlight: color-mix(in oklab, #cdca32, var(--background-color) 62%);
+        --note-editorial: #c4b5fd;
+        --highlight: #3d3b1f;
         --mark: color-mix(in oklab, #ffd000 55%, var(--background-color));
         --mark-red: color-mix(in oklab, #e93147 55%, var(--background-color));
         --mark-orange: color-mix(in oklab, #ec7500 55%, var(--background-color));
