@@ -9,6 +9,7 @@ enum PageErrorKind(val label: String) derives CanEqual:
   case InvalidAsset extends PageErrorKind("invalid asset")
   case AmbiguousTitle extends PageErrorKind("ambiguous title")
   case MalformedXml extends PageErrorKind("malformed XML")
+  case NotUtf8 extends PageErrorKind("not UTF-8")
   case UnknownXml extends PageErrorKind("unknown XML")
   case FileName extends PageErrorKind("file name")
   case Duplicate extends PageErrorKind("duplicate")

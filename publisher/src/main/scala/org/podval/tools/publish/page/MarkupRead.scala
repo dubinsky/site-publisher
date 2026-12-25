@@ -36,8 +36,8 @@ object MarkupRead:
       case Left(error) =>
         if firstReading then
           record(
-            PageErrorKind.MalformedXml,
-            s"malformed XML (${markup.name})",
+            PageErrorKind.NotUtf8,
+            s"not UTF-8 (${markup.name})",
             Some(error)
           )
         Malformed(FrontMatter.empty, s"malformed ${markup.name}: $error\n")
