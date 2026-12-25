@@ -137,7 +137,7 @@ object CollectionIndex:
 
   private def countLine(site: Site, documents: Int, gaps: Seq[Xml.Element])(using Language.Spec): Xml.Element =
     val word: String = site.terms.cardinal("document", documents)
-    val shown: String = site.languageSpec.language.get.sentenceCase(word)
+    val shown: String = site.language.interface.sentenceCase(word)
     Xml.element(XmlElement.Div).addClass("collection-counts").setChildren(
       (Xml.text(Messages.text("collection.counts", "documents" -> shown, "n" -> documents)): Xml.Node) +:
         gaps.map(gap => gap: Xml.Node)

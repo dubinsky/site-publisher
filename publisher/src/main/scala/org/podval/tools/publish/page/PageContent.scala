@@ -147,7 +147,7 @@ object PageContent:
         else element
     else element
 
-  /** Section ids (before TOC), bare-anchor ids and internal-link marks (before backlinks), wiki embed. */
+  /** Section ids (before TOC), internal-link marks and ids (before backlinks), wiki embed. */
   private def prepareElement(
     element: Xml.Element,
     source: PageSource,
@@ -157,11 +157,11 @@ object PageContent:
     var result: Xml.Element = Section.normalize(element, ids)
 
     // This has to happen before calculating backlinks.
-    if result.isA && result.getId.isEmpty && !Section.isPermalink(result) then
-      result = result.setId(ids.generate())
-
-    // This has to happen before calculating backlinks.
     result = withInternalClass(result, source)
+
+    // Only an internal link becomes a backlink, and a backlink needs the id of its link.
+    if markup.Link.isInternal(result) && result.getId.isEmpty then
+      result = result.setId(ids.generate())
 
     // Embed
     if result.isA && WikiLink.isTranscluded(result) then result.getHref.foreach: href =>

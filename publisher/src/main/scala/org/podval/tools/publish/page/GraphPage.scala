@@ -64,7 +64,7 @@ final class GraphPage(site: Site) extends SyntheticMarkupPage(site, Path("graph"
         "nodes" -> "{nodes}",
         "edges" -> "{edges}"
       ),
-      attr("data-plural") := spec.language.get.name,
+      attr("data-plural") := site.language.interface.name,
       attr("data-large") := Messages.text("graph.large")
     )
     addCardinal(addCardinal(base, "node", "graph.node"), "edge", "graph.edge")
@@ -76,7 +76,7 @@ final class GraphPage(site: Site) extends SyntheticMarkupPage(site, Path("graph"
   )(using spec: Language.Spec): Xml.Element =
     val found: Name = site.terms.getById(termId).names.doFind(spec)
     // Probes cover every category Language.pluralCategory returns for some n >= 0.
-    val returned: Set[PluralCategory] = Set(0, 1, 2, 5, 10, 11, 21, 22).map(spec.language.get.pluralCategory)
+    val returned: Set[PluralCategory] = Set(0, 1, 2, 5, 10, 11, 21, 22).map(site.language.interface.pluralCategory)
     PluralCategory.values.toSeq.filter(returned.contains).foldLeft(element): (acc, category) =>
       found.form(category).fold(acc): word =>
         acc.set(s"data-$kind-${category.toString.toLowerCase(Locale.ROOT)}", word)

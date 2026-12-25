@@ -95,11 +95,15 @@ object PlainText:
       joined.append(runBeforeBreakHyphen)
       phase = Phase.SkipWs(joined)
 
+    // Reads the buffer from its end: the text before it can be a whole document.
+    private def beforeTrailingWhitespace: Iterator[Char] =
+      buf.reverseIterator.dropWhile(_.isWhitespace)
+
     private def breakHyphenAtEnd: Boolean =
-      buf.toString.reverse.dropWhile(_.isWhitespace).startsWith(breakHyphen.toString)
+      beforeTrailingWhitespace.nextOption().contains(breakHyphen)
 
     private def runBeforeBreakHyphen: String =
-      buf.toString.reverse.dropWhile(_.isWhitespace).drop(1).takeWhile(isLetterOrNumber).reverse
+      beforeTrailingWhitespace.drop(1).takeWhile(isLetterOrNumber).toList.reverse.mkString
 
     private def parkJoined(joined: StringBuilder): Unit =
       if joined.nonEmpty then parked = parked :+ joined.toString

@@ -8,7 +8,7 @@ final class Ids private(anchors: Seq[Ids.Id]):
   def resolve(id: String): Option[Link.ToFragment] =
     getById(id).map: anchor =>
       if anchor.sectionId.contains(id) then
-        Link.ToSection(Seq(Section(id, s"#$id", Seq.empty)))
+        Link.ToSection.single(Section(id, s"#$id", Seq.empty))
       else
         Link.ToId(anchor.id)
 

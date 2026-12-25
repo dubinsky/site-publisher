@@ -26,9 +26,15 @@ object Link:
     override def id: String = block.id
     override def title: String = s"^${block.id}"
 
-  final class ToSection(sections: Seq[Section]) extends ToFragment:
-    override def id: String = sections.last.id
+  final class ToSection private(sections: Seq[Section], last: Section) extends ToFragment:
+    override def id: String = last.id
     override def title: String = sections.map(_.title).mkString("#")
+
+  object ToSection:
+    /** No section means no target: `[[#]]` names no section. */
+    def of(sections: Seq[Section]): Option[ToSection] = sections.lastOption.map(ToSection(sections, _))
+
+    def single(section: Section): ToSection = ToSection(Seq(section), section)
 
   final class ToId(override val id: String) extends ToFragment:
     override def title: String = s"#$id"

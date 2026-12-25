@@ -20,7 +20,7 @@ abstract class FullMarkupPage(site: Site, path: Path) extends MarkupPage(site, p
   override protected def formatSourcePage: Option[FullMarkupPage] = Some(this)
 
   override protected def facsimileAside: Option[Xml.Element] =
-    Option.when(FacsimilePages.needed(this))(FacsimilePages.aside(this))
+    if FacsimilePages.needed(this) then FacsimilePages.aside(this) else None
 
   override protected def extraLibraries: List[js.JSLibrary] =
     Option.when(FacsimilePages.needed(this))(js.FacsimileAside).toList ++

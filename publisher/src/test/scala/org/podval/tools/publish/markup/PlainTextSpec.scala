@@ -15,3 +15,10 @@ final class PlainTextSpec extends AnyFunSuite:
     val text: String = PlainText.diplomaticBody(root)
     assert(text.contains(s"$pointed-$rest $pointed$rest"), text)
   }
+
+  test("a long run of break-no hyphens joins each word") {
+    val count: Int = 3000
+    val body: String = Seq.fill(count)("""wo-<lb break="no"/>rd""").mkString(" ")
+    val text: String = PlainText.diplomaticBody(parse(s"<TEI><text><body><p>$body</p></body></text></TEI>"))
+    assert(text == Seq.fill(count)("wo-rd word").mkString(" "))
+  }

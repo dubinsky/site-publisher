@@ -85,12 +85,12 @@ object FacsimilePages:
             case _ => targeted
 
   /** Primary `img` has no `src`: `display: none` would not cancel that fetch. */
-  def aside(document: FullMarkupPage): Xml.Element =
+  def aside(document: FullMarkupPage): Option[Xml.Element] =
+    document.site.config.facsimilesUrl.zip(present(document).headOption).map: (facsimilesUrl, first) =>
+      asideFor(document, first._1, first._2, facsimilesUrl)
+
+  private def asideFor(document: FullMarkupPage, n: String, pb: Pb, facsimilesUrl: HttpUrl): Xml.Element =
     given Language.Spec = document.site.languageSpec
-    val (n, pb) = present(document).head
-    val facsimilesUrl: HttpUrl = document.site.config.facsimilesUrl match
-      case Some(url) => url
-      case None => return Xml.element(XmlElement.Aside)
     val (url, alt) = imageFor(document, n, pb, facsimilesUrl)
     val img: Xml.Element = Xml.element(XmlElement.Img)
       .addClass("facsimile-aside-img")

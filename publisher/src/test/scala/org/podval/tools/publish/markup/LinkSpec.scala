@@ -311,6 +311,36 @@ final class LinkSpec extends AnyFunSuite:
       assert(Path.fromHref("a.png").extension.contains("png"))
   }
 
+  test("only an internal link gets a generated id") {
+    TempSite.withSite(Map(
+      "_site_config.yml" ->
+        """title: Link Ids
+          |description: a backlink needs the id of an internal link only
+          |domain: link.test
+          |author: Test
+          |email: test@link.test
+          |""".stripMargin,
+      "notes.md" ->
+        """---
+          |title: Notes
+          |---
+          |Body.
+          |""".stripMargin,
+      "index.md" ->
+        """---
+          |title: Home
+          |---
+          |[page](notes) and [off](https://example.com/off)
+          |""".stripMargin
+    )): (_, target) =>
+      val page: String = TempSite.htmlRaw(target, "index.html")
+      val internal: String = tagContaining(page, """href="/notes.html">page""")
+      assert(internal.contains("internal-link"), internal)
+      assert(internal.contains("_generated_id"), internal)
+      val external: String = tagContaining(page, """href="https://example.com/off"""")
+      assert(!external.contains("_generated_id"), external)
+  }
+
   test("an unparseable href stays internal") {
     TempSite.withSite(Map(
       "_site_config.yml" ->

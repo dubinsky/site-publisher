@@ -89,13 +89,12 @@ object ProseLayout:
           if tail.nonEmpty then newline()
           go(tail, Hold.No)
         case Token.Spaces(text) :: tail =>
-          val following: String = remainder(tail)
           val sentenceBreak: Boolean = options.sentencePerLine && breakBefore(hold, tail)
           val nextWidth: Int = tail.headOption.fold(0)(tokenColumns)
           val widthBreak: Boolean =
             options.width > 0 && tail.nonEmpty && column + columns(text) + nextWidth > options.width
           val wantBreak: Boolean = (sentenceBreak || widthBreak) && !lineEmpty
-          if wantBreak && !leadIn(following, sentenceBreak) then
+          if wantBreak && !leadIn(remainder(tail), sentenceBreak) then
             newline()
             go(tail, if sentenceBreak then Hold.No else holdAfterSpace(hold, tail))
           else
@@ -222,16 +221,16 @@ object ProseLayout:
       (text.startsWith("(") || text.startsWith("[")) && !startsSentence(labelInterior(text))
 
   private def labelInterior(text: String): String =
-    def rec(rest: String, depth: Int): String =
-      if rest.isEmpty || depth == 0 then ""
-      else
-        val ch: Char = rest.head
-        ch match
-          case ')' | ']' if depth == 1 => ""
-          case ')' | ']' => ch.toString + rec(rest.tail, depth - 1)
-          case '(' | '[' => ch.toString + rec(rest.tail, depth + 1)
-          case _ => ch.toString + rec(rest.tail, depth)
-    rec(text.dropWhile(isSpaceChar).drop(1), 1)
+    val inside: String = text.dropWhile(isSpaceChar).drop(1)
+    val depthBefore: Iterator[Int] = inside.iterator.scanLeft(1): (depth, ch) =>
+      ch match
+        case '(' | '[' => depth + 1
+        case ')' | ']' => depth - 1
+        case _ => depth
+    inside.iterator.zip(depthBefore)
+      .takeWhile((ch, depth) => !(depth == 1 && (ch == ')' || ch == ']')))
+      .map(_._1)
+      .mkString
 
   private def startsSentence(interior: String): Boolean =
     val body: String = interior.dropWhile(_.isWhitespace)
@@ -303,13 +302,7 @@ object ProseLayout:
 
   /** A box-drawing border keeps the paragraph, the same way a pipe-table separator does. */
   def hasBoxTable(text: String): Boolean =
-    boxLines(text).exists(isBoxBorder)
-
-  private def boxLines(text: String): List[String] =
-    if text.isEmpty then Nil
-    else
-      val (line, rest) = text.span(_ != '\n')
-      line :: boxLines(rest.drop(1))
+    text.linesIterator.exists(isBoxBorder)
 
   private def isBoxBorder(line: String): Boolean =
     val body: String = line.trim

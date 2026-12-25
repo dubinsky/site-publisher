@@ -1,25 +1,28 @@
 package org.podval.tools.publish.prose
 
 import ProseLayout.Token
+import scala.annotation.tailrec
 
 /** Mark AsciiDoc inline atoms. There is no inline source tree to walk. */
 object AsciiDocScanner:
-  def tokens(text: String): List[Token] = parse(text, "")
+  def tokens(text: String): List[Token] = parse(text, "", Nil)
 
-  private def parse(rest: String, word: String): List[Token] =
-    if rest.isEmpty then finish(word, Nil)
+  // `done` is reversed: a long paragraph has thousands of tokens, too many for a frame per token.
+  @tailrec
+  private def parse(rest: String, word: String, done: List[Token]): List[Token] =
+    if rest.isEmpty then finish(word, done).reverse
     else atom(rest) match
       case Some(consumed, produced) =>
-        finish(word, produced ++ parse(rest.substring(consumed), ""))
-      case None if rest.nonEmpty && isSpace(rest.charAt(0)) =>
+        parse(rest.substring(consumed), "", produced.reverse ++ finish(word, done))
+      case None if isSpace(rest.charAt(0)) =>
         val (run, tail) = rest.span(isSpace)
-        finish(word, Token.Spaces(run) :: parse(tail, ""))
+        parse(tail, "", Token.Spaces(run) :: finish(word, done))
       case None =>
         val size: Int = Character.charCount(rest.codePointAt(0))
-        parse(rest.substring(size), word + rest.substring(0, size))
+        parse(rest.substring(size), word + rest.substring(0, size), done)
 
-  private def finish(word: String, tail: List[Token]): List[Token] =
-    if word.isEmpty then tail else Token.Word(word) :: tail
+  private def finish(word: String, done: List[Token]): List[Token] =
+    if word.isEmpty then done else Token.Word(word) :: done
 
   private def isSpace(ch: Char): Boolean = ch == ' ' || ch == '\t'
 
@@ -42,10 +45,13 @@ object AsciiDocScanner:
       Some((size, List(Token.Atom(rest.substring(0, size)))))
     else None
 
+  private val passMacroOpen = """^pass(?::[a-zA-Z,]+)?\[""".r
+
   private def passthrough(rest: String): Option[(Int, List[Token])] =
-    val passMacro = """^pass(?::[a-zA-Z,]+)?\[""".r.findPrefixMatchOf(rest)
-    if passMacro.isDefined then bracketAtom(rest, passMacro.get.end)
-    else delimited(rest, "+++").orElse(delimited(rest, "$$")).orElse(delimited(rest, "++")).orElse(constrainedPlus(rest))
+    passMacroOpen.findPrefixMatchOf(rest) match
+      case Some(opened) => bracketAtom(rest, opened.end)
+      case None =>
+        delimited(rest, "+++").orElse(delimited(rest, "$$")).orElse(delimited(rest, "++")).orElse(constrainedPlus(rest))
 
   private def delimited(rest: String, delim: String): Option[(Int, List[Token])] =
     if rest.startsWith(delim) then
@@ -77,13 +83,16 @@ object AsciiDocScanner:
         val bodyTokens: List[Token] = ProseLayout.withGlue(AsciiDocScanner.tokens(inner), marker, "]")
         (matched.end + consumedAfter, bodyTokens)
 
+  private val macroOpen = """^(\w+)(:{1,2})([^\s\[]*)\[""".r
+
   private def macroOrAnchor(rest: String): Option[(Int, List[Token])] =
-    val macroOpen = """^(\w+)(:{1,2})([^\s\[]*)\[""".r.findPrefixMatchOf(rest)
-    if macroOpen.isDefined then bracketAtom(rest, macroOpen.get.end)
-    else if rest.startsWith("[[[") then closeAtom(rest, "]]]")
-    else if rest.startsWith("[[") then closeAtom(rest, "]]")
-    else if rest.startsWith("<<") then closeAtom(rest, ">>")
-    else None
+    macroOpen.findPrefixMatchOf(rest) match
+      case Some(opened) => bracketAtom(rest, opened.end)
+      case None =>
+        if rest.startsWith("[[[") then closeAtom(rest, "]]]")
+        else if rest.startsWith("[[") then closeAtom(rest, "]]")
+        else if rest.startsWith("<<") then closeAtom(rest, ">>")
+        else None
 
   private def bracketAtom(rest: String, openEnd: Int): Option[(Int, List[Token])] =
     takeBracket(rest.substring(openEnd)).map: (_, consumed) =>
@@ -99,6 +108,7 @@ object AsciiDocScanner:
 
   private val bareUrl = """^(?:https?|file|ftp|irc)://\S+""".r
   private val email = """^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}""".r
+  private val attributeReference = """^\{[^\s}]+\}""".r
 
   private def urlOrAttribute(rest: String): Option[(Int, List[Token])] =
     val link = List(bareUrl, email).flatMap(_.findPrefixMatchOf(rest)).headOption
@@ -109,7 +119,7 @@ object AsciiDocScanner:
         (text.length, List(Token.Atom(text.dropRight(1)), Token.Word(last.toString)))
       else (text.length, List(Token.Atom(text)))
     .orElse:
-      """^\{[^\s}]+\}""".r.findPrefixMatchOf(rest).map: matched =>
+      attributeReference.findPrefixMatchOf(rest).map: matched =>
         (matched.end, List(Token.Atom(matched.matched)))
 
   private val marks: List[String] = List("**", "__", "~~", "^^", "*", "_", "~", "^", "\"`", "'`")
@@ -177,11 +187,12 @@ object AsciiDocScanner:
 
   /** Body including the closing `]`, and how many characters of `rest` that is. `\]` stays literal. */
   private def takeBracket(rest: String): Option[(String, Int)] =
-    def rec(pending: String, acc: String): Option[(String, Int)] =
+    @tailrec
+    def rec(pending: String, consumed: Int): Option[(String, Int)] =
       if pending.isEmpty then None
-      else if pending.startsWith("\\]") then rec(pending.substring(2), acc + "\\]")
-      else if pending.startsWith("]") then Some((acc + "]", acc.length + 1))
+      else if pending.startsWith("\\]") then rec(pending.substring(2), consumed + 2)
+      else if pending.startsWith("]") then Some((rest.substring(0, consumed + 1), consumed + 1))
       else
         val size: Int = Character.charCount(pending.codePointAt(0))
-        rec(pending.substring(size), acc + pending.substring(0, size))
-    rec(rest, "")
+        rec(pending.substring(size), consumed + size)
+    rec(rest, 0)
