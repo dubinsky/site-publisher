@@ -722,6 +722,7 @@ table.document-header {
     table.document-header > tbody > tr,
     table.document-header > tbody > tr > td {
         display: block;
+        box-sizing: border-box;
         width: 100%;
     }
 
@@ -839,6 +840,7 @@ table.collection-index {
     }
 
     table.collection-index > tbody > tr > td {
+        box-sizing: border-box;
         border: none;
         padding: var(--space-1) var(--space-2);
     }
