@@ -36,6 +36,7 @@ final class BackLinks:
     StoreIndexes.groupedCollectionItems(page.site, pageBackLinks)(
       collectionOf = (from, _) => StoreIndexes.collectionOf(from),
       titleOf = _._1.title,
+      tieOf = item => PageOrder.fileId(item._1),
       render = (from, links) => fromItem(from, links)
     )
 
