@@ -51,17 +51,17 @@ emph[rend~="italic"] {
 
 hi[rend~="caps"],
 emph[rend~="caps"] {
-    font-weight: bold;
+    font-variant: small-caps;
 }
 
-emph[rend="underline"],
-hi[rend="underline"] {
+emph[rend~="underline"],
+hi[rend~="underline"] {
     font-style: normal;
     text-decoration: underline;
 }
 
-emph[rend="big"],
-hi[rend="big"] {
+emph[rend~="big"],
+hi[rend~="big"] {
     font-style: normal;
     font-size: larger;
 }
@@ -236,6 +236,11 @@ supplied:after {
 
 note[type="gloss"] {
     background-color: var(--brand-color-very-light);
+}
+
+/* Unplaced notes and `place="margin"` stay inline. Footnotes are already IR. */
+note:not([type="gloss"]) {
+    font-style: italic;
 }
 
 l {

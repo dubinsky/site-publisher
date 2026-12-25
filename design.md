@@ -830,6 +830,9 @@ Expand is IR, so a hand-written HTML stub of that shape also embeds.
 AsciiDoc `include::` is Asciidoctor source include at convert time; store `<file>` text is a child page ref (never
 XInclude).
 Neither is this.
+Rendering uses `SafeMode.UNSAFE` so an include can read a sibling, a parent path, and generated tables outside the
+page directory (`{docdir}/../../build/tables`).
+`AsciiDocMarkup.convert` synchronizes on the shared Asciidoctor instance.
 
 **Target** is `AuthoredContent` after unwrap (`link.page.real`; `ChunkedMarkupPage.markupPage`; directory index body
 only).
@@ -1833,7 +1836,9 @@ writes prefixed nodes back into `toContent.footnotes`.
 Converters pass a leftover-container predicate to `Footnote.unwrapLeftovers` (Markdown `div.footnotes`, AsciiDoc
 `div#footnotes`); IR bodies are lifted, the wrapper dropped.
 Published `div.footnotes` is only the list `appendReferenced` adds.
-TEI still converts only `place="end"`; `place="foot"` and unplaced `note` are unchanged.
+TEI converts `place="end"`, `place="foot"`, and `place="bottom"`.
+`place="bottom"` is the source series.
+`place="margin"` and an unplaced `note` stay inline.
 `@n` and DocBook `footnote/@label` are an optional display marker when non-blank.
 The converter copies the value onto the link and body stubs as `footnote-label`.
 `Footnote.remapped` copies it, so chunk renumbering and transclusion keep the marker.
@@ -2057,6 +2062,8 @@ Markdown: Pandoc citation syntax scanned after FlexMark; no extra extension.
 A cite created inside them would be invisible to lookup, which stops at `code`, and the characters would be gone.
 
 TEI: `ref`/`ptr` `@cRef` (optional `@n` locator) → the same `Citation` stubs.
+DocBook `biblioref` uses `@begin` / `@end` / `@units`, or authored text that is not the empty-link fill.
+`@xrefstyle` is not a locator.
 Empty `div type="bibliography"` is the placeholder.
 A bare `@target` that is a bib key and is *not* a native `listBibl` id is also a stub.
 

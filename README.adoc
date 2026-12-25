@@ -45,6 +45,9 @@ XML ignores both flags.
 `--pretty-print` together with `--serve` is an error.
 `bin/pretty-print` reflows Markdown and AsciiDoc paths and does not need `_site_config.yml`.
 A directory walk formats prose files and ignores other files.
+That walk uses the same ignore rules as site pretty-print: `.gitignore`, `_site_ignore`, and the built-in skip list
+(`.*`, `_*`, `README.md`, and the rest of that list).
+A named file is still formatted when the walk would skip it.
 Exit code 1 is a skipped prose file, such as bad UTF-8.
 A named non-prose file still exits 1.
 A symlink is left in place; the referent is rewritten and keeps its mode.
@@ -493,6 +496,8 @@ A value that resolves to nothing is an unresolved link on the Errors page.
 No category page is created for it.
 `!+++[[Note.base]]+++` and `!+++[[Note.base#View]]+++` are Obsidian queries and are omitted, with no error.
 The member page header lists each category beside its tags.
+`/tags.html` lists a tag from a page's own front matter and from inline-list prose on that page.
+Page tag chips, search records, graph nodes, and the feed use only the page's own front-matter tags.
 `/tags.html` uses a space-to-hyphen slug for each tag id.
 Heading and glossary ids use the same slug, with every whitespace run collapsed to `-`.
 When two tags, generated headings, or generated glossary terms share that slug, the later one gets a numeric suffix.
@@ -1382,6 +1387,7 @@ The index is the diplomatic transcription: the spelling of the source, including
 spelling.
 A `sic` reading is indexed.
 A `corr` reading is not.
+Running heads, catchwords, and other `fw` text are not indexed.
 A line-break hyphen is kept, and the joined spelling is the next word.
 `Борухо-<lb break="no"/>вичъ` is stored as `Борухо-вичъ Боруховичъ`.
 Punctuation stays on the hyphenated word, so `Борухо-вичъ,` is followed by `Боруховичъ` and not by `Боруховичъ,`.
@@ -1778,13 +1784,13 @@ TEI `note place="end"` inside another `place="end"` does.
 `place="foot"` nests the same way.
 A note of either place inside the other is a nested letter of its own series.
 
-TEI converts `note place="foot"` and `note place="end"`.
-`place="foot"` is the source-footnote series (`div.footnotes.source-footnotes`), listed before the endnotes.
+TEI converts `note place="foot"`, `note place="bottom"`, and `note place="end"`.
+`place="foot"` and `place="bottom"` are the source-footnote series (`div.footnotes.source-footnotes`), listed before the endnotes.
 A source marker is the text color and roman.
 `place="end"` is the encoder endnote series.
 An encoder marker is italic, in the violet note color.
 Danger red stays for a missing name, an unresolved citation, and a deletion.
-An unplaced `note` is unchanged.
+An unplaced `note` and `place="margin"` stay inline.
 `@n`, when non-blank, is the marker at the call site and in the list.
 Order and fragment ids stay on the generated series.
 The same marker may appear on more than one note.
@@ -2010,6 +2016,8 @@ See [@knuth79] and [@knuth79, p. 12] and [@knuth79; @lamport94]
 
 DocBook:: `<citation>key</citation>` (optional locator after a comma).
           `biblioref` `@linkend` that is not a native entry id is the same.
+          A locator is `@begin` (and `@end`), with `@units` when present, or authored `biblioref` text.
+          `@xrefstyle` is not a locator.
           Empty `<bibliography/>` is the list placeholder (otherwise the list is appended).
 +
 [source,xml]
@@ -2076,6 +2084,7 @@ and <ptr target="#lamport94"/>.</p>
 
 DocBook:: `<bibliography>` with `biblioentry` / `bibliomixed`; cite with `<link linkend="id">` or
           `<biblioref linkend="id"/>` (empty `biblioref` shows `@xreflabel` or the id).
+          `<biblioref linkend="id" begin="12" units="page"/>` keeps `page 12` as the locator.
 +
 [source,xml]
 ----

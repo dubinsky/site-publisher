@@ -1,6 +1,6 @@
 package org.podval.tools.publish.prose
 
-import org.podval.tools.publish.util.{Files, Options}
+import org.podval.tools.publish.util.{Files, Ignore, ObsidianConfig, Options}
 import java.io.File
 import java.nio.file.Path as NioPath
 import scala.util.Try
@@ -39,9 +39,20 @@ object ProsePrettyPrint:
               if file.exists then absolute.toRealPath() else absolute
             catch case _: java.io.IOException =>
               file.getAbsoluteFile.toPath
-          visit(file, prose, home, root, named = true)
+          val ignore: Option[Ignore] = Option.when(file.isDirectory)(directoryIgnore(file))
+          visit(file, prose, home, root, named = true, ignore, path = Seq.empty)
         .exists(identity)
         if skipped then 1 else 0
+
+  private def directoryIgnore(directory: File): Ignore =
+    Ignore.load(
+      directory.getAbsoluteFile,
+      includeDrafts = false,
+      ObsidianConfig.requireDailyNotes(
+        directory.getAbsoluteFile,
+        ObsidianConfig.packageVersion(classOf[ProsePrettyPrint.type])
+      )
+    )
 
   /** @return true when a considered file was skipped. */
   private def visit(
@@ -49,7 +60,9 @@ object ProsePrettyPrint:
     options: ProseOptions,
     home: NioPath,
     root: NioPath,
-    named: Boolean
+    named: Boolean,
+    ignore: Option[Ignore],
+    path: Seq[String]
   ): Boolean =
     if !file.exists then
       skip(file.getPath, "unreadable")
@@ -63,10 +76,15 @@ object ProsePrettyPrint:
     else if isMemory(file, home) then
       skip(file.getPath, "memory")
       true
+    else if !named && ignore.exists: rules =>
+      rules.isIgnored(rules.relativePath(path.dropRight(1), file.getName), file.isDirectory)
+    then
+      false
     else if file.isDirectory then
       // Name order, so a skipped sibling can sort before a file the walk must still reflow.
       Files.list(file).sortBy(_.getName).foldLeft(false): (skipped, child) =>
-        val childSkipped: Boolean = visit(child, options, home, root, named = false)
+        val childSkipped: Boolean =
+          visit(child, options, home, root, named = false, ignore, path :+ child.getName)
         skipped || childSkipped
     else
       val extension: Option[String] = Files.nameAndExtension(file.getName)._2
