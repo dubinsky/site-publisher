@@ -110,6 +110,8 @@ Sheets are `tokens.css`, `base.css`, `chrome.css`, `facsimile-aside.css`, `prose
 `EmbeddedAsset.importedStyleSheets` is that cascade. `resourcesList` publishes those files plus `style.css`, the viewer sheets, and the scripts.
 `facsimile.css` is linked only on the viewer page.
 `graph.css` is linked only on the graph page.
+Google Fonts are `<link>`s in `<head>` (`GoogleFonts.links`: two `preconnect`s, then the stylesheet), ahead of `style.css`.
+No sheet `@import`s a font, so font discovery does not wait for the `style.css` chain.
 `tei.css` stays on every page: a transclusion copies TEI elements into the host, and the host is often Markdown.
 
 Code lives in `site-publisher`.

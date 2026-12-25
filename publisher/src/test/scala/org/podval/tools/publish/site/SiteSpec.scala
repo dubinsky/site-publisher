@@ -3,6 +3,7 @@ package org.podval.tools.publish.site
 import org.podval.tools.publish.TempSite
 import org.apache.pdfbox.Loader
 import org.apache.pdfbox.text.PDFTextStripper
+import org.podval.tools.publish.js.GoogleFonts
 import org.podval.tools.publish.page.{EmbeddedAsset, PdfNamedDestinations, StoreAxis}
 import org.podval.tools.publish.util.{Files, Git}
 import org.scalatest.BeforeAndAfterAll
@@ -292,6 +293,19 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
       head
     )
     assert(!body.contains("localStorage"), body)
+  }
+
+  test("Google Fonts load from head links before the main sheet, not from a CSS import") {
+    val home: String = htmlRaw("index.html")
+    val head: String = home.substring(0, home.indexOf("</head>"))
+    val styles: Int = head.indexOf("""<link rel="preconnect" href="https://fonts.googleapis.com"""")
+    val files: Int = head.indexOf("""<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous"""")
+    val sheet: Int = head.indexOf(s"""<link rel="stylesheet" href="${GoogleFonts.stylesheetUrl.replace("&", "&amp;")}"""")
+    val main: Int = head.indexOf("""href="/assets/css/style.css"""")
+    assert(styles >= 0 && files > styles && sheet > files && main > sheet, head)
+    assert(GoogleFonts.stylesheetUrl.endsWith("&display=swap"), GoogleFonts.stylesheetUrl)
+    List("tokens", "base", "chrome", "facsimile-aside", "prose", "tei", "print", "style").foreach: name =>
+      assert(!htmlRaw(s"assets/css/$name.css").contains("fonts.googleapis.com"), name)
   }
 
   test("theme.css is linked after style.css only when the scan published it") {
