@@ -70,8 +70,7 @@ object StoreIndexes:
   private def flatItem(root: Page, collection: Page): Xml.Element =
     val header: String = pathHeaderHorizontal(collection, root)
     val title: String =
-      collection.store.flatMap(_.title).map(_.getText.trim).filter(_.nonEmpty)
-        .getOrElse(collection.listTitle)
+      ArchivePath.collectionVisibleTitle(collection).getOrElse(collection.listTitle)
     val label: String = if header.isEmpty then title else s"$header: $title"
     val link: Xml.Element =
       NamedWindows.setXmlTarget(
@@ -151,7 +150,8 @@ object StoreIndexes:
     val ordered: Seq[Page] = orderCollections(site, grouped.keys.flatten.toSeq)
     val groups: Seq[Xml.Element] = ordered.flatMap: collection =>
       grouped.get(Some(collection)).map: members =>
-        collectionGroup(collection, Seq(ul(members.sortBy(titleOf).map(render))))
+        collectionGroup(collection, Seq(ul(PageOrder.sortByTitle(site, members, titleOf, titleOf).map(render))))
     val rest: Seq[Xml.Element] =
-      grouped.get(None).toSeq.flatMap(members => members.sortBy(titleOf).map(render))
+      grouped.get(None).toSeq.flatMap: members =>
+        PageOrder.sortByTitle(site, members, titleOf, titleOf).map(render)
     groups ++ rest

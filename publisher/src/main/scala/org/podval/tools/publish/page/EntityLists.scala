@@ -3,7 +3,6 @@ package org.podval.tools.publish.page
 import org.podval.tools.publish.markup.{EntityKind, EntityList, EntityListSpec, XmlRoot}
 import org.podval.tools.publish.path.Path
 import org.podval.xml.{Xml, XmlElement}
-import java.text.Collator
 
 /** Member lists for a TEI `entityLists` catalog, generated at render so the harvested
   * XML `Site.load` walks has no member hrefs (no backlinks). */
@@ -21,19 +20,9 @@ object EntityLists:
     val matching: Seq[Page] =
       pages.filter(page => page.entityKind.contains(spec.kind) && page.entityRole == spec.role)
     if matching.isEmpty then matching
-    else matching.sorted(using memberOrdering(matching.head))
+    else matching.sorted(using PageOrder.byName(matching.head.site, displayName))
 
-  /** Heading order in the site language. The same heading keeps file-id order. */
-  private def memberOrdering(sample: Page): Ordering[Page] =
-    val collator: Collator = Collator.getInstance(sample.site.language.locale)
-    collator.setStrength(Collator.TERTIARY)
-    new Ordering[Page]:
-      def compare(a: Page, b: Page): Int =
-        val byName: Int = collator.compare(displayName(a), displayName(b))
-        if byName != 0 then byName else fileId(a).compareTo(fileId(b))
-
-  private[page] def fileId(page: Page): String =
-    page.sourcePath.map(_.fileName).getOrElse(page.path.fileName)
+  private[page] def fileId(page: Page): String = PageOrder.fileId(page)
 
   def kept(index: EntityListSpec.Decoded, pages: Seq[Page]): Seq[(EntityList, Seq[Page])] =
     index.lists.flatMap: spec =>

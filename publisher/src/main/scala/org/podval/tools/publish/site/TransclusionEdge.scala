@@ -2,8 +2,8 @@ package org.podval.tools.publish.site
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup.{EntityKind, Messages, Transclusion, WikiLink}
-import org.podval.tools.publish.page.{AuthoredTransclusion, FullMarkupPage, MarkupPage, Page, PageContent, Region,
-  StoreIndexes}
+import org.podval.tools.publish.page.{AuthoredTransclusion, FullMarkupPage, MarkupPage, Page, PageContent, PageOrder,
+  Region, StoreIndexes}
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
 import scala.collection.mutable
@@ -73,7 +73,7 @@ final class TransclusionEdges:
         .filterNot(_.fromPage == page)
         .map(_.fromPage)
         .distinct
-        .sortBy(_.title)
+        .sorted(using PageOrder.ordering(page))
       if hosts.isEmpty then None
       else Some:
         given Language.Spec = page.site.languageSpec

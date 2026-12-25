@@ -2,7 +2,7 @@ package org.podval.tools.publish.site
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup.{CategoryTarget, Messages, PageErrorKind}
-import org.podval.tools.publish.page.{AuthoredHarvest, FullMarkupPage, MarkupPage, NamedWindows, Page}
+import org.podval.tools.publish.page.{AuthoredHarvest, FullMarkupPage, MarkupPage, NamedWindows, Page, PageOrder}
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
 
@@ -48,7 +48,7 @@ final class Categories:
         .filter(_.to == full)
         .map(_.from)
         .distinct
-        .sortBy(member => (member.title, member.publishedPath.toString))
+        .sorted(using PageOrder.ordering(page))
       Option.when(members.nonEmpty):
         given Language.Spec = page.site.languageSpec
         page.withInterfaceLang(div(className := "category-members",

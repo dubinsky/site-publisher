@@ -44,9 +44,8 @@ final class Tags(site: Site) extends SyntheticMarkupPage(site, Path("tags").html
   private def tagId(tag: String): String =
     tagIds.getOrElse(tag, IdGenerator.toId(tag))
 
-  private def withTag(tag: String): List[Page] = markupPages
-    .filter(indexedTags(_).contains(tag))
-    .sortBy(_.title)
+  private def withTag(tag: String): List[Page] =
+    PageOrder.byTitle(markupPages.filter(indexedTags(_).contains(tag))).toList
 
   def tagRef(tag: String): Xml.Element = a(
     className := "page-tag",
