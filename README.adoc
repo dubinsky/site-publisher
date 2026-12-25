@@ -930,6 +930,7 @@ and for everything else.
 The root rules `html[dir="ltr"]` and `html[dir="rtl"]` set both `direction` and `text-align`, so a Hebrew document does
 not right-align the Russian chrome.
 Hebrew and Yiddish runs (`lang` `he` or `yi`) are set at `1.1em` so Noto Serif Hebrew matches the surrounding size.
+`<html lang="he">` and `<html lang="yi">` stay at the root size, so `rem` layout does not grow.
 An `xml:lang` on a content element is also an HTML `lang` on that element.
 `<code lang>` is the highlight language (`tei-lang`), not HTML `lang`.
 When the document language and the interface language differ, the site header, the page or store header, the facsimile

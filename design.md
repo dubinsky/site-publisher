@@ -718,8 +718,10 @@ The existing `[lang]` rules set both `direction` and `text-align`, and alignment
 `html[dir="ltr"]` and `html[dir="rtl"]` set both properties.
 Their specificity is higher than `[lang]`, so the chrome stays with the interface even when the document language would
 flip it.
-A `[lang]` element whose primary tag is `he` or `yi` is `1.1em`.
+A `[lang]` element whose primary tag is `he` or `yi` is `1.1em`, except `html`.
+`<html lang>` is the site language token, and `1.1em` on `html` would grow every `rem`.
 A nested element with the same language inherits that size, so the bump is not applied twice.
+`html` is not that outer language: a Hebrew run on a Hebrew site still gets `1.1em`.
 
 The copy is not in `Xml2Html`.
 That rewrite strips a reserved `lang`.
