@@ -151,45 +151,14 @@ private[publish] final class PageResolver(
   ): Option[ResolvedLink] =
     val (pathStringRaw: String, fragmentStr: Option[String]) = Strings.splitFirst(ref, '#')
     val pathString: String = pathStringRaw.trim
-    val href: Href = Href.parse(pathString)
-    // Extension is read before decode, so `file%2emd` stays extensionless.
-    val markdownFile: Boolean =
-      !pathString.contains("://") &&
-        !pathString.startsWith("//") &&
-        href.extension.exists(ext => ext == "md" || ext == "markdown")
-    val decodedPath: String = UrlPath.decodeLink(pathString)
+    // A page title may contain `?` (`[[Why?]]`), so the whole reference is tried before its query is split off.
+    val (pathOnly: String, queryRaw: String) = pathString.span(_ != '?')
+    val found: Option[(Page, Option[String])] =
+      lookup(pathString, kind, from, containing).map(_ -> None).orElse:
+        if queryRaw.isEmpty then None
+        else lookup(pathOnly, kind, from, containing).map(_ -> Some(queryRaw))
 
-    val to: Option[Page] =
-      if markdownFile then
-        val parsed: Href = Href.parse(decodedPath)
-        if parsed.absolute then
-          registry.findBySource(Path(Path.normalize(parsed.segments), parsed.extension))
-        else containing.orElse(from.sourcePath) match
-          case None => None
-          case Some(file) =>
-            val base: Seq[String] = file.path.init
-            val joined: Path = Path(Path.normalize(base ++ parsed.segments), parsed.extension)
-            registry.findBySource(joined).orElse:
-              val rooted: Path = Path(Path.normalize(parsed.segments), parsed.extension)
-              registry.findBySource(rooted).orElse:
-                if parsed.segments.length != 1 then None
-                else
-                  registry.pages.flatMap(_.sourcePath).filter(source =>
-                    source.fileName == parsed.name && source.extension == parsed.extension
-                  ).minByOption(source =>
-                    val folderRank: Int = if source.path.init == base then 0 else 1
-                    (folderRank, source.path.length, source.configSpelling)
-                  ).flatMap(registry.findBySource)
-      else
-        val decodedHref: Href = Href.parse(decodedPath)
-        val path: Path =
-          if pathString.isEmpty then Path.root
-          else if decodedHref.absolute || decodedHref.relativeFile then from.path.resolveFrom(decodedHref)
-          else decodedHref.path
-        if pathString.isEmpty then Some(from)
-        else find(path, decodedHref.findMode, kind)
-
-    to.map: to =>
+    found.map: (to, query) =>
       val fragment: Option[markup.Link.ToFragment] =
         fragmentStr.map(_.trim).filter(_.nonEmpty).flatMap: raw =>
           val content: Option[PageContent] = to.real.content
@@ -206,8 +175,51 @@ private[publish] final class PageResolver(
       ResolvedLink(
         page = to,
         isIntrapage = from == to,
-        fragment = fragment
+        fragment = fragment,
+        query = query
       )
+
+  private def lookup(
+    pathString: String,
+    kind: Option[EntityKind],
+    from: Page,
+    containing: Option[Path]
+  ): Option[Page] =
+    val href: Href = Href.parse(pathString)
+    // Extension is read before decode, so `file%2emd` stays extensionless.
+    val markdownFile: Boolean =
+      !pathString.contains("://") &&
+        !pathString.startsWith("//") &&
+        href.extension.exists(ext => ext == "md" || ext == "markdown")
+    val decodedPath: String = UrlPath.decodeLink(pathString)
+    if markdownFile then
+      val parsed: Href = Href.parse(decodedPath)
+      if parsed.absolute then
+        registry.findBySource(Path(Path.normalize(parsed.segments), parsed.extension))
+      else containing.orElse(from.sourcePath) match
+        case None => None
+        case Some(file) =>
+          val base: Seq[String] = file.path.init
+          val joined: Path = Path(Path.normalize(base ++ parsed.segments), parsed.extension)
+          registry.findBySource(joined).orElse:
+            val rooted: Path = Path(Path.normalize(parsed.segments), parsed.extension)
+            registry.findBySource(rooted).orElse:
+              if parsed.segments.length != 1 then None
+              else
+                registry.pages.flatMap(_.sourcePath).filter(source =>
+                  source.fileName == parsed.name && source.extension == parsed.extension
+                ).minByOption(source =>
+                  val folderRank: Int = if source.path.init == base then 0 else 1
+                  (folderRank, source.path.length, source.configSpelling)
+                ).flatMap(registry.findBySource)
+    else
+      val decodedHref: Href = Href.parse(decodedPath)
+      val path: Path =
+        if pathString.isEmpty then Path.root
+        else if decodedHref.absolute || decodedHref.relativeFile then from.path.resolveFrom(decodedHref)
+        else decodedHref.path
+      if pathString.isEmpty then Some(from)
+      else find(path, decodedHref.findMode, kind)
 
   private[publish] def resolveAsset(
     element: Xml.Element,

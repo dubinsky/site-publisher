@@ -834,6 +834,16 @@ The catalog directory would miss the list sibling and hit a root note of the sam
 Same-stem store prose lives in the store directory, so a `.md` link there uses that folder.
 Assets and links that are not `.md` or `.markdown` still resolve from the published page.
 
+### Page-link query strings
+
+`PageResolver.resolve` looks up the reference as written first, so a page named `Why?` still resolves.
+Only a miss splits the reference at the first `?`, and a hit on the part before it keeps the rest as
+`ResolvedLink.query`, raw and with its `?`, as `resolveAsset` does.
+`ResolvedLink.url` is the published href, then the query, then the fragment.
+A link to the containing page with a query (`?v=1`) keeps the page path in the href, so the query is not lost.
+The same holds in a chunked page, where an intrapage fragment link otherwise points at the chunk.
+The title text is not affected.
+
 ### Transclusion
 
 Page embed, not media.
