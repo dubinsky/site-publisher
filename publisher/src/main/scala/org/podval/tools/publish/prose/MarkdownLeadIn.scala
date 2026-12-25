@@ -1,5 +1,7 @@
 package org.podval.tools.publish.prose
 
+import java.util.Locale
+
 /** CommonMark block starts that must not land at the beginning of a line. */
 object MarkdownLeadIn:
   private val type6Tags: Set[String] = Set(
@@ -42,7 +44,7 @@ object MarkdownLeadIn:
 
   private def type6(remainder: String): Boolean =
     type6Tag.findPrefixMatchOf(remainder).exists: matched =>
-      val name: String = matched.group(1).toLowerCase
+      val name: String = matched.group(1).toLowerCase(Locale.ROOT)
       val after: String = remainder.substring(matched.end)
       type6Tags.contains(name) && (after.isEmpty || after.startsWith(">") || after.startsWith("/>") ||
         after.charAt(0) == ' ' || after.charAt(0) == '\t')

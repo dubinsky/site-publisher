@@ -2,6 +2,7 @@ package org.podval.tools.publish.site
 
 import org.podval.tools.publish.markup.Markup
 import org.podval.tools.publish.path.Path
+import java.util.Locale
 
 final case class ExcludePrefix private (
   written: String,
@@ -30,5 +31,5 @@ object ExcludePrefix:
           if dot <= 0 then last
           else
             val ext: String = last.substring(dot + 1)
-            if Markup.forExtension(ext.toLowerCase).isDefined then last.substring(0, dot) else last
+            if Markup.forExtension(ext.toLowerCase(Locale.ROOT)).isDefined then last.substring(0, dot) else last
         init :+ name

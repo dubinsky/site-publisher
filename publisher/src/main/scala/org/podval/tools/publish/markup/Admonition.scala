@@ -2,6 +2,7 @@ package org.podval.tools.publish.markup
 
 import org.podval.metadata.Language
 import org.podval.xml.{CssClass, Xml, XmlAttribute, XmlElement}
+import java.util.Locale
 
 /** Markup-neutral admonition IR. CSS styles only these classes.
   * Type is `data-type` (lowercase). Optional Obsidian fold is a `<details>`. */
@@ -26,7 +27,7 @@ object Admonition:
     val names: Set[String] = known.iterator.map(_.token).toSet
 
     def parse(raw: String): Kind =
-      val kind: String = raw.trim.toLowerCase
+      val kind: String = raw.trim.toLowerCase(Locale.ROOT)
       if kind.isEmpty then Unspecified
       else known.find(_.token == kind).getOrElse(Other(kind))
 

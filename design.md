@@ -1983,8 +1983,9 @@ Print CSS hides the `object` so Chromium `pdf: true` does not snapshot the inner
 
 Bare HTML `<object type="application/pdf">` is wrapped in `HtmlIr.normalize`.
 Wiki `![[file.pdf]]` becomes this IR in `WikiLink.embed` (after convert; fragment `page=` / `height=`).
-`#page=N` is put on `data` and `href`.
-Height is `--pdf-embed-height` on the wrapper (digits → `px`).
+`#page=N` is put on `data` and `href` when `N` is a positive integer.
+Height is `--pdf-embed-height` on the wrapper (positive digits, or digits plus `px`, emitted as `px`).
+A page or height that does not parse is an `invalid attribute` page error and is omitted.
 No PDF.js.
 No `<iframe>` / `<embed>`.
 

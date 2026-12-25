@@ -5,6 +5,7 @@ import org.podval.tools.publish.util.{Files, IdGenerator}
 import org.podval.xml.{Xml, XmlAttribute, XmlElement}
 import org.podval.xml.XmlNode.flatMapNodes
 import java.io.File
+import java.util.Locale
 
 object DocBookMarkup extends Markup(
   name = "DocBook",
@@ -47,7 +48,7 @@ object DocBookMarkup extends Markup(
       xml,
       documentTitle,
       element =>
-        DialectWalk.transform(element)(el => convertSpecial(db2Html.convert(el), renameSections = true)),
+        DialectWalk.transform(element)(el => convertSpecial(db2Html.convert(el), renameSections = true, errorReporter)),
       stripDocumentTitle,
       identity,
       stripped =>
@@ -62,7 +63,8 @@ object DocBookMarkup extends Markup(
               footnoteCorrelationIds,
               coNumbers,
               footnoteIds,
-              biblIds
+              biblIds,
+              errorReporter
             ),
           stopAtCode = false
         ),
@@ -76,10 +78,11 @@ object DocBookMarkup extends Markup(
     footnoteCorrelationIds: IdGenerator,
     coNumbers: IdGenerator,
     footnoteIds: Set[String],
-    biblIds: Set[String]
+    biblIds: Set[String],
+    errorReporter: PageErrorReporter
   )(using Language.Spec): Xml.Rewrite =
     val renameSections: Boolean = !isRoot || !element.getName.localNameIn(rootElements)
-    val converted: Xml.Element = convertSpecial(db2Html.convert(element), renameSections)
+    val converted: Xml.Element = convertSpecial(db2Html.convert(element), renameSections, errorReporter)
     DialectRewrite.walk(
       converted,
       parent,
@@ -91,7 +94,8 @@ object DocBookMarkup extends Markup(
           footnoteCorrelationIds,
           coNumbers,
           footnoteIds,
-          biblIds
+          biblIds,
+          errorReporter
         ),
       ready =>
         val footnote: Option[Xml.Nodes] =
@@ -143,7 +147,11 @@ object DocBookMarkup extends Markup(
             Seq(node)
     )
 
-  private def convertSpecial(element: Xml.Element, renameSections: Boolean): Xml.Element =
+  private def convertSpecial(
+    element: Xml.Element,
+    renameSections: Boolean,
+    errorReporter: PageErrorReporter
+  ): Xml.Element =
     val el: Xml.Element = element.setChildren(flattenWrappers(element.getChildren))
     el.getName.qName match
       case "para" | "simpara" =>
@@ -178,7 +186,7 @@ object DocBookMarkup extends Markup(
         el.renameKeepingClass("tr")
 
       case "entry" =>
-        copyMorerows(el).renameKeepingClass("td")
+        copyMorerows(el, errorReporter).renameKeepingClass("td")
 
       case "informaltable" =>
         el.renameKeepingClass("table")
@@ -199,7 +207,7 @@ object DocBookMarkup extends Markup(
         el
 
   private def convertEmphasis(element: Xml.Element): Xml.Element =
-    element.get(XmlAttribute.Role).map(_.trim.toLowerCase) match
+    element.get(XmlAttribute.Role).map(_.trim.toLowerCase(Locale.ROOT)) match
       case Some("bold") | Some("strong") =>
         element.renameKeepingClass("strong")
       case Some("strikethrough") | Some("line-through") =>
@@ -229,10 +237,15 @@ object DocBookMarkup extends Markup(
           .orElse(element.getHref.flatMap(Link.sameDocumentId))
       label.fold(element)(element.setText)
 
-  private def copyMorerows(element: Xml.Element): Xml.Element =
-    element.getNonEmpty("morerows").flatMap(_.toIntOption) match
-      case Some(n) if n > 0 => element.set("rowspan", (n + 1).toString)
-      case _ => element
+  private def copyMorerows(element: Xml.Element, errorReporter: PageErrorReporter): Xml.Element =
+    element.getNonEmpty("morerows") match
+      case None => element
+      case Some(raw) =>
+        raw.toIntOption.filter(_ > 0) match
+          case Some(n) => element.set("rowspan", (n + 1).toString)
+          case None =>
+            errorReporter.error(PageErrorKind.InvalidAttribute, s"invalid @morerows '$raw'")
+            element
 
   // CALS `tgroup` is not HTML; mediaobject wrappers are not either.
   private def flattenWrappers(nodes: Xml.Nodes): Xml.Nodes =

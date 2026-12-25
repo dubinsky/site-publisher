@@ -142,7 +142,9 @@ object MarkdownCite:
       if rest.isEmpty then from + acc.length
       else
         val next: String = acc + rest.substring(0, 1)
-        if Citation.isBibKey(next) then grow(next, rest.substring(1))
+        // Narrative `@key` stops at `.`, `/`, and `+` so `@foo.bar` and a sentence period stay text.
+        // Bracket and AsciiDoc cites still accept those characters through `Citation.isBibKey`.
+        if next.forall(c => c.isLetterOrDigit || c == '_' || c == '-' || c == ':') then grow(next, rest.substring(1))
         else from + acc.length
     grow("", text.substring(from))
 

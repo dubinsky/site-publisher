@@ -4,6 +4,7 @@ import org.podval.tools.publish.js
 import org.podval.tools.publish.markup.{HtmlMarkup, Section, Toc}
 import org.podval.tools.publish.util.Icon
 import org.podval.xml.Xml
+import java.util.Locale
 
 // Note: TOC - no sectionId, isTerminal = false
 final class ChunkedMarkupPage(
@@ -99,13 +100,13 @@ object ChunkedMarkupPage:
 
   // `index` is the TOC chunk. A section id that matches it, ignoring case, gets a suffixed file stem.
   private def fileStems(toc: Toc, chunkDepth: Int): Map[String, String] =
-    chunkSections(toc, chunkDepth).foldLeft((Set(DirectoryPage.fileName.toLowerCase), Map.empty[String, String])):
+    chunkSections(toc, chunkDepth).foldLeft((Set(DirectoryPage.fileName.toLowerCase(Locale.ROOT)), Map.empty[String, String])):
       case ((used, stems), section) =>
         val stem: String = unusedIgnoreCase(section.id, used)
-        (used + stem.toLowerCase, stems + (section.id -> stem))
+        (used + stem.toLowerCase(Locale.ROOT), stems + (section.id -> stem))
     ._2
 
   private def unusedIgnoreCase(base: String, used: Set[String]): String =
-    if !used.contains(base.toLowerCase) then base
-    else Iterator.from(2).map(n => s"$base-$n").dropWhile(name => used.contains(name.toLowerCase)).next()
+    if !used.contains(base.toLowerCase(Locale.ROOT)) then base
+    else Iterator.from(2).map(n => s"$base-$n").dropWhile(name => used.contains(name.toLowerCase(Locale.ROOT))).next()
 

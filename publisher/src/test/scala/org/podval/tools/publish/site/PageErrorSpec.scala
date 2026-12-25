@@ -13,6 +13,7 @@ final class PageErrorSpec extends AnyFunSuite:
     assert(PageErrorKind.UnknownAxis.id == "unknown-axis")
     assert(PageErrorKind.UnknownPageType.id == "unknown-page-type")
     assert(PageErrorKind.MissingBibliography.id == "missing-bibliography")
+    assert(PageErrorKind.InvalidAttribute.id == "invalid-attribute")
     assert(PageErrorKind.all == PageErrorKind.values.toList)
     assert(PageErrorKind.all.map(_.id).distinct.size == PageErrorKind.all.size)
     assert(PageErrorKind.all.forall(_.id.nonEmpty))

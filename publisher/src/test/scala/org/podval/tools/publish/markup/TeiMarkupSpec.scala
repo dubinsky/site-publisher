@@ -1274,6 +1274,16 @@ final class TeiMarkupSpec extends AnyFunSuite:
     assert(foo.contains("""rows="foo""""), foo)
   }
 
+  test("invalid cell rows are reported") {
+    val (_, zero) = processReporting("""<table><row><cell rows="0">A</cell></row></table>""")
+    val (_, foo) = processReporting("""<table><row><cell rows="foo">A</cell></row></table>""")
+    val (_, one) = processReporting("""<table><row><cell rows="1">A</cell></row></table>""")
+    assert(zero.errors.map(_._1) == Seq(PageErrorKind.InvalidAttribute), zero.errors)
+    assert(zero.errors.map(_._2) == Seq("invalid @rows '0'"), zero.errors)
+    assert(foo.errors.map(_._2) == Seq("invalid @rows 'foo'"), foo.errors)
+    assert(one.errors.isEmpty, one.errors)
+  }
+
   test("list type=gloss becomes glossary IR; xml:id on label wins; unmarked list stays") {
     val xml: Xml.Element = process(
       """<div>
@@ -1659,7 +1669,7 @@ final class TeiMarkupSpec extends AnyFunSuite:
     assert(unclear.get("data-cert").contains("medium"), dumped)
     assert(unclear.get("cert").contains("Medium"), dumped)
     val tips: Seq[Xml.Element] = xml.gather(el => Option.when(el.has(TeiUnclear.tip.TipClass))(el)).toSeq
-    assert(tips.map(_.getText) == Seq("medium"), dumped)
+    assert(tips.map(_.getText) == Seq("Medium"), dumped)
   }
 
   test("unclear cert and reason share one tip") {

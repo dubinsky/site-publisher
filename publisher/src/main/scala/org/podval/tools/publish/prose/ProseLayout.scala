@@ -1,5 +1,7 @@
 package org.podval.tools.publish.prose
 
+import java.util.Locale
+
 /** Column wrap and optional sentence breaks. Dialects supply tokens and `leadIn`. */
 object ProseLayout:
   enum Token derives CanEqual:
@@ -258,7 +260,7 @@ object ProseLayout:
   private def endsSentence(visibleText: String, next: Option[String]): Boolean =
     val core: String = stripClosers(visibleText)
     if core.isEmpty then false
-    else if abbreviations.contains(core.toLowerCase) || isDottedAbbreviation(core) || isInitial(core, next) then false
+    else if abbreviations.contains(core.toLowerCase(Locale.ROOT)) || isDottedAbbreviation(core) || isInitial(core, next) then false
     else core.endsWith("...") || core.endsWith("\u2026") || core.endsWith(".") || core.endsWith("?") || core.endsWith("!")
 
   /** Pieces of one or two letters: `U.S.`, `Ph.D.`, `a.m.`. A following capital stays on the line. */

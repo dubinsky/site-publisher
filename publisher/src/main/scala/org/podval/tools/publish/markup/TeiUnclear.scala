@@ -2,6 +2,7 @@ package org.podval.tools.publish.markup
 
 import org.podval.xml.{Xml, XmlAttribute}
 import scala.collection.mutable
+import java.util.Locale
 
 /** TEI `<unclear cert reason>` → `data-cert` and a hover tip. `@hand` is applied on the host first. */
 object TeiUnclear:
@@ -17,9 +18,9 @@ object TeiUnclear:
   ): Xml.Element =
     if !element.isNamed("unclear") || element.get(Converted).isDefined then element
     else
-      val cert: Option[String] = element.getNonEmpty("cert").map(_.toLowerCase)
+      val cert: Option[String] = element.getNonEmpty("cert")
       val reason: Option[String] = element.getNonEmpty("reason")
-      val marked: Xml.Element = cert.fold(element)(c => element.set(Cert, c))
+      val marked: Xml.Element = cert.fold(element)(c => element.set(Cert, c.toLowerCase(Locale.ROOT)))
       val text: Option[String] = tipText(cert, reason)
       // Guard on the host before the hand wrap, so a second visit does not attach a second unclear tip.
       val host: Xml.Element = text.fold(marked)(_ => marked.set(Converted, "true"))

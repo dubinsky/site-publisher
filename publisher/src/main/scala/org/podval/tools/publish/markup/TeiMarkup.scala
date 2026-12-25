@@ -177,7 +177,7 @@ object TeiMarkup extends Markup(
         element.renameKeepingClass("tr")
 
       case "cell" =>
-        copyRows(element.copyAttribute("cols", "colspan")).renameKeepingClass("td")
+        copyRows(element.copyAttribute("cols", "colspan"), errorReporter).renameKeepingClass("td")
 
       case "graphic" =>
         element.copyAttribute("url", "src").renameKeepingClass("img")
@@ -248,10 +248,16 @@ object TeiMarkup extends Markup(
       case Some(XmlRoot.DocBook) => element
       case None => element
 
-  private def copyRows(element: Xml.Element): Xml.Element =
-    element.getNonEmpty("rows").flatMap(_.toIntOption) match
-      case Some(n) if n > 1 => element.set("rowspan", n.toString)
-      case _ => element
+  private def copyRows(element: Xml.Element, errorReporter: PageErrorReporter): Xml.Element =
+    element.getNonEmpty("rows") match
+      case None => element
+      case Some(raw) =>
+        raw.toIntOption match
+          case Some(n) if n > 1 => element.set("rowspan", n.toString)
+          case Some(n) if n == 1 => element
+          case _ =>
+            errorReporter.error(PageErrorKind.InvalidAttribute, s"invalid @rows '$raw'")
+            element
 
   /** Page-error text for one `unclear`. Cert is the source token, not the lowercased CSS value. */
   private def unclearMessage(element: Xml.Element): String =
@@ -518,7 +524,7 @@ object TeiMarkup extends Markup(
   private def convertFootnote(element: Xml.Element, correlationIds: IdGenerator): Option[Xml.Nodes] =
     val series: Option[FootnoteSeries] =
       if !element.isNamed("note") then None
-      else element.get("place") match
+      else element.get("place").map(_.trim) match
         case Some("end") => Some(FootnoteSeries.End)
         case Some("foot") => Some(FootnoteSeries.Foot)
         case _ => None

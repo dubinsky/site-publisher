@@ -1,6 +1,7 @@
 package org.podval.tools.publish.path
 
 import org.podval.tools.publish.util.{Files, Media}
+import java.util.Locale
 
 final case class Href(
   absolute: Boolean,
@@ -56,7 +57,7 @@ object Href:
       case _ => (fullName, None)
 
   private[publish] def isPublishedExtension(extension: String): Boolean =
-    publishedExtensions.contains(extension.toLowerCase)
+    publishedExtensions.contains(extension.toLowerCase(Locale.ROOT))
 
   private[publish] val publishedExtensions: Set[String] = Set(
     "html", "md", "markdown", "adoc", "asciidoc", "xml",

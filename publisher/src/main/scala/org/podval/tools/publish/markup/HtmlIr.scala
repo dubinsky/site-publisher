@@ -8,14 +8,20 @@ import org.podval.xml.Xml
   * TEI and DocBook emit the same IR in their converters and do not run this pass.
   * TEI `<s>` is a sentence; `Strike.normalize` would rename it to `<del>`. */
 object HtmlIr:
-  private val passes: List[Xml.Element => Xml.Element] = List(
-    Aside.normalize,
-    Quote.normalize,
-    Strike.normalize,
-    Figure.normalize,
-    PdfEmbed.normalize,
-    Video.normalize
-  )
-
-  def normalize(xml: Xml.Element): Xml.Element =
-    xml.transform(element => passes.foldLeft(element)((el, pass) => pass(el)))
+  def normalize(
+    xml: Xml.Element,
+    errorReporter: PageErrorReporter = PageErrorReporter.Silent
+  ): Xml.Element =
+    xml.transform: element =>
+      Video.normalize(
+        PdfEmbed.normalize(
+          Figure.normalize(
+            Strike.normalize(
+              Quote.normalize(
+                Aside.normalize(element)
+              )
+            )
+          ),
+          errorReporter
+        )
+      )

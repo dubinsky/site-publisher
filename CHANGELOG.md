@@ -7,6 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- Identifier, extension, host, and option comparisons use `Locale.ROOT`.
+- A missing bibliography file is reported even when `csl` is absent.
+- Wiki audio uses `controls="controls"`.
+- Pretty-print decides a doctype internal subset from the parser, not a raw substring search.
+- Citation keys accept `.`, `/`, and `+`, and AsciiDoc cite lists validate the first key.
+- Invalid TEI `@rows`, DocBook `@morerows`, wiki sizes, and PDF `page`/`height` are `invalid attribute` errors.
+- PDF embed height accepts positive digits or digits plus `px`.
 - TEI dates parse the W3C grammar, including a BCE year and a time on a full day.
   Unknown `@calendar` and a reversed range are `InvalidDate`.
 - Entity-list titles use the site language.

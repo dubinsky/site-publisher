@@ -225,6 +225,26 @@ final class DocBookMarkupSpec extends AnyFunSuite:
     assert(!dumped.contains("<entry"), dumped)
   }
 
+  test("invalid entry morerows is reported and does not set rowspan") {
+    final class Reporter extends PageErrorReporter:
+      var errors: Seq[(PageErrorKind, String)] = Seq.empty
+      override def error(
+        kind: PageErrorKind,
+        message: String,
+        cause: Option[Throwable] = None
+      ): Unit =
+        errors = errors :+ (kind -> message)
+    val reporter: Reporter = Reporter()
+    val xml: Xml.Element = DocBookMarkup.process(
+      parse("""<table><tgroup cols="1"><row><entry morerows="0">A</entry></row></tgroup></table>"""),
+      reporter
+    ).body
+    val dumped: String = render(xml)
+    assert(!dumped.contains("rowspan"), dumped)
+    assert(reporter.errors.map(_._1) == Seq(PageErrorKind.InvalidAttribute), reporter.errors)
+    assert(reporter.errors.map(_._2) == Seq("invalid @morerows '0'"), reporter.errors)
+  }
+
   test("footnote becomes footnote IR; class is not db-class; footnoteref reuses id") {
     val xml: Xml.Element = process(
       """<article>

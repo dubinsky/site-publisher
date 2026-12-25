@@ -214,6 +214,21 @@ final class PrettyPrintSpec extends AnyFunSuite:
       assert(!store.contains("xi:include"), store)
   }
 
+  test("a DOCTYPE mention in a comment is not an internal subset") {
+    val source: String =
+      """<TEI xmlns="http://www.tei-c.org/ns/1.0">
+        |<!-- <!DOCTYPE TEI [ -->
+        |<p>ok</p>
+        |</TEI>
+        |""".stripMargin
+    withSite(Map("comment.xml" -> source)): (site, dir) =>
+      site.prettyPrint()
+      val printed: String = text(dir, "comment.xml")
+      assert(printed.contains("<p>ok</p>"), printed)
+      assert(printed.contains("<!DOCTYPE TEI ["), printed)
+      assert(printed != source, printed)
+  }
+
   test("xml:space preserve keeps consecutive spaces and newlines") {
     val preserved: String =
       """<TEI xmlns="http://www.tei-c.org/ns/1.0" xml:space="preserve"><p>a  b

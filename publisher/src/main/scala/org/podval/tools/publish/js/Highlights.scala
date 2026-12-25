@@ -3,6 +3,7 @@ package org.podval.tools.publish.js
 import org.podval.tools.publish.markup.LanguageClass
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
+import java.util.Locale
 
 final class Highlights(languages: Set[String]) extends JSLibrary:
   val version: String = "11.11.1"
@@ -46,7 +47,7 @@ object Highlights:
    * Returns None when there is no grammar to load (unknown or handled elsewhere).
    */
   private def languageFile(language: String): Option[String] =
-    val name: String = language.toLowerCase
+    val name: String = language.toLowerCase(Locale.ROOT)
     Option.when(!unsupported.contains(name))(aliases.getOrElse(name, name))
 
   // No CDN grammar (or handled by another library).

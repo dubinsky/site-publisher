@@ -1,6 +1,7 @@
 package org.podval.tools.publish.markup
 
 import org.podval.xml.{Xml, XmlElement}
+import java.util.Locale
 
 private[markup] object DialectConvert:
   def process(
@@ -30,7 +31,7 @@ private[publish] object LanguageClass:
 
   def of(element: Xml.Element, raw: Option[String]): Xml.Element =
     raw.fold(element): name =>
-      val cls: String = s"$prefix-${name.toLowerCase}"
+      val cls: String = s"$prefix-${name.toLowerCase(Locale.ROOT)}"
       if element.hasClass(cls) then element else element.addClass(cls)
 
   def coded(element: Xml.Element, language: Option[String], block: Block): Xml.Element =

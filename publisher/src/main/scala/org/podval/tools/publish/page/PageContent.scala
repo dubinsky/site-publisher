@@ -165,7 +165,7 @@ object PageContent:
 
     // Embed
     if result.isA && WikiLink.isTranscluded(result) then result.getHref.foreach: href =>
-      WikiLink.embed(result, href).foreach: embedded =>
+      WikiLink.embed(result, href, source).foreach: embedded =>
         result = embedded
 
     result
@@ -317,7 +317,7 @@ final class PageContent private(
     val sourceFile: File = source.page.site.sourceFile(source.sourcePath)
     val documentDirectory: File = sourceFile.getParentFile
     (frontMatter.bibliography, frontMatter.csl) match
-      case (Some(name), Some(_)) if !File(documentDirectory, name).isFile =>
+      case (Some(name), _) if !File(documentDirectory, name).isFile =>
         val detail: String = s"missing bibliography '$name'"
         if !source.page.site.errorLog.recorded(source.sourcePath, PageErrorKind.MissingBibliography, detail) then
           source.error(PageErrorKind.MissingBibliography, detail)

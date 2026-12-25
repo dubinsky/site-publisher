@@ -2,6 +2,7 @@ package org.podval.tools.publish.markup
 
 import org.podval.metadata.Language
 import zio.blocks.schema.yaml.{Yaml, YamlCodec}
+import java.util.Locale
 
 enum LanguageCode derives CanEqual:
   case Known(language: Language, token: String)
@@ -66,10 +67,10 @@ object LanguageCode:
     else _ => true
 
   private def primarySubtag(code: String): String =
-    code.takeWhile(c => c != '-' && c != '_').toLowerCase
+    code.takeWhile(c => c != '-' && c != '_').toLowerCase(Locale.ROOT)
 
   private def subtags(code: String): Seq[String] =
-    code.split("[-_]", -1).toSeq.filter(_.nonEmpty).map(_.toLowerCase)
+    code.split("[-_]", -1).toSeq.filter(_.nonEmpty).map(_.toLowerCase(Locale.ROOT))
 
   private def hasSubtag(code: String, name: String): Boolean =
     subtags(code).contains(name)

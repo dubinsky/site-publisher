@@ -5,6 +5,7 @@ import org.opentorah.calendar.jewish.Jewish
 import org.opentorah.calendar.roman.{Gregorian, Julian}
 import org.podval.metadata.Language
 import org.podval.xml.{Xml, XmlAttribute, XmlElement}
+import java.util.Locale
 
 /** TEI `<date>` temporal attributes → hover table in Julian / Gregorian / Jewish.
   * Call after `Xml2Html`. The walk re-enters `span.date-tip`, and `Xml2Html.convert`
@@ -107,8 +108,17 @@ object TeiDate:
   private def temporalValues(element: Xml.Element): Map[String, String] =
     Map.from(temporalNames.flatMap: name =>
       // TagSoup lower-cases attribute names (`notBefore` → `notbefore`).
-      element.getNonEmpty(name).orElse(element.getNonEmpty(name.toLowerCase)).map(value => name -> value)
+      element.getNonEmpty(name).orElse(element.getNonEmpty(name.toLowerCase(Locale.ROOT))).map(value => name -> value)
     )
+
+  private enum SourceCalendar derives CanEqual:
+    case Julian, Gregorian
+
+  private object SourceCalendar:
+    def parse(raw: String): Option[SourceCalendar] = raw match
+      case value if value == julianCalendarRef => Some(Julian)
+      case value if value == gregorianCalendarRef => Some(Gregorian)
+      case _ => None
 
   private def sourceCalendar(
     element: Xml.Element,
@@ -116,10 +126,12 @@ object TeiDate:
   ): Either[String, Boolean] =
     element.getNonEmpty("calendar") match
       case None => Right(errorReporter.teiDefaultCalendarIsJulian)
-      case Some(calendar) if calendar == julianCalendarRef => Right(true)
-      case Some(calendar) if calendar == gregorianCalendarRef => Right(false)
-      case Some(other) =>
-        Left(s"Unknown @calendar '$other' (expected $julianCalendarRef or $gregorianCalendarRef)")
+      case Some(calendar) =>
+        SourceCalendar.parse(calendar) match
+          case Some(SourceCalendar.Julian) => Right(true)
+          case Some(SourceCalendar.Gregorian) => Right(false)
+          case None =>
+            Left(s"Unknown @calendar '$calendar' (expected $julianCalendarRef or $gregorianCalendarRef)")
 
   private def schematronErrors(values: Map[String, String]): Seq[String] =
     val endOrder: Seq[String] = Seq("notBefore", "notAfter", "from", "to")

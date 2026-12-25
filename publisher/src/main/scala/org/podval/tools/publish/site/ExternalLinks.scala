@@ -8,6 +8,7 @@ import scala.util.control.NonFatal
 import java.net.URI
 import java.net.http.{HttpClient, HttpRequest, HttpResponse}
 import java.time.Duration
+import java.util.Locale
 
 /** Author-written `http`/`https` URLs, fetched once per generate when `check-links` is on. */
 final class ExternalLinks(site: Site):
@@ -36,7 +37,7 @@ final class ExternalLinks(site: Site):
 
   private def consider(href: String, source: PageSource): Unit =
     parse(href).foreach: uri =>
-      val scheme: String = Option(uri.getScheme).map(_.toLowerCase).getOrElse("")
+      val scheme: String = Option(uri.getScheme).map(_.toLowerCase(Locale.ROOT)).getOrElse("")
       if (scheme == "http" || scheme == "https") && uri.getHost != null && !site.sameSiteHost(uri) then
         val key: String = cacheKey(uri)
         if seen.add((source.sourcePath.toString, key)) then
@@ -71,8 +72,8 @@ final class ExternalLinks(site: Site):
 
   // Fragment dropped. Scheme and host compared case-insensitively. Path and query stay as authored.
   private def cacheKey(uri: URI): String =
-    val scheme: String = uri.getScheme.toLowerCase
-    val host: String = uri.getHost.toLowerCase
+    val scheme: String = uri.getScheme.toLowerCase(Locale.ROOT)
+    val host: String = uri.getHost.toLowerCase(Locale.ROOT)
     val port: String = if uri.getPort == -1 then "" else s":${uri.getPort}"
     val user: String = Option(uri.getRawUserInfo).map(info => s"$info@").getOrElse("")
     val path: String = Option(uri.getRawPath).getOrElse("")

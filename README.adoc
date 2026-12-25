@@ -2510,7 +2510,7 @@ HTML:: `<figure>` (IR adds `class="figure"` if missing); optional `<figcaption>`
 A PDF file shown on the page.
 Not <<pdf,PDF generation>> of a page.
 
-Markdown:: Obsidian `+++![[file.pdf]]+++`; optional `#page=N` and `&height=H` (pixels if H is digits).
+Markdown:: Obsidian `+++![[file.pdf]]+++`; optional `#page=N` and `&height=H` (positive digits, or digits plus `px`).
            Alias `+++![[file.pdf|Title]]+++` is the link label.
 +
 [source,markdown]
