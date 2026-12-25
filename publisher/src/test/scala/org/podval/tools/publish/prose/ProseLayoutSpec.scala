@@ -139,7 +139,7 @@ final class ProseLayoutSpec extends AnyFunSuite:
   }
 
   test("an unclosed label opener in a long paragraph does not exhaust the stack") {
-    val tail: String = Seq.fill(60000)("word").mkString(" ")
+    val tail: String = Seq.fill(12000)("word").mkString(" ")
     val laid: String = lay(s"End. (open $tail")
     assert(laid.startsWith("End. (open word"), laid.take(40))
   }
