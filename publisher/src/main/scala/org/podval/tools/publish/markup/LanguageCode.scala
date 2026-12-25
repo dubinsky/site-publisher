@@ -59,7 +59,7 @@ object LanguageCode:
     "ps" -> "arab",
     "sd" -> "arab",
     "ug" -> "arab",
-    "jrb" -> "arab",
+    "jrb" -> "hebr",
     "he" -> "hebr",
     "yi" -> "hebr",
     "arc" -> "hebr",
@@ -81,9 +81,11 @@ object LanguageCode:
       case "thaa" => block => block.eq(Character.UnicodeBlock.THAANA)
       case _ => _ => true
 
-  /** Explicit script, including `Latn`. Empty when the tag has no script subtag. */
+  /** Explicit script, including `Latn`. Empty when the tag has no script subtag.
+    * Extension and private-use subtags (after a singleton such as `u` or `x`) are not scripts. */
   private def scriptSubtag(token: String): Option[String] =
-    subtags(token).drop(1).find(subtag => subtag.length == 4 && subtag.forall(_.isLetter))
+    subtags(token).drop(1).takeWhile(_.length != 1)
+      .find(subtag => subtag.length == 4 && subtag.forall(_.isLetter))
 
   private def directionScript(token: String): String =
     scriptSubtag(token).orElse(defaultScript.get(primarySubtag(token))).getOrElse("")

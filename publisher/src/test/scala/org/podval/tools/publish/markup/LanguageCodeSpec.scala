@@ -38,6 +38,15 @@ final class LanguageCodeSpec extends AnyFunSuite:
     assert(direction("sr-Latn") == "ltr")
   }
 
+  test("extension and private-use subtags are not scripts") {
+    assert(direction("he-u-nu-latn") == "rtl")
+    assert(direction("he-IL-u-nu-latn") == "rtl")
+    assert(direction("ar-EG-u-nu-latn") == "rtl")
+    assert(direction("he-x-test") == "rtl")
+    assert(direction("he-Latn-u-ca-hebr") == "ltr")
+    assert(direction("en-u-nu-arab") == "ltr")
+  }
+
   test("ar-Latn-EG, ota-Latn-EG, and fa match Arabic and not Hebrew") {
     assert(script("ar-Latn-EG")(Character.UnicodeBlock.ARABIC))
     assert(!script("ar-Latn-EG")(Character.UnicodeBlock.HEBREW))
@@ -77,7 +86,8 @@ final class LanguageCodeSpec extends AnyFunSuite:
   test("Arabic-script languages match Arabic, Syriac matches Syriac, and Dhivehi matches Thaana") {
     assert(script("ur")(Character.UnicodeBlock.ARABIC))
     assert(!script("ur")(Character.UnicodeBlock.HEBREW))
-    assert(script("jrb")(Character.UnicodeBlock.ARABIC))
+    assert(script("jrb")(Character.UnicodeBlock.HEBREW))
+    assert(!script("jrb")(Character.UnicodeBlock.ARABIC))
     assert(script("syr")(Character.UnicodeBlock.SYRIAC))
     assert(!script("syr")(Character.UnicodeBlock.ARABIC))
     assert(script("dv")(Character.UnicodeBlock.THAANA))
