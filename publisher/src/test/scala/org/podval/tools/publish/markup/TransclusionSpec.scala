@@ -309,6 +309,34 @@ final class TransclusionSpec extends AnyFunSuite:
       assert(!hostChunk.contains("deep inner"), hostChunk)
   }
 
+  test("two transcluded copies of an SVG clip path keep separate ids and their own url(#…) references") {
+    withSite(Map(
+      "_site_config.yml" -> config,
+      "index.md" -> "Home.\n",
+      "figure.md" ->
+        """---
+          |title: Figure
+          |---
+          |## Frame
+          |
+          |<svg viewBox="0 0 10 10"><defs><clipPath id="frame"><rect width="10" height="10"/></clipPath></defs><g clip-path="url(#frame)"><rect width="20" height="20" fill="url(#other)"/></g></svg>
+          |""".stripMargin,
+      "host.md" ->
+        """![[figure#Frame]]
+          |
+          |![[figure#Frame]]
+          |""".stripMargin
+    )): (_, target) =>
+      val host: String = html(target, "host.html")
+      val ids: Seq[String] = """<clipPath id="([^"]+)"""".r.findAllMatchIn(host).map(_.group(1)).toSeq
+      assert(ids.size == 2 && ids.distinct.size == 2, host)
+      ids.foreach: id =>
+        assert(id.endsWith("-frame") && id != "frame", host)
+        assert(host.contains(s"""clip-path="url(#$id)""""), host)
+      assert(!host.contains("""clip-path="url(#frame)""""), host)
+      assert(host.contains("""fill="url(#other)""""), host)
+  }
+
   test("absorbed year prose transcludes; a footnote does not; the year page is not authored") {
     withSite(Map(
       "_site_config.yml" ->

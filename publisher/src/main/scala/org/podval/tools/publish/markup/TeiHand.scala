@@ -18,7 +18,7 @@ object TeiHand:
           case Some(id) if !found.contains(id) =>
             found.updated(id, Hand(
               medium = note.getNonEmpty("medium"),
-              text = note.getText.trim
+              text = note.getText.replaceAll("\\s+", " ").trim
             ))
           case _ =>
             found

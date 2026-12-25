@@ -7,6 +7,7 @@ import AuthoredTransclusion.Source
 import org.podval.tools.publish.path.Path
 import org.podval.tools.publish.util.Strings
 import org.podval.xml.{Xml, XmlAttribute, XmlElement}
+import scala.util.matching.Regex
 
 object TransclusionExpand:
   private[publish] def hasInlined(
@@ -434,6 +435,7 @@ object TransclusionExpand:
       var result: Xml.Element = prefixIds(element, prefix, ids)
       result = Footnote.prefixCorrelation(result, prefix)
       result = rewriteAria(result, prefix, ids)
+      result = rewriteUrlReferences(result, prefix, ids)
       result = rewriteHref(result, prefix, ids, sourcePage, sourceContent, host, reportErrors)
       result = rewriteAsset(result, sourcePage)
       result = rewritePb(result, prefix, ids, sourcePage)
@@ -486,6 +488,21 @@ object TransclusionExpand:
           else trimmed
         .mkString(" ")
         el.set(attr, rewritten)
+
+  private val urlReferenceAttributes: Seq[String] =
+    Seq("clip-path", "mask", "filter", "fill", "stroke", "marker-start", "marker-mid", "marker-end")
+
+  private val urlFragment: Regex = """url\(\s*#([^)\s]+)\s*\)""".r
+
+  // `prefixIds` renames the target of an SVG `url(#id)` reference. The reference has to follow.
+  private def rewriteUrlReferences(element: Xml.Element, prefix: String, ids: Set[String]): Xml.Element =
+    urlReferenceAttributes.foldLeft(element): (el, attr) =>
+      el.get(attr).fold(el): value =>
+        el.set(attr, urlFragment.replaceAllIn(value, found =>
+          Regex.quoteReplacement(
+            if ids.contains(found.group(1)) then s"url(#$prefix${found.group(1)})" else found.matched
+          )
+        ))
 
   private def rewriteHref(
     element: Xml.Element,
