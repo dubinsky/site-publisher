@@ -1444,8 +1444,10 @@ Display language is `Site.languageSpec`.
 The Guidelines say W3C attribute values are Gregorian and `@calendar` applies to the text content.
 This publisher reads the numbers in the source calendar.
 Site `tei-default-calendar` applies only when `@calendar` is omitted.
-The only `@calendar` value that selects Julian is exactly `#julian`.
-Any other `@calendar` value is Gregorian, even when the site default is julian.
+`@calendar="#julian"` and `@calendar="#gregorian"` select that calendar.
+Any other `@calendar` value is `InvalidDate`.
+A reversed range is `InvalidDate` and the element is left unchanged.
+Temporal values follow the W3C date grammar: optional leading `-`, fixed-width fields, optional time on a full day.
 The corpus is not being rewritten to `@when-custom`.
 None of the five attributes means no tooltip (bibliography imprint `<date>1994</date>`).
 
@@ -1679,6 +1681,7 @@ The publisher chunks any supported markup.
 The term is `chunking` (DocBook XSLT), not `multi-page`.
 The TOC/preamble chunk is `P/index.html` (`DirectoryPage.fileName`), not `P/P.html`; section chunks are siblings under
 `P/`.
+A section id that matches `index` ignoring case gets a suffixed file stem so it does not overwrite the TOC.
 No synthetic `DirectoryPage` listing is created for that folder (`ChunkedMarkupPage.parent` is the unchunked document’s
 parent).
 `P.html` remains the full document.
@@ -2028,10 +2031,12 @@ Citeproc HTML is parsed with `parseHtmlFragment`. A parse failure records `Malfo
 Resolved in-text cites become `a.citation` linking to `#bibl-{key}` on the matching `csl-entry` (first key if several).
 
 AsciiDoc: Java extensions (`cite`, `citenp`, `bibliography::[]`); no Ruby gem.
-The inline-macro regexp allows an empty target so `cite:[key]` matches; `CiteMacro.parseTarget` joins positional
+The inline-macro regexp allows an empty target so `cite:[key]` matches, a leading `\` so the macro can be escaped,
+and an escaped `]` in the attrlist; `CiteMacro.parseTarget` joins positional
 attributes (not just `1`).
 
 Markdown: Pandoc citation syntax scanned after FlexMark; no extra extension.
+`\@` is protected before FlexMark and restored as literal `@`.
 `code` and `pre` are not scanned, so `@key` there stays literal.
 A cite created inside them would be invisible to lookup, which stops at `code`, and the characters would be gone.
 

@@ -4,6 +4,7 @@ import java.io.{File, IOException, InputStream}
 import java.nio.charset.{CharacterCodingException, StandardCharsets}
 import java.nio.file.{Path as NioPath, StandardCopyOption, StandardOpenOption, Files as NFiles}
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+import java.nio.file.attribute.PosixFilePermission
 import scala.util.control.NonFatal
 
 object Files:
@@ -37,7 +38,12 @@ object Files:
 
   def replaceUtf8(file: File, output: String): Unit =
     val path: NioPath = file.toPath
-    val temp: NioPath = path.resolveSibling(path.getFileName.toString + ".pretty-print.tmp")
+    // Rewrite the referent so a symlink stays a symlink.
+    val target: NioPath = if NFiles.isSymbolicLink(path) then path.toRealPath() else path
+    val temp: NioPath = target.resolveSibling(target.getFileName.toString + ".pretty-print.tmp")
+    val permissions: Option[java.util.Set[PosixFilePermission]] =
+      try Some(NFiles.getPosixFilePermissions(target))
+      catch case _: UnsupportedOperationException => None
     try
       NFiles.writeString(
         temp,
@@ -46,7 +52,8 @@ object Files:
         StandardOpenOption.CREATE,
         StandardOpenOption.TRUNCATE_EXISTING
       )
-      NFiles.move(temp, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+      permissions.foreach(NFiles.setPosixFilePermissions(temp, _))
+      NFiles.move(temp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
     catch
       case error: Exception =>
         NFiles.deleteIfExists(temp)

@@ -246,6 +246,23 @@ final class EntityListsSpec extends AnyFunSuite:
       assert(siteStore.stores.exists(store => StoreTree.pageOf(store).contains(directory)))
   }
 
+  test("entity-list title uses the site language") {
+    val english: String = siteConfig.replace("lang: ru", "lang: en")
+    withSite(Map("_site_config.yml" -> english)): (site, _) =>
+      val jews: EntityListPage = site.pages.pages.collect:
+        case page: EntityListPage if page.spec.id == "jews" => page
+      .head
+      assert(jews.names.doFind(site.languageSpec).name == "jews")
+      assert(jews.names.find(site.languageSpec).isDefined)
+      assert(jews.names.hasName("Жиды"))
+    val hebrew: String = siteConfig.replace("lang: ru", "lang: he")
+    withSite(Map("_site_config.yml" -> hebrew)): (site, _) =>
+      val jews: EntityListPage = site.pages.pages.collect:
+        case page: EntityListPage if page.spec.id == "jews" => page
+      .head
+      assert(jews.names.doFind(site.languageSpec).name == "Жиды")
+  }
+
   test("identity prefix rewrites /name and /name/id to the catalog tree") {
     withSite(): (site, target) =>
       assert(!File(target, "name.html").isFile)

@@ -7,6 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- TEI dates parse the W3C grammar, including a BCE year and a time on a full day.
+  Unknown `@calendar` and a reversed range are `InvalidDate`.
+- Entity-list titles use the site language.
+- AsciiDoc `cite` macros can be escaped, and a locator may contain `]`.
+- Markdown `\@handle` stays literal text.
+- A chunk whose section id is `index` no longer overwrites the chunk TOC.
+- `pretty-print` writes through a symlink, keeps the file mode, and a directory walk ignores non-prose files.
+- A post file name must put `-` after the date.
 - `--serve` 301s collection aliases to the public URL, matching the Worker, and sends `Cache-Control: no-store`.
 - In-page links use the same directory form as the canonical URL.
 - A post or a dated page is `article` / `BlogPosting`. Configured `home:` is home for SEO. `og:locale` uses a default territory.

@@ -123,6 +123,22 @@ final class CitationSpec extends AnyFunSuite:
     assert(dumped.contains("""class="bibliography""""), dumped)
   }
 
+  test("AsciiDoc cite can be escaped and a locator may contain ]") {
+    val xml: Xml.Element = AsciiDocMarkup.parseOrThrow(
+      """See \cite:[knuth79] and cite:smith[p. 3\]].
+        |""".stripMargin,
+      File("t.adoc").getAbsoluteFile
+    )
+    val cleaned: Xml.Element = AsciiDocMarkup.cleanup(xml)
+    val dumped: String = render(cleaned)
+    assert(dumped.contains("cite:[knuth79]"), dumped)
+    assert(!citeItems(cleaned).exists((_, item) => item.key == "knuth79"), dumped)
+    val smith: Option[Xml.Element] =
+      cites(cleaned).find(c => Citation.itemsOf(c).map(_.key) == Seq("smith"))
+    assert(smith.isDefined, dumped)
+    assert(Citation.itemsOf(smith.get).head.locator.contains("p. 3]"), dumped)
+  }
+
   test("AsciiDoc cleanup keeps bibliography div") {
     val xml: Xml.Element = parse("""<div><div class="bibliography"></div></div>""")
     val cleaned: String = render(AsciiDocMarkup.cleanup(xml))
@@ -241,6 +257,21 @@ final class CitationSpec extends AnyFunSuite:
     assert(!dumped.contains("data-key=\"facs\""), dumped)
     assert(items.exists((mode, item) => mode == Citation.Mode.Narrative && item.key == "lamport94"), dumped)
     assert(!items.exists((_, item) => item.key == "hand" || item.key == "facs"), dumped)
+  }
+
+  test("Markdown \\@handle stays literal") {
+    val xml: Xml.Element = MarkdownMarkup.parseOrThrow(
+      """See \@handle and @lamport94.
+        |""".stripMargin,
+      File("t.md")
+    )
+    val converted: Xml.Element = MarkdownCite.convertElement(xml)
+    val items: Seq[(Citation.Mode, Citation.Item)] = citeItems(converted)
+    val dumped: String = render(converted)
+    assert(dumped.contains("@handle"), dumped)
+    assert(!dumped.contains("\uE000"), dumped)
+    assert(!items.exists((_, item) => item.key == "handle"), dumped)
+    assert(items.exists((mode, item) => mode == Citation.Mode.Narrative && item.key == "lamport94"), dumped)
   }
 
   test("Markdown [-@key] and [@key1; @key2]") {

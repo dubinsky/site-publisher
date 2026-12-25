@@ -34,7 +34,8 @@ final class CiteMacro(name: String, mode: Citation.Mode) extends InlineMacroProc
 object CiteMacro:
   def config(name: String): java.util.Map[String, Object] =
     val result = new java.util.HashMap[String, Object]()
-    result.put(InlineMacroProcessor.REGEXP, s"\\b$name:(\\S*?)\\[(.*?)\\]")
+    // Optional leading `\`, empty target, and a `]` escaped inside the attrlist.
+    result.put(InlineMacroProcessor.REGEXP, s"\\\\?\\b$name:(\\S*?)\\[(|.*?[^\\\\])\\]")
     result
 
   def raw(target: String, attributes: java.util.Map[String, Object]): String =

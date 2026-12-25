@@ -69,27 +69,34 @@ final class TeiDateSpec extends AnyFunSuite:
     assert(dumped.contains("1798 August 22"), dumped)
   }
 
-  test("bare julian is not Julian and hides a Julian site default") {
+  test("bare julian is InvalidDate") {
     val (dumped, reporter) = convert(
       """<date when="1798-08-11" calendar="julian">x</date>""",
       julian = true
     )
-    assert(reporter.errors.isEmpty, reporter.errors)
-    assert(dumped.contains("""class="date-ref""""), dumped)
-    assert(!dumped.contains("Julian"), dumped)
-    assert(dumped.contains("1798 August 11"), dumped)
-    assert(!dumped.contains("1798 August 22"), dumped)
+    assert(invalid(reporter) == Seq("Unknown @calendar 'julian' (expected #julian or #gregorian)"))
+    assert(!dumped.contains("date-ref"), dumped)
+    assert(dumped.contains("calendar=\"julian\""), dumped)
   }
 
-  test("#Julian is case-sensitive and hides a Julian site default") {
+  test("#Julian is InvalidDate") {
     val (dumped, reporter) = convert(
       """<date when="1798-08-11" calendar="#Julian">x</date>""",
       julian = true
     )
+    assert(invalid(reporter) == Seq("Unknown @calendar '#Julian' (expected #julian or #gregorian)"))
+    assert(!dumped.contains("date-ref"), dumped)
+  }
+
+  test("calendar=#gregorian overrides a Julian site default") {
+    val (dumped, reporter) = convert(
+      """<date when="1798-08-11" calendar="#gregorian">x</date>""",
+      julian = true
+    )
     assert(reporter.errors.isEmpty, reporter.errors)
-    assert(dumped.contains("""class="date-ref""""), dumped)
     assert(dumped.contains("1798 August 11"), dumped)
     assert(!dumped.contains("1798 August 22"), dumped)
+    assert(!dumped.contains("Julian"), dumped)
   }
 
   test("trimmed #julian is Julian on a Gregorian default") {
@@ -126,8 +133,8 @@ final class TeiDateSpec extends AnyFunSuite:
     assert(!hash._1.contains("date-ref"), hash._1)
     assert(!bare._1.contains("date-ref"), bare._1)
     assert(!missing._1.contains("date-ref"), missing._1)
-    assert(invalid(bare._2) == invalid(missing._2))
-    assert(invalid(hash._2).length < invalid(bare._2).length)
+    assert(invalid(hash._2).length < invalid(missing._2).length)
+    assert(invalid(bare._2).exists(_.contains("Unknown @calendar 'julian'")), invalid(bare._2))
   }
 
   test("year-only when is a From/To interval") {
@@ -532,20 +539,33 @@ final class TeiDateSpec extends AnyFunSuite:
     assert(bare.label.isEmpty)
   }
 
-  test("an end year before the start year is undated and keeps the range") {
+  test("an end year before the start year is InvalidDate and undated") {
     val prose: String = "наоборот"
+    val (dumped, reporter) = convert(
+      s"""<date notBefore="1801-02-03" notAfter="1799-11-01">$prose</date>"""
+    )
+    assert(invalid(reporter) == Seq(
+      "Date range is reversed (notBefore=1801-02-03, notAfter=1799-11-01)"
+    ))
+    assert(!dumped.contains("date-ref"), dumped)
     val withProse: TeiDate.Filing = file(
       s"""<date notBefore="1801-02-03" notAfter="1799-11-01">$prose</date>"""
     )
     assert(withProse.years.isEmpty)
-    assert(withProse.label == proseRange(prose, "1801-02-03", "1799-11-01"))
+    assert(withProse.label == prose)
     val bare: TeiDate.Filing = file("""<date notBefore="1801-02-03" notAfter="1799-11-01"/>""")
     assert(bare.years.isEmpty)
-    assert(bare.label == enRange("1801-02-03", "1799-11-01"))
+    assert(bare.label.isEmpty)
   }
 
-  test("an inverted same-year month range is undated and keeps the same-year label") {
+  test("an inverted same-year month range is InvalidDate and undated") {
     val prose: String = "наоборот"
+    val (_, reporter) = convert(
+      s"""<date notBefore="1800-12-01" notAfter="1800-01-02">$prose</date>"""
+    )
+    assert(invalid(reporter) == Seq(
+      "Date range is reversed (notBefore=1800-12-01, notAfter=1800-01-02)"
+    ))
     val withProse: TeiDate.Filing = file(
       s"""<date notBefore="1800-12-01" notAfter="1800-01-02">$prose</date>"""
     )
@@ -554,15 +574,32 @@ final class TeiDateSpec extends AnyFunSuite:
     assert(withProse.slotsIn(1800) == Seq(TeiDate.Slot(0, 0, false)))
     val bare: TeiDate.Filing = file("""<date notBefore="1800-12-01" notAfter="1800-01-02"/>""")
     assert(bare.years.isEmpty)
-    assert(bare.label == enRange("1800-12-01", "1800-01-02"))
+    assert(bare.label.isEmpty)
     assert(bare.slotsIn(1800) == Seq(TeiDate.Slot(0, 0, false)))
   }
 
-  test("an inverted day in the same month is undated and keeps the same-year label") {
+  test("an inverted day in the same month is InvalidDate and undated") {
+    val (_, reporter) = convert("""<date notBefore="1800-11-20" notAfter="1800-11-02"/>""")
+    assert(invalid(reporter) == Seq(
+      "Date range is reversed (notBefore=1800-11-20, notAfter=1800-11-02)"
+    ))
     val filed: TeiDate.Filing = file("""<date notBefore="1800-11-20" notAfter="1800-11-02"/>""")
     assert(filed.years.isEmpty)
-    assert(filed.label == enRange("1800-11-20", "1800-11-02"))
+    assert(filed.label.isEmpty)
     assert(filed.slotsIn(1800) == Seq(TeiDate.Slot(0, 0, false)))
+  }
+
+  test("BCE, datetime, and unpadded W3C dates") {
+    val bce: (String, Reporter) = convert("""<date when="-0044">x</date>""")
+    assert(bce._2.errors.isEmpty, bce._2.errors)
+    assert(bce._1.contains("date-ref"), bce._1)
+    val timed: (String, Reporter) = convert("""<date when="1799-05-12T10:00">x</date>""")
+    assert(timed._2.errors.isEmpty, timed._2.errors)
+    assert(timed._1.contains("1799 May 12"), timed._1)
+    val unpadded: (String, Reporter) = convert("""<date when="1799-5-1">x</date>""")
+    assert(invalid(unpadded._2) == Seq("Not a date (when=1799-5-1)"))
+    val plus: (String, Reporter) = convert("""<date when="+1799">x</date>""")
+    assert(invalid(plus._2) == Seq("Not a date (when=+1799)"))
   }
 
   test("a note child is not part of the filing label") {
