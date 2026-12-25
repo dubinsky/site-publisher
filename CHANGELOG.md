@@ -9,6 +9,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 - Publisher tests share one temp-site helper, and `search.js` is checked against `SearchQuery` on the same query table.
 - CSS breakpoints are documented, publisher spacing uses `--space-*`, tooltips share one rule, sticky offsets use `--sticky-offset`, and direction follows HTML `dir`. PDF folios mirror for a right-to-left document.
+- Text direction follows a script subtag when present, otherwise the language default script. `he-Latn` is LTR, and `arc`, `ur`, `ps`, `sd`, `ug`, `dv`, `syr`, and `jrb` are RTL.
+- Prose wrap counts grapheme clusters. Search and `break="no"` joining keep combining marks on the word; search matching strips those marks so an unpointed query finds pointed text.
 - Shared helpers cover incoming-link sections, header joins, and published enum tokens. JSON and JavaScript string escapes stay distinct.
 - Page lookup uses the source index, and generation caches directory children, git dates, raw TEI reads, and font files.
 - AsciiDoc rendering keeps `SafeMode.UNSAFE` for relative and parent-directory includes, and `convert` synchronizes on Asciidoctor.

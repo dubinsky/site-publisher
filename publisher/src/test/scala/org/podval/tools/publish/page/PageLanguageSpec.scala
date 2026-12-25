@@ -572,7 +572,9 @@ final class PageLanguageSpec extends AnyFunSuite:
       ("Hebrew", "he", "ltr", "he"),
       ("he_IL", "he", "rtl", "he"),
       ("ar-Latn", "ar-Latn", "ltr", "en"),
-      ("ar-Latn-EG", "ar-Latn-EG", "ltr", "en")
+      ("ar-Latn-EG", "ar-Latn-EG", "ltr", "en"),
+      ("arc", "arc", "rtl", "en"),
+      ("he-Latn", "he", "ltr", "he")
     )
     cases.foreach { case (siteLang, htmlLang, dir, interfaceCode) =>
       withFiles(Map(

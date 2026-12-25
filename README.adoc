@@ -37,7 +37,7 @@ There is no `@main`.
 `--pretty-print` rewrites authored TEI, DocBook, Markdown, and AsciiDoc in place and does not generate a site.
 It skips a file whose bytes would not change.
 It does not reformat HTML.
-`--width=N` is the prose column (default 120).
+`--width=N` is the prose column (default 120), counted in grapheme clusters so a combining mark does not add a column.
 `--width=0` does not wrap.
 `--sentence-per-line` defaults to true.
 `--sentence-per-line=false` keeps a sentence on the same line and only wraps.
@@ -922,10 +922,12 @@ A page with no alternate has no `hreflang`.
 There is no `Accept-Language` and no redirect.
 A name the catalog knows (`Russian`, `ru-RU`) is published as the code (`ru`).
 `dir` follows the site language token (known names collapsed to the catalog code, unknown token kept, omitted `en`).
-The primary subtag stops at `-` or `_` and is lowercased, so it is `rtl` for primary `ar`, `ota`, `fa`, `he`, `yi`
-(any case of that primary) and when the tag has whole subtags `Arab` and `AR` in any case.
-It is `ltr` when primary `ar` or `ota` has a whole `Latn` subtag in any case, with or without a following region,
-and for everything else.
+The primary subtag stops at `-` or `_` and is lowercased.
+A whole script subtag decides direction when it is present: `Arab`, `Hebr`, `Syrc`, and `Thaa` are `rtl`, and any other
+script, including `Latn`, is `ltr`.
+`he-Latn` is therefore `ltr`.
+When the tag has no script subtag, the language default script decides: `rtl` for `ar`, `ota`, `fa`, `he`, `yi`, `arc`,
+`ur`, `ps`, `sd`, `ug`, `dv`, `syr`, and `jrb` (any case of that primary), and `ltr` for everything else.
 `data-interface-lang` is still the interface language, which is English when the site token is unknown.
 The renderer stamps `dir` on content whose language can change direction.
 CSS `[dir]` sets `direction` and `text-align: start`.
@@ -1391,6 +1393,9 @@ Only `/search.html` loads the script.
 
 The index is the diplomatic transcription: the spelling of the source, including `ѣ`, without stemming or modernized
 spelling.
+A combining mark stays on its letter, so pointed Hebrew is one word.
+Matching strips those marks, so an unpointed query still finds the pointed spelling.
+The stored text and the highlight keep the marks.
 A `sic` reading is indexed.
 A `corr` reading is not.
 Running heads, catchwords, and other `fw` text are not indexed.

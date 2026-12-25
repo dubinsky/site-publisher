@@ -108,6 +108,17 @@ final class ProseLayoutSpec extends AnyFunSuite:
     assert(ProseLayout.layout(words(text), ProseOptions(0, false), 0, "", noLead) == text)
   }
 
+  test("pointed Hebrew counts grapheme clusters, not combining marks") {
+    val pointed: String = "\u05D0\u05B8\u05DC\u05B6\u05E3"
+    val plain: String = "\u05D0\u05DC\u05E3"
+    assert(pointed.codePointCount(0, pointed.length) > plain.codePointCount(0, plain.length))
+    assert(ProseLayout.columns(pointed) == ProseLayout.columns(plain))
+    assert(ProseLayout.columns(pointed) == 3)
+    val line: String = s"$plain $plain"
+    assert(ProseLayout.layout(words(s"$pointed $pointed"), ProseOptions(7, false), 0, "", noLead) == s"$pointed $pointed")
+    assert(ProseLayout.layout(words(line), ProseOptions(7, false), 0, "", noLead) == line)
+  }
+
   test("an atom wider than the width stays whole") {
     val tokens: List[Token] = List(Word("see"), Spaces(" "), Token.Atom("https://example.test/very/long"))
     val laid: String = ProseLayout.layout(tokens, ProseOptions(8, false), 0, "", noLead)

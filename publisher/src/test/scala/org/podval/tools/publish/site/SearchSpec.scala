@@ -297,7 +297,9 @@ final class SearchSpec extends AnyFunSuite:
       assert(script.contains("stored text \"На\" is marked when the query is \"на\""), script)
       assert(script.contains("40"), script)
       assert(script.contains("80"), script)
-      assert(script.contains("""/[^\p{L}\p{N}]+/u"""), script)
+      assert(script.contains("""/[^\p{L}\p{N}\p{M}]+/u"""), script)
+      assert(script.contains("""/[\p{L}\p{N}\p{M}]+/gu"""), script)
+      assert(script.contains("""replace(/\p{M}/gu, "")"""), script)
       assert(!script.contains("toLocaleLowerCase"), script)
       assert(!script.contains("innerHTML"), script)
 

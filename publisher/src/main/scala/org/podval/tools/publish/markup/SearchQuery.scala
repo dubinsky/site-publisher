@@ -33,8 +33,17 @@ object SearchQuery:
 
   final case class Parsed(node: Node, words: Seq[String])
 
+  /** Match keys: letters, digits, and combining marks stay one word, then marks are stripped. */
   def tokens(text: String): Seq[String] =
-    text.toLowerCase(Locale.ROOT).split("[^\\p{L}\\p{N}]+").toSeq.filter(_.nonEmpty)
+    text.toLowerCase(Locale.ROOT)
+      .split("[^\\p{L}\\p{N}\\p{M}]+")
+      .toSeq
+      .map(matchKey)
+      .filter(_.nonEmpty)
+
+  /** Lowercased text with combining marks removed. Highlighting keeps the original string. */
+  def matchKey(text: String): String =
+    text.toLowerCase(Locale.ROOT).replaceAll("\\p{M}+", "")
 
   def parse(text: String): Either[String, Parsed] =
     if text.trim.isEmpty then Left("empty query")
@@ -72,16 +81,16 @@ object SearchQuery:
 
   private def wordHit(text: String, mode: Mode): Boolean = mode match
     case Mode.Text(tokens) => text.nonEmpty && tokens.contains(text)
-    case Mode.Substring(haystack) => haystack.contains(text.toLowerCase(Locale.ROOT))
+    case Mode.Substring(haystack) => haystack.contains(matchKey(text))
     case Mode.Tags(tags) => tagHit(tags, text)
 
   private def phraseHit(parts: Seq[String], raw: String, mode: Mode): Boolean = mode match
     case Mode.Text(tokens) => parts.nonEmpty && contiguous(tokens, parts)
-    case Mode.Substring(haystack) => haystack.contains(raw.toLowerCase(Locale.ROOT))
+    case Mode.Substring(haystack) => haystack.contains(matchKey(raw))
     case Mode.Tags(tags) => tagHit(tags, raw)
 
   private def substrHit(text: String, mode: Mode): Boolean =
-    val needle: String = text.toLowerCase(Locale.ROOT)
+    val needle: String = matchKey(text)
     mode match
       case Mode.Substring(haystack) => needle.nonEmpty && haystack.contains(needle)
       case Mode.Tags(tags) => tagHit(tags, text)
@@ -89,9 +98,9 @@ object SearchQuery:
 
   private def inHit(field: Field, inner: Node, hit: Hit): Boolean = field match
     case Field.File =>
-      eval(inner, hit, Mode.Substring(hit.fileName.toLowerCase(Locale.ROOT)))
+      eval(inner, hit, Mode.Substring(matchKey(hit.fileName)))
     case Field.Path =>
-      eval(inner, hit, Mode.Substring(hit.sourcePath.toLowerCase(Locale.ROOT)))
+      eval(inner, hit, Mode.Substring(matchKey(hit.sourcePath)))
     case Field.Tag =>
       eval(inner, hit, Mode.Tags(hit.tags.map(normalizeTag)))
     case Field.Task =>
@@ -106,7 +115,7 @@ object SearchQuery:
     wanted.nonEmpty && tags.exists(tag => tag == wanted || tag.startsWith(s"$wanted/"))
 
   private def normalizeTag(tag: String): String =
-    val trimmed: String = tag.trim.toLowerCase(Locale.ROOT)
+    val trimmed: String = matchKey(tag.trim)
     if trimmed.startsWith("#") then trimmed.substring(1) else trimmed
 
   private def contiguous(haystack: Seq[String], needle: Seq[String]): Boolean =

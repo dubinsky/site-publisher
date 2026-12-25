@@ -27,7 +27,10 @@ object PlainText:
       val kind: Int = Character.getType(c)
       kind == Character.DECIMAL_DIGIT_NUMBER ||
         kind == Character.LETTER_NUMBER ||
-        kind == Character.OTHER_NUMBER
+        kind == Character.OTHER_NUMBER ||
+        kind == Character.NON_SPACING_MARK ||
+        kind == Character.COMBINING_SPACING_MARK ||
+        kind == Character.ENCLOSING_MARK
 
   // Joined spelling for a break="no" hyphen. The diplomatic characters stay.
   private final class Diplomatic(root: Xml.Element):

@@ -18,7 +18,7 @@ enum LanguageCode derives CanEqual:
     case Known(_, token) => token
     case Raw(token) => token
 
-  /** HTML `dir` of `authored`. CSS reads `[dir]`; it does not re-derive direction from `[lang]`. */
+  /** HTML `dir` of `authored`: script subtag, else the language default script. CSS reads `[dir]`; it does not re-derive direction from `[lang]`. */
   def direction: String = LanguageCode.directionOf(authored)
 
   /** `DocumentHeaderTable.hasDocumentScript`. Not the direction rule: `ar-Latn` is still the Arabic blocks. */
@@ -50,37 +50,55 @@ object LanguageCode:
       case Some(language) => Known(language, token)
       case None => Raw(token)
 
-  private val rtlPrimary: Set[String] = Set("ar", "ota", "fa", "he", "yi")
+  /** Default scripts for the languages this publisher treats as RTL when no script subtag is present. */
+  private val defaultScript: Map[String, String] = Map(
+    "ar" -> "arab",
+    "ota" -> "arab",
+    "fa" -> "arab",
+    "ur" -> "arab",
+    "ps" -> "arab",
+    "sd" -> "arab",
+    "ug" -> "arab",
+    "jrb" -> "arab",
+    "he" -> "hebr",
+    "yi" -> "hebr",
+    "arc" -> "hebr",
+    "syr" -> "syrc",
+    "dv" -> "thaa"
+  )
 
-  /** Primary stops at `-` or `_`, then is lowercased. Latin `Latn` wins as a whole subtag. */
+  private val rtlScripts: Set[String] = Set("arab", "hebr", "syrc", "thaa")
+
+  /** Script subtag wins. Otherwise the language default script. Unknown stays LTR. */
   private def directionOf(token: String): String =
-    if latinScript(token) then "ltr"
-    else
-      val primary: String = primarySubtag(token)
-      if rtlPrimary.contains(primary) || arabAr(token) then "rtl"
-      else "ltr"
+    if rtlScripts.contains(directionScript(token)) then "rtl" else "ltr"
 
   private def scriptFamilyOf(token: String): Character.UnicodeBlock => Boolean =
-    val primary: String = primarySubtag(token)
-    if primary == "he" || primary == "yi" then block => block.eq(Character.UnicodeBlock.HEBREW)
-    else if rtlPrimary.contains(primary) || arabAr(token) then arabicBlock
-    else _ => true
+    familyScript(token) match
+      case "hebr" => block => block.eq(Character.UnicodeBlock.HEBREW)
+      case "arab" => arabicBlock
+      case "syrc" => block => block.eq(Character.UnicodeBlock.SYRIAC)
+      case "thaa" => block => block.eq(Character.UnicodeBlock.THAANA)
+      case _ => _ => true
+
+  /** Explicit script, including `Latn`. Empty when the tag has no script subtag. */
+  private def scriptSubtag(token: String): Option[String] =
+    subtags(token).drop(1).find(subtag => subtag.length == 4 && subtag.forall(_.isLetter))
+
+  private def directionScript(token: String): String =
+    scriptSubtag(token).orElse(defaultScript.get(primarySubtag(token))).getOrElse("")
+
+  /** A Latin or other LTR script does not change the document-script family. */
+  private def familyScript(token: String): String =
+    scriptSubtag(token).filter(rtlScripts.contains)
+      .orElse(defaultScript.get(primarySubtag(token)))
+      .getOrElse("")
 
   private def primarySubtag(code: String): String =
     code.takeWhile(c => c != '-' && c != '_').toLowerCase(Locale.ROOT)
 
   private def subtags(code: String): Seq[String] =
     code.split("[-_]", -1).toSeq.filter(_.nonEmpty).map(_.toLowerCase(Locale.ROOT))
-
-  private def hasSubtag(code: String, name: String): Boolean =
-    subtags(code).contains(name)
-
-  private def latinScript(token: String): Boolean =
-    val primary: String = primarySubtag(token)
-    (primary == "ar" || primary == "ota") && hasSubtag(token, "latn")
-
-  private def arabAr(token: String): Boolean =
-    hasSubtag(token, "arab") && hasSubtag(token, "ar")
 
   private def arabicBlock(block: Character.UnicodeBlock): Boolean =
     block.eq(Character.UnicodeBlock.ARABIC) ||

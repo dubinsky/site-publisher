@@ -10,13 +10,32 @@ final class LanguageCodeSpec extends AnyFunSuite:
     assert(direction("fa") == "rtl")
   }
 
-  test("ar-Latn and ota-Latn are ltr, with or without a region") {
+  test("the issue RTL languages follow their default script") {
+    assert(direction("arc") == "rtl")
+    assert(direction("ur") == "rtl")
+    assert(direction("ps") == "rtl")
+    assert(direction("sd") == "rtl")
+    assert(direction("ug") == "rtl")
+    assert(direction("dv") == "rtl")
+    assert(direction("syr") == "rtl")
+    assert(direction("jrb") == "rtl")
+    assert(direction("ARC") == "rtl")
+    assert(direction("ur_PK") == "rtl")
+  }
+
+  test("a script subtag overrides the language default, including he-Latn") {
     assert(direction("ar-Latn") == "ltr")
     assert(direction("ota-Latn") == "ltr")
     assert(direction("ar-Latn-EG") == "ltr")
     assert(direction("ota-Latn-EG") == "ltr")
     assert(direction("AR-latn") == "ltr")
     assert(direction("ar_Latn") == "ltr")
+    assert(direction("he-Latn") == "ltr")
+    assert(direction("he-Latn-IL") == "ltr")
+    assert(direction("arc-Latn") == "ltr")
+    assert(direction("en-Arab") == "rtl")
+    assert(direction("az-Arab") == "rtl")
+    assert(direction("sr-Latn") == "ltr")
   }
 
   test("ar-Latn-EG, ota-Latn-EG, and fa match Arabic and not Hebrew") {
@@ -49,6 +68,21 @@ final class LanguageCodeSpec extends AnyFunSuite:
     assert(!script("he_IL")(Character.UnicodeBlock.ARABIC))
     assert(script("yi")(Character.UnicodeBlock.HEBREW))
     assert(!script("yi")(Character.UnicodeBlock.ARABIC))
+    assert(script("he-Latn")(Character.UnicodeBlock.HEBREW))
+    assert(!script("he-Latn")(Character.UnicodeBlock.ARABIC))
+    assert(script("arc")(Character.UnicodeBlock.HEBREW))
+    assert(!script("arc")(Character.UnicodeBlock.ARABIC))
+  }
+
+  test("Arabic-script languages match Arabic, Syriac matches Syriac, and Dhivehi matches Thaana") {
+    assert(script("ur")(Character.UnicodeBlock.ARABIC))
+    assert(!script("ur")(Character.UnicodeBlock.HEBREW))
+    assert(script("jrb")(Character.UnicodeBlock.ARABIC))
+    assert(script("syr")(Character.UnicodeBlock.SYRIAC))
+    assert(!script("syr")(Character.UnicodeBlock.ARABIC))
+    assert(script("dv")(Character.UnicodeBlock.THAANA))
+    assert(!script("dv")(Character.UnicodeBlock.ARABIC))
+    assert(script("en-Arab")(Character.UnicodeBlock.ARABIC))
   }
 
   test("parseToken keeps the authored token and direction reads it") {

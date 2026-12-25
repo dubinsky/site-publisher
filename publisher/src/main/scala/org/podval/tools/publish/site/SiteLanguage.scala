@@ -12,7 +12,7 @@ final case class SiteLanguage(code: Option[LanguageCode]) derives CanEqual:
   /** HTML `lang`. Missing or blank config is `en`. A raw token is not rewritten. */
   def htmlToken: String = code.map(_.code).getOrElse("en")
 
-  /** `base.css` direction of the authored token. Not `htmlToken`, and not `interface`. */
+  /** Direction of the authored token. Not `htmlToken`, and not `interface`. */
   def direction: String =
     code.fold(LanguageCode.catalog(Language.English).direction)(_.direction)
 
