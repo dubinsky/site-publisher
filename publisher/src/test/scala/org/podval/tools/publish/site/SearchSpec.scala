@@ -28,6 +28,7 @@ final class SearchSpec extends AnyFunSuite:
       """<date when="1798-12-20">20 декабря 1798</date>""",
       """<p>На вопросы въ тайной <choice><sic>сицслово</sic><corr>коррслово</corr></choice> Борухо-<lb break="no"/>вичъ.</p>
         |<note>сносканеиндекс</note>
+        |<fw type="header">колонтитулнеиндекс</fw>
         |""".stripMargin
     )
 
@@ -284,6 +285,7 @@ final class SearchSpec extends AnyFunSuite:
       assert(json.contains("сицслово"), json)
       assert(!json.contains("коррслово"), json)
       assert(!json.contains("сносканеиндекс"), json)
+      assert(!json.contains("колонтитулнеиндекс"), json)
       assert(json.contains("Борухо-вичъ"), json)
       assert(one.contains("Борухо-вичъ. Боруховичъ"), one)
       assert(json.contains("Борухо-вичъ, Боруховичъ"), json)
