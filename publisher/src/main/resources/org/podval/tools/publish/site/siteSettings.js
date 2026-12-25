@@ -131,7 +131,14 @@
 
     if (navToggle) {
       navToggle.addEventListener("click", function () {
+        if (settings) settings.removeAttribute("open");
         setNavOpen(!header.classList.contains("nav-open"));
+      });
+    }
+
+    if (settings) {
+      settings.addEventListener("toggle", function () {
+        if (settings.open) setNavOpen(false);
       });
     }
 
