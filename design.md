@@ -837,7 +837,7 @@ Assets and links that are not `.md` or `.markdown` still resolve from the publis
 ### Page-link query strings
 
 `PageResolver.resolve` looks up the reference as written first, so a page named `Why?` still resolves.
-Only a miss splits the reference at the first `?`, and a hit on the part before it keeps the rest as
+Only a miss splits the reference at the first `?` (a bare trailing `?` is not a query), and a hit on the part before it keeps the rest as
 `ResolvedLink.query`, raw and with its `?`, as `resolveAsset` does.
 `ResolvedLink.url` is the published href, then the query, then the fragment.
 A link to the containing page with a query (`?v=1`) keeps the page path in the href, so the query is not lost.

@@ -152,10 +152,11 @@ private[publish] final class PageResolver(
     val (pathStringRaw: String, fragmentStr: Option[String]) = Strings.splitFirst(ref, '#')
     val pathString: String = pathStringRaw.trim
     // A page title may contain `?` (`[[Why?]]`), so the whole reference is tried before its query is split off.
+    // A bare trailing `?` is not a query.
     val (pathOnly: String, queryRaw: String) = pathString.span(_ != '?')
     val found: Option[(Page, Option[String])] =
       lookup(pathString, kind, from, containing).map(_ -> None).orElse:
-        if queryRaw.isEmpty then None
+        if queryRaw.length < 2 then None
         else lookup(pathOnly, kind, from, containing).map(_ -> Some(queryRaw))
 
     found.map: (to, query) =>

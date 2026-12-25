@@ -466,7 +466,7 @@ final class PageContent private(
         if WikiLink.isTranscluded(element) then element
         else
           val href: String =
-            if !isChunked || !linkTo.isIntrapage || linkTo.fragment.isEmpty || linkTo.query.nonEmpty then linkTo.url
+            if !isChunked || !linkTo.isIntrapage || linkTo.fragment.isEmpty then linkTo.url
             else
               source.page.asFullMarkupPage match
                 case None => linkTo.url
@@ -475,7 +475,8 @@ final class PageContent private(
                   val sectionId: Option[String] = ids.sectionOf(id)
                   UrlPath.encodeUrl(
                     ChunkedMarkupPage.chunkName(toc, sectionId, page.chunkDepth),
-                    Some(id)
+                    Some(id),
+                    linkTo.query
                   )
 
           var result: Xml.Element = element.setHref(href)

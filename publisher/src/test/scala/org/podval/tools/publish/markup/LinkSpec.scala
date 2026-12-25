@@ -355,6 +355,8 @@ final class LinkSpec extends AnyFunSuite:
           |[self](?v=6)
           |
           |[none](notes.html)
+          |
+          |[[notes?]] has a bare trailing question mark, which is not a query.
           |""".stripMargin
     )): (site, target) =>
       val page: String = TempSite.htmlRaw(target, "index.html")
@@ -366,7 +368,9 @@ final class LinkSpec extends AnyFunSuite:
       assert(page.contains("""href="/Why%3F.html""""), page)
       assert(page.contains("""href="/?v=6""""), page)
       assert(page.contains("""href="/notes.html""""), page)
-      assert(!page.contains("unresolved-link"), page)
+      val bare: String = tagContaining(page, """data-wiki-ref="notes?"""")
+      assert(bare.contains("unresolved-link"), bare)
+      assert(page.sliding("unresolved-link".length).count(_ == "unresolved-link") == 1, page)
       val home: Page = site.pages.pages.find(_.path.toString == "/index.html").get
       val query: ResolvedLink = resolve("notes.html?v=2#Alpha", None, home).get
       assert(query.query.contains("?v=2"))

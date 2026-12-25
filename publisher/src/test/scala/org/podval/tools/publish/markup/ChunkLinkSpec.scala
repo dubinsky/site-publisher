@@ -28,6 +28,8 @@ final class ChunkLinkSpec extends AnyFunSuite:
         |
         |[See the nested section](#Alpha-One)
         |
+        |[Alpha with a query](?v=1#Alpha)
+        |
         |## Alpha
         |
         |Alpha body.
@@ -82,6 +84,7 @@ final class ChunkLinkSpec extends AnyFunSuite:
       val toc: String = Files.read(tocFile).replaceAll("\\s+", " ").replace("= ", "=")
       assert(anchorHref(toc, "See the alpha section") == "Alpha.html#Alpha", toc)
       assert(anchorHref(toc, "See the nested section") == "Alpha-One.html#Alpha-One", toc)
+      assert(anchorHref(toc, "Alpha with a query") == "Alpha.html?v=1#Alpha", toc)
       assert(File(target, "book/Index-2.html").isFile, Option(File(target, "book").list()).map(_.mkString(", ")).getOrElse(""))
       val tocPage: String = Files.read(tocFile).replaceAll("\\s+", " ")
       assert(tocPage.contains("See the alpha section") || tocPage.contains("Alpha"), tocPage)
