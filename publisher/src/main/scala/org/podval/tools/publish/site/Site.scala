@@ -7,7 +7,7 @@ import org.podval.tools.publish.markup.{Apparatus, AsciiDocMarkup, Link, PageErr
 import org.podval.tools.publish.path.{Href, LinkTarget, Path, UrlPath}
 import org.podval.tools.publish.prose.ProseOptions
 import org.podval.tools.publish.layout.SiteLayout
-import org.podval.tools.publish.page.{AuthoredHarvest, EmbeddedAsset, Errors, MarkupPage, PageContent, PdfPage,
+import org.podval.tools.publish.page.{AuthoredHarvest, EmbeddedAsset, Errors, MarkupPage, Page, PageContent, PdfPage,
   Posts, QueryBlock, SiteChrome, Tags}
 import org.podval.tools.publish.util.{Files, Git, Http, Ignore, Logging, ObsidianConfig}
 import org.podval.xml.{Xml, XmlParser}
@@ -120,7 +120,9 @@ final class Site(options: SiteOptions) extends HeadContribution:
         case _ =>
           LinkTarget.OffSite(raw)
     catch case _: URISyntaxException =>
-      LinkTarget.Unparsed(Href.parse(raw))
+      // An `http`/`https` URL is never a site path; the external-link check reports it when it cannot be requested.
+      if ExternalUrl.isHttp(raw) then LinkTarget.OffSite(raw)
+      else LinkTarget.Unparsed(Href.parse(raw))
 
   // Terms before pages: store axes and catalog titles resolve while pages load.
   val terms: TermCatalog = Site.loadTerms(sourceDirectory)
@@ -228,9 +230,12 @@ final class Site(options: SiteOptions) extends HeadContribution:
       val (errorPages, rest) = otherPages.partition:
         case _: Errors => true
         case _ => false
-      (rest ++ pdfPages ++ errorPages).foreach: page =>
+      def write(page: Page): Unit =
         log.debug(s"Writing ${page.path}")
         page.write()
+      (rest ++ pdfPages).foreach(write)
+      externalLinks.flush()
+      errorPages.foreach(write)
 
       CollectionAliases.write(outputDirectory, pages)
       errorLog.throwIfErrors()

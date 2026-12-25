@@ -19,6 +19,7 @@ enum PageErrorKind(val label: String) derives CanEqual:
   case Permalink extends PageErrorKind("permalink")
   case SelfLink extends PageErrorKind("spurious external link to this site")
   case BrokenLink extends PageErrorKind("broken external link")
+  case InconclusiveLink extends PageErrorKind("inconclusive external link")
   case Unresolved extends PageErrorKind("unresolved")
   case NotInStore extends PageErrorKind("not in store")
   case MissingAsset extends PageErrorKind("missing asset")

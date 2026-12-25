@@ -6,23 +6,50 @@ import org.scalatest.funsuite.AnyFunSuite
 import com.sun.net.httpserver.{HttpExchange, HttpServer}
 import java.net.InetSocketAddress
 import java.nio.charset.StandardCharsets
-import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.{ConcurrentHashMap, ConcurrentLinkedQueue, ExecutorService, Executors}
+import java.util.concurrent.atomic.AtomicInteger
 import scala.jdk.CollectionConverters.*
 
 final class ExternalLinksSpec extends AnyFunSuite with BeforeAndAfterAll:
   private val requests: ConcurrentLinkedQueue[(String, String)] = ConcurrentLinkedQueue()
   private var server: Option[HttpServer] = None
 
+  private val requestCounts: ConcurrentHashMap[String, AtomicInteger] = ConcurrentHashMap()
+  private val inFlight: AtomicInteger = AtomicInteger(0)
+  private val peakInFlight: AtomicInteger = AtomicInteger(0)
+  private var executor: Option[ExecutorService] = None
+
+  // The nth request (from 1) for this path, across methods.
+  private def nth(path: String): Int =
+    requestCounts.computeIfAbsent(path, _ => AtomicInteger(0)).incrementAndGet()
+
   override def beforeAll(): Unit =
     super.beforeAll()
-    val created: HttpServer = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+    // Wildcard bind: `127.0.0.1` and `127.0.0.2` are two hosts to the client and one server here.
+    val created: HttpServer = HttpServer.create(InetSocketAddress(0), 0)
+    val pool: ExecutorService = Executors.newCachedThreadPool()
+    created.setExecutor(pool)
+    executor = Some(pool)
     created.createContext("/", (exchange: HttpExchange) =>
       val method: String = exchange.getRequestMethod
       val path: String = Option(exchange.getRequestURI.getPath).getOrElse("/")
       requests.add((method, path))
+      if path.startsWith("/slow") then
+        val now: Int = inFlight.incrementAndGet()
+        peakInFlight.accumulateAndGet(now, (a, b) => math.max(a, b))
+        Thread.sleep(300)
+        inFlight.decrementAndGet()
       val code: Int =
         if path == "/head-405" && method.equalsIgnoreCase("HEAD") then 405
-        else if path == "/missing" || path == "/missing-note" then 404
+        else if path == "/missing" || path == "/missing-note" || path.startsWith("/slow-gone") then 404
+        else if path == "/ünïcode-missing" || path == "/a b-missing" || path == "/a|b-missing" then 404
+        else if path == "/flaky" then (if nth(path) == 1 then 503 else 200)
+        else if path == "/rate-limited" then
+          if nth(path) == 1 then
+            exchange.getResponseHeaders.set("Retry-After", "0")
+            429
+          else 200
+        else if path == "/always-503" then 503
         else 200
       if method.equalsIgnoreCase("HEAD") then
         exchange.sendResponseHeaders(code, -1)
@@ -39,6 +66,7 @@ final class ExternalLinksSpec extends AnyFunSuite with BeforeAndAfterAll:
 
   override def afterAll(): Unit =
     server.foreach(_.stop(0))
+    executor.foreach(_.shutdownNow())
     super.afterAll()
 
   private def port: Int = server.get.getAddress.getPort
@@ -60,6 +88,9 @@ final class ExternalLinksSpec extends AnyFunSuite with BeforeAndAfterAll:
 
   private def generate(files: Map[String, String]): String =
     requests.clear()
+    requestCounts.clear()
+    inFlight.set(0)
+    peakInFlight.set(0)
     var errors: String = ""
     TempSite.withSite(files): (_, target) =>
       errors = TempSite.htmlRaw(target, "errors.html")
@@ -203,4 +234,111 @@ final class ExternalLinksSpec extends AnyFunSuite with BeforeAndAfterAll:
     assert(errors.contains("/target.md"), errors)
     assert(!errors.contains("/host.md"), errors)
     assert(hits("/missing") == Seq("HEAD"), requests.toString)
+  }
+
+  test("a non-ASCII path and query are requested and a missing one is reported") {
+    val errors: String = generate(Map(
+      "_site_config.yml" -> config(check = true),
+      "index.md" -> s"[dead]($base/ünïcode-missing?q=ö)\n"
+    ))
+    assert(countBroken(errors) == 1, errors)
+    assert(hits("/ünïcode-missing") == Seq("HEAD"), requests.toString)
+  }
+
+  test("a space or a pipe in the path is encoded and requested") {
+    val errors: String = generate(Map(
+      "_site_config.yml" -> config(check = true),
+      "index.md" ->
+        s"""<a href="$base/a b-missing">a</a>
+           |
+           |[b]($base/a|b-missing)
+           |""".stripMargin
+    ))
+    assert(countBroken(errors) == 2, errors)
+    assert(hits("/a b-missing") == Seq("HEAD"), requests.toString)
+    assert(hits("/a|b-missing") == Seq("HEAD"), requests.toString)
+    assert(!errors.contains("unresolved"), errors)
+  }
+
+  test("a url that cannot be parsed is reported, not requested and not left to site resolution") {
+    val errors: String = generate(Map(
+      "_site_config.yml" -> config(check = true),
+      "index.md" ->
+        """<a href="http://exa mple.org/x">space</a>
+          |
+          |[underscore](http://my_host.test/x)
+          |""".stripMargin
+    ))
+    assert(requests.isEmpty, requests.toString)
+    assert(countBroken(errors) == 2, errors)
+    assert(errors.contains("unparsable URL"), errors)
+    assert(!errors.contains("unresolved"), errors)
+  }
+
+  test("a 503 then a 200 is live") {
+    val errors: String = generate(Map(
+      "_site_config.yml" -> config(check = true),
+      "index.md" -> s"[x]($base/flaky)\n"
+    ))
+    assert(!errors.contains("external link"), errors)
+    assert(hits("/flaky") == Seq("HEAD", "HEAD"), requests.toString)
+  }
+
+  test("a 429 with Retry-After then a 200 is live") {
+    val errors: String = generate(Map(
+      "_site_config.yml" -> config(check = true),
+      "index.md" -> s"[x]($base/rate-limited)\n"
+    ))
+    assert(!errors.contains("external link"), errors)
+    assert(hits("/rate-limited") == Seq("HEAD", "HEAD"), requests.toString)
+  }
+
+  test("a 503 that persists is inconclusive and does not fail the build") {
+    requests.clear()
+    var errors: String = ""
+    TempSite.withSite(
+      Map(
+        "_site_config.yml" -> config(check = true),
+        "index.md" -> s"[x]($base/always-503)\n"
+      ),
+      treatErrorsAsWarnings = false
+    ): (_, target) =>
+      errors = TempSite.htmlRaw(target, "errors.html")
+    assert(errors.contains("inconclusive external link"), errors)
+    assert(errors.contains("503 after 3 attempts"), errors)
+    assert(!errors.contains("broken external"), errors)
+    assert(hits("/always-503") == Seq("HEAD", "HEAD", "HEAD"), requests.toString)
+  }
+
+  test("a 404 is not retried") {
+    generate(Map(
+      "_site_config.yml" -> config(check = true),
+      "index.md" -> s"[x]($base/missing)\n"
+    ))
+    assert(hits("/missing") == Seq("HEAD"), requests.toString)
+  }
+
+  test("one host sees at most two requests at a time, and errors keep the order of the links") {
+    val links: Seq[String] = (1 to 6).map(n => s"$base/slow-gone/$n")
+    val errors: String = generate(Map(
+      "_site_config.yml" -> config(check = true),
+      "index.md" -> links.map(link => s"[l]($link)\n").mkString("\n")
+    ))
+    assert(countBroken(errors) == 6, errors)
+    assert(peakInFlight.get == 2, peakInFlight.toString)
+    val positions: Seq[Int] = links.map(errors.indexOf)
+    assert(positions.forall(_ >= 0), errors)
+    assert(positions == positions.sorted, errors)
+  }
+
+  test("different hosts are requested at the same time") {
+    val other: String = s"http://127.0.0.2:$port"
+    val links: Seq[String] =
+      (1 to 3).map(n => s"$base/slow-gone/$n") ++ (1 to 3).map(n => s"$other/slow-gone/$n")
+    val errors: String = generate(Map(
+      "_site_config.yml" -> config(check = true),
+      "index.md" -> links.map(link => s"[l]($link)\n").mkString("\n")
+    ))
+    assert(countBroken(errors) == 6, errors)
+    assert(peakInFlight.get == 4, peakInFlight.toString)
   }
