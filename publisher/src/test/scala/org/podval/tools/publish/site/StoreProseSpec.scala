@@ -3,12 +3,11 @@ package org.podval.tools.publish.site
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.classic.{Logger as LogBackLogger}
 import ch.qos.logback.core.read.ListAppender
+import org.podval.tools.publish.TempSite
 import org.podval.tools.publish.util.{Files, Json}
 import org.scalatest.funsuite.AnyFunSuite
-import org.slf4j.event.Level
 import org.slf4j.LoggerFactory
 import java.io.File
-import java.nio.file.{Files as NioFiles, Path as NioPath}
 import scala.jdk.CollectionConverters.*
 
 final class StoreProseSpec extends AnyFunSuite:
@@ -158,39 +157,21 @@ final class StoreProseSpec extends AnyFunSuite:
 
   // `withSite` always writes the shared `files` map. This writes only `sources`.
   private def withSiteFiles(sources: Map[String, String])(body: (Site, File) => Unit): Unit =
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-store-prose")
-    try
-      val dir: File = path.toFile
-      val written: Map[String, String] =
-        if sources.contains("_site_config.yml") then sources
-        else sources.updated(
-          "_site_config.yml",
-          """title: Sidecar Isolated
-            |description: sidecar checks
-            |domain: sidecar.test
-            |author: Test
-            |email: test@sidecar.test
-            |lang: en
-            |""".stripMargin
-        )
-      written.foreach: (relative, content) =>
-        Files.write(File(dir, relative), content)
-      val target: File = File(dir, "_site")
-      val site: Site = Site(SiteOptions(
-        sourceDirectoryPath = dir.getAbsolutePath,
-        targetDirectoryNameOpt = Some(target.getAbsolutePath),
-        treatErrorsAsWarnings = true,
-        logLevel = Level.WARN
-      ))
-      site.generate()
-      body(site, target)
-    finally
-      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
+    val written: Map[String, String] =
+      if sources.contains("_site_config.yml") then sources
+      else sources.updated(
+        "_site_config.yml",
+        """title: Sidecar Isolated
+          |description: sidecar checks
+          |domain: sidecar.test
+          |author: Test
+          |email: test@sidecar.test
+          |lang: en
+          |""".stripMargin
+      )
+    TempSite.withSite(written)(body)
 
-  private def read(target: File, relative: String): String =
-    val file: File = File(target, relative)
-    assert(file.isFile, s"missing $relative under $target")
-    Files.read(file).replaceAll("\\s+", " ").replace("= ", "=")
+  private def read(target: File, relative: String): String = TempSite.html(target, relative)
 
   private def record(json: String, href: String): String =
     val needle: String = s""""href":${Json.string(href)}"""
@@ -317,50 +298,45 @@ final class StoreProseSpec extends AnyFunSuite:
   }
 
   test("broken sidecar front matter fails the build") {
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-store-prose-broken")
     val appender: ListAppender[ILoggingEvent] = new ListAppender[ILoggingEvent]
     var attached: Option[LogBackLogger] = None
     try
-      val dir: File = path.toFile
-      Map(
-        "_site_config.yml" ->
-          """title: Broken Sidecar
-            |description: sidecar failure
-            |domain: broken.test
-            |author: Test
-            |email: test@broken.test
-            |lang: en
-            |""".stripMargin,
-        "index.md" -> "Home.\n",
-        "shelf/index.xml" ->
-          """<store>
-            |  <title>Ok</title>
-            |</store>
-            |""".stripMargin,
-        "shelf/index.md" ->
-          """---
-            |title: [
-            |---
-            |# Heading
-            |""".stripMargin
-      ).foreach: (relative, content) =>
-        Files.write(File(dir, relative), content)
-      val site: Site = Site(SiteOptions(
-        sourceDirectoryPath = dir.getAbsolutePath,
-        targetDirectoryNameOpt = Some(File(dir, "_site").getAbsolutePath)
-      ))
-      val logger: LogBackLogger = LoggerFactory.getLogger(classOf[Site]).asInstanceOf[LogBackLogger]
-      appender.start()
-      logger.addAppender(appender)
-      attached = Some(logger)
-      val thrown: IllegalStateException = intercept[IllegalStateException]:
-        site.generate()
-      assert(thrown.getMessage.contains("There were errors"), thrown.getMessage)
-      val logged: String = appender.list.asScala.map(_.getMessage).mkString("\n")
-      assert(logged.contains("malformed frontmatter"), logged)
-      assert(logged.contains("/shelf/index.md"), logged)
+      TempSite.withDirectory(
+        Map(
+          "_site_config.yml" ->
+            """title: Broken Sidecar
+              |description: sidecar failure
+              |domain: broken.test
+              |author: Test
+              |email: test@broken.test
+              |lang: en
+              |""".stripMargin,
+          "index.md" -> "Home.\n",
+          "shelf/index.xml" ->
+            """<store>
+              |  <title>Ok</title>
+              |</store>
+              |""".stripMargin,
+          "shelf/index.md" ->
+            """---
+              |title: [
+              |---
+              |# Heading
+              |""".stripMargin
+        ),
+        treatErrorsAsWarnings = false
+      ): (site, _, _) =>
+        val logger: LogBackLogger = LoggerFactory.getLogger(classOf[Site]).asInstanceOf[LogBackLogger]
+        appender.start()
+        logger.addAppender(appender)
+        attached = Some(logger)
+        val thrown: IllegalStateException = intercept[IllegalStateException]:
+          site.generate()
+        assert(thrown.getMessage.contains("There were errors"), thrown.getMessage)
+        val logged: String = appender.list.asScala.map(_.getMessage).mkString("\n")
+        assert(logged.contains("malformed frontmatter"), logged)
+        assert(logged.contains("/shelf/index.md"), logged)
     finally
       attached.foreach(_.detachAppender(appender))
       appender.stop()
-      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
   }

@@ -1,12 +1,11 @@
 package org.podval.tools.publish.site
 
+import org.podval.tools.publish.TempSite
 import org.podval.tools.publish.page.{MarkupPage, Page}
-import org.podval.tools.publish.path.UrlPath
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
 import org.slf4j.event.Level
 import java.io.File
-import java.nio.file.{Files as NioFiles, Path as NioPath}
 
 final class MarkdownFileLinkSpec extends AnyFunSuite:
   private val config: String =
@@ -21,13 +20,10 @@ final class MarkdownFileLinkSpec extends AnyFunSuite:
     files: Seq[(String, String)],
     prepare: File => Unit = _ => ()
   )(body: (Site, File) => Unit): Unit =
-    val outer: NioPath = NioFiles.createTempDirectory("site-publisher-md-link")
-    val dir: File = File(outer.toFile, "site")
-    dir.mkdirs()
-    try
-      Files.write(File(dir, "_site_config.yml"), config)
-      files.foreach: (relative, content) =>
-        Files.write(File(dir, relative), content)
+    TempSite.withTempDirectory("site-publisher-md-link"): outer =>
+      val dir: File = File(outer, "site")
+      dir.mkdirs()
+      TempSite.write(dir, files.toMap.updated("_site_config.yml", config))
       prepare(dir)
       val site: Site = Site(SiteOptions(
         sourceDirectoryPath = dir.getAbsolutePath,
@@ -37,16 +33,12 @@ final class MarkdownFileLinkSpec extends AnyFunSuite:
       ))
       site.generate()
       body(site, dir)
-    finally
-      NioFiles.walk(outer).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
 
   private def source(dir: File, relative: String): String =
     Files.read(File(dir, relative))
 
   private def html(dir: File, relative: String): String =
-    val file: File = File(File(dir, "_site"), relative)
-    assert(file.isFile, s"missing $relative")
-    Files.read(file).replaceAll("\\s+", " ").replace("= ", "=")
+    TempSite.html(File(dir, "_site"), relative)
 
   private def pageHtml(dir: File, page: Page): String =
     html(dir, page.path.toString.drop(1))

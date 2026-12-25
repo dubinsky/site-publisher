@@ -1,30 +1,13 @@
 package org.podval.tools.publish.site
 
+import org.podval.tools.publish.TempSite
 import org.podval.tools.publish.markup.{CategoryTarget, WikiLink}
-import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
-import org.slf4j.event.Level
 import java.io.File
-import java.nio.file.{Files as NioFiles, Path as NioPath}
 
 final class CategorySpec extends AnyFunSuite:
   private def withSite(files: Map[String, String])(body: (Site, File) => Unit): Unit =
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-categories")
-    try
-      val dir: File = path.toFile
-      files.foreach: (relative, content) =>
-        Files.write(File(dir, relative), content)
-      val target: File = File(dir, "_site")
-      val site: Site = Site(SiteOptions(
-        sourceDirectoryPath = dir.getAbsolutePath,
-        targetDirectoryNameOpt = Some(target.getAbsolutePath),
-        treatErrorsAsWarnings = false,
-        logLevel = Level.WARN
-      ))
-      site.generate()
-      body(site, target)
-    finally
-      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
+    TempSite.withSite(files, treatErrorsAsWarnings = false)(body)
 
   private val config: String =
     """title: Category Fixture
@@ -44,9 +27,7 @@ final class CategorySpec extends AnyFunSuite:
        |""".stripMargin
 
   private def html(target: File, relative: String): String =
-    val file: File = File(target, relative)
-    assert(file.isFile, s"missing $relative under $target")
-    Files.read(file)
+    TempSite.htmlRaw(target, relative)
 
   private def between(page: String, startMarker: String, endMarker: String): String =
     val start: Int = page.indexOf(startMarker)

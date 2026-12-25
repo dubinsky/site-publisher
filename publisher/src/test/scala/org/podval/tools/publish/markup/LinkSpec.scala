@@ -1,42 +1,32 @@
 package org.podval.tools.publish.markup
 
+import org.podval.tools.publish.TempSite
 import org.podval.tools.publish.page.{ResolvedLink, Page}
 import org.podval.tools.publish.path.Path
-import org.podval.tools.publish.site.{Site, SiteOptions}
-import org.podval.tools.publish.util.Files
+import org.podval.tools.publish.site.Site
 import org.scalatest.funsuite.AnyFunSuite
-import org.slf4j.event.Level
-import java.io.File
-import java.nio.file.{Files as NioFiles, Path as NioPath}
 
 final class LinkSpec extends AnyFunSuite:
   private def resolve(ref: String, kind: Option[EntityKind], from: Page): Option[ResolvedLink] =
     from.site.pages.resolve(ref, kind, from)
 
   private def withSite(body: Site => Unit): Unit =
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-links")
-    try
-      val dir: File = path.toFile
-      Files.write(
-        File(dir, "_site_config.yml"),
+    TempSite.withSite(Map(
+      "_site_config.yml" ->
         """title: Link Fixture
           |description: Link.resolve tests
           |domain: link.test
           |author: Test
           |email: test@link.test
-          |""".stripMargin
-      )
-      Files.write(
-        File(dir, "index.md"),
+          |""".stripMargin,
+      "index.md" ->
         """---
           |title: Home
           |---
           |See [[notes]] and [[notes#Alpha#One]] and [[notes#^blk]].
           |[Chunked HTML](/book/book/index.html) [One-Page HTML](/book/book.html)
-          |""".stripMargin
-      )
-      Files.write(
-        File(dir, "notes.md"),
+          |""".stripMargin,
+      "notes.md" ->
         """---
           |title: Notes Title
           |aliases:
@@ -49,10 +39,8 @@ final class LinkSpec extends AnyFunSuite:
           |### One
           |
           |Leaf.
-          |""".stripMargin
-      )
-      Files.write(
-        File(dir, "book/book.md"),
+          |""".stripMargin,
+      "book/book.md" ->
         """---
           |title: Nested Book
           |chunk: true
@@ -63,62 +51,35 @@ final class LinkSpec extends AnyFunSuite:
           |## Alpha
           |
           |Leaf.
-          |""".stripMargin
-      )
-      Files.write(
-        File(dir, "aliased/index.md"),
+          |""".stripMargin,
+      "aliased/index.md" ->
         """---
           |permalink: /short
           |---
           |See [the child](/short/child) and [[short/child]].
-          |""".stripMargin
-      )
-      Files.write(
-        File(dir, "aliased/child.md"),
-        "Child page under the aliased directory.\n"
-      )
-      Files.write(
-        File(dir, "aliased/255.2.md"),
-        "Dotted document id under the aliased directory.\n"
-      )
-      Files.write(
-        File(dir, "Scala 3.5 notes.md"),
-        "Notes whose name has a dot followed by text.\n"
-      )
-      Files.write(
-        File(dir, "versioned.md"),
+          |""".stripMargin,
+      "aliased/child.md" -> "Child page under the aliased directory.\n",
+      "aliased/255.2.md" -> "Dotted document id under the aliased directory.\n",
+      "Scala 3.5 notes.md" -> "Notes whose name has a dot followed by text.\n",
+      "versioned.md" ->
         """---
           |permalink: /notes/v1.2b
           |---
           |Versioned permalink.
-          |""".stripMargin
-      )
-      Files.write(
-        File(dir, "archive/rgada/category/VII/inventory/2/case/3140.xml"),
+          |""".stripMargin,
+      "archive/rgada/category/VII/inventory/2/case/3140.xml" ->
         """<collection n="3140" alias="rgada">
           |  <title>Case 3140</title>
           |</collection>
-          |""".stripMargin
-      )
-      Files.write(
-        File(dir, "archive/rgada/category/VII/inventory/2/case/3140/003.xml"),
+          |""".stripMargin,
+      "archive/rgada/category/VII/inventory/2/case/3140/003.xml" ->
         """<TEI>
           |  <teiHeader><fileDesc><titleStmt><title>Document 003</title></titleStmt></fileDesc></teiHeader>
           |  <text><body><p>Body of 003.</p></body></text>
           |</TEI>
           |""".stripMargin
-      )
-      val target: File = File(dir, "_site")
-      val site: Site = Site(SiteOptions(
-        sourceDirectoryPath = dir.getAbsolutePath,
-        targetDirectoryNameOpt = Some(target.getAbsolutePath),
-        treatErrorsAsWarnings = true,
-        logLevel = Level.WARN
-      ))
-      site.generate()
+    )): (site, _) =>
       body(site)
-    finally
-      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
 
   private def pageNamed(site: Site, name: String): Page =
     site.pages.pages.find(page => page.title == name || page.titleFromPath == name).get
@@ -247,203 +208,131 @@ final class LinkSpec extends AnyFunSuite:
   }
 
   test("mailto is not a self-link") {
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-mailto")
-    try
-      val dir: File = path.toFile
-      Files.write(
-        File(dir, "_site_config.yml"),
+    TempSite.withSite(Map(
+      "_site_config.yml" ->
         """title: Mailto Fixture
           |description: mailto must not be a self-link
           |domain: www.alter-rebbe.org
           |author: Test
           |email: test@example.test
-          |""".stripMargin
-      )
-      Files.write(
-        File(dir, "index.md"),
+          |""".stripMargin,
+      "index.md" ->
         """Write [olga](mailto:olga-minkina@yandex.ru) or olga-minkina@yandex.ru.
           |See [site](https://www.alter-rebbe.org/archive) and [apex](https://alter-rebbe.org/archive).
           |""".stripMargin
-      )
-      val target: File = File(dir, "_site")
-      Site(SiteOptions(
-        sourceDirectoryPath = dir.getAbsolutePath,
-        targetDirectoryNameOpt = Some(target.getAbsolutePath),
-        treatErrorsAsWarnings = true,
-        logLevel = Level.WARN
-      )).generate()
-      val errors: String = Files.read(File(target, "errors.html"))
+    )): (_, target) =>
+      val errors: String = TempSite.htmlRaw(target, "errors.html")
       assert(errors.contains("spurious external"), errors)
       assert(errors.contains("https://www.alter-rebbe.org/archive"), errors)
       assert(!errors.contains("https://alter-rebbe.org/archive"), errors)
       assert(!errors.contains("olga-minkina"), errors)
-    finally
-      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
   }
 
   test("a protocol-relative url on another host is off-site") {
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-protocol-relative")
-    try
-      val dir: File = path.toFile
-      Files.write(
-        File(dir, "_site_config.yml"),
+    TempSite.withSite(Map(
+      "_site_config.yml" ->
         """title: Protocol Relative
           |description: //host is off-site
           |domain: link.test
           |author: Test
           |email: test@link.test
-          |""".stripMargin
-      )
-      Files.write(
-        File(dir, "index.md"),
+          |""".stripMargin,
+      "index.md" ->
         """---
           |title: Home
           |---
           |[cdn](//cdn.example/a.png)
           |![cdn](//cdn.example/a.png)
           |""".stripMargin
-      )
-      val target: File = File(dir, "_site")
-      Site(SiteOptions(
-        sourceDirectoryPath = dir.getAbsolutePath,
-        targetDirectoryNameOpt = Some(target.getAbsolutePath),
-        treatErrorsAsWarnings = true,
-        logLevel = Level.WARN
-      )).generate()
-      val page: String = Files.read(File(target, "index.html"))
+    )): (_, target) =>
+      val page: String = TempSite.htmlRaw(target, "index.html")
       val link: String = tagContaining(page, """href="//cdn.example/a.png"""")
       assert(!link.contains("internal-link"), link)
       val image: String = tagContaining(page, """src="//cdn.example/a.png"""")
       assert(!image.contains("unresolved-asset"), image)
-      val errors: String = Files.read(File(target, "errors.html"))
+      val errors: String = TempSite.htmlRaw(target, "errors.html")
       assert(!errors.contains("cdn.example"), errors)
-    finally
-      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
   }
 
   test("a protocol-relative same-host url is a self-link without internal-link") {
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-same-host-protocol")
-    try
-      val dir: File = path.toFile
-      Files.write(
-        File(dir, "_site_config.yml"),
+    TempSite.withSite(Map(
+      "_site_config.yml" ->
         """title: Same Host
           |description: //domain is a self-link
           |domain: www.alter-rebbe.org
           |author: Test
           |email: test@example.test
-          |""".stripMargin
-      )
-      Files.write(
-        File(dir, "index.md"),
+          |""".stripMargin,
+      "index.md" ->
         """---
           |title: Home
           |---
           |[same](//www.alter-rebbe.org/x)
           |""".stripMargin
-      )
-      val target: File = File(dir, "_site")
-      Site(SiteOptions(
-        sourceDirectoryPath = dir.getAbsolutePath,
-        targetDirectoryNameOpt = Some(target.getAbsolutePath),
-        treatErrorsAsWarnings = true,
-        logLevel = Level.WARN
-      )).generate()
-      val page: String = Files.read(File(target, "index.html"))
+    )): (_, target) =>
+      val page: String = TempSite.htmlRaw(target, "index.html")
       val link: String = tagContaining(page, """href="//www.alter-rebbe.org/x"""")
       assert(!link.contains("internal-link"), link)
-      val errors: String = Files.read(File(target, "errors.html"))
+      val errors: String = TempSite.htmlRaw(target, "errors.html")
       assert(errors.contains("spurious external"), errors)
       assert(errors.contains("//www.alter-rebbe.org/x"), errors)
-    finally
-      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
   }
 
   test("an asset query stays on the rewritten asset URL") {
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-asset-query")
-    try
-      val dir: File = path.toFile
-      Files.write(
-        File(dir, "_site_config.yml"),
+    TempSite.withSite(Map(
+      "_site_config.yml" ->
         """title: Asset Query
           |description: query stays on page links
           |domain: link.test
           |author: Test
           |email: test@link.test
-          |""".stripMargin
-      )
-      Files.write(File(dir, "a.png"), "png")
-      Files.write(
-        File(dir, "notes.md"),
+          |""".stripMargin,
+      "a.png" -> "png",
+      "notes.md" ->
         """---
           |title: Notes
           |---
           |Body.
-          |""".stripMargin
-      )
-      Files.write(
-        File(dir, "index.md"),
+          |""".stripMargin,
+      "index.md" ->
         """---
           |title: Home
           |---
           |![shot](a.png?v=1#fig)
           |[page](notes?v=1)
           |""".stripMargin
-      )
-      val target: File = File(dir, "_site")
-      Site(SiteOptions(
-        sourceDirectoryPath = dir.getAbsolutePath,
-        targetDirectoryNameOpt = Some(target.getAbsolutePath),
-        treatErrorsAsWarnings = true,
-        logLevel = Level.WARN
-      )).generate()
-      val page: String = Files.read(File(target, "index.html"))
+    )): (_, target) =>
+      val page: String = TempSite.htmlRaw(target, "index.html")
       val image: String = tagContaining(page, """src="/a.png?v=1#fig"""")
       assert(image.contains("?v=1"), image)
       assert(page.contains("""href="notes?v=1""""), page)
       assert(Path.fromHref("a.png?v=1").fileName == "a.png?v=1")
       assert(Path.fromHref("a.png?v=1").extension.isEmpty)
       assert(Path.fromHref("a.png").extension.contains("png"))
-    finally
-      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
   }
 
   test("an unparseable href stays internal") {
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-unparsed")
-    try
-      val dir: File = path.toFile
-      Files.write(
-        File(dir, "_site_config.yml"),
+    TempSite.withSite(Map(
+      "_site_config.yml" ->
         """title: Unparsed Href
           |description: a space in an href stays internal
           |domain: link.test
           |author: Test
           |email: test@link.test
-          |""".stripMargin
-      )
-      Files.write(
-        File(dir, "index.html"),
+          |""".stripMargin,
+      "index.html" ->
         """<h1>Home</h1>
           |<p><a href="foo bar">Bad</a></p>
           |""".stripMargin
-      )
-      val target: File = File(dir, "_site")
-      Site(SiteOptions(
-        sourceDirectoryPath = dir.getAbsolutePath,
-        targetDirectoryNameOpt = Some(target.getAbsolutePath),
-        treatErrorsAsWarnings = true,
-        logLevel = Level.WARN
-      )).generate()
-      val page: String = Files.read(File(target, "index.html"))
+    )): (_, target) =>
+      val page: String = TempSite.htmlRaw(target, "index.html")
       val link: String = tagContaining(page, """href="foo bar"""")
       assert(link.contains("internal-link"), link)
       assert(link.contains("unresolved-link"), link)
-      val errors: String = Files.read(File(target, "errors.html"))
+      val errors: String = TempSite.htmlRaw(target, "errors.html")
       assert(errors.contains("unresolved"), errors)
       assert(errors.contains("foo bar"), errors)
       assert(!errors.contains("spurious external"), errors)
-    finally
-      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
   }
 
   private def tagContaining(html: String, needle: String): String =

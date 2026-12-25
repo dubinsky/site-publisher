@@ -1,12 +1,11 @@
 package org.podval.tools.publish.site
 
+import org.podval.tools.publish.TempSite
 import org.podval.tools.publish.page.Page
 import org.podval.tools.publish.path.Path
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
-import org.slf4j.event.Level
 import java.io.File
-import java.nio.file.{Files as NioFiles, Path as NioPath}
 
 final class HomeSpec extends AnyFunSuite:
   private def config(home: Option[String], lang: Option[String] = None): String =
@@ -24,26 +23,9 @@ final class HomeSpec extends AnyFunSuite:
     files: Map[String, String],
     lang: Option[String] = None
   )(body: (Site, File) => Unit): Unit =
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-home")
-    try
-      val dir: File = path.toFile
-      Files.write(File(dir, "_site_config.yml"), config(home, lang))
-      files.foreach: (relative, content) =>
-        Files.write(File(dir, relative), content)
-      val target: File = File(dir, "_site")
-      val site: Site = Site(SiteOptions(
-        sourceDirectoryPath = dir.getAbsolutePath,
-        targetDirectoryNameOpt = Some(target.getAbsolutePath),
-        treatErrorsAsWarnings = true,
-        logLevel = Level.WARN
-      ))
-      site.generate()
-      body(site, target)
-    finally
-      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
+    TempSite.withSite(files.updated("_site_config.yml", config(home, lang)))(body)
 
-  private def html(target: File, relative: String): String =
-    Files.read(File(target, relative)).replaceAll("\\s+", " ").replace("= ", "=")
+  private def html(target: File, relative: String): String = TempSite.html(target, relative)
 
   private def dataCitation(page: String): String =
     val key: String = """data-citation=""""

@@ -1,10 +1,10 @@
 package org.podval.tools.publish.site
 
+import org.podval.tools.publish.TempSite
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
 import org.slf4j.event.Level
 import java.io.File
-import java.nio.file.{Files as NioFiles, Path as NioPath}
 
 final class DailyNotesSpec extends AnyFunSuite:
   private val config: String =
@@ -16,9 +16,7 @@ final class DailyNotesSpec extends AnyFunSuite:
       |""".stripMargin
 
   private def withTempDir(body: File => Unit): Unit =
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-daily-notes")
-    try body(path.toFile)
-    finally NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
+    TempSite.withTempDirectory("site-publisher-daily-notes")(body)
 
   private def site(dir: File): Site =
     val target: File = File(dir, "_site")

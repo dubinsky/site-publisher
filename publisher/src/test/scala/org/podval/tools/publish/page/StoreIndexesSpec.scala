@@ -1,15 +1,14 @@
 package org.podval.tools.publish.page
 
+import org.podval.tools.publish.TempSite
 import org.podval.metadata.Language
 import org.podval.store.selector
 import org.podval.tools.publish.markup.{IndexLabel, StoreIndex, StoreListing}
 import org.podval.tools.publish.path.Path
-import org.podval.tools.publish.site.{CollectionAliases, Site, SiteOptions}
+import org.podval.tools.publish.site.{CollectionAliases, Site}
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
-import org.slf4j.event.Level
 import java.io.File
-import java.nio.file.{Files as NioFiles, Path as NioPath}
 
 final class StoreIndexesSpec extends AnyFunSuite:
   private val siteConfig: String =
@@ -27,22 +26,7 @@ final class StoreIndexesSpec extends AnyFunSuite:
       |""".stripMargin
 
   private def withSite(extra: Map[String, String] = Map.empty)(body: (Site, File) => Unit): Unit =
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-store-indexes")
-    try
-      val dir: File = path.toFile
-      (files ++ extra).foreach: (relative, content) =>
-        Files.write(File(dir, relative), content)
-      val target: File = File(dir, "_site")
-      val site: Site = Site(SiteOptions(
-        sourceDirectoryPath = dir.getAbsolutePath,
-        targetDirectoryNameOpt = Some(target.getAbsolutePath),
-        treatErrorsAsWarnings = true,
-        logLevel = Level.WARN
-      ))
-      site.generate()
-      body(site, target)
-    finally
-      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
+    TempSite.withSite((files ++ extra))(body)
 
   private val refConfig: String =
     """title: Ref Fixture
@@ -54,23 +38,10 @@ final class StoreIndexesSpec extends AnyFunSuite:
       |""".stripMargin
 
   private def openSite(written: Map[String, String])(body: Site => Unit): Unit =
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-store-ref")
-    try
-      val dir: File = path.toFile
-      written.foreach: (relative, content) =>
-        Files.write(File(dir, relative), content)
-      val site: Site = Site(SiteOptions(
-        sourceDirectoryPath = dir.getAbsolutePath,
-        targetDirectoryNameOpt = Some(File(dir, "_site").getAbsolutePath),
-        treatErrorsAsWarnings = true,
-        logLevel = Level.WARN
-      ))
+    TempSite.withDirectory(written): (site, _, _) =>
       body(site)
-    finally
-      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
 
-  private def html(target: File, relative: String): String =
-    Files.read(File(target, relative)).replaceAll("\\s+", " ").replace("= ", "=")
+  private def html(target: File, relative: String): String = TempSite.html(target, relative)
 
   private def badLabelItems(errors: String): Seq[String] =
     val start: Int = errors.indexOf("""id="bad-label"""")

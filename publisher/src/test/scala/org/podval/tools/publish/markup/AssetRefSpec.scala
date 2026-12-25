@@ -1,83 +1,59 @@
 package org.podval.tools.publish.markup
 
-import org.podval.tools.publish.site.{Site, SiteOptions}
-import org.podval.tools.publish.util.Files
+import org.podval.tools.publish.TempSite
+import org.podval.tools.publish.site.Site
 import org.podval.xml.XmlElement
 import org.scalatest.funsuite.AnyFunSuite
-import org.slf4j.event.Level
-import java.io.File
-import java.nio.file.{Files as NioFiles, Path as NioPath}
 
 final class AssetRefSpec extends AnyFunSuite:
+  private val files: Map[String, String] = Map(
+    "_site_config.yml" ->
+      """title: Asset Fixture
+        |description: AssetRef tests
+        |domain: asset.test
+        |author: Test
+        |email: test@asset.test
+        |""".stripMargin,
+    "pixel.svg" ->
+      """<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>""",
+    "assets/dot.svg" ->
+      """<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>""",
+    "index.md" ->
+      """---
+        |title: Home
+        |---
+        |![root](pixel.svg)
+        |![bust](pixel.svg?v=2)
+        |![frag](pixel.svg?v=2#x)
+        |""".stripMargin,
+    "nested/page.md" ->
+      """---
+        |title: Nested
+        |---
+        |Markdown path: ![local](pixel.svg)
+        |Wiki name: ![[pixel.svg]]
+        |Wiki path: ![[assets/dot.svg]]
+        |""".stripMargin,
+    "chunked.md" ->
+      """---
+        |title: Chunked
+        |chunk: true
+        |chunk-depth: 2
+        |---
+        |Preamble ![p](pixel.svg)
+        |
+        |## Alpha
+        |
+        |![a](pixel.svg)
+        |""".stripMargin
+  )
+
   private def withSite(body: Site => Unit): Unit =
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-assets")
-    try
-      val dir: File = path.toFile
-      Files.write(
-        File(dir, "_site_config.yml"),
-        """title: Asset Fixture
-          |description: AssetRef tests
-          |domain: asset.test
-          |author: Test
-          |email: test@asset.test
-          |""".stripMargin
-      )
-      Files.write(
-        File(dir, "pixel.svg"),
-        """<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>"""
-      )
-      Files.write(
-        File(dir, "assets/dot.svg"),
-        """<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>"""
-      )
-      Files.write(
-        File(dir, "index.md"),
-        """---
-          |title: Home
-          |---
-          |![root](pixel.svg)
-          |![bust](pixel.svg?v=2)
-          |![frag](pixel.svg?v=2#x)
-          |""".stripMargin
-      )
-      Files.write(
-        File(dir, "nested/page.md"),
-        """---
-          |title: Nested
-          |---
-          |Markdown path: ![local](pixel.svg)
-          |Wiki name: ![[pixel.svg]]
-          |Wiki path: ![[assets/dot.svg]]
-          |""".stripMargin
-      )
-      Files.write(
-        File(dir, "chunked.md"),
-        """---
-          |title: Chunked
-          |chunk: true
-          |chunk-depth: 2
-          |---
-          |Preamble ![p](pixel.svg)
-          |
-          |## Alpha
-          |
-          |![a](pixel.svg)
-          |""".stripMargin
-      )
-      val target: File = File(dir, "_site")
-      val site: Site = Site(SiteOptions(
-        sourceDirectoryPath = dir.getAbsolutePath,
-        targetDirectoryNameOpt = Some(target.getAbsolutePath),
-        treatErrorsAsWarnings = true,
-        logLevel = Level.WARN
-      ))
-      site.generate()
+    TempSite.withSite(files): (site, _) =>
       body(site)
-    finally
-      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
 
   private def html(site: Site, relative: String): String =
-    Files.read(File(site.targetDirectory, relative)).replaceAll("\\s+", " ").replace("= ", "=")
+    TempSite.html(site.targetDirectory, relative)
 
   test("markdown image src at site root is rewritten to /pixel.svg") {
     withSite: site =>

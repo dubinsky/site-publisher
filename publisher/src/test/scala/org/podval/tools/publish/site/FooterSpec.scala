@@ -1,11 +1,8 @@
 package org.podval.tools.publish.site
 
-import org.podval.tools.publish.util.Files
+import org.podval.tools.publish.TempSite
 import org.podval.xml.HtmlXmlWriterConfig
 import org.scalatest.funsuite.AnyFunSuite
-import org.slf4j.event.Level
-import java.io.File
-import java.nio.file.{Files as NioFiles, Path as NioPath}
 
 final class FooterSpec extends AnyFunSuite:
   private val siteConfig: String =
@@ -17,41 +14,21 @@ final class FooterSpec extends AnyFunSuite:
       |""".stripMargin
 
   private def withSite(extra: String)(check: Site => Unit): Unit =
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-footer")
-    try
-      val dir: File = path.toFile
-      Files.write(File(dir, "_site_config.yml"), siteConfig + extra)
-      val site: Site = Site(SiteOptions(
-        sourceDirectoryPath = dir.getAbsolutePath,
-        logLevel = Level.WARN
-      ))
+    TempSite.withDirectory(Map("_site_config.yml" -> (siteConfig + extra))): (site, _, _) =>
       check(site)
-    finally
-      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
 
   test("a generated page has no site footer") {
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-footer-page")
-    try
-      val dir: File = path.toFile
-      Files.write(File(dir, "_site_config.yml"), siteConfig)
-      Files.write(File(dir, "index.md"), "Home.\n")
-      val target: File = File(dir, "_site")
-      val site: Site = Site(SiteOptions(
-        sourceDirectoryPath = dir.getAbsolutePath,
-        targetDirectoryNameOpt = Some(target.getAbsolutePath),
-        treatErrorsAsWarnings = true,
-        logLevel = Level.WARN
-      ))
-      site.generate()
-      val html: String = Files.read(File(target, "index.html"))
+    TempSite.withSite(Map(
+      "_site_config.yml" -> siteConfig,
+      "index.md" -> "Home.\n"
+    )): (site, target) =>
+      val html: String = TempSite.htmlRaw(target, "index.html")
       assert(!html.contains("""class="site-footer""""), html)
       assert(!html.contains("footer-line"), html)
       assert(!html.contains("footer-author"), html)
       assert(!html.contains("mailto:ada@footer.test"), html)
       assert(!html.contains("social-media-list"), html)
       assert(site.license.isEmpty)
-    finally
-      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
   }
 
   test("license with a link is a head link") {

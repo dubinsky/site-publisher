@@ -2,12 +2,9 @@ package org.podval.tools.publish.page
 
 import org.apache.pdfbox.Loader
 import org.apache.pdfbox.text.PDFTextStripper
-import org.podval.tools.publish.site.{Site, SiteOptions}
-import org.podval.tools.publish.util.Files
+import org.podval.tools.publish.TempSite
 import org.scalatest.funsuite.AnyFunSuite
-import org.slf4j.event.Level
 import java.io.File
-import java.nio.file.{Files as NioFiles, Path as NioPath}
 
 final class PrintPdfSpec extends AnyFunSuite:
   private val siteConfig: String =
@@ -20,24 +17,11 @@ final class PrintPdfSpec extends AnyFunSuite:
       |""".stripMargin
 
   private def withSite(files: Map[String, String])(body: File => Unit): Unit =
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-print-pdf")
-    try
-      val dir: File = path.toFile
-      (files + ("_site_config.yml" -> siteConfig)).foreach: (relative, content) =>
-        Files.write(File(dir, relative), content)
-      val target: File = File(dir, "_site")
-      Site(SiteOptions(
-        sourceDirectoryPath = dir.getAbsolutePath,
-        targetDirectoryNameOpt = Some(target.getAbsolutePath),
-        treatErrorsAsWarnings = true,
-        logLevel = Level.WARN
-      )).generate()
+    TempSite.withSite(files.updated("_site_config.yml", siteConfig)): (_, target) =>
       body(target)
-    finally
-      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
 
   private def html(target: File, relative: String): String =
-    Files.read(File(target, relative))
+    TempSite.htmlRaw(target, relative)
 
   private def pdfText(target: File, relative: String): String =
     val pdf: File = File(target, relative)

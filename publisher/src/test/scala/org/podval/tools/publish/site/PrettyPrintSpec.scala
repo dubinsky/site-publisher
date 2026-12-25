@@ -1,5 +1,6 @@
 package org.podval.tools.publish.site
 
+import org.podval.tools.publish.TempSite
 import org.podval.tools.publish.markup.{AsciiDocMarkup, HtmlMarkup, MarkdownMarkup, Markup, TeiMarkup,
   TeiXmlWriterConfig, XmlMarkup}
 import org.podval.tools.publish.prose.SourceKind
@@ -18,16 +19,11 @@ final class PrettyPrintSpec extends AnyFunSuite:
       |""".stripMargin
 
   private def withSite(files: Map[String, String])(body: (Site, NioPath) => Unit): Unit =
-    val dir: NioPath = NioFiles.createTempDirectory("site-publisher-pretty")
-    try
-      (files + ("_site_config.yml" -> siteConfig)).foreach: (name, text) =>
-        val path: NioPath = dir.resolve(name)
-        Option(path.getParent).foreach(parent => NioFiles.createDirectories(parent))
-        NioFiles.writeString(path, text)
-      val site: Site = Site(SiteOptions(sourceDirectoryPath = dir.toString, prettyPrint = true))
-      body(site, dir)
-    finally
-      deleteTree(dir)
+    TempSite.withDirectory(
+      files.updated("_site_config.yml", siteConfig),
+      prettyPrint = true
+    ): (site, dir, _) =>
+      body(site, dir.toPath)
 
   private def deleteTree(dir: NioPath): Unit =
     if NioFiles.exists(dir) then
