@@ -180,7 +180,8 @@ dd > p:last-child {
 }
 
 .date-tip {
-    max-width: min(24em, calc(100vw - 1.5rem));
+    width: max-content;
+    max-width: calc(100vw - 1.5rem);
     overflow-x: auto;
     padding: 0.3em;
 }
@@ -208,13 +209,13 @@ dd > p:last-child {
 }
 
 @media screen and (max-width: 600px) {
-    .date-tip {
-        max-width: calc(100vw - 1.5rem);
+    .date-tip table {
+        font-size: 0.8em;
     }
 
     .date-tip th,
     .date-tip td {
-        padding-inline: 0.25em;
+        padding-inline: 0.2em;
     }
 }
 
