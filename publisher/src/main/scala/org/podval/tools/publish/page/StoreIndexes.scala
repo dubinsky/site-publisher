@@ -144,14 +144,15 @@ object StoreIndexes:
   )(
     collectionOf: A => Option[Page],
     titleOf: A => String,
+    tieOf: A => String,
     render: A => Xml.Element
   ): Seq[Xml.Element] =
     val grouped: Map[Option[Page], Seq[A]] = items.groupBy(collectionOf)
     val ordered: Seq[Page] = orderCollections(site, grouped.keys.flatten.toSeq)
     val groups: Seq[Xml.Element] = ordered.flatMap: collection =>
       grouped.get(Some(collection)).map: members =>
-        collectionGroup(collection, Seq(ul(PageOrder.sortByTitle(site, members, titleOf, titleOf).map(render))))
+        collectionGroup(collection, Seq(ul(PageOrder.sortByTitle(site, members, titleOf, tieOf).map(render))))
     val rest: Seq[Xml.Element] =
       grouped.get(None).toSeq.flatMap: members =>
-        PageOrder.sortByTitle(site, members, titleOf, titleOf).map(render)
+        PageOrder.sortByTitle(site, members, titleOf, tieOf).map(render)
     groups ++ rest

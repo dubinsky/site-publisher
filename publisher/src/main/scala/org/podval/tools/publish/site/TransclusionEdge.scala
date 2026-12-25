@@ -86,5 +86,6 @@ final class TransclusionEdges:
     StoreIndexes.groupedCollectionItems(page.site, hosts)(
       collectionOf = from => StoreIndexes.collectionOf(from),
       titleOf = _.title,
+      tieOf = PageOrder.fileId,
       render = from => li(from.ref())
     )
