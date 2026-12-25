@@ -718,6 +718,8 @@ The existing `[lang]` rules set both `direction` and `text-align`, and alignment
 `html[dir="ltr"]` and `html[dir="rtl"]` set both properties.
 Their specificity is higher than `[lang]`, so the chrome stays with the interface even when the document language would
 flip it.
+A `[lang]` element whose primary tag is `he` or `yi` is `1.1em`.
+A nested element with the same language inherits that size, so the bump is not applied twice.
 
 The copy is not in `Xml2Html`.
 That rewrite strips a reserved `lang`.
@@ -1773,6 +1775,10 @@ DocBook 4 (no namespace) and 5 (default `xmlns="http://docbook.org/ns/docbook"`)
 `link` is renamed to `a` without class `link` (that class is the section permalink).
 
 ### Footnotes
+
+Hover tips (`span.footnote-tip` and the other `Tip` spans, plus page-break and abbreviation tips) are `left: 0` on the
+marker. On a narrow viewport that box can extend past the edge. `siteSettings.js` shifts a visible absolute tip so it
+stays in the viewport. Jumping to `span.footnote` or back to `a.footnote-link` paints `:target` with `--highlight`.
 
 IR: stub `span.footnote-link` with `footnote-correlation-id`; body `span.footnote` with the same id.
 Harvest gathers every body, strips inner bodies from parent `nodes` (inner stubs stay), then strips bodies from the

@@ -9,6 +9,19 @@
     direction: rtl;
     text-align: right;
 }
+/* Noto Serif Hebrew sits smaller than Noto Serif at the same px size. Nested lang keeps the outer size. */
+[lang="he" i], [lang^="he-" i], [lang^="he_" i],
+[lang="yi" i], [lang^="yi-" i], [lang^="yi_" i] {
+    font-size: 1.1em;
+}
+[lang="he" i] [lang="he" i], [lang="he" i] [lang^="he-" i], [lang="he" i] [lang^="he_" i],
+[lang^="he-" i] [lang="he" i], [lang^="he-" i] [lang^="he-" i], [lang^="he-" i] [lang^="he_" i],
+[lang^="he_" i] [lang="he" i], [lang^="he_" i] [lang^="he-" i], [lang^="he_" i] [lang^="he_" i],
+[lang="yi" i] [lang="yi" i], [lang="yi" i] [lang^="yi-" i], [lang="yi" i] [lang^="yi_" i],
+[lang^="yi-" i] [lang="yi" i], [lang^="yi-" i] [lang^="yi-" i], [lang^="yi-" i] [lang^="yi_" i],
+[lang^="yi_" i] [lang="yi" i], [lang^="yi_" i] [lang^="yi-" i], [lang^="yi_" i] [lang^="yi_" i] {
+    font-size: inherit;
+}
 /* render Latin and some other scripts as ltr */
 [lang="en"], [lang="fr"], [lang="de"], [lang="it"], [lang="ru"], [lang="pl"], [lang="sv"], [lang="lt"], [lang="la"],
 [lang="ar-Latn" i], [lang^="ar-Latn-" i], [lang^="ar-Latn_" i], [lang^="ar_Latn" i],
@@ -30,11 +43,11 @@ html {
     font-size: var(--base-font-size);
 }
 
-/* The sticky offset is the two-row --header-height plus a 5px top border and a 1px bottom border.
+/* The sticky offset is --header-height plus a 2px top border and a 1px bottom border.
    A wrapped title can exceed the token. The offset stays on each fragment. scroll-padding on the
    page also lowers sticky table headers and the TOC rail. */
 [id] {
-    scroll-margin-top: calc(var(--header-height) + 6px + 0.75rem);
+    scroll-margin-top: calc(var(--header-height) + 3px + 0.75rem);
 }
 
 body, h1, h2, h3, h4, h5, h6, p, tei-p, blockquote, pre, hr, dl, dd, ol, ul, figure {
@@ -295,9 +308,9 @@ table {
         /* Above a positioned mark in a body cell (a date, a name). Below the site header. */
         z-index: 1;
         background-color: var(--table-header-bg-color);
-        /* Clear the sticky site header: the two-row --header-height plus the 5px top and 1px bottom borders.
+        /* Clear the sticky site header: --header-height plus the 2px top and 1px bottom borders.
            A wrapped title can exceed the token. */
-        top: calc(var(--header-height) + 6px);
+        top: calc(var(--header-height) + 3px);
     }
 
     @media screen and (max-width: 800px) {

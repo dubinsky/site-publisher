@@ -58,8 +58,8 @@ img.facsimile-aside-img:not([src]) {
     html.facsimile-aside:not(.facsimile-aside-off) div.facsimile-aside-frame {
         position: sticky;
         z-index: 1;
-        top: calc(var(--header-height) + 6px);
-        height: calc(100dvh - var(--header-height) - 6px - var(--spacing-unit) - var(--space-3));
+        top: calc(var(--header-height) + 3px);
+        height: calc(100dvh - var(--header-height) - 3px - var(--spacing-unit) - var(--space-3));
     }
 
     html.facsimile-aside:not(.facsimile-aside-off) .page-content > .wrapper:has(.toc) {
@@ -85,7 +85,7 @@ img.facsimile-aside-img:not([src]) {
        Same height as the frame. A transcluded copy stays inline. */
     html.facsimile-aside:not(.facsimile-aside-off) .page-body a.pb[data-facsimile-blank] {
         display: block;
-        min-height: calc(100dvh - var(--header-height) - 6px - var(--spacing-unit) - var(--space-3));
+        min-height: calc(100dvh - var(--header-height) - 3px - var(--spacing-unit) - var(--space-3));
         text-decoration: none;
     }
 
