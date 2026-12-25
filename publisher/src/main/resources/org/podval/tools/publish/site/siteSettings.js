@@ -171,6 +171,7 @@
   function resetTip(tip) {
     tip.style.left = "";
     tip.style.right = "";
+    tip.style.transform = "";
     tip.style.maxWidth = "";
   }
 
@@ -186,7 +187,7 @@
     var dx = 0;
     if (rect.right > window.innerWidth - pad) dx -= rect.right - (window.innerWidth - pad);
     if (rect.left + dx < pad) dx += pad - (rect.left + dx);
-    if (dx !== 0) tip.style.left = dx + "px";
+    if (dx !== 0) tip.style.transform = "translateX(" + dx + "px)";
   }
 
   function clampVisibleTips() {
