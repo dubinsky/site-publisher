@@ -17,7 +17,11 @@ object PageOrder:
     new Ordering[Page]:
       def compare(a: Page, b: Page): Int =
         val byName: Int = order.compare(nameOf(a), nameOf(b))
-        if byName != 0 then byName else fileId(a).compareTo(fileId(b))
+        if byName != 0 then byName
+        else
+          val byFile: Int = fileId(a).compareTo(fileId(b))
+          if byFile != 0 then byFile
+          else a.publishedPath.toString.compareTo(b.publishedPath.toString)
 
   def sortByTitle[A](site: Site, items: Seq[A], titleOf: A => String, tieOf: A => String): Seq[A] =
     val order: Collator = siteCollator(site)
