@@ -97,6 +97,8 @@ final class GraphSpec extends AnyFunSuite:
       assert(File(target, "assets/js/graph.js").isFile)
       val script: String = html(target, "assets/js/graph.js")
       assert(script.contains("fromTyping"), script)
+      assert(script.contains("export function buildElements"), script)
+      assert(script.contains(""""target-arrow-shape": "triangle""""), script)
       assert(script.contains("isContentEditable"), script)
       assert(script.contains("e.altKey || e.ctrlKey || e.metaKey || e.shiftKey"), script)
       assertGraphForms(page, "en", Seq(

@@ -1355,6 +1355,10 @@ When `_site_config.yml` has `graph.enabled: true`, generate writes `/graph.json`
 `/graph.html` is a pan/zoom map of canonical authored pages and the resolved internal links between them (Cytoscape.js,
 loaded only on that page).
 Click a vertex to open the page (`named-windows` targets apply when that option is on).
+Edges are directed from the linking page to the linked page.
+Up to 400 vertices each edge has an arrowhead, and a pair of pages that link to each other has two edges.
+Above 400 vertices the map is simplified like its layout: edges have no arrowhead, and opposite edges of one kind are drawn as one.
+An edge in `graph.json` whose source or target is not a vertex is skipped and reported in the browser console; the rest of the graph still shows.
 
 Vertices are authored pages with a source file: notes, posts, TEI documents, entities, stores, and entity-list catalogs.
 Aliases, chunks, facsimile viewers, PDFs, assets, and synthetics (`/errors`, `/tags`, `/posts`, …)
