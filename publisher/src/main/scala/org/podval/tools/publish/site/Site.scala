@@ -1,7 +1,7 @@
 package org.podval.tools.publish.site
 
 import org.podval.metadata.{Language, Term, TermCatalog}
-import org.podval.tools.publish.js.HeadContribution
+import org.podval.tools.publish.js.{GoogleFonts, HeadContribution}
 import org.podval.tools.publish.markup.{Apparatus, AsciiDocMarkup, Link, PageErrorKind, PageErrorReporter,
   TeiCalendar, Terms}
 import org.podval.tools.publish.path.{Href, LinkTarget, Path, UrlPath}
@@ -31,7 +31,7 @@ final class Site(options: SiteOptions) extends HeadContribution:
         List(link(rel := "stylesheet", href := UrlPath.encodePath(themeStylesheetPath.toString)))
       else
         Nil
-    main :: theme
+    GoogleFonts.links ++ (main :: theme)
 
   // In <head> so it runs even when later markup is ill-formed and swallows body scripts.
   override def headScripts: List[Xml.Element] =
