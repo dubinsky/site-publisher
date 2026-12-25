@@ -40,6 +40,10 @@ final class ChunkLinkSpec extends AnyFunSuite:
             |### Alpha One
             |
             |Nested leaf.
+            |
+            |## Index
+            |
+            |Index body.
             |""".stripMargin,
         "other.xml" ->
           """<entityLists>
@@ -93,6 +97,10 @@ final class ChunkLinkSpec extends AnyFunSuite:
       val toc: String = Files.read(tocFile).replaceAll("\\s+", " ").replace("= ", "=")
       assert(anchorHref(toc, "See the alpha section") == "Alpha.html#Alpha", toc)
       assert(anchorHref(toc, "See the nested section") == "Alpha-One.html#Alpha-One", toc)
+      assert(File(target, "book/Index-2.html").isFile, Option(File(target, "book").list()).map(_.mkString(", ")).getOrElse(""))
+      val tocPage: String = Files.read(tocFile).replaceAll("\\s+", " ")
+      assert(tocPage.contains("See the alpha section") || tocPage.contains("Alpha"), tocPage)
+      assert(!Files.read(tocFile).contains("Index body."), tocFile.getPath)
   }
 
   test("keepUnauthoredFragment intrapage link uses the root chunk") {

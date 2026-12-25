@@ -38,7 +38,7 @@ object MarkdownMarkup extends Markup(
       spans.reverse.foldLeft(content): (text, span) =>
         val (from, until) = span
         text.substring(0, from) + text.substring(until)
-    renderer.render(parser.parse(stripped))
+    renderer.render(parser.parse(MarkdownCite.protectEscapedAt(stripped)))
 
   override def xmlContent(content: String, sourceFile: File): String =
     parseAndRenderMarkdown(content)

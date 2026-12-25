@@ -13,6 +13,7 @@ object TeiDate:
   val julianName: String = "julian"
   val gregorianName: String = "gregorian"
   val julianCalendarRef: String = s"#${TeiCalendar.Julian.xmlId}"
+  val gregorianCalendarRef: String = s"#${TeiCalendar.Gregorian.xmlId}"
 
   private val tip: Tip = Tip("date")
   private object Converted extends XmlAttribute("data-calendars")
@@ -54,40 +55,46 @@ object TeiDate:
     if !element.isNamed("date") || element.get(Converted).isDefined then element
     else
       given Language.Spec = errorReporter.languageSpec
-      val value: DateValue =
-        val parsed: Temporal = temporal(element)
-        val julian: Boolean =
-          parsed match
-            case Temporal.Absent => false
-            case _ => sourceIsJulian(element, errorReporter)
-        DateValue(parsed, julian)
-      value.temporal match
+      val parsed: Temporal = temporal(element)
+      parsed match
         case Temporal.Absent =>
           element
-        case Temporal.Invalid(messages, _, ends) =>
-          val reported: Seq[String] =
-            if ends.isEmpty then messages
-            else
-              val calendarErrors: Seq[String] =
-                loadColumns(ends.map(endHover), value.sourceJulian) match
-                  case Left(errors) => errors
-                  case Right(_) => Seq.empty
-              messages ++ calendarErrors
-          reject(element, errorReporter, reported)
-        case Temporal.When(raw, precision) =>
-          val hovers: Seq[Hover] = precision match
-            case Precision.Day(_, _, _) =>
-              Seq(Hover(Messages.text("date.date"), "when", raw, precision, last = false))
-            case Precision.Year(_) | Precision.YearMonth(_, _) =>
-              Seq(
-                Hover(Messages.text("date.from"), "when", raw, precision, last = false),
-                Hover(Messages.text("date.to"), "when", raw, precision, last = true)
-              )
-          hoverTable(element, hovers, errorReporter, value.sourceJulian)
-        case Temporal.Range(start, end) =>
-          val hovers: Seq[Hover] = (start.toSeq ++ end.toSeq).map(endHover)
-          if hovers.isEmpty then element
-          else hoverTable(element, hovers, errorReporter, value.sourceJulian)
+        case _ =>
+          sourceCalendar(element, errorReporter) match
+            case Left(calendarError) =>
+              val messages: Seq[String] = parsed match
+                case Temporal.Invalid(temporalMessages, _, _) => temporalMessages :+ calendarError
+                case _ => Seq(calendarError)
+              reject(element, errorReporter, messages)
+            case Right(julian) =>
+              val value: DateValue = DateValue(parsed, julian)
+              value.temporal match
+                case Temporal.Absent =>
+                  element
+                case Temporal.Invalid(messages, _, ends) =>
+                  val reported: Seq[String] =
+                    if ends.isEmpty then messages
+                    else
+                      val calendarErrors: Seq[String] =
+                        loadColumns(ends.map(endHover), value.sourceJulian) match
+                          case Left(errors) => errors
+                          case Right(_) => Seq.empty
+                      messages ++ calendarErrors
+                  reject(element, errorReporter, reported)
+                case Temporal.When(raw, precision) =>
+                  val hovers: Seq[Hover] = precision match
+                    case Precision.Day(_, _, _) =>
+                      Seq(Hover(Messages.text("date.date"), "when", raw, precision, last = false))
+                    case Precision.Year(_) | Precision.YearMonth(_, _) =>
+                      Seq(
+                        Hover(Messages.text("date.from"), "when", raw, precision, last = false),
+                        Hover(Messages.text("date.to"), "when", raw, precision, last = true)
+                      )
+                  hoverTable(element, hovers, errorReporter, value.sourceJulian)
+                case Temporal.Range(start, end) =>
+                  val hovers: Seq[Hover] = (start.toSeq ++ end.toSeq).map(endHover)
+                  if hovers.isEmpty then element
+                  else hoverTable(element, hovers, errorReporter, value.sourceJulian)
 
   private def reject(
     element: Xml.Element,
@@ -103,10 +110,16 @@ object TeiDate:
       element.getNonEmpty(name).orElse(element.getNonEmpty(name.toLowerCase)).map(value => name -> value)
     )
 
-  private def sourceIsJulian(element: Xml.Element, errorReporter: PageErrorReporter): Boolean =
+  private def sourceCalendar(
+    element: Xml.Element,
+    errorReporter: PageErrorReporter
+  ): Either[String, Boolean] =
     element.getNonEmpty("calendar") match
-      case Some(calendar) => calendar == julianCalendarRef
-      case None => errorReporter.teiDefaultCalendarIsJulian
+      case None => Right(errorReporter.teiDefaultCalendarIsJulian)
+      case Some(calendar) if calendar == julianCalendarRef => Right(true)
+      case Some(calendar) if calendar == gregorianCalendarRef => Right(false)
+      case Some(other) =>
+        Left(s"Unknown @calendar '$other' (expected $julianCalendarRef or $gregorianCalendarRef)")
 
   private def schematronErrors(values: Map[String, String]): Seq[String] =
     val endOrder: Seq[String] = Seq("notBefore", "notAfter", "from", "to")
@@ -146,10 +159,14 @@ object TeiDate:
           val messages: Seq[String] = parsed.collect { case Left(message) => message }
           val bounds: Seq[Bound] = parsed.collect { case Right(bound) => bound }
           if messages.nonEmpty then Temporal.Invalid(messages, None, bounds)
-          else Temporal.Range(
-            start = bounds.find(bound => !bound.role.isEnd),
-            end = bounds.find(_.role.isEnd)
-          )
+          else
+            val start: Option[Bound] = bounds.find(bound => !bound.role.isEnd)
+            val end: Option[Bound] = bounds.find(_.role.isEnd)
+            (start, end) match
+              case (Some(from), Some(to)) if reversed(from, to) =>
+                Temporal.Invalid(Seq(reversedMessage(from, to)), None, Nil)
+              case _ =>
+                Temporal.Range(start, end)
 
   private final case class Hover(
     header: String,
@@ -255,19 +272,70 @@ object TeiDate:
 
   private def parseValue(name: String, raw: String): Either[String, Precision] =
     if raw.contains("..") then Left(s"`..` is not a W3C temporal value ($name=$raw)")
+    else parseTemporal(raw) match
+      case Right(precision) => Right(precision)
+      case Left(ParseFail.TooFew) => Left(s"Too few dashes in '$name': $raw")
+      case Left(ParseFail.TooMany) => Left(s"Too many dashes in '$name': $raw")
+      case Left(ParseFail.NotDate) => Left(s"Not a date ($name=$raw)")
+
+  private enum ParseFail:
+    case TooFew, TooMany, NotDate
+
+  /** W3C date: optional leading `-`, year of at least four digits, optional `-MM` and `-DD`,
+    * optional `T` time on a full day. Time is ignored after the day is read. Timezone is rejected. */
+  private def parseTemporal(raw: String): Either[ParseFail, Precision] =
+    val bce: Boolean = raw.startsWith("-")
+    val body: String = if bce then raw.drop(1) else raw
+    if body.isEmpty then Left(ParseFail.NotDate)
     else
+      val tAt: Int = body.indexOf('T')
+      val datePart: String = if tAt < 0 then body else body.take(tAt)
+      val timePart: String = if tAt < 0 then "" else body.drop(tAt)
       // limit -1 keeps a trailing empty piece; the default split would drop it and accept `1800-11-`.
-      val parts: Seq[String] = raw.split("-", -1).toSeq
-      if parts.isEmpty || parts.exists(_.isEmpty) then Left(s"Too few dashes in '$name': $raw")
+      val parts: Seq[String] = datePart.split("-", -1).toSeq
+      if parts.isEmpty || parts.exists(_.isEmpty) then Left(ParseFail.TooFew)
+      else if parts.length > 3 then Left(ParseFail.TooMany)
+      else if !yearField(parts.head) then Left(ParseFail.NotDate)
+      else if parts.drop(1).exists(part => !twoDigits(part)) then Left(ParseFail.NotDate)
+      else if timePart.nonEmpty && (parts.length != 3 || !validTime(timePart)) then Left(ParseFail.NotDate)
       else
-        try
-          parts match
-            case Seq(year) => Right(Precision.Year(year.toInt))
-            case Seq(year, month) => Right(Precision.YearMonth(year.toInt, month.toInt))
-            case Seq(year, month, day) =>
-              Right(Precision.Day(year.toInt, month.toInt, day.toInt))
-            case _ => Left(s"Too many dashes in '$name': $raw")
-        catch case _: NumberFormatException => Left(s"Not a date ($name=$raw)")
+        val year: Int = if bce then -parts.head.toInt else parts.head.toInt
+        parts match
+          case Seq(_) => Right(Precision.Year(year))
+          case Seq(_, month) => Right(Precision.YearMonth(year, month.toInt))
+          case Seq(_, month, day) => Right(Precision.Day(year, month.toInt, day.toInt))
+          case _ => Left(ParseFail.NotDate)
+
+  private def yearField(text: String): Boolean =
+    text.length >= 4 && text.forall(_.isDigit)
+
+  private def twoDigits(text: String): Boolean =
+    text.length == 2 && text.forall(_.isDigit)
+
+  private def validTime(time: String): Boolean =
+    if !time.startsWith("T") then false
+    else
+      val rest: String = time.drop(1)
+      val (clock, fraction) = rest.span(_ != '.')
+      val parts: Seq[String] = clock.split(":", -1).toSeq
+      val clockOk: Boolean =
+        (parts.length == 2 || parts.length == 3) && parts.forall(twoDigits)
+      val fractionOk: Boolean =
+        fraction.isEmpty || (fraction.length > 1 && fraction.drop(1).forall(_.isDigit))
+      clockOk && fractionOk
+
+  private def reversed(start: Bound, end: Bound): Boolean =
+    yearOf(end.precision) < yearOf(start.precision) ||
+      (yearOf(end.precision) == yearOf(start.precision) && endBeforeStart(start.precision, end.precision))
+
+  private def reversedMessage(start: Bound, end: Bound): String =
+    s"Date range is reversed (${roleName(start.role)}=${start.raw}, ${roleName(end.role)}=${end.raw})"
+
+  private def roleName(role: Role): String = role match
+    case Role.From => "from"
+    case Role.NotBefore => "notBefore"
+    case Role.To => "to"
+    case Role.NotAfter => "notAfter"
 
   /** One place a date occupies in a year. Month `0` means the date names no month.
     * `groupsDay` is true only for one exact day, so a range does not join that day's line. */

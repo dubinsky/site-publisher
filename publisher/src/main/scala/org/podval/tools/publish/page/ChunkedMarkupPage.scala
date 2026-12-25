@@ -65,6 +65,7 @@ final class ChunkedMarkupPage(
 
 object ChunkedMarkupPage:
   def chunks(toc: Toc, page: FullMarkupPage): Seq[ChunkedMarkupPage] =
+    val stems: Map[String, String] = fileStems(toc, page.chunkDepth)
     val root: ChunkedMarkupPage = ChunkedMarkupPage(
       page,
       sectionId = None,
@@ -72,12 +73,12 @@ object ChunkedMarkupPage:
       name = DirectoryPage.fileName
     )
     val rest: Seq[ChunkedMarkupPage] =
-      for section <- toc.flatten if section.depth == page.chunkDepth - 2 || section.depth == page.chunkDepth - 1
+      for section <- chunkSections(toc, page.chunkDepth)
       yield ChunkedMarkupPage(
         page,
         sectionId = Some(section.id),
         isTerminal = section.depth == page.chunkDepth - 1,
-        name = section.id
+        name = stems(section.id)
       )
     root +: rest
 
@@ -91,5 +92,20 @@ object ChunkedMarkupPage:
     case Some(sectionId) =>
       var section: Section = toc.getSection(sectionId)
       while section.depth > chunkDepth - 1 do section = section.parent.get
-      s"${section.id}.${HtmlMarkup.extension}"
+      s"${fileStems(toc, chunkDepth)(section.id)}.${HtmlMarkup.extension}"
+
+  private def chunkSections(toc: Toc, chunkDepth: Int): Seq[Section] =
+    toc.flatten.filter(section => section.depth == chunkDepth - 2 || section.depth == chunkDepth - 1)
+
+  // `index` is the TOC chunk. A section id that matches it, ignoring case, gets a suffixed file stem.
+  private def fileStems(toc: Toc, chunkDepth: Int): Map[String, String] =
+    chunkSections(toc, chunkDepth).foldLeft((Set(DirectoryPage.fileName.toLowerCase), Map.empty[String, String])):
+      case ((used, stems), section) =>
+        val stem: String = unusedIgnoreCase(section.id, used)
+        (used + stem.toLowerCase, stems + (section.id -> stem))
+    ._2
+
+  private def unusedIgnoreCase(base: String, used: Set[String]): String =
+    if !used.contains(base.toLowerCase) then base
+    else Iterator.from(2).map(n => s"$base-$n").dropWhile(name => used.contains(name.toLowerCase)).next()
 

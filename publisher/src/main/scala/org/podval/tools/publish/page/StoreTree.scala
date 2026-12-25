@@ -187,7 +187,7 @@ object StoreTree:
       case list: EntityListPage =>
         Seq(
           list.spec.id -> Language.English.toSpec,
-          list.spec.title -> Language.Russian.toSpec
+          list.spec.title -> list.site.languageSpec
         )
       case _ =>
         val fileName: String = page.sourcePath.map(_.fileName).getOrElse(page.titleFromPath)

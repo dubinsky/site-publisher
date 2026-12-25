@@ -4,6 +4,62 @@ import org.podval.xml.{Xml, XmlElement}
 import scala.annotation.tailrec
 
 object MarkdownCite:
+  /** FlexMark turns `\@` into `@`. Keep the escaped `@` out of citation scanning. */
+  private[markup] val escapedAt: String = "\uE000"
+
+  def protectEscapedAt(source: String): String =
+    val result: StringBuilder = new StringBuilder(source.length)
+    var i: Int = 0
+    var fence: String = ""
+    while i < source.length do
+      val lineStart: Boolean = i == 0 || source.charAt(i - 1) == '\n'
+      if fence.isEmpty && lineStart && (source.startsWith("```", i) || source.startsWith("~~~", i)) then
+        fence = if source.startsWith("```", i) then "```" else "~~~"
+        result.append(source.charAt(i))
+        i += 1
+      else if fence.nonEmpty && lineStart && source.startsWith(fence, i) then
+        fence = ""
+        result.append(source.charAt(i))
+        i += 1
+      else if fence.nonEmpty then
+        result.append(source.charAt(i))
+        i += 1
+      else if source.charAt(i) == '`' then
+        val ticks: Int = tickRun(source, i)
+        val close: Int = closingTicks(source, i + ticks, ticks)
+        if close < 0 then
+          result.append(source.charAt(i))
+          i += 1
+        else
+          result.append(source.substring(i, close + ticks))
+          i = close + ticks
+      else if source.charAt(i) == '\\' && i + 1 < source.length && source.charAt(i + 1) == '@' && !escapedSlash(source, i) then
+        result.append(escapedAt)
+        i += 2
+      else
+        result.append(source.charAt(i))
+        i += 1
+    result.toString
+
+  private def tickRun(source: String, from: Int): Int =
+    source.substring(from).takeWhile(_ == '`').length
+
+  private def closingTicks(source: String, from: Int, ticks: Int): Int =
+    var i: Int = from
+    var found: Int = -1
+    while i < source.length && found < 0 do
+      if source.charAt(i) == '`' && tickRun(source, i) == ticks then found = i
+      else i += 1
+    found
+
+  private def escapedSlash(source: String, at: Int): Boolean =
+    var n: Int = 0
+    var i: Int = at - 1
+    while i >= 0 && source.charAt(i) == '\\' do
+      n += 1
+      i -= 1
+    n % 2 == 1
+
   def convertElement(element: Xml.Element): Xml.Element =
     // Lookup stops at code, so a cite created here would drop the text and the warning.
     if isVerbatim(element) then element
@@ -39,9 +95,9 @@ object MarkdownCite:
         else if narrative == -1 || nextBracket <= narrative then
           (nextBracket, if text.startsWith("[-@", nextBracket) then Kind.Suppress else Kind.Parenthetical)
         else (narrative, Kind.Narrative)
-      if start == -1 then result ++ Seq(Xml.text(text))
+      if start == -1 then result ++ Seq(Xml.text(restoreEscapedAt(text)))
       else
-        val before: String = text.substring(0, start)
+        val before: String = restoreEscapedAt(text.substring(0, start))
         val (cite, after) = kind match
           case Kind.Narrative =>
             val keyEnd: Int = keyEndIndex(text, start + 1)
@@ -49,7 +105,7 @@ object MarkdownCite:
             (Citation.cite(Citation.Mode.Narrative, Seq(Citation.Item(key))), text.substring(keyEnd))
           case Kind.Parenthetical | Kind.Suppress =>
             val close: Int = text.indexOf(']', start)
-            if close == -1 then (Xml.text(text.substring(start)), "")
+            if close == -1 then (Xml.text(restoreEscapedAt(text.substring(start))), "")
             else
               val inner: String = text.substring(start + 1, close)
               val mode: Citation.Mode =
@@ -61,6 +117,9 @@ object MarkdownCite:
           result ++ Option.when(before.nonEmpty)(Xml.text(before)).toSeq ++ Seq(cite),
           after
         )
+
+  private def restoreEscapedAt(text: String): String =
+    text.replace(escapedAt, "@")
 
   private enum Kind derives CanEqual:
     case Parenthetical, Narrative, Suppress

@@ -39,12 +39,18 @@ object ProsePrettyPrint:
               if file.exists then absolute.toRealPath() else absolute
             catch case _: java.io.IOException =>
               file.getAbsoluteFile.toPath
-          visit(file, prose, home, root)
+          visit(file, prose, home, root, named = true)
         .exists(identity)
         if skipped then 1 else 0
 
   /** @return true when a considered file was skipped. */
-  private def visit(file: File, options: ProseOptions, home: NioPath, root: NioPath): Boolean =
+  private def visit(
+    file: File,
+    options: ProseOptions,
+    home: NioPath,
+    root: NioPath,
+    named: Boolean
+  ): Boolean =
     if !file.exists then
       skip(file.getPath, "unreadable")
       true
@@ -60,26 +66,30 @@ object ProsePrettyPrint:
     else if file.isDirectory then
       // Name order, so a skipped sibling can sort before a file the walk must still reflow.
       Files.list(file).sortBy(_.getName).foldLeft(false): (skipped, child) =>
-        val childSkipped: Boolean = visit(child, options, home, root)
+        val childSkipped: Boolean = visit(child, options, home, root, named = false)
         skipped || childSkipped
     else
       val extension: Option[String] = Files.nameAndExtension(file.getName)._2
       SourceKind.classify[Nothing](extension) match
         case SourceKind.Prose(prose) =>
-          formatFile(file, options, prose)
+          formatFile(file, options, prose, named)
         case _ =>
-          skip(file.getPath, "not-prose")
-          true
+          if named then
+            skip(file.getPath, "not-prose")
+            true
+          else false
 
-  private def formatFile(file: File, options: ProseOptions, prose: ProseFormatter): Boolean =
+  private def formatFile(file: File, options: ProseOptions, prose: ProseFormatter, named: Boolean): Boolean =
     val ready: PrettyPrint.Prepared = PrettyPrint.prepared(file)
     ready.pass match
       case FrontMatterFence.Pass.BadUtf8 =>
         skip(file.getPath, "bad-utf8")
         true
       case FrontMatterFence.Pass.Asset =>
-        skip(file.getPath, "asset")
-        true
+        if named then
+          skip(file.getPath, "asset")
+          true
+        else false
       case FrontMatterFence.Pass.Format =>
         val text: String =
           ready.markup.getOrElse(throw IllegalStateException("Defect: format pass has no text"))

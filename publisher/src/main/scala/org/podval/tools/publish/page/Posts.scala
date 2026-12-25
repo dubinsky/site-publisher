@@ -15,9 +15,13 @@ final case class PostName(date: LocalDate, title: Option[String])
 object PostName:
   def parse(stem: String): Either[String, PostName] =
     if stem.length < 10 then Left("Date is too short")
-    else localDate(stem.take(10).trim).map: date =>
-      val title: Option[String] = if stem.length > 11 then Some(stem.drop(11).trim) else None
-      PostName(date, title)
+    else localDate(stem.take(10).trim).flatMap: date =>
+      val rest: String = stem.drop(10)
+      if rest.isEmpty then Right(PostName(date, None))
+      else if !rest.startsWith("-") then Left("Date must be followed by '-' or the end of the name")
+      else
+        val title: String = rest.drop(1).trim
+        Right(PostName(date, Option.when(title.nonEmpty)(title)))
 
 private def localDate(text: String): Either[String, LocalDate] =
   try Right(LocalDate.parse(text))

@@ -103,7 +103,7 @@ final class ProsePrettyPrintSpec extends AnyFunSuite:
       // `note.xml` sorts before `page.md`, so a walk that stopped at the first skip would leave the page unwritten.
       Files.writeString(dir.resolve("note.xml"), xml)
       Files.writeString(dir.resolve("page.md"), "Hello world. Next.\n")
-      assert(ProsePrettyPrint.run(Array(dir.toString)) == 1)
+      assert(ProsePrettyPrint.run(Array(dir.toString)) == 0)
       assert(Files.readString(dir.resolve("page.md")).contains("Hello world.\nNext."))
       assert(Files.readString(dir.resolve("note.xml")) == xml)
   }
@@ -114,7 +114,7 @@ final class ProsePrettyPrintSpec extends AnyFunSuite:
       Files.writeString(dir.resolve("note.md"), "Hello world. Next.\n")
       Files.writeString(dir.resolve("note.yml"), "asset: true\n")
       Files.writeString(dir.resolve("other.md"), "Hello world. Next.\n")
-      assert(ProsePrettyPrint.run(Array(dir.toString)) == 1)
+      assert(ProsePrettyPrint.run(Array(dir.toString)) == 0)
       assert(Files.readString(dir.resolve("note.md")) == "Hello world. Next.\n")
       assert(Files.readString(dir.resolve("other.md")).contains("Hello world.\nNext."))
   }
@@ -139,6 +139,25 @@ final class ProsePrettyPrintSpec extends AnyFunSuite:
         assert(Files.readString(dir.resolve("inside.md")).contains("Hello world.\nNext."))
     finally
       delete(outside)
+  }
+
+  test("a symlink stays a symlink and keeps its mode") {
+    withDir: dir =>
+      val target: Path = dir.resolve("note.md")
+      val link: Path = dir.resolve("link.md")
+      Files.writeString(target, "Hello world. Next.\n")
+      val mode = Files.getPosixFilePermissions(target)
+      Files.setPosixFilePermissions(target, java.nio.file.attribute.PosixFilePermissions.fromString("rw-r-----"))
+      Files.createSymbolicLink(link, target.getFileName)
+      assert(ProsePrettyPrint.run(Array(link.toString)) == 0)
+      assert(Files.isSymbolicLink(link))
+      assert(Files.readString(target).contains("Hello world.\nNext."))
+      assert(
+        Files.getPosixFilePermissions(target).equals(
+          java.nio.file.attribute.PosixFilePermissions.fromString("rw-r-----")
+        )
+      )
+      Files.setPosixFilePermissions(target, mode)
   }
 
   test("a named text file and an asset sidecar fail") {

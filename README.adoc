@@ -44,6 +44,10 @@ It does not reformat HTML.
 XML ignores both flags.
 `--pretty-print` together with `--serve` is an error.
 `bin/pretty-print` reflows Markdown and AsciiDoc paths and does not need `_site_config.yml`.
+A directory walk formats prose files and ignores other files.
+Exit code 1 is a skipped prose file, such as bad UTF-8.
+A named non-prose file still exits 1.
+A symlink is left in place; the referent is rewritten and keeps its mode.
 It uses the extensions declared on those `Markup` instances.
 Fences, tables, headings, front matter, and AsciiDoc attributes are left as written.
 `--log-level` defaults to `INFO`.
@@ -256,7 +260,7 @@ facsimiles-url: https://storage.googleapis.com/facsimiles.alter-rebbe.org/
 ----
 
 Optional `tei-default-calendar` is `julian` or `gregorian` (default `gregorian`).
-TEI `date/@when` numbers are in that calendar unless the element has `calendar="#julian"`.
+TEI `date/@when` numbers are in that calendar unless the element has `calendar="#julian"` or `calendar="#gregorian"`.
 See <<tei-dates>>.
 
 ----
@@ -1052,7 +1056,10 @@ Collection **Страницы** links to `pb` ids in the transcription (`#p{n}`)
 
 A TEI `<date>` with `@when`, `@from`, `@to`, `@notBefore`, or `@notAfter` gets a hover table.
 `..` in any of those attributes is `InvalidDate`, and the element is left as authored.
-Each value is `YYYY`, `YYYY-MM`, or `YYYY-MM-DD`.
+Each value is `YYYY`, `YYYY-MM`, or `YYYY-MM-DD`, with an optional leading `-` for a BCE year
+and an optional `T` time on a full day.
+Month and day are two digits.
+A timezone is `InvalidDate`.
 Month names follow the site `lang`.
 The column headers stay English.
 
@@ -1085,7 +1092,9 @@ These combinations are `InvalidDate`, and the element is left as authored:
 
 The numbers are Gregorian unless the element has `calendar="#julian"`, or `_site_config.yml` has
 `tei-default-calendar: julian` and `@calendar` is omitted.
-Any other `@calendar` value is Gregorian.
+`calendar="#gregorian"` reads the numbers as Gregorian.
+Any other `@calendar` value is `InvalidDate`, and the element is left as authored.
+A range whose end is before its start is also `InvalidDate`.
 This disagrees with the TEI Guidelines: the attributes are not rewritten to Gregorian; `@calendar` selects how the
 numbers are read, and it still describes the prose.
 
@@ -1236,6 +1245,8 @@ has no href.
 A page is a blog post in one of three ways:
 
 - A file in `_posts/` or `_drafts/` named `YYYY-MM-DD-title` is published at `/YYYY/MM/DD/title.html`.
+  The date must be followed by `-` and a title.
+  A name such as `YYYY-MM-DDTitle` is a file-name error.
 - Front matter `post: true` keeps the file path and adds a Refresh page at `/YYYY/MM/DD/{file name}.html`.
   `date` is required.
   `post-title` replaces the file name in that path.
@@ -1948,6 +1959,8 @@ AsciiDoc:: no `asciidoctor-bibliography` gem.
 ----
 - `cite:[knuth79]`, `cite:[knuth79, p. 12]`, `cite:[knuth79, lamport94]` — parenthetical
 - `cite:knuth79[]`, `cite:knuth79[p. 12]` — same, standard inline-macro form
+- `\cite:[knuth79]` — literal text
+- `cite:smith[p. 3\]]` — locator may contain `]`
 - `citenp:[lamport94]` — narrative (author in the sentence)
 - `bibliography::[]` — list placeholder (otherwise the list is appended)
 ----
@@ -1967,6 +1980,7 @@ Markdown:: Pandoc citation syntax (no extra FlexMark extension).
 ----
 - `[@knuth79]`, `[@knuth79, p. 12]`, `[@knuth79; @lamport94]` — parenthetical
 - `@knuth79` — narrative (`me@host.com` is left as an email)
+- `\@handle` — literal `@handle`, not a citation
 - `@hand` inside inline code, or the same in a fenced block, is not a citation
 - `[-@lamport94]` — suppress author
 - `:::bibliography` — list placeholder

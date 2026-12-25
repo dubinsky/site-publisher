@@ -314,6 +314,8 @@ final class PageScanSpec extends AnyFunSuite:
     PostName.parse("2020-10-23-hello") match
       case Right(PostName(date, Some("hello"))) => assert(date.isEqual(day))
       case other => fail(other.toString)
+    assert(PostName.parse("2026-03-29Title").isLeft)
+    assert(PostName.parse("2026-03-29x").isLeft)
   }
 
   test("an unparseable post stem records the parse failure on the errors page") {
