@@ -45,6 +45,8 @@ object Logging:
       case Level.TRACE => LogBackLevel.TRACE
     )
 
+  // Note: attempt to remove duplication by returning the encoder from the if expression
+  // run into `java.lang.ClassNotFoundException: net.logstash.logback.encoder.LogstashEncoder`...
   private def useEncoder(
     loggerContext: LoggerContext,
     encoder: Encoder[ILoggingEvent],
