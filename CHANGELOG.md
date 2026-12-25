@@ -69,6 +69,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   reported on the host page.
 - A missing-page facsimile mark drops `aria-current` when the reader moves on.
 - `/` on the graph page focuses graph search only when the reader is not typing
+- A TEI `handNote` hover tip collapses whitespace. An AsciiDoc footnote body does not keep the space after the leading `.`. A transcluded SVG `url(#id)` reference (`clip-path`, `mask`, `filter`, `fill`, `stroke`, markers) follows the prefixed id, so two transcluded place maps keep separate clip paths.
   in another field.
 - The generator rejects a missing source directory, an extra positional argument,
   and an unknown `--` flag.

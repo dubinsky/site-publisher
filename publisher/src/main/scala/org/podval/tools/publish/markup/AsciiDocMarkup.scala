@@ -451,7 +451,7 @@ object AsciiDocMarkup extends Markup(
 
         body.head.asText.foreach: text => 
           if text.startsWith(".") then
-            body = Xml.text(text.drop(1)) +: body.tail
+            body = Xml.text(text.drop(1).stripLeading) +: body.tail
 
         Footnote.body(
           correlationId,

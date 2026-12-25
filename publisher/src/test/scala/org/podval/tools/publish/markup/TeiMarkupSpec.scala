@@ -1550,6 +1550,13 @@ final class TeiMarkupSpec extends AnyFunSuite:
     assert(!dumped.contains("""tei-class="hand-tip""""), dumped)
   }
 
+  test("handNote whitespace is normalized in the tip text") {
+    val hands: Map[String, TeiHand.Hand] = TeiHand.collect(parse(
+      "<handNote xml:id=\"pencilHand\" medium=\"pencil\">\n    записано\n      карандашом   </handNote>"
+    ))
+    assert(hands("pencilHand").text == "записано карандашом")
+  }
+
   test("hand tip wrap is not repeated on a second convert") {
     val hands: Map[String, TeiHand.Hand] = TeiHand.collect(parse(
       """<handNote xml:id="pencilHand" medium="pencil">записано карандашом</handNote>"""

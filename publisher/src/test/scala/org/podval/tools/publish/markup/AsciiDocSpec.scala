@@ -123,6 +123,15 @@ final class AsciiDocSpec extends AnyFunSuite:
     assert(!render(stripped).contains("""id="footnotes""""), render(stripped))
   }
 
+  test("a footnote body has no leading space") {
+    val xml: Xml.Element = process("See this footnote:[A note.]\n")
+    val bodies: Seq[Xml.Element] = xml.gather(element =>
+      Option.when(Footnote.isBody(element))(element)
+    ).toSeq
+    assert(bodies.size == 1, render(xml))
+    assert(bodies.head.getText.startsWith("A note."), render(xml))
+  }
+
   test("footnote:fn[] reuses one body for two links") {
     val xml: Xml.Element = process(
       """See this footnote:fn[Same note.] later footnote:fn[].
