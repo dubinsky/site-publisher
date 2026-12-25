@@ -1,13 +1,10 @@
 package org.podval.tools.publish.page
 
+import org.podval.tools.publish.TempSite
 import org.podval.tools.publish.markup.{CategoryTarget, FrontMatter, PageErrorKind}
 import org.podval.tools.publish.prose.{AsciiDocProse, FrontMatterFence, MarkdownProse, PrettyPrint, ProseFailure,
   ProseOptions}
-import org.podval.tools.publish.site.{Site, SiteOptions}
 import org.scalatest.funsuite.AnyFunSuite
-import org.slf4j.event.Level
-import java.io.File
-import java.nio.file.{Files as NioFiles, Path as NioPath}
 import java.time.LocalDate
 
 final class FrontMatterSpec extends AnyFunSuite:
@@ -259,24 +256,14 @@ final class FrontMatterSpec extends AnyFunSuite:
         |author: A
         |email: a@fence.test
         |""".stripMargin
-    val dir: NioPath = NioFiles.createTempDirectory("front-matter-load")
-    try
-      def write(name: String, text: String): Unit =
-        val path: NioPath = dir.resolve(name)
-        Option(path.getParent).foreach(parent => NioFiles.createDirectories(parent))
-        NioFiles.writeString(path, text)
-      write("_site_config.yml", config)
-      write("index.md", "Home.\n")
-      write("toml.md", "+++\ntitle = \"T\"\n+++\nHello from toml.\n")
-      write("open-toml.md", "+++\ntitle\nHello from open toml.\n")
-      write("cr.md", "Hello from crlf.\r\n")
-      write("open.md", "---\ntitle: Hidden\nVisible sentence stays.\n")
-      val site: Site = Site(SiteOptions(
-        sourceDirectoryPath = dir.toFile.getAbsolutePath,
-        targetDirectoryNameOpt = Some(File(dir.toFile, "_site").getAbsolutePath),
-        treatErrorsAsWarnings = true,
-        logLevel = Level.WARN
-      ))
+    TempSite.withDirectory(Map(
+      "_site_config.yml" -> config,
+      "index.md" -> "Home.\n",
+      "toml.md" -> "+++\ntitle = \"T\"\n+++\nHello from toml.\n",
+      "open-toml.md" -> "+++\ntitle\nHello from open toml.\n",
+      "cr.md" -> "Hello from crlf.\r\n",
+      "open.md" -> "---\ntitle: Hidden\nVisible sentence stays.\n"
+    )): (site, _, _) =>
       site.pages.load()
 
       def markup(stem: String): MarkupPage =
@@ -298,7 +285,4 @@ final class FrontMatterSpec extends AnyFunSuite:
       refused("open-toml", "unclosed-front-matter")
       refused("open", "unclosed-front-matter")
       refused("cr", "crlf")
-    finally
-      if NioFiles.exists(dir) then
-        NioFiles.walk(dir).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete)
   }

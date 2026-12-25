@@ -1,14 +1,11 @@
 package org.podval.tools.publish.markup
 
+import org.podval.tools.publish.TempSite
 import org.podval.tools.publish.page.Page
-import org.podval.tools.publish.site.{Site, SiteOptions}
-import org.podval.tools.publish.util.Files
+import org.podval.tools.publish.site.Site
 import org.podval.xml.{HtmlXmlWriterConfig, Xml, XmlAttribute, XmlElement}
 import org.scalatest.funsuite.AnyFunSuite
 import zio.blocks.chunk.Chunk
-import org.slf4j.event.Level
-import java.io.File
-import java.nio.file.{Files as NioFiles, Path as NioPath}
 
 final class WikiLinkSpec extends AnyFunSuite:
   private def render(element: Xml.Element): String =
@@ -189,50 +186,31 @@ final class WikiLinkSpec extends AnyFunSuite:
   }
 
   private def withSite(body: Site => Unit): Unit =
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-wiki-link")
-    try
-      val dir: File = path.toFile
-      Files.write(
-        File(dir, "_site_config.yml"),
+    TempSite.withSite(Map(
+      "_site_config.yml" ->
         """title: Wiki Link Fixture
           |description: WikiLink resolve tests
           |domain: wiki-link.test
           |author: Test
           |email: test@wiki-link.test
-          |""".stripMargin
-      )
-      Files.write(
-        File(dir, "index.md"),
+          |""".stripMargin,
+      "index.md" ->
         """---
           |title: Home
           |---
           |Home.
-          |""".stripMargin
-      )
-      Files.write(
-        File(dir, "notes.md"),
+          |""".stripMargin,
+      "notes.md" ->
         """---
           |title: Notes Title
           |---
           |Notes.
-          |""".stripMargin
-      )
-      Files.write(
-        File(dir, "decoy.md"),
+          |""".stripMargin,
+      "decoy.md" ->
         """---
           |title: Visible Label
           |---
           |Decoy.
           |""".stripMargin
-      )
-      val target: File = File(dir, "_site")
-      val site: Site = Site(SiteOptions(
-        sourceDirectoryPath = dir.getAbsolutePath,
-        targetDirectoryNameOpt = Some(target.getAbsolutePath),
-        treatErrorsAsWarnings = true,
-        logLevel = Level.WARN
-      ))
-      site.generate()
+    )): (site, _) =>
       body(site)
-    finally
-      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))

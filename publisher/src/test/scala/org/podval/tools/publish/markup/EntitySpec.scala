@@ -1,15 +1,12 @@
 package org.podval.tools.publish.markup
 
+import org.podval.tools.publish.TempSite
 import org.eclipse.jgit.api.{Git as JGit}
 import org.eclipse.jgit.lib.PersonIdent
 import org.podval.tools.publish.page.{ResolvedLink, Page, StoreTree}
-import org.podval.tools.publish.path.Path
-import org.podval.tools.publish.site.{Site, SiteOptions}
-import org.podval.tools.publish.util.Files
+import org.podval.tools.publish.site.Site
 import org.scalatest.funsuite.AnyFunSuite
-import org.slf4j.event.Level
 import java.io.File
-import java.nio.file.{Files as NioFiles, Path as NioPath}
 
 final class EntitySpec extends AnyFunSuite:
   private def resolve(ref: String, kind: Option[EntityKind], from: Page): Option[ResolvedLink] =
@@ -85,30 +82,12 @@ final class EntitySpec extends AnyFunSuite:
   private def withSite(
     extra: Map[String, String] = Map.empty
   )(body: (Site, File) => Unit): Unit =
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-entities")
-    try
-      val dir: File = path.toFile
-      (defaultFiles ++ extra).foreach: (relative, content) =>
-        Files.write(File(dir, relative), content)
-      val target: File = File(dir, "_site")
-      val site: Site = Site(SiteOptions(
-        sourceDirectoryPath = dir.getAbsolutePath,
-        targetDirectoryNameOpt = Some(target.getAbsolutePath),
-        treatErrorsAsWarnings = true,
-        logLevel = Level.WARN
-      ))
-      site.generate()
-      body(site, target)
-    finally
-      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
+    TempSite.withSite((defaultFiles ++ extra))(body)
 
   private def pageNamed(site: Site, name: String): Page =
     site.pages.pages.find(page => page.title == name || page.titleFromPath == name).get
 
-  private def html(target: File, relative: String): String =
-    val file: File = File(target, relative)
-    assert(file.isFile, s"missing $relative under $target")
-    Files.read(file).replaceAll("\\s+", " ").replace("= ", "=")
+  private def html(target: File, relative: String): String = TempSite.html(target, relative)
 
   test("resolves entity refs by kind and filename") {
     withSite(): (site, target) =>
@@ -379,23 +358,16 @@ final class EntitySpec extends AnyFunSuite:
   }
 
   test("stamped TEI ptr targets the build HEAD when origin is GitHub") {
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-tei-ptr")
-    try
-      val dir: File = path.toFile
-      val jgit: JGit = JGit.init().setDirectory(dir).call()
-      try
-        val config = jgit.getRepository.getConfig
-        config.setString("remote", "origin", "url", "git@github.com:owner/repo.git")
-        config.save()
-        Files.write(File(dir, "_site_config.yml"),
+    TempSite.withSite(
+      Map(
+        "_site_config.yml" ->
           """title: Ptr Fixture
             |description: TEI ptr
             |domain: ptr.test
             |author: Test
             |email: test@ptr.test
-            |""".stripMargin
-        )
-        Files.write(File(dir, "doc.xml"),
+            |""".stripMargin,
+        "doc.xml" ->
           """<TEI xmlns="http://www.tei-c.org/ns/1.0">
             |  <teiHeader>
             |    <fileDesc><titleStmt><title>One</title></titleStmt></fileDesc>
@@ -403,20 +375,19 @@ final class EntitySpec extends AnyFunSuite:
             |  <text><body><p>hello</p></body></text>
             |</TEI>
             |""".stripMargin
-        )
-        val ident: PersonIdent = PersonIdent("Test", "test@ptr.test")
-        jgit.add().addFilepattern(".").call()
-        jgit.commit().setMessage("init").setAuthor(ident).setCommitter(ident).setSign(false).call()
-      finally
-        jgit.close()
-      val target: File = File(dir, "_site")
-      val site: Site = Site(SiteOptions(
-        sourceDirectoryPath = dir.getAbsolutePath,
-        targetDirectoryNameOpt = Some(target.getAbsolutePath),
-        treatErrorsAsWarnings = true,
-        logLevel = Level.WARN
-      ))
-      site.generate()
+      ),
+      prepare = dir =>
+        val jgit: JGit = JGit.init().setDirectory(dir).call()
+        try
+          val config = jgit.getRepository.getConfig
+          config.setString("remote", "origin", "url", "git@github.com:owner/repo.git")
+          config.save()
+          val ident: PersonIdent = PersonIdent("Test", "test@ptr.test")
+          jgit.add().addFilepattern(".").call()
+          jgit.commit().setMessage("init").setAuthor(ident).setCommitter(ident).setSign(false).call()
+        finally
+          jgit.close()
+    ): (site, target) =>
       val head = site.git.head.get
       val doc: Page = site.pages.pages.find(_.publishedPath.toString == "/doc.html").get
       val source = doc.sourcePath.get
@@ -434,8 +405,6 @@ final class EntitySpec extends AnyFunSuite:
       val stmt: String = tei.substring(stmtAt, stmtEnd)
       assert(stmt.contains(s"""when="${site.publishedWhen(head.time)}""""), stmt)
       assert(!stmt.contains("<hash"), stmt)
-    finally
-      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
   }
 
   test("document header omits a line whose value is empty") {

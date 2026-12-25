@@ -1,12 +1,11 @@
 package org.podval.tools.publish.page
 
+import org.podval.tools.publish.TempSite
 import org.podval.tools.publish.markup.PageErrorKind
-import org.podval.tools.publish.site.{Site, SiteOptions}
+import org.podval.tools.publish.site.Site
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
-import org.slf4j.event.Level
 import java.io.File
-import java.nio.file.{Files as NioFiles, Path as NioPath}
 
 final class StoreCycleSpec extends AnyFunSuite:
   private val config: String =
@@ -24,21 +23,8 @@ final class StoreCycleSpec extends AnyFunSuite:
       |""".stripMargin
 
   private def siteIn(files: Map[String, String], warnings: Boolean)(body: (Site, File) => Unit): Unit =
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-store-cycle")
-    try
-      val dir: File = path.toFile
-      files.foreach: (relative, content) =>
-        Files.write(File(dir, relative), content)
-      val target: File = File(dir, "_site")
-      val site: Site = Site(SiteOptions(
-        sourceDirectoryPath = dir.getAbsolutePath,
-        targetDirectoryNameOpt = Some(target.getAbsolutePath),
-        treatErrorsAsWarnings = warnings,
-        logLevel = Level.WARN
-      ))
+    TempSite.withDirectory(files, treatErrorsAsWarnings = warnings): (site, _, target) =>
       body(site, target)
-    finally
-      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
 
   private def once(text: String, needle: String): Unit =
     val at: Int = text.indexOf(needle)

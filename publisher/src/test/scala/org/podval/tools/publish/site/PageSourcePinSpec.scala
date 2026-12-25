@@ -1,11 +1,9 @@
 package org.podval.tools.publish.site
 
+import org.podval.tools.publish.TempSite
 import org.podval.tools.publish.page.{MarkupPage, PageContent, PageSource}
-import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
-import org.slf4j.event.Level
 import java.io.File
-import java.nio.file.{Files as NioFiles, Path as NioPath}
 
 final class PageSourcePinSpec extends AnyFunSuite:
   private val siteConfig: String =
@@ -46,27 +44,12 @@ final class PageSourcePinSpec extends AnyFunSuite:
   )
 
   private def withSite(files: Map[String, String], generate: Boolean)(body: (Site, File) => Unit): Unit =
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-pin")
-    try
-      val dir: File = path.toFile
-      files.foreach: (relative, content) =>
-        Files.write(File(dir, relative), content)
-      val target: File = File(dir, "_site")
-      val site: Site = Site(SiteOptions(
-        sourceDirectoryPath = dir.getAbsolutePath,
-        targetDirectoryNameOpt = Some(target.getAbsolutePath),
-        treatErrorsAsWarnings = true,
-        logLevel = Level.WARN
-      ))
-      if generate then site.generate() else site.pages.load()
+    if generate then TempSite.withSite(files)(body)
+    else TempSite.withDirectory(files): (site, _, target) =>
+      site.pages.load()
       body(site, target)
-    finally
-      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
 
-  private def html(target: File, relative: String): String =
-    val file: File = File(target, relative)
-    assert(file.isFile, s"missing $relative under $target")
-    Files.read(file).replaceAll("\\s+", " ").replace("= ", "=")
+  private def html(target: File, relative: String): String = TempSite.html(target, relative)
 
   test("pin keeps an already cached content") {
     withSite(indexFiles, generate = false): (site, _) =>

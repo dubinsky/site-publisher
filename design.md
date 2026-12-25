@@ -1414,6 +1414,7 @@ Any other fence language stays code.
 
 `query` is the page-level Search language, parsed by `SearchQuery`.
 `search.js` carries the same grammar for the box on `/search`.
+A shared query table drives both `SearchQuerySpec` and a Node check of `parseQuery` and `matchRecord`.
 A hit is a page.
 `line:`, `section:`, `block:`, a property query, and a regular expression stay ordinary words.
 A blank fence is no matches (`p.query-empty`).

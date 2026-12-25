@@ -1,5 +1,6 @@
 package org.podval.tools.publish.site
 
+import org.podval.tools.publish.TempSite
 import org.apache.pdfbox.Loader
 import org.apache.pdfbox.text.PDFTextStripper
 import org.podval.tools.publish.page.{PdfNamedDestinations, StoreAxis}
@@ -8,7 +9,6 @@ import org.scalatest.BeforeAndAfterAll
 import org.scalatest.funsuite.AnyFunSuite
 import org.slf4j.event.Level
 import java.io.File
-import java.nio.file.{Files as NioFiles, Path as NioPath}
 
 final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
   private val repositoryRoot: File =
@@ -137,30 +137,14 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     readerSite(files)(site => body(site.targetDirectory))
 
   private def readerSite(files: Map[String, String])(body: Site => Unit): Unit =
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-reader")
-    try
-      val dir: File = path.toFile
-      files.foreach: (relative, content) =>
-        Files.write(File(dir, relative), content)
-      val target: File = File(dir, "_site")
-      val site: Site = Site(SiteOptions(
-        sourceDirectoryPath = dir.getAbsolutePath,
-        targetDirectoryNameOpt = Some(target.getAbsolutePath),
-        treatErrorsAsWarnings = true,
-        logLevel = Level.WARN
-      ))
-      site.generate()
+    TempSite.withSite(files): (site, _) =>
       body(site)
-    finally
-      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
 
   private def occurrences(haystack: String, needle: String): Int =
     haystack.split(java.util.regex.Pattern.quote(needle), -1).length - 1
 
   private def readerHtml(target: File, relative: String): String =
-    val file: File = File(target, relative)
-    assert(file.isFile, s"missing $relative under $target")
-    Files.read(file).replaceAll("\\s+", " ").replace("= ", "=")
+    TempSite.html(target, relative)
 
   private def assertExpansions(page: String): Unit =
     val tag: String = tagAt(page, """id="setting-abbr-expand"""")
@@ -2222,36 +2206,19 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
       assert(home.contains("""id="setting-glossary-expand""""), home)
   }
 
-  private def withFaviconDir(body: File => Unit): Unit =
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-favicon")
-    try body(path.toFile)
-    finally NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
-
-  private def faviconSite(dir: File): Site =
-    val target: File = File(dir, "_site")
-    Site(SiteOptions(
-      sourceDirectoryPath = dir.getAbsolutePath,
-      targetDirectoryNameOpt = Some(target.getAbsolutePath),
-      treatErrorsAsWarnings = true,
-      logLevel = Level.WARN
-    ))
-
   test("favicon.ico is an icon link on the home page") {
-    withFaviconDir: dir =>
-      Files.write(File(dir, "_site_config.yml"), readerConfig + "favicon: favicon.ico\n")
-      Files.write(File(dir, "index.md"), "Home.\n")
-      val built: Site = faviconSite(dir)
-      built.generate()
-      val home: String = Files.read(File(built.targetDirectory, "index.html"))
+    TempSite.withSite(Map(
+      "_site_config.yml" -> (readerConfig + "favicon: favicon.ico\n"),
+      "index.md" -> "Home.\n"
+    )): (built, _) =>
+      val home: String = TempSite.htmlRaw(built.targetDirectory, "index.html")
       assert(home.contains("""<link rel="icon" href="/favicon.ico" type="image/x-icon"/>"""), home)
   }
 
   test("a bad favicon throws from the Site constructor") {
-    withFaviconDir: dir =>
-      Files.write(File(dir, "_site_config.yml"), readerConfig + "favicon: notes.txt\n")
-      val error: IllegalArgumentException = intercept[IllegalArgumentException] {
-        faviconSite(dir)
-      }
-      assert(error.getMessage.contains("favicon is not an image: notes.txt"), error.getMessage)
-      assert(!File(dir, "_site/index.html").exists)
+    val error: IllegalArgumentException = intercept[IllegalArgumentException]:
+      TempSite.withDirectory(Map(
+        "_site_config.yml" -> (readerConfig + "favicon: notes.txt\n")
+      ))((_, _, _) => ())
+    assert(error.getMessage.contains("favicon is not an image: notes.txt"), error.getMessage)
   }

@@ -1,14 +1,13 @@
 package org.podval.tools.publish.markup
 
+import org.podval.tools.publish.TempSite
 import org.podval.store.selector
 import org.podval.tools.publish.page.{DirectoryPage, EntityListPage, Page, StoreTree}
 import org.podval.tools.publish.path.Path
-import org.podval.tools.publish.site.{CollectionAliases, Site, SiteOptions}
+import org.podval.tools.publish.site.{CollectionAliases, Site}
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
-import org.slf4j.event.Level
 import java.io.File
-import java.nio.file.{Files as NioFiles, Path as NioPath}
 
 final class EntityListsSpec extends AnyFunSuite:
   private val siteConfig: String =
@@ -78,27 +77,9 @@ final class EntityListsSpec extends AnyFunSuite:
   private def withSite(
     extra: Map[String, String] = Map.empty
   )(body: (Site, File) => Unit): Unit =
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-entity-lists")
-    try
-      val dir: File = path.toFile
-      (defaultFiles ++ extra).foreach: (relative, content) =>
-        Files.write(File(dir, relative), content)
-      val target: File = File(dir, "_site")
-      val site: Site = Site(SiteOptions(
-        sourceDirectoryPath = dir.getAbsolutePath,
-        targetDirectoryNameOpt = Some(target.getAbsolutePath),
-        treatErrorsAsWarnings = true,
-        logLevel = Level.WARN
-      ))
-      site.generate()
-      body(site, target)
-    finally
-      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
+    TempSite.withSite((defaultFiles ++ extra))(body)
 
-  private def html(target: File, relative: String): String =
-    val file: File = File(target, relative)
-    assert(file.isFile, s"missing $relative under $target")
-    Files.read(file).replaceAll("\\s+", " ").replace("= ", "=")
+  private def html(target: File, relative: String): String = TempSite.html(target, relative)
 
   private def dataCitation(page: String): String =
     val key: String = """data-citation=""""

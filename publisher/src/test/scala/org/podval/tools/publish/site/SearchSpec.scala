@@ -2,11 +2,10 @@ package org.podval.tools.publish.site
 
 import org.podval.tools.publish.page.SearchKind
 import org.podval.tools.publish.path.Path
-import org.podval.tools.publish.util.{Files, Json}
+import org.podval.tools.publish.TempSite
+import org.podval.tools.publish.util.Json
 import org.scalatest.funsuite.AnyFunSuite
-import org.slf4j.event.Level
 import java.io.File
-import java.nio.file.{Files as NioFiles, Path as NioPath}
 
 final class SearchSpec extends AnyFunSuite:
   private def tei(date: String, body: String): String =
@@ -198,27 +197,10 @@ final class SearchSpec extends AnyFunSuite:
       |""".stripMargin
 
   private def withSite(files: Map[String, String])(body: (Site, File) => Unit): Unit =
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-search")
-    try
-      val dir: File = path.toFile
-      files.foreach: (relative, content) =>
-        Files.write(File(dir, relative), content)
-      val target: File = File(dir, "_site")
-      val site: Site = Site(SiteOptions(
-        sourceDirectoryPath = dir.getAbsolutePath,
-        targetDirectoryNameOpt = Some(target.getAbsolutePath),
-        treatErrorsAsWarnings = true,
-        logLevel = Level.WARN
-      ))
-      site.generate()
-      body(site, target)
-    finally
-      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
+    TempSite.withSite(files)(body)
 
   private def read(target: File, relative: String): String =
-    val file: File = File(target, relative)
-    assert(file.isFile, s"missing $relative under $target")
-    Files.read(file)
+    TempSite.htmlRaw(target, relative)
 
   private def record(json: String, href: String): String =
     val needle: String = s""""href":${Json.string(href)}"""

@@ -1,76 +1,61 @@
 package org.podval.tools.publish.markup
 
+import org.podval.tools.publish.TempSite
 import org.podval.tools.publish.page.{MarkupPage, PageSource}
-import org.podval.tools.publish.site.{Site, SiteOptions}
+import org.podval.tools.publish.site.Site
 import org.podval.tools.publish.util.Files
 import org.podval.xml.{HtmlXmlWriterConfig, Xml}
 import org.scalatest.funsuite.AnyFunSuite
-import org.slf4j.event.Level
 import java.io.File
-import java.nio.file.{Files as NioFiles, Path as NioPath}
 
 final class ChunkLinkSpec extends AnyFunSuite:
+  private val files: Map[String, String] = Map(
+    "_site_config.yml" ->
+      """title: Chunk Link Fixture
+        |description: section chunk hrefs
+        |domain: chunk.test
+        |author: Test
+        |email: test@chunk.test
+        |""".stripMargin,
+    "index.md" -> "Home.\n",
+    "book.md" ->
+      """---
+        |title: Book
+        |chunk: true
+        |chunk-depth: 2
+        |---
+        |[See the alpha section](#Alpha)
+        |
+        |[See the nested section](#Alpha-One)
+        |
+        |## Alpha
+        |
+        |Alpha body.
+        |
+        |### Alpha One
+        |
+        |Nested leaf.
+        |
+        |## Index
+        |
+        |Index body.
+        |""".stripMargin,
+    "other.xml" ->
+      """<entityLists>
+        |  <title>Other</title>
+        |  <listPlace n="cities"><title>Cities</title></listPlace>
+        |</entityLists>
+        |""".stripMargin,
+    "other/cities.md" -> "[Kept fragment](#not-authored)\n",
+    "other/Rome.xml" ->
+      """<place>
+        |  <placeName>Rome</placeName>
+        |</place>
+        |""".stripMargin
+  )
+
   private def withSite(body: (Site, File) => Unit): Unit =
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-chunk-links")
-    try
-      val dir: File = path.toFile
-      val files: Map[String, String] = Map(
-        "_site_config.yml" ->
-          """title: Chunk Link Fixture
-            |description: section chunk hrefs
-            |domain: chunk.test
-            |author: Test
-            |email: test@chunk.test
-            |""".stripMargin,
-        "index.md" -> "Home.\n",
-        "book.md" ->
-          """---
-            |title: Book
-            |chunk: true
-            |chunk-depth: 2
-            |---
-            |[See the alpha section](#Alpha)
-            |
-            |[See the nested section](#Alpha-One)
-            |
-            |## Alpha
-            |
-            |Alpha body.
-            |
-            |### Alpha One
-            |
-            |Nested leaf.
-            |
-            |## Index
-            |
-            |Index body.
-            |""".stripMargin,
-        "other.xml" ->
-          """<entityLists>
-            |  <title>Other</title>
-            |  <listPlace n="cities"><title>Cities</title></listPlace>
-            |</entityLists>
-            |""".stripMargin,
-        "other/cities.md" -> "[Kept fragment](#not-authored)\n",
-        "other/Rome.xml" ->
-          """<place>
-            |  <placeName>Rome</placeName>
-            |</place>
-            |""".stripMargin
-      )
-      files.foreach: (relative, content) =>
-        Files.write(File(dir, relative), content)
-      val target: File = File(dir, "_site")
-      val site: Site = Site(SiteOptions(
-        sourceDirectoryPath = dir.getAbsolutePath,
-        targetDirectoryNameOpt = Some(target.getAbsolutePath),
-        treatErrorsAsWarnings = true,
-        logLevel = Level.WARN
-      ))
-      site.generate()
-      body(site, target)
-    finally
-      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
+    TempSite.withSite(files)(body)
 
   private def anchorHref(page: String, text: String): String =
     val at: Int = page.indexOf(text)

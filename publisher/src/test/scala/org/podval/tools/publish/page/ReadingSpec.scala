@@ -1,14 +1,12 @@
 package org.podval.tools.publish.page
 
+import org.podval.tools.publish.TempSite
 import org.podval.metadata.Language
 import org.podval.tools.publish.path.{FileName, Path}
-import org.podval.tools.publish.site.{CollectionAliases, Site, SiteOptions}
-import org.podval.tools.publish.util.Files
+import org.podval.tools.publish.site.{CollectionAliases, Site}
 import org.scalatest.funsuite.AnyFunSuite
-import org.slf4j.event.Level
 import java.io.File
 import java.nio.charset.StandardCharsets
-import java.nio.file.{Files as NioFiles, Path as NioPath}
 
 final class ReadingSpec extends AnyFunSuite:
   test("splitLang does not treat +reg as a language") {
@@ -188,32 +186,12 @@ final class ReadingSpec extends AnyFunSuite:
   )
 
   private def withSite(body: (Site, File) => Unit): Unit =
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-reading")
-    try
-      val dir: File = path.toFile
-      files.foreach: (relative, content) =>
-        Files.write(File(dir, relative), content)
-      val target: File = File(dir, "_site")
-      val site: Site = Site(SiteOptions(
-        sourceDirectoryPath = dir.getAbsolutePath,
-        targetDirectoryNameOpt = Some(target.getAbsolutePath),
-        treatErrorsAsWarnings = true,
-        logLevel = Level.WARN
-      ))
-      site.generate()
-      body(site, target)
-    finally
-      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
+    TempSite.withSite(files)(body)
 
-  private def html(target: File, relative: String): String =
-    val file: File = File(target, relative)
-    assert(file.isFile, s"missing $relative under $target")
-    Files.read(file).replaceAll("\\s+", " ").replace("= ", "=")
+  private def html(target: File, relative: String): String = TempSite.html(target, relative)
 
   private def raw(target: File, relative: String): String =
-    val file: File = File(target, relative)
-    assert(file.isFile, s"missing $relative under $target")
-    Files.read(file)
+    TempSite.htmlRaw(target, relative)
 
   private def bySource(site: Site, source: String): MarkupPage =
     val found: Option[Page] = site.pages.pages.find(_.sourcePath.exists(_.toString == source))
@@ -476,19 +454,4 @@ final class ReadingSpec extends AnyFunSuite:
   }
 
   private def withSources(sources: Map[String, String])(body: (Site, File) => Unit): Unit =
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-suffix")
-    try
-      val dir: File = path.toFile
-      sources.foreach: (relative, content) =>
-        Files.write(File(dir, relative), content)
-      val target: File = File(dir, "_site")
-      val site: Site = Site(SiteOptions(
-        sourceDirectoryPath = dir.getAbsolutePath,
-        targetDirectoryNameOpt = Some(target.getAbsolutePath),
-        treatErrorsAsWarnings = true,
-        logLevel = Level.WARN
-      ))
-      site.generate()
-      body(site, target)
-    finally
-      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
+    TempSite.withSite(sources)(body)

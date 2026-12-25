@@ -1,13 +1,13 @@
 package org.podval.tools.publish.site
 
+import org.podval.tools.publish.TempSite
 import org.podval.tools.publish.markup.PageErrorKind
 import org.podval.tools.publish.page.{Page, PostName}
 import org.podval.tools.publish.path.Path
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
-import org.slf4j.event.Level
 import java.io.File
-import java.nio.file.{Files as NioFiles, Path as NioPath}
+import java.nio.file.{Files as NioFiles}
 import java.time.LocalDate
 
 final class PageScanSpec extends AnyFunSuite:
@@ -43,27 +43,9 @@ final class PageScanSpec extends AnyFunSuite:
   )
 
   private def withSite(body: (Site, File) => Unit): Unit =
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-scan")
-    try
-      val dir: File = path.toFile
-      files.foreach: (relative, content) =>
-        Files.write(File(dir, relative), content)
-      val target: File = File(dir, "_site")
-      val site: Site = Site(SiteOptions(
-        sourceDirectoryPath = dir.getAbsolutePath,
-        targetDirectoryNameOpt = Some(target.getAbsolutePath),
-        treatErrorsAsWarnings = true,
-        logLevel = Level.WARN
-      ))
-      site.generate()
-      body(site, target)
-    finally
-      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
+    TempSite.withSite(files)(body)
 
-  private def html(target: File, relative: String): String =
-    val file: File = File(target, relative)
-    assert(file.isFile, s"missing $relative under $target")
-    Files.read(file).replaceAll("\\s+", " ").replace("= ", "=")
+  private def html(target: File, relative: String): String = TempSite.html(target, relative)
 
   private def sources(site: Site): Seq[String] =
     site.pages.pages.flatMap(_.sourcePath.map(_.toString))
@@ -137,61 +119,53 @@ final class PageScanSpec extends AnyFunSuite:
   }
 
   test("scan order is by file name, not directory listing order") {
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-scan-order")
-    try
-      val dir: File = path.toFile
-      Files.write(
-        File(dir, "_site_config.yml"),
-        """title: Scan Order
-          |description: deterministic scan
-          |domain: scan-order.test
-          |author: Test
-          |email: test@scan-order.test
-          |lang: en
-          |""".stripMargin
-      )
-      Files.write(File(dir, "index.md"), "Home.\n")
-      // Create the later name first. The walk must still visit `alpha` before `zeta`.
-      Files.write(
-        File(dir, "zeta.md"),
-        """---
-          |permalink: /same
-          |---
-          |FROM-ZETA
-          |""".stripMargin
-      )
-      Files.write(
-        File(dir, "alpha.md"),
-        """---
-          |permalink: /same
-          |---
-          |FROM-ALPHA
-          |""".stripMargin
-      )
-      Files.write(
-        File(dir, "_posts/2026-06-01-zeta.md"),
-        """---
-          |date: 2026-06-01
-          |---
-          |POST-ZETA
-          |""".stripMargin
-      )
-      Files.write(
-        File(dir, "_posts/2026-06-01-alpha.md"),
-        """---
-          |date: 2026-06-01
-          |---
-          |POST-ALPHA
-          |""".stripMargin
-      )
-      val target: File = File(dir, "_site")
-      val site: Site = Site(SiteOptions(
-        sourceDirectoryPath = dir.getAbsolutePath,
-        targetDirectoryNameOpt = Some(target.getAbsolutePath),
-        treatErrorsAsWarnings = true,
-        logLevel = Level.WARN
-      ))
-      site.generate()
+    TempSite.withSite(
+      Map(
+        "_site_config.yml" ->
+          """title: Scan Order
+            |description: deterministic scan
+            |domain: scan-order.test
+            |author: Test
+            |email: test@scan-order.test
+            |lang: en
+            |""".stripMargin,
+        "index.md" -> "Home.\n"
+      ),
+      prepare = dir =>
+        // Create the later name first. The walk must still visit `alpha` before `zeta`.
+        Files.write(
+          File(dir, "zeta.md"),
+          """---
+            |permalink: /same
+            |---
+            |FROM-ZETA
+            |""".stripMargin
+        )
+        Files.write(
+          File(dir, "alpha.md"),
+          """---
+            |permalink: /same
+            |---
+            |FROM-ALPHA
+            |""".stripMargin
+        )
+        Files.write(
+          File(dir, "_posts/2026-06-01-zeta.md"),
+          """---
+            |date: 2026-06-01
+            |---
+            |POST-ZETA
+            |""".stripMargin
+        )
+        Files.write(
+          File(dir, "_posts/2026-06-01-alpha.md"),
+          """---
+            |date: 2026-06-01
+            |---
+            |POST-ALPHA
+            |""".stripMargin
+        )
+    ): (site, target) =>
       val errors: String = html(target, "errors.html")
       assert(errors.contains("Duplicates for the path /same.html"), errors)
       val alias = site.pages.pages.find(_.path == Path("same").html).get
@@ -202,8 +176,6 @@ final class PageScanSpec extends AnyFunSuite:
       assert(alphaAt >= 0 && zetaAt >= 0, posts)
       // `Posts.posts` reverses the stable date sort, so the later name lists first.
       assert(zetaAt < alphaAt, posts)
-    finally
-      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
   }
 
   test("a second file at an occupied path does not replace the page") {
@@ -216,28 +188,19 @@ final class PageScanSpec extends AnyFunSuite:
   }
 
   test("non-UTF-8 markup records not UTF-8 once and still writes the site") {
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-bad-utf8")
-    try
-      val dir: File = path.toFile
-      Files.write(
-        File(dir, "_site_config.yml"),
-        """title: Bad UTF-8
-          |description: D
-          |domain: utf8.test
-          |author: A
-          |email: a@utf8.test
-          |""".stripMargin
-      )
-      Files.write(File(dir, "index.md"), "Home stays.\n")
-      NioFiles.write(File(dir, "bad.md").toPath, Array[Byte](0xff.toByte, 0xfe.toByte))
-      val target: File = File(dir, "_site")
-      val site: Site = Site(SiteOptions(
-        sourceDirectoryPath = dir.getAbsolutePath,
-        targetDirectoryNameOpt = Some(target.getAbsolutePath),
-        treatErrorsAsWarnings = true,
-        logLevel = Level.WARN
-      ))
-      site.generate()
+    TempSite.withSite(
+      Map(
+        "_site_config.yml" ->
+          """title: Bad UTF-8
+            |description: D
+            |domain: utf8.test
+            |author: A
+            |email: a@utf8.test
+            |""".stripMargin,
+        "index.md" -> "Home stays.\n"
+      ),
+      prepare = dir => NioFiles.write(File(dir, "bad.md").toPath, Array[Byte](0xff.toByte, 0xfe.toByte))
+    ): (_, target) =>
       val errors: String = html(target, "errors.html")
       val home: String = html(target, "index.html")
       val bad: String = html(target, "bad.html")
@@ -249,44 +212,29 @@ final class PageScanSpec extends AnyFunSuite:
       val recorded: Int = errors.split("not UTF-8 \\(Markdown\\)", -1).length - 1
       assert(recorded == 1, errors)
       assert(!errors.contains("malformed XML (Markdown)"), errors)
-    finally
-      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
   }
 
   test("a non-directory on a directory path is Duplicate and parent is None") {
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-directory-claim")
-    try
-      val dir: File = path.toFile
-      Files.write(
-        File(dir, "_site_config.yml"),
+    TempSite.withSite(Map(
+      "_site_config.yml" ->
         """title: Directory Claim
           |description: non-directory occupies a directory path
           |domain: claim.test
           |author: Test
           |email: test@claim.test
           |lang: en
-          |""".stripMargin
-      )
-      Files.write(File(dir, "index.md"), "Home.\n")
-      Files.write(
-        File(dir, "holder.md"),
+          |""".stripMargin,
+      "index.md" -> "Home.\n",
+      "holder.md" ->
         """---
           |title: Holder
           |aliases:
           |  - notes/index
           |---
           |Holder.
-          |""".stripMargin
-      )
-      Files.write(File(dir, "notes/child.md"), "Child.\n")
-      val target: File = File(dir, "_site")
-      val site: Site = Site(SiteOptions(
-        sourceDirectoryPath = dir.getAbsolutePath,
-        targetDirectoryNameOpt = Some(target.getAbsolutePath),
-        treatErrorsAsWarnings = true,
-        logLevel = Level.WARN
-      ))
-      site.generate()
+          |""".stripMargin,
+      "notes/child.md" -> "Child.\n"
+    )): (site, target) =>
       val errors: String = html(target, "errors.html")
       assert(errors.contains("/notes/child.md collides with /notes/index.html"), errors)
       assert(errors.contains("""id="duplicate""""), errors)
@@ -297,8 +245,6 @@ final class PageScanSpec extends AnyFunSuite:
       val children: List[Page] = site.pages.pages.filter(_.path.toString == "/notes/child.html")
       assert(children.length == 1, site.pages.pages.map(_.path))
       assert(children.head.parent.isEmpty)
-    finally
-      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
   }
 
   test("PostName.parse keeps a short stem apart from an unparseable prefix") {
@@ -320,30 +266,19 @@ final class PageScanSpec extends AnyFunSuite:
   }
 
   test("an unparseable post stem records the parse failure on the errors page") {
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-post-name")
-    try
-      val dir: File = path.toFile
-      Files.write(
-        File(dir, "_site_config.yml"),
+    TempSite.withSite(Map(
+      "_site_config.yml" ->
         """title: Post Names
           |description: unparseable post stem
           |domain: posts.test
           |author: Test
           |email: test@posts.test
           |lang: en
-          |""".stripMargin
-      )
-      Files.write(File(dir, "index.md"), "Home.\n")
-      Files.write(File(dir, "_posts/2020-13-01-note.md"), "Bad month.\n")
-      Files.write(File(dir, "_posts/2020.md"), "Short.\n")
-      val target: File = File(dir, "_site")
-      val site: Site = Site(SiteOptions(
-        sourceDirectoryPath = dir.getAbsolutePath,
-        targetDirectoryNameOpt = Some(target.getAbsolutePath),
-        treatErrorsAsWarnings = true,
-        logLevel = Level.WARN
-      ))
-      site.generate()
+          |""".stripMargin,
+      "index.md" -> "Home.\n",
+      "_posts/2020-13-01-note.md" -> "Bad month.\n",
+      "_posts/2020.md" -> "Short.\n"
+    )): (_, target) =>
       val errors: String = html(target, "errors.html")
       assert(errors.contains("must start with date: 2020-13-01-note"), errors)
       assert(errors.contains("must start with date: 2020-13-01-note ("), errors)
@@ -352,6 +287,4 @@ final class PageScanSpec extends AnyFunSuite:
       assert(!errors.contains("must start with date: 2020-13-01-note (Date is too short)"), errors)
       assert(errors.contains("Date is too short"), errors)
       assert(errors.contains("must start with date: 2020 (Date is too short)"), errors)
-    finally
-      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
   }

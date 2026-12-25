@@ -1,14 +1,11 @@
 package org.podval.tools.publish.site
 
-import org.podval.tools.publish.util.Files
+import org.podval.tools.publish.TempSite
 import org.scalatest.BeforeAndAfterAll
 import org.scalatest.funsuite.AnyFunSuite
 import com.sun.net.httpserver.{HttpExchange, HttpServer}
-import org.slf4j.event.Level
-import java.io.File
 import java.net.InetSocketAddress
 import java.nio.charset.StandardCharsets
-import java.nio.file.{Files as NioFiles, Path as NioPath}
 import java.util.concurrent.ConcurrentLinkedQueue
 import scala.jdk.CollectionConverters.*
 
@@ -63,42 +60,25 @@ final class ExternalLinksSpec extends AnyFunSuite with BeforeAndAfterAll:
 
   private def generate(files: Map[String, String]): String =
     requests.clear()
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-external-links")
-    try
-      val dir: File = path.toFile
-      files.foreach: (relative, content) =>
-        Files.write(File(dir, relative), content)
-      val target: File = File(dir, "_site")
-      Site(SiteOptions(
-        sourceDirectoryPath = dir.getAbsolutePath,
-        targetDirectoryNameOpt = Some(target.getAbsolutePath),
-        treatErrorsAsWarnings = true,
-        logLevel = Level.WARN
-      )).generate()
-      Files.read(File(target, "errors.html"))
-    finally
-      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
+    var errors: String = ""
+    TempSite.withSite(files): (_, target) =>
+      errors = TempSite.htmlRaw(target, "errors.html")
+    errors
 
   private def countBroken(errors: String): Int =
     "broken external link:".r.findAllIn(errors).size
 
   test("a broken external link fails the build when errors are not warnings") {
     requests.clear()
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-external-fail")
-    try
-      val dir: File = path.toFile
-      Files.write(File(dir, "_site_config.yml"), config(check = true))
-      Files.write(File(dir, "index.md"), s"[dead]($base/missing)\n")
-      val thrown: IllegalStateException = intercept[IllegalStateException]:
-        Site(SiteOptions(
-          sourceDirectoryPath = dir.getAbsolutePath,
-          targetDirectoryNameOpt = Some(File(dir, "_site").getAbsolutePath),
-          treatErrorsAsWarnings = false,
-          logLevel = Level.WARN
-        )).generate()
-      assert(thrown.getMessage == "There were errors")
-    finally
-      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
+    val thrown: IllegalStateException = intercept[IllegalStateException]:
+      TempSite.withSite(
+        Map(
+          "_site_config.yml" -> config(check = true),
+          "index.md" -> s"[dead]($base/missing)\n"
+        ),
+        treatErrorsAsWarnings = false
+      )((_, _) => ())
+    assert(thrown.getMessage == "There were errors")
   }
 
   test("check-links off does not request a broken url") {

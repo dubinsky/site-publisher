@@ -1,13 +1,12 @@
 package org.podval.tools.publish.site
 
+import org.podval.tools.publish.TempSite
 import org.podval.tools.publish.page.StoreTree
 import org.podval.tools.publish.path.Path
 import org.podval.tools.publish.util.Files
 import org.scalatest.funsuite.AnyFunSuite
-import org.slf4j.event.Level
 import java.io.File
 import java.nio.charset.StandardCharsets
-import java.nio.file.{Files as NioFiles, Path as NioPath}
 
 final class CollectionAliasesSpec extends AnyFunSuite:
   private def tei(title: String, lang: String, extra: String = ""): String =
@@ -18,95 +17,60 @@ final class CollectionAliasesSpec extends AnyFunSuite:
        |""".stripMargin
 
   private def withSite(search: Boolean = false)(body: (Site, File) => Unit): Unit =
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-aliases")
-    try
-      val dir: File = path.toFile
-      val searchConfig: String = if search then
-        """search:
-          |  enabled: true
-          |""".stripMargin
-      else ""
-      Files.write(
-        File(dir, "_site_config.yml"),
-        """title: Alias Fixture
-          |description: collection alias Worker table
-          |domain: alias.test
-          |author: Test
-          |email: test@alias.test
-          |lang: ru
-          |facsimiles-url: https://facsimiles.test/
-          |""".stripMargin + searchConfig
-      )
-      if search then
-        Files.write(
-          File(dir, "_terms.xml"),
-          """<?xml version="1.0" encoding="UTF-8"?>
-            |<Terms>
-            |  <term id="archive" selector="yes">
-            |    <name lang="en" n="archive" plural="archives"/>
-            |    <name lang="ru" n="архив" plural="архивы"/>
-            |  </term>
-            |</Terms>
-            |""".stripMargin
-        )
-      Files.write(File(dir, "index.md"), "Home.\n")
-      Files.write(
-        File(dir, "archive/lvia/1799/2.xml"),
+    val searchConfig: String = if search then
+      """search:
+        |  enabled: true
+        |""".stripMargin
+    else ""
+    val files: Map[String, String] = Map(
+      "_site_config.yml" ->
+        ("""title: Alias Fixture
+           |description: collection alias Worker table
+           |domain: alias.test
+           |author: Test
+           |email: test@alias.test
+           |lang: ru
+           |facsimiles-url: https://facsimiles.test/
+           |""".stripMargin + searchConfig),
+      "index.md" -> "Home.\n",
+      "archive/lvia/1799/2.xml" ->
         """<collection n="2" alias="lvia1799-2">
           |  <title>Two</title>
           |</collection>
-          |""".stripMargin
-      )
-      Files.write(
-        File(dir, "archive/lvia/1799/2-2.xml"),
+          |""".stripMargin,
+      "archive/lvia/1799/2-2.xml" ->
         """<collection n="2-2" alias="lvia1799-2-2">
           |  <title>Two-two</title>
           |</collection>
-          |""".stripMargin
-      )
-      Files.write(
-        File(dir, "col.xml"),
+          |""".stripMargin,
+      "col.xml" ->
         """<collection n="1" alias="col">
           |  <title>Case</title>
           |</collection>
-          |""".stripMargin
-      )
-      Files.write(
-        File(dir, "col/000.xml"),
-        tei("000", "ru", """<pb n="000-1"/>""")
-      )
-      Files.write(
-        File(dir, "col/001.xml"),
-        tei("001", "he", """<pb n="001-1"/>""")
-      )
-      Files.write(
-        File(dir, "col/001-ru.xml"),
-        tei("001-ru", "ru", """<pb n="001-1"/>""")
-      )
-      Files.write(
-        File(dir, "col/255.2.xml"),
-        tei("255.2", "ru")
-      )
-      Files.write(File(dir, "col/note.md"), "Markdown note.\n")
-      Files.write(
-        File(dir, "col/guide.xml"),
+          |""".stripMargin,
+      "col/000.xml" -> tei("000", "ru", """<pb n="000-1"/>"""),
+      "col/001.xml" -> tei("001", "he", """<pb n="001-1"/>"""),
+      "col/001-ru.xml" -> tei("001-ru", "ru", """<pb n="001-1"/>"""),
+      "col/255.2.xml" -> tei("255.2", "ru"),
+      "col/note.md" -> "Markdown note.\n",
+      "col/guide.xml" ->
         """<article>
           |  <title>Guide</title>
           |  <para>DocBook body.</para>
           |</article>
           |""".stripMargin
-      )
-      val target: File = File(dir, "_site")
-      val site: Site = Site(SiteOptions(
-        sourceDirectoryPath = dir.getAbsolutePath,
-        targetDirectoryNameOpt = Some(target.getAbsolutePath),
-        treatErrorsAsWarnings = true,
-        logLevel = Level.WARN
-      ))
-      site.generate()
-      body(site, target)
-    finally
-      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
+    ) ++ (if search then Map(
+      "_terms.xml" ->
+        """<?xml version="1.0" encoding="UTF-8"?>
+          |<Terms>
+          |  <term id="archive" selector="yes">
+          |    <name lang="en" n="archive" plural="archives"/>
+          |    <name lang="ru" n="архив" plural="архивы"/>
+          |  </term>
+          |</Terms>
+          |""".stripMargin
+    ) else Map.empty)
+    TempSite.withSite(files)(body)
 
   private def tableRewrite(table: Seq[CollectionAliases.Entry], href: String): Option[String] =
     CollectionAliases.rewrite(Path.fromHref(href), table).map(_.toString)

@@ -1,15 +1,14 @@
 package org.podval.tools.publish.page
 
+import org.podval.tools.publish.TempSite
 import org.eclipse.jgit.api.{Git as JGit}
 import org.eclipse.jgit.lib.PersonIdent
 import org.podval.tools.publish.markup.{EntityKind, EntityListSpec}
-import org.podval.tools.publish.site.{Seo, Site, SiteOptions}
-import org.podval.tools.publish.util.{Files, Json}
+import org.podval.tools.publish.site.{Seo, Site}
+import org.podval.tools.publish.util.Json
 import org.podval.xml.{Xml, XmlError, XmlParser}
 import org.scalatest.funsuite.AnyFunSuite
-import org.slf4j.event.Level
 import java.io.File
-import java.nio.file.{Files as NioFiles, Path as NioPath}
 
 final class MentionsJsonSpec extends AnyFunSuite:
   private val siteConfig: String =
@@ -279,11 +278,7 @@ final class MentionsJsonSpec extends AnyFunSuite:
     extra: Map[String, String],
     repository: Boolean = false
   )(body: (Site, File) => Unit): Unit =
-    val path: NioPath = NioFiles.createTempDirectory("site-publisher-mentions")
-    try
-      val dir: File = path.toFile
-      extra.foreach: (relative, content) =>
-        Files.write(File(dir, relative), content)
+    TempSite.withSite(extra, prepare = dir =>
       if repository then
         val jgit: JGit = JGit.init().setDirectory(dir).call()
         try
@@ -292,23 +287,12 @@ final class MentionsJsonSpec extends AnyFunSuite:
           jgit.commit().setMessage("init").setAuthor(ident).setCommitter(ident).setSign(false).call()
         finally
           jgit.close()
-      val target: File = File(dir, "_site")
-      val site: Site = Site(SiteOptions(
-        sourceDirectoryPath = dir.getAbsolutePath,
-        targetDirectoryNameOpt = Some(target.getAbsolutePath),
-        treatErrorsAsWarnings = true,
-        logLevel = Level.WARN
-      ))
-      site.generate()
-      body(site, target)
-    finally
-      NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
+    )(body)
 
-  private def html(target: File, relative: String): String =
-    Files.read(File(target, relative)).replaceAll("\\s+", " ").replace("= ", "=")
+  private def html(target: File, relative: String): String = TempSite.html(target, relative)
 
   private def raw(target: File, relative: String): String =
-    Files.read(File(target, relative))
+    TempSite.htmlRaw(target, relative)
 
   /** No repository: the number `1`, then `url`. `commit` and `date` are absent, not null. */
   private def assertNoPublicationMark(json: String): Unit =
