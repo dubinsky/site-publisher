@@ -817,26 +817,20 @@ table.collection-index {
         overflow: visible;
     }
 
-    table.collection-index thead {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        padding: 0;
-        margin: -1px;
-        overflow: hidden;
-        clip: rect(0, 0, 0, 0);
-        white-space: nowrap;
-        border: 0;
+    /* display:none drops the column headers from the accessibility tree.
+       Each cell label comes from data-label, so the title is not announced twice. */
+    table.collection-index > thead {
+        display: none;
     }
 
-    table.collection-index tbody,
-    table.collection-index tr,
-    table.collection-index td {
+    table.collection-index > tbody,
+    table.collection-index > tbody > tr,
+    table.collection-index > tbody > tr > td {
         display: block;
         width: 100%;
     }
 
-    table.collection-index tbody tr:not(:has(.part-title)) {
+    table.collection-index > tbody > tr:not(:has(.part-title)) {
         display: flex;
         flex-direction: column;
         margin-bottom: var(--space-3);
@@ -844,24 +838,24 @@ table.collection-index {
         background-color: var(--background-color);
     }
 
-    table.collection-index td {
+    table.collection-index > tbody > tr > td {
         border: none;
         padding: var(--space-1) var(--space-2);
     }
 
     /* Column percentage widths outrank a plain td rule and would keep each field in a narrow strip. */
-    table.collection-index .description,
-    table.collection-index .date,
-    table.collection-index .author,
-    table.collection-index .addressee,
-    table.collection-index .language,
-    table.collection-index .document,
-    table.collection-index .pages,
-    table.collection-index .transcriber {
+    table.collection-index > tbody > tr > .description,
+    table.collection-index > tbody > tr > .date,
+    table.collection-index > tbody > tr > .author,
+    table.collection-index > tbody > tr > .addressee,
+    table.collection-index > tbody > tr > .language,
+    table.collection-index > tbody > tr > .document,
+    table.collection-index > tbody > tr > .pages,
+    table.collection-index > tbody > tr > .transcriber {
         width: auto;
     }
 
-    table.collection-index td::before {
+    table.collection-index > tbody > tr > td::before {
         content: attr(data-label);
         display: block;
         font-size: var(--small-font-size);
@@ -870,42 +864,42 @@ table.collection-index {
         white-space: nowrap;
     }
 
-    table.collection-index td:empty {
+    table.collection-index > tbody > tr > td:empty {
         display: none;
     }
 
-    table.collection-index td > :first-child {
+    table.collection-index > tbody > tr > td > :first-child {
         margin-top: 0;
     }
 
-    table.collection-index td > :last-child {
+    table.collection-index > tbody > tr > td > :last-child {
         margin-bottom: 0;
     }
 
-    table.collection-index td.document { order: 1; }
-    table.collection-index td.date { order: 2; }
-    table.collection-index td.description { order: 3; }
-    table.collection-index td.author { order: 4; }
-    table.collection-index td.addressee { order: 5; }
-    table.collection-index td.language { order: 6; }
-    table.collection-index td.pages { order: 7; }
-    table.collection-index td.transcriber { order: 8; }
+    table.collection-index > tbody > tr > td.document { order: 1; }
+    table.collection-index > tbody > tr > td.date { order: 2; }
+    table.collection-index > tbody > tr > td.description { order: 3; }
+    table.collection-index > tbody > tr > td.author { order: 4; }
+    table.collection-index > tbody > tr > td.addressee { order: 5; }
+    table.collection-index > tbody > tr > td.language { order: 6; }
+    table.collection-index > tbody > tr > td.pages { order: 7; }
+    table.collection-index > tbody > tr > td.transcriber { order: 8; }
 
-    table.collection-index .date,
-    table.collection-index .document,
-    table.collection-index .language {
+    table.collection-index > tbody > tr > .date,
+    table.collection-index > tbody > tr > .document,
+    table.collection-index > tbody > tr > .language {
         white-space: normal;
     }
 
-    table.collection-index td.document a,
-    table.collection-index td.pages a {
+    table.collection-index > tbody > tr > td.document a,
+    table.collection-index > tbody > tr > td.pages a {
         display: inline-flex;
         align-items: center;
         min-width: 1.5rem;
         min-height: 1.5rem;
     }
 
-    table.collection-index tr:has(.part-title) td::before {
+    table.collection-index > tbody > tr:has(.part-title) > td::before {
         content: none;
     }
 }
