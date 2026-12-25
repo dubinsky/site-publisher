@@ -36,9 +36,9 @@ object SiteChrome:
     given Language.Spec = site.languageSpec
     val features: ReaderFeatures = site.readerFeatures
     val browse: Seq[Xml.Element] = Seq(
-      page.up.flatMap(up => Option.when(up.up.isDefined)(up.navRef(Icon.arrowUp))),
-      page.prev.map(_.navRef(Icon.arrowLeft)),
-      page.next.map(_.navRef(Icon.arrowRight))
+      page.up.flatMap(up => Option.when(up.up.isDefined)(up.navRef(Icon.arrowUp, Messages.text("nav.up")))),
+      page.prev.map(_.navRef(Icon.arrowLeft, Messages.text("nav.previous"))),
+      page.next.map(_.navRef(Icon.arrowRight, Messages.text("nav.next")))
     ).flatten
     val views: Seq[Xml.Element] = page.formatLinks ++ page.translationLinks ++ page.readingLinks
     page.withInterfaceLang(dsl.header(className := "site-header",

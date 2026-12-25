@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- Collection indexes stack each document on a phone or tablet, with the document link first.
+- Collection index print starts the table on the first page and keeps every column on the page.
+- Footnote markers and highlighted backlink snippets meet WCAG AA contrast.
+- The phone menu shows text labels, and document-page crumbs and the metadata table are usable at narrow widths.
 - Identifier, extension, host, and option comparisons use `Locale.ROOT`.
 - A missing bibliography file is reported even when `csl` is absent.
 - Wiki audio uses `controls="controls"`.

@@ -31,14 +31,19 @@ object CollectionIndex:
     given Language.Spec = page.site.languageSpec
     val originals: Seq[Page] = listingOriginals(page)
     val parts: Seq[(Option[Xml.Element], Seq[Page])] = splitParts(page, store.parts, originals)
-    val header: Xml.Element = Xml.element(XmlElement.Tr).setChildren(columns(page.site.terms).map: column =>
-      Xml.element(XmlElement.Th).addClass(column.cssClass).setText(column.heading): Xml.Node
+    val cols: Seq[Column] = columns(page.site.terms)
+    val header: Xml.Element = Xml.element("thead").setChildren(Seq(
+      Xml.element(XmlElement.Tr).setChildren(cols.map: column =>
+        Xml.element(XmlElement.Th).addClass(column.cssClass).set("scope", "col").setText(column.heading): Xml.Node
+      )
+    ))
+    val body: Xml.Element = Xml.element("tbody").setChildren(
+      parts.flatMap((title, documents) =>
+        titleRow(page, title).toSeq ++ documents.map(documentRow(store, _, cols))
+      ).map(el => el: Xml.Node)
     )
-    val body: Xml.Nodes = parts.flatMap((title, documents) =>
-      titleRow(page, title).toSeq ++ documents.map(documentRow(store, _))
-    ).map(el => el: Xml.Node)
     val table: Xml.Element =
-      Xml.element(XmlElement.Table).add(TableClass).setChildren(header +: body)
+      Xml.element(XmlElement.Table).add(TableClass).setChildren(Seq(header, body))
     val scroll: Xml.Element =
       Xml.element(XmlElement.Div).addClass("collection-scroll").setChildren(Seq(table))
     TeiMarkup.finishFootnotes(
@@ -68,19 +73,19 @@ object CollectionIndex:
         directory.storeChildren.getOrElse(originalsUnder(directory))
       case _ => Seq.empty
 
-  private def documentRow(store: CollectionContent, document: Page): Xml.Element =
+  private def documentRow(store: CollectionContent, document: Page, cols: Seq[Column]): Xml.Element =
     val header: Option[DocumentHeader] = document.doc.flatMap(_.documentHeader)
-    val cells: Seq[Xml.Element] = Seq(
-      cell("description", convertedNodes(document, header.flatMap(_.description).fold(Seq.empty)(_.getChildren))),
-      cell("date", convertedNodes(document, DocumentHeaderTable.dateCell(header))),
-      cell("author", convertedNodes(document, DocumentHeaderTable.joinedInner(header.toSeq.flatMap(_.authors)))),
-      cell("addressee", convertedNodes(document, header.flatMap(_.addressee).toSeq.map(el => el: Xml.Node))),
-      cell("language", languageCell(document)),
-      cell("document", Seq(documentLink(document, document.baseName))),
-      cell("pages", pagesCell(document, header, store.pageType)),
-      cell("transcriber", convertedNodes(document,
-        DocumentHeaderTable.joinedInner(header.toSeq.flatMap(_.transcribers))))
+    val values: Seq[Xml.Nodes] = Seq(
+      convertedNodes(document, header.flatMap(_.description).fold(Seq.empty)(_.getChildren)),
+      convertedNodes(document, DocumentHeaderTable.dateCell(header)),
+      convertedNodes(document, DocumentHeaderTable.joinedInner(header.toSeq.flatMap(_.authors))),
+      convertedNodes(document, header.flatMap(_.addressee).toSeq.map(el => el: Xml.Node)),
+      languageCell(document),
+      Seq(documentLink(document, document.baseName)),
+      pagesCell(document, header, store.pageType),
+      convertedNodes(document, DocumentHeaderTable.joinedInner(header.toSeq.flatMap(_.transcribers)))
     )
+    val cells: Seq[Xml.Element] = cols.zip(values).map((column, nodes) => cell(column, nodes))
     Xml.element(XmlElement.Tr).setChildren(cells.map(el => el: Xml.Node))
 
   private def languageCell(document: Page): Xml.Nodes =
@@ -180,8 +185,8 @@ object CollectionIndex:
           .setChildren(Seq(inner: Xml.Node)): Xml.Node
       ))
 
-  private def cell(cssClass: String, nodes: Xml.Nodes): Xml.Element =
-    Xml.element(XmlElement.Td).addClass(cssClass).setChildren(nodes)
+  private def cell(column: Column, nodes: Xml.Nodes): Xml.Element =
+    Xml.element(XmlElement.Td).addClass(column.cssClass).set("data-label", column.heading).setChildren(nodes)
 
   private def documentLink(document: Page, text: String): Xml.Element =
     NamedWindows.setXmlTarget(

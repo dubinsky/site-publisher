@@ -49,6 +49,18 @@
     <name lang="en" n="Path"/>
     <name lang="ru" n="Путь"/>
   </term>
+  <term id="nav.up">
+    <name lang="en" n="Up"/>
+    <name lang="ru" n="Вверх"/>
+  </term>
+  <term id="nav.previous">
+    <name lang="en" n="Previous"/>
+    <name lang="ru" n="Назад"/>
+  </term>
+  <term id="nav.next">
+    <name lang="en" n="Next"/>
+    <name lang="ru" n="Вперёд"/>
+  </term>
   <term id="toc.title">
     <name lang="en" n="Table of Contents"/>
     <name lang="ru" n="Оглавление"/>

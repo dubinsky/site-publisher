@@ -527,6 +527,7 @@ ul.page-list {
 
         .backlink {
             background-color: var(--highlight);
+            color: var(--text-color);
         }
     }
 }

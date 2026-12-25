@@ -221,7 +221,8 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
       titleAttr := label,
       aria("label") := label,
       target.map(name => attr("target") := name),
-      icon.html
+      icon.html(ariaHidden = true),
+      span(className := "nav-label", label)
     )
 
   // Based on https://github.com/jekyll/minima
