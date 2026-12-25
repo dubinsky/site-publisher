@@ -1265,6 +1265,10 @@ It is on unless the reader turns it off.
 A page-break icon selects that scan while the pane is open.
 It opens the viewer when the pane is closed.
 The header facsimile icon always opens the viewer.
+Where the pane is not shown (a window narrower than 1312px, a translation, or the pane turned off), the document header
+has a labelled «Факсимиле» button next to the GitHub and Cite links; it opens the viewer.
+The page-break mark is at least 24px tall.
+The button is hidden while the pane is open, and in print.
 A page with no transcribed text keeps its scan in that pane.
 While the pane is open, that page is a screen tall, so scrolling reaches it.
 A missing photo does not.

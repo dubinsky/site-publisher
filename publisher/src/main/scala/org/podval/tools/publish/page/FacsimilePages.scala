@@ -14,6 +14,9 @@ object FacsimilePages:
   val textTarget: String = "text"
   val facsimileTarget: String = "facsimile"
 
+  /** The aside is a pane from this width. `facsimile-aside.css` repeats it as a literal: `var()` is not valid in `@media`. */
+  val asideMedia: String = "screen and (min-width: 1312px)"
+
   def needed(page: FullMarkupPage): Boolean =
     page.site.config.facsimilesUrl.isDefined &&
     !page.isTranslation &&
@@ -107,7 +110,7 @@ object FacsimilePages:
       .set(XmlAttribute.Alt, alt)
       .set("decoding", "async")
     val source: Xml.Element = Xml.element(XmlElement.Source)
-      .set("media", "screen and (min-width: 1312px)")
+      .set("media", asideMedia)
       .set("srcset", url)
     val picture: Xml.Element = Xml.element(XmlElement.Picture).setChildren(Seq(source, fallback: Xml.Node))
     val noscript: Xml.Element = Xml.element(XmlElement.Noscript).setChildren(Seq(picture: Xml.Node))

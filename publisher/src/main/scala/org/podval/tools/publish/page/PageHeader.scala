@@ -293,9 +293,25 @@ object PageHeader:
     val cite: Seq[Xml.Element] =
       if showsCitation(rendered) && showsUtilities(page) then Seq(copyButton(page))
       else Seq.empty
-    val items: Seq[Xml.Element] = github.toSeq ++ cite
+    val items: Seq[Xml.Element] = facsimileCue(page, rendered).toSeq ++ github.toSeq ++ cite
     if items.isEmpty then Seq.empty
     else Seq(p(className := "document-links", intersperse(items)))
+
+  /** The viewer, in words. Below the aside breakpoint there is no pane, and the page-break marks and the
+    * collapsed menu icon are small. The viewer itself does not offer a link to itself. */
+  private def facsimileCue(page: MarkupPage, rendered: MarkupPage): Option[Xml.Element] =
+    rendered match
+      case _: FacsimilePage => None
+      case _ =>
+        page.site.pages.facsimilePage(page).map: viewer =>
+          val label: String = page.site.terms.heading("facsimile")(using page.site.languageSpec)
+          a(
+            className := "facsimile-cue",
+            href := viewer.publicHref(),
+            attr("target") := NamedWindows.targetAttr(viewer).getOrElse(FacsimilePages.facsimileTarget),
+            Icon.images.html(ariaHidden = true),
+            span(className := "facsimile-cue-label", label)
+          )
 
   private def intersperse(links: Seq[Xml.Element]): Seq[Xml.Node] =
     NodeJoin.nodes(links.map(link => link: Xml.Node), span(className := "bullet-divider", "·"))

@@ -703,6 +703,22 @@ html.wide .page-content > .wrapper {
     padding-inline-end: 0;
 }
 
+.document-links a.facsimile-cue {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    min-height: 1.5rem;
+    padding: 0.25em 0.5em;
+    border: 1px solid var(--border-color-01);
+    border-radius: 0.25em;
+}
+
+.document-links a.facsimile-cue .icon-span {
+    font-size: 1em;
+    color: inherit;
+    padding-inline-end: 0;
+}
+
 button.citation-copy {
     margin: 0;
     min-height: 1.5rem;
