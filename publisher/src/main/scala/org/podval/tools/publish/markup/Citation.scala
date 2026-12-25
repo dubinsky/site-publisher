@@ -118,9 +118,9 @@ object Citation:
 
   def isLocatorWord(token: String): Boolean =
     val lower: String = token.toLowerCase(Locale.ROOT)
-    locatorWords.contains(lower) || (lower.endsWith(".") && locatorWords.contains(lower.dropRight(1)))
+    locatorWords.contains(lower) || locatorWords.exists(word => lower.startsWith(word + "."))
 
-  // `p.` is a locator word with a trailing dot, so `knuth79, p. 12` stays one key.
+  // `p.` and `p.12` are locator words with a trailing dot, so `knuth79, p. 12` stays one key.
   private val locatorWords: Set[String] = Set(
     "p", "pp", "page", "pages",
     "chapter", "chap",
