@@ -974,14 +974,30 @@ Same-host URLs are not fetched.
 `SelfLink` already covers them, and `domain` is the live host.
 See Site domain.
 
+`ExternalUrl.normalize` rewrites the URL first.
+`java.net.URI` rejects a space, `|`, `[`, and a bare `%`, and it leaves a non-ASCII host unparsed (`getHost` is `null`),
+so each of those used to be skipped.
+The host goes through `IDN.toASCII`, and every other character outside `unreserved`, `sub-delims`, `:@/?` is
+percent-encoded as UTF-8 (an existing `%XX` stays).
+The normalized text is the cache key.
+`Site.classifyLink` returns `OffSite` for an `http(s)` URL that `URI` rejects, because it is never a site path, so the
+URL reaches this check instead of site resolution; one that still fails to parse is a `BrokenLink` (`unparsable URL`).
+
+The walk only collects.
+`ExternalLinks.flush` runs after every page except `/errors.html` is written (`Site.loadAndGenerate`).
+It requests each distinct URL on a pool of 8 threads, 2 per host (`Semaphore` per host), then reports on the main
+thread in the order the links were collected, so rendering and `PageErrorLog` stay single-threaded and the Errors page
+is deterministic.
 `HEAD`, then one `GET` (body discarded) on 403, 405, or 501.
 Redirects follow `HttpClient.Redirect.NORMAL`.
-Status `>= 400` and transport failures are broken.
 A remaining `3xx` is success.
-Connect timeout 5 seconds, request timeout 10 seconds.
+Status `>= 400` is broken except 408, 429, and `>= 500`, which are transient with every transport failure.
+A transient result is retried up to 3 attempts, waiting 1 s and then 2 s, or `Retry-After` (seconds, at most 30 s).
+When the attempts run out it is `PageError.InconclusiveLink` with `failsBuild = false`, except that a failure whose cause
+is `UnknownHostException` or `UnresolvedAddressException` is `BrokenLink`: a dead domain is the commonest dead link.
+Connect timeout 5 seconds, request timeout 10 seconds per attempt.
 `User-Agent` is a desktop Chrome string so the result matches a reader.
 Java's default agent is blocked by hosts that still serve browsers.
-Fetches are sequential.
 
 `Pages.load` calls `throwIfErrors()` before any page is written.
 After HTML, PDFs, and `/errors.html` are written, generate calls `throwIfErrors()` again.

@@ -1575,16 +1575,29 @@ URLs inside code, and URLs only reached by transcluding another page, are checke
 The same URL is requested once per generate.
 Each page that contains it gets one error.
 
+A URL is rewritten before it is requested: a non-ASCII host becomes punycode, and a non-ASCII character, a space, or another
+character that is illegal in a URL is percent-encoded.
+`http://example.org/a b` and `http://example.org/a%20b` are the same request.
+A URL that still cannot be requested (an invalid host or port) is a broken link, `unparsable URL`.
+
 The request is `HEAD`.
 On 403, 405, or 501 it is retried once with `GET`.
 Redirects are followed.
-A status of 400 or higher, or a timeout or connection failure, is a broken link.
+Up to 8 URLs are requested at once, and at most 2 at once from one host.
+Generate requests them after the pages are written, so the Errors page lists the result.
+
+A status of 400 or higher is a broken link, except these:
+408, 429, 5xx, a timeout, and a connection failure do not say the link is dead.
+They are retried, up to 3 attempts, after 1 second and then 2 seconds, or after the host's `Retry-After` of up to 30 seconds.
+A URL that is still failing is an _inconclusive_ link (`#inconclusive-link`).
+It is listed on the Errors page and does not fail the build.
+A host name that does not resolve after the retries is a broken link.
 The error text includes the status or the failure message.
 
 The license link and the facsimile JPEGs are not checked.
 Generation still finishes.
 The Errors page is the report, as for unresolved links.
-Timeouts are 5 seconds to connect and 10 seconds per request.
+Timeouts are 5 seconds to connect and 10 seconds per attempt.
 
 [#chunking]
 == Chunking

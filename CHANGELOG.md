@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 - A long AsciiDoc paragraph no longer overflows the stack in the prose scanner. Prose layout, `break="no"` joining, and place-map labels no longer rescan their input on every step. A generated link id is set only on an internal link, the one a backlink needs, so an external link keeps no `_generated_id`.
 - A link to an empty section path (`[[#]]`) is unresolved. Facsimile asides, the place map, chunk names, and linked-image figures carry their checked values instead of re-reading them with `.get`, `.head`, or `.last`.
+- `check-links` requests up to 8 URLs at once and 2 per host, retries a 408, 429, 5xx, timeout, or connection failure up to 3 times (honoring `Retry-After`), and lists a URL that keeps failing as `inconclusive external link`, which does not fail the build. A host name that does not resolve is still a broken link.
+- `check-links` checks `http` and `https` URLs with a non-ASCII host, a non-ASCII or illegal path or query, and reports a URL it cannot parse as `broken external link` instead of skipping it.
+- `avif` images, `flac`, `opus`, and `aac` audio, and `mov` video are media files.
 - Publisher tests share one temp-site helper, and `search.js` is checked against `SearchQuery` on the same query table.
 - CSS breakpoints are documented, publisher spacing uses `--space-*`, tooltips share one rule, sticky offsets use `--sticky-offset`, and direction follows HTML `dir`. PDF folios mirror for a right-to-left document.
 - Text direction follows a script subtag when present, otherwise the language default script. `he-Latn` is LTR, and `arc`, `ur`, `ps`, `sd`, `ug`, `dv`, `syr`, and `jrb` are RTL.
