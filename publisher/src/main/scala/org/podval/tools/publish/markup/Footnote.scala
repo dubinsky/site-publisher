@@ -8,7 +8,7 @@ enum FootnoteScope derives CanEqual:
   case Table(index: Int)
   case Nested(parentId: String)
 
-/** `place="end"` and `place="foot"` number and list separately. */
+/** `place="end"` and `place="foot"` / `place="bottom"` number and list separately. */
 enum FootnoteSeries derives CanEqual:
   case End
   case Foot

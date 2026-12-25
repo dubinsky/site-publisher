@@ -328,9 +328,29 @@ final class CitationSpec extends AnyFunSuite:
     val dumped: String = render(xml)
     assert(items.exists((_, item) => item.key == "knuth79" && item.locator.isEmpty), dumped)
     assert(items.exists((_, item) => item.key == "knuth79" && item.locator.contains("p. 12")), dumped)
-    assert(items.exists((_, item) => item.key == "lamport94"), dumped)
+    assert(items.exists((_, item) => item.key == "lamport94" && item.locator.isEmpty), dumped)
     assert(xml.gather(el => Option.when(Citation.isPlaceholder(el))(el)).size == 1, dumped)
     assert(!dumped.contains("db-class"), dumped)
+  }
+
+  test("DocBook biblioref locator comes from begin, end, and units, not xrefstyle") {
+    val xml: Xml.Element = DocBookMarkup.process(
+      parse(
+        """<article>
+          |<para>See <biblioref linkend="knuth79" begin="12" units="page" xrefstyle="select: label"/>
+          |and <biblioref linkend="lamport94" begin="3" end="5"/>
+          |and <biblioref linkend="other">p. 9</biblioref>.</para>
+          |<bibliography/>
+          |</article>""".stripMargin
+      ),
+      PageErrorReporter.Silent
+    ).body
+    val items: Seq[(Citation.Mode, Citation.Item)] = citeItems(xml)
+    val dumped: String = render(xml)
+    assert(items.exists((_, item) => item.key == "knuth79" && item.locator.contains("page 12")), dumped)
+    assert(items.exists((_, item) => item.key == "lamport94" && item.locator.contains("3–5")), dumped)
+    assert(items.exists((_, item) => item.key == "other" && item.locator.contains("p. 9")), dumped)
+    assert(!items.exists((_, item) => item.locator.exists(_.contains("select"))), dumped)
   }
 
   test("DocBook bibliography entries are native items, not citeproc stubs") {

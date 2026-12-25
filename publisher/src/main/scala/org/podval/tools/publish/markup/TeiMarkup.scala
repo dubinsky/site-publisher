@@ -228,8 +228,8 @@ object TeiMarkup extends Markup(
       hands, errorReporter, reportedHands
     )
 
-  /** Convert `note place="end"` and `place="foot"` in an already-assembled fragment tree
-    * (one id sequence), then harvest, number, and append the lists. */
+  /** Convert `note place="end"`, `place="foot"`, and `place="bottom"` in an already-assembled fragment tree
+    * (one id sequence), then harvest, number, and append the lists. `place="bottom"` is the source series. */
   private[publish] def finishFootnotes(xml: Xml.Element, report: PageErrorReporter): Xml.Element =
     val footnoteCorrelationIds: IdGenerator = IdGenerator("")
     val converted: Xml.Element = DialectWalk.rewrite(xml): (element, parent) =>
@@ -519,14 +519,16 @@ object TeiMarkup extends Markup(
   // Footnotes in TEI:
   // <note place="end" n="3">Encoder endnote</note>
   // <note place="foot">Source footnote</note>
+  // <note place="bottom">Source footnote at the foot of the page</note>
   // `@n` is only the visible marker. Series order and fragment ids ignore it.
-  // The two places are separate series.
+  // `end` is the encoder series. `foot` and `bottom` are the source series.
+  // `place="margin"` and an unplaced `note` stay inline.
   private def convertFootnote(element: Xml.Element, correlationIds: IdGenerator): Option[Xml.Nodes] =
     val series: Option[FootnoteSeries] =
       if !element.isNamed("note") then None
       else element.get("place").map(_.trim) match
         case Some("end") => Some(FootnoteSeries.End)
-        case Some("foot") => Some(FootnoteSeries.Foot)
+        case Some("foot") | Some("bottom") => Some(FootnoteSeries.Foot)
         case _ => None
     series.map: which =>
       val correlationId: String = correlationIds.generate()
