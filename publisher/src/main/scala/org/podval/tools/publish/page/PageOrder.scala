@@ -3,7 +3,7 @@ package org.podval.tools.publish.page
 import org.podval.tools.publish.site.Site
 import java.text.Collator
 
-/** Title order in the site language. Equal titles keep file-id order. */
+/** Title order in the site language. Equal titles keep file-id order, then published path. */
 object PageOrder:
   def byTitle(pages: Seq[Page]): Seq[Page] =
     if pages.isEmpty then pages
