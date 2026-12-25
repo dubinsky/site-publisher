@@ -15,7 +15,7 @@ object ProsePrettyPrint:
 
   def run(args: Array[String], home: NioPath = defaultHome): Int =
     val options: Options = Options(args, environmentVariablesPrefix = "SITE_PUBLISHER")
-    options.unknown(Set("width", "sentence-per-line")) match
+    options.unknown(Set("width", "sentence-per-line", "include-drafts")) match
       case Some(name) =>
         Console.err.println(s"unknown option --$name")
         2
@@ -23,14 +23,21 @@ object ProsePrettyPrint:
         parse(options, home)
 
   private def parse(options: Options, home: NioPath): Int =
-    ProseOptions.from(options) match
+    val parsed: Either[String, (ProseOptions, Boolean)] =
+      for
+        prose <- ProseOptions.from(options)
+        includeDrafts <- options.booleanOption("include-drafts")
+      yield (prose, includeDrafts)
+    parsed match
       case Left(flag) =>
         Console.err.println(s"bad --$flag")
         2
       case Right(_) if options.positionals.isEmpty =>
-        Console.err.println("usage: pretty-print [--width=N] [--sentence-per-line=true|false] FILE...")
+        Console.err.println(
+          "usage: pretty-print [--width=N] [--sentence-per-line=true|false] [--include-drafts=true|false] FILE..."
+        )
         2
-      case Right(prose) =>
+      case Right((prose, includeDrafts)) =>
         val skipped: Boolean = options.positionals.map: path =>
           val file: File = new File(path)
           val root: NioPath =
@@ -39,15 +46,15 @@ object ProsePrettyPrint:
               if file.exists then absolute.toRealPath() else absolute
             catch case _: java.io.IOException =>
               file.getAbsoluteFile.toPath
-          val ignore: Option[Ignore] = Option.when(file.isDirectory)(directoryIgnore(file))
+          val ignore: Option[Ignore] = Option.when(file.isDirectory)(directoryIgnore(file, includeDrafts))
           visit(file, prose, home, root, named = true, ignore, path = Seq.empty)
         .exists(identity)
         if skipped then 1 else 0
 
-  private def directoryIgnore(directory: File): Ignore =
+  private def directoryIgnore(directory: File, includeDrafts: Boolean): Ignore =
     Ignore.load(
       directory.getAbsoluteFile,
-      includeDrafts = false,
+      includeDrafts,
       ObsidianConfig.requireDailyNotes(
         directory.getAbsoluteFile,
         ObsidianConfig.packageVersion(classOf[ProsePrettyPrint.type])
