@@ -66,6 +66,16 @@ final class WikiLinkSpec extends AnyFunSuite:
     assert(!dumped.contains("""controls="true""""), dumped)
   }
 
+  test("wiki embeds of the newer media types pick the matching element") {
+    def embedded(ref: String): Xml.Element =
+      val target: WikiLink.Target = WikiLink.parseTarget(s"![[$ref]]").get
+      WikiLink.embed(WikiLink.make(target), target.ref).get
+    assert(embedded("pic.avif").isElement(XmlElement.Img))
+    assert(Video.is(embedded("clip.mov")))
+    Seq("song.flac", "song.opus", "song.aac").foreach: ref =>
+      assert(embedded(ref).isElement(XmlElement.Audio), ref)
+  }
+
   test("an overflowing wiki size is reported and stays a title") {
     final class Reporter extends PageErrorReporter:
       var errors: Seq[(PageErrorKind, String)] = Seq.empty

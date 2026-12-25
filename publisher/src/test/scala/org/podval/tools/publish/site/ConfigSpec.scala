@@ -223,6 +223,7 @@ final class ConfigSpec extends AnyFunSuite:
       ("Assets/Fav.PNG", "/Assets/Fav.PNG", "image/png"),
       ("pic.gif", "/pic.gif", "image/gif"),
       ("pic.webp", "/pic.webp", "image/webp"),
+      ("pic.avif", "/pic.avif", "image/avif"),
       ("\"%2e%2e/icon.png\"", "/%2e%2e/icon.png", "image/png")
     )
     cases.foreach: (raw, href, mediaType) =>
