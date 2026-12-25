@@ -1,6 +1,6 @@
 package org.podval.tools.publish.page
 
-import org.podval.tools.publish.js.{CitationCopy, Cytoscape, FacsimileAside, FacsimileCss, GraphCss, Search}
+import org.podval.tools.publish.js.{CitationCopy, Cytoscape, FacsimileAside, FacsimileCss, GraphCss, Search, SearchCss}
 import org.podval.tools.publish.path.Path
 import org.podval.tools.publish.site.Site
 import org.podval.tools.publish.util.Files
@@ -13,7 +13,7 @@ object EmbeddedAsset:
   
   val mainStyleSheet: String = "/assets/css/style.css"
 
-  /** Cascade imported by `style.css`. Viewer sheets `graph.css` and `facsimile.css` stay page-linked. */
+  /** Cascade imported by `style.css`. Viewer sheets `graph.css`, `facsimile.css`, and `search.css` stay page-linked. */
   private[publish] val importedStyleSheets: List[String] =
     List("tokens", "base", "chrome", "facsimile-aside", "prose", "tei", "print")
 
@@ -22,6 +22,6 @@ object EmbeddedAsset:
   private[publish] val resourcesList: List[Path] =
     (importedStyleSheets :+ "style")
       .map(name => Path("assets", "css", name).withExtension("css")) ++
-    List(GraphCss.stylesheet.get, FacsimileCss.stylesheet.get).map(Path.fromHref) ++
+    List(GraphCss.stylesheet.get, FacsimileCss.stylesheet.get, SearchCss.stylesheet.get).map(Path.fromHref) ++
     List(Cytoscape.scriptPath, Search.scriptPath, FacsimileAside.scriptPath, CitationCopy.scriptPath)
       .map(Path.fromHref)

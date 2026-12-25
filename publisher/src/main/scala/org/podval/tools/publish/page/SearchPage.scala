@@ -18,7 +18,9 @@ final class SearchPage(site: Site) extends SyntheticMarkupPage(site, Path("searc
 
   override protected def iconDefault: Icon = Icon("magnifying-glass", Icon.Solid)
 
-  override protected def extraLibraries: List[js.JSLibrary] = List(js.Search)
+  override def pageHeader: Option[Xml.Element] = Some(PageHeader.of(this))
+
+  override protected def extraLibraries: List[js.JSLibrary] = List(js.SearchCss, js.Search)
 
   override protected def syntheticContent: Xml.Element =
     given Language.Spec = site.languageSpec
@@ -27,9 +29,10 @@ final class SearchPage(site: Site) extends SyntheticMarkupPage(site, Path("searc
       attr("data-type-query") := Messages.text("search.typeQuery"),
       attr("data-none") := Messages.text("search.none"),
       attr("data-load-failed") := Messages.text("search.loadFailed"),
-      // search.js replaces {n}. The value is that token, not a count.
+      // search.js replaces {n} in both. The value is that token, not a count.
+      attr("data-count") := Messages.text("search.count", "n" -> "{n}"),
       attr("data-overflow") := Messages.text("search.overflow", "n" -> "{n}"),
-      p(id := "site-search-status", className := "site-search-status"),
+      p(id := "site-search-status", className := "site-search-status", aria("live") := "polite"),
       element(
         "form",
         className := "site-search-filters",

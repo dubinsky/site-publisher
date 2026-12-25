@@ -11,6 +11,7 @@ export function run() {
   var noMatches = root.getAttribute("data-none") || "";
   var couldNotLoad = root.getAttribute("data-load-failed") || "";
   var overflow = root.getAttribute("data-overflow") || "";
+  var count = root.getAttribute("data-count") || "";
   var kinds = {};
   var kindPrefix = "data-kind-";
   for (var i = 0; i < root.attributes.length; i++) {
@@ -46,8 +47,12 @@ export function run() {
     render();
   }).catch(function (err) {
     console.warn(err);
-    if (status) status.textContent = couldNotLoad;
+    setStatus(couldNotLoad);
   });
+
+  function setStatus(text) {
+    if (status) status.textContent = text;
+  }
 
   function applyFilters() {
     year = readSelect(yearSelect);
@@ -71,18 +76,18 @@ export function run() {
   function render() {
     while (hits.firstChild) hits.removeChild(hits.firstChild);
     if (!q.trim()) {
-      status.textContent = typeQuery;
+      setStatus(typeQuery);
       return;
     }
     if (!parsed.ok) {
-      status.textContent = noMatches;
+      setStatus(noMatches);
       return;
     }
     var matched = records.filter(matches);
     var shown = matched.slice(0, 100);
-    if (matched.length === 0) status.textContent = noMatches;
-    else if (matched.length > 100) status.textContent = overflow.replace("{n}", String(matched.length));
-    else status.textContent = "";
+    if (matched.length === 0) setStatus(noMatches);
+    else if (matched.length > 100) setStatus(overflow.replace("{n}", String(matched.length)));
+    else setStatus(count.replace("{n}", String(matched.length)));
     shown.forEach(function (record) { hits.appendChild(row(record)); });
   }
 
@@ -90,28 +95,28 @@ export function run() {
     if (!matchNode(parsed.node, record, { kind: "text", tokens: record._tokens || [] })) return false;
     if (year && (record.years || []).indexOf(Number(year)) < 0) return false;
     if (archive && record.archive !== archive) return false;
-    if (lang && record.lang && record.lang !== lang) return false;
+    if (lang && record.lang !== lang) return false;
     return true;
   }
 
   function row(record) {
     var item = document.createElement("li");
-    var snippet = document.createElement("p");
-    snippet.className = "site-search-snippet";
-    appendSnippet(snippet, record.text || "");
-    item.appendChild(snippet);
-    var meta = document.createElement("p");
-    meta.className = "site-search-meta";
-    meta.appendChild(document.createTextNode(record.date || ""));
-    meta.appendChild(document.createTextNode(" "));
+    var heading = document.createElement("p");
+    heading.className = "site-search-title";
     var anchor = document.createElement("a");
     anchor.href = record.href;
     if (record.target) anchor.target = record.target;
     anchor.appendChild(document.createTextNode(record.path ? record.path : (record.title || "")));
-    meta.appendChild(anchor);
-    meta.appendChild(document.createTextNode(" "));
-    meta.appendChild(document.createTextNode(kindWord(record.kind)));
+    heading.appendChild(anchor);
+    item.appendChild(heading);
+    var meta = document.createElement("p");
+    meta.className = "site-search-meta";
+    meta.appendChild(document.createTextNode([record.date || "", kindWord(record.kind)].filter(Boolean).join(" · ")));
     item.appendChild(meta);
+    var snippet = document.createElement("p");
+    snippet.className = "site-search-snippet";
+    appendSnippet(snippet, record.text || "");
+    item.appendChild(snippet);
     return item;
   }
 

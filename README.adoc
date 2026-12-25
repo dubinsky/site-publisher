@@ -1424,8 +1424,10 @@ Notes, name pages, and a collection's title and abstract are included.
 Collection tables, non-collection stores, and entity-list catalogs are not.
 An empty query shows no hits.
 Year, archive, and language filters combine with the query.
-A record with no language stays visible when a language is selected.
-A record with no year or no archive is hidden when that filter is selected.
+A record with no year, no archive, or no language is hidden when that filter is selected, so choosing a language hides names, collections, and notes.
+`/search.html` has a heading, and says how many records match ("Results: 12"; with more than 100, the first 100 are listed and the count says so).
+Each hit is its link first (the archive path for a document, the title otherwise), then the date and kind, then the snippet.
+The filters are styled by `/assets/css/search.css`, which only `/search.html` links.
 
 A Markdown `query` fence is replaced with links to the pages that match, in `ul.query-results`.
 `/search` evaluates the same language in the browser.
