@@ -364,10 +364,11 @@ final class PageContent private(
     val fullPage: Option[FullMarkupPage] = source.page.asFullMarkupPage
     def tocHtml: Xml.Element =
       given Language.Spec = source.page.site.languageSpec
-      val chunkDepth: Option[Int] = Option.when(isChunked)(fullPage.map(_.chunkDepth).getOrElse(2))
+      val chunkDepth: Option[Int] =
+        Option.when(isChunked)(fullPage.map(_.chunkDepth).getOrElse(FullMarkupPage.defaultChunkDepth))
       source.page.withDocumentLang(toc.html(
         sectionId = sectionId,
-        tocDepth = fullPage.map(_.tocDepth).getOrElse(2),
+        tocDepth = fullPage.map(_.tocDepth).getOrElse(FullMarkupPage.defaultTocDepth),
         sectionHref = id =>
           UrlPath.encodeUrl(ChunkedMarkupPage.chunkName(toc, id, chunkDepth), Some(id))
       ))

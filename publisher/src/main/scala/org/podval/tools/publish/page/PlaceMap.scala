@@ -124,8 +124,9 @@ object PlaceMap:
     terms: TermCatalog
   )(using Language.Spec): Xml.Element =
     val (inside, outside) = partition(places)
-    val drawn: Seq[Dot] = layout(inside)
-    val svg: Xml.Element = drawing(drawn, inside, lines)
+    val frame: Frame = frameOf(inside)
+    val drawn: Seq[Dot] = layout(inside, frame)
+    val svg: Xml.Element = drawing(drawn, frame, lines)
     val note: Xml.Element = Xml.element("figcaption").setText(caption(lines.nonEmpty))
     val rows: Xml.Element = table(places, outside.toSet, terms)
     Xml.element("figure").addClass("place-map").setChildren(Seq(svg, note, rows))
@@ -153,8 +154,7 @@ object PlaceMap:
     def xOf(lon: Double): Double = originX + (lon - lonMin) * cos * scale
     def yOf(lat: Double): Double = originY + (latMax - lat) * scale
 
-  private def layout(inside: Seq[Place]): Seq[Dot] =
-    val frame: Frame = frameOf(inside)
+  private def layout(inside: Seq[Place], frame: Frame): Seq[Dot] =
     val maxCases: Int = inside.map(_.cases).max
     val dots: Seq[Dot] = inside.map: place =>
       val r: Double = if place.cases == 0 then minRadius else radius(place.cases, maxCases)
@@ -185,8 +185,7 @@ object PlaceMap:
       scale, cos
     )
 
-  private def drawing(dots: Seq[Dot], inside: Seq[Place], lines: Seq[Base.Line])(using Language.Spec): Xml.Element =
-    val frame: Frame = frameOf(inside)
+  private def drawing(dots: Seq[Dot], frame: Frame, lines: Seq[Base.Line])(using Language.Spec): Xml.Element =
     val height: Double = frame.mapHeight + band
     val clip: Xml.Element = Xml.element("clipPath").set("id", "place-map-frame").setChildren(Seq(
       Xml.element("rect").set("width", fmt(width)).set("height", fmt(frame.mapHeight))

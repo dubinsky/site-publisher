@@ -1,7 +1,5 @@
 package org.podval.tools.publish.site
 
-import org.podval.metadata.Language
-import org.podval.tools.publish.markup.Messages
 import org.podval.tools.publish.page.{MarkupPage, NamedWindows, Page, PageOrder, StoreIndexes}
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
@@ -18,20 +16,15 @@ final class BackLinks:
   def all: Seq[BackLink] = backLinks.toList
 
   def html(page: MarkupPage): Option[Xml.Element] =
-    val incoming: List[BackLink] = targetIndex.getOrElse(page, Nil)
-    val pageBackLinks: Seq[(MarkupPage, List[BackLink])] = incoming
-      .filterNot(_.from == page)
-      .groupBy(_.from)
-      .toSeq
-      .sortWith: (left, right) =>
-        PageOrder.ordering(left._1).lt(left._1, right._1)
-
-    if page.hasSyntheticContent && !page.isDirectory || pageBackLinks.isEmpty then None else Some:
-      given Language.Spec = page.site.languageSpec
-      page.withInterfaceLang(div(className := "backlinks",
-        h3(Messages.text("pages.backlinks")),
-        ul(groupedItems(page, pageBackLinks))
-      ))
+    IncomingSection.html(page, "backlinks", "pages.backlinks"):
+      val incoming: List[BackLink] = targetIndex.getOrElse(page, Nil)
+      val pageBackLinks: Seq[(MarkupPage, List[BackLink])] = incoming
+        .filterNot(_.from == page)
+        .groupBy(_.from)
+        .toSeq
+        .sortWith: (left, right) =>
+          PageOrder.ordering(left._1).lt(left._1, right._1)
+      groupedItems(page, pageBackLinks)
 
   private def targetIndex: Map[Page, List[BackLink]] =
     byTarget.getOrElse:

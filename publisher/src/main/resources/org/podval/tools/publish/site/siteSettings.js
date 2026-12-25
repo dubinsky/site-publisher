@@ -8,7 +8,7 @@
   var defaultOn = words("data-settings-default-on");
   var apparatusModes = words("data-apparatus-modes");
   var colorSchemes = words("data-color-schemes");
-  var presentApparatus = (html.getAttribute("data-apparatus-names") || "").split(/\s+/).filter(Boolean);
+  var presentApparatus = words("data-apparatus-names");
   var schemeKey = "color-scheme";
 
   function storageGet(key) {

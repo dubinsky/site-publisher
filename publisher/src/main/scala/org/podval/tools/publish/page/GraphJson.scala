@@ -2,7 +2,7 @@ package org.podval.tools.publish.page
 
 import org.podval.tools.publish.path.Path
 import org.podval.tools.publish.site.{Site, TransclusionEdge}
-import org.podval.tools.publish.util.{Icon, Json}
+import org.podval.tools.publish.util.{Icon, Json, NamedToken}
 
 final class GraphJson(site: Site) extends SyntheticAsset(site, GraphJson.path):
   override protected def iconDefault: Icon = Icon("share-nodes", Icon.Solid)
@@ -15,24 +15,15 @@ object GraphJson:
   private val warnNodes: Int = 1500
 
   // Declaration order is graph.json edge order: `link` before `transclude`.
-  private enum EdgeKind derives CanEqual:
+  private enum EdgeKind extends NamedToken derives CanEqual:
     case Link, Transclude
 
-    def token: String = this match
-      case Link => "link"
-      case Transclude => "transclude"
-
-  private enum NodeKind derives CanEqual:
+  private enum NodeKind extends NamedToken derives CanEqual:
     case Tei, Entity, EntityLists, Store, Post, Directory, Page
 
-    def token: String = this match
-      case Tei => "tei"
-      case Entity => "entity"
+    override def token: String = this match
       case EntityLists => "entity-lists"
-      case Store => "store"
-      case Post => "post"
-      case Directory => "directory"
-      case Page => "page"
+      case _ => super.token
 
   private final class Edge(
     val source: String,

@@ -1,7 +1,6 @@
 package org.podval.tools.publish.site
 
-import org.podval.metadata.Language
-import org.podval.tools.publish.markup.{EntityKind, Messages, Transclusion, WikiLink}
+import org.podval.tools.publish.markup.{EntityKind, Transclusion, WikiLink}
 import org.podval.tools.publish.page.{AuthoredTransclusion, FullMarkupPage, MarkupPage, Page, PageContent, PageOrder,
   Region, StoreIndexes}
 import org.podval.xml.Xml
@@ -66,19 +65,12 @@ final class TransclusionEdges:
         )
 
   def html(page: MarkupPage): Option[Xml.Element] =
-    if page.hasSyntheticContent && !page.isDirectory then None
-    else
+    IncomingSection.html(page, "embedded-in", "pages.embedded"):
       val hosts: Seq[MarkupPage] = hostIndex
         .getOrElse(page, Seq.empty)
         .filterNot(_ == page)
         .sorted(using PageOrder.ordering(page))
-      if hosts.isEmpty then None
-      else Some:
-        given Language.Spec = page.site.languageSpec
-        page.withInterfaceLang(div(className := "embedded-in",
-          h3(Messages.text("pages.embedded")),
-          ul(grouped(page, hosts))
-        ))
+      grouped(page, hosts)
 
   private def hostIndex: Map[Page, Seq[MarkupPage]] =
     hostsByTarget.getOrElse:
