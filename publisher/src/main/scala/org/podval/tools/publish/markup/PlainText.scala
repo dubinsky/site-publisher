@@ -4,7 +4,7 @@ import org.podval.xml.Xml
 
 object PlainText:
   private val diplomaticSkip: Set[String] = Set(
-    "note", "corr", "reg", "expan", "ex", "supplied", "rdg", "figDesc", "figure", "graphic"
+    "note", "corr", "reg", "expan", "ex", "supplied", "rdg", "figDesc", "figure", "graphic", "fw"
   )
 
   private val diplomaticBlocks: Set[String] = Set(
