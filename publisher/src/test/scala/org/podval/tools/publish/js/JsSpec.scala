@@ -72,6 +72,8 @@ final class JsSpec extends AnyFunSuite:
     assert(script.contains("restorePrintDetails"))
     assert(script.contains("clampVisibleTips"))
     assert(script.contains("getBoundingClientRect"))
+    assert(script.contains("translateX("))
+    assert(!script.contains("tip.style.left = dx"))
     assert(script.contains(".footnote-tip"))
     assert(script.contains(".date-tip"))
     assert(script.contains("overflowX"))
