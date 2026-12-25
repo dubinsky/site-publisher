@@ -142,7 +142,7 @@ final class AsciiDocProseSpec extends AnyFunSuite:
       "= Terms\n\n[glossary]\n" +
         "[[Aba-Chonon]]Aba Chonon::\n" +
         "[[ach]][.hebrew]#אַךְ#:: but, only.\n" +
-        (" " * 25) + "Next sentence.\n" +
+        (" " * 23) + "Next sentence.\n" +
         "[[Achashverosh]]Achashverosh::\n" +
         "Bare::\n" +
         "Plain:: Hello world.\n" +
