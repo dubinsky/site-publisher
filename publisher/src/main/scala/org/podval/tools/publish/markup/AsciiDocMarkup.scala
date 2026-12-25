@@ -61,11 +61,15 @@ object AsciiDocMarkup extends Markup(
       .backend("html5")
       .toFile(false)
       .standalone(false)
+      // Rendering keeps UNSAFE so `include::` can read a sibling, a parent path such as
+      // `../kh/12-1.adoc`, and generated tables outside the page directory
+      // (`{docdir}/../../build/tables`). SECURE rewrites an include to `link:`.
       .safe(SafeMode.UNSAFE)
       .attributes(attributes)
       .build()
 
-    asciidoctor.convert(content, options)
+    asciidoctor.synchronized:
+      asciidoctor.convert(content, options)
 
   override def process(
     xml: Xml.Element,

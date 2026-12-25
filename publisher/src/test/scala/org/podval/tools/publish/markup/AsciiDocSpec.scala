@@ -275,3 +275,31 @@ final class AsciiDocSpec extends AnyFunSuite:
     assert(!dumped.contains("data-apparatus"), dumped)
     assert(dumped.contains("both"), dumped)
   }
+
+  test("include reads a sibling and a parent-directory file") {
+    val dir: java.nio.file.Path = java.nio.file.Files.createTempDirectory("asciidoc-include")
+    try
+      val nested: java.nio.file.Path = dir.resolve("remarks")
+      java.nio.file.Files.createDirectories(nested)
+      java.nio.file.Files.writeString(dir.resolve("table.adoc"), "Generated table.\n")
+      java.nio.file.Files.writeString(nested.resolve("sibling.adoc"), "Sibling chapter.\n")
+      val source: String =
+        """See the chapter.
+          |
+          |include::sibling.adoc[]
+          |
+          |include::../table.adoc[]
+          |""".stripMargin
+      val page: File = nested.resolve("page.adoc").toFile
+      java.nio.file.Files.writeString(page.toPath, source)
+      val xml: Xml.Element = AsciiDocMarkup.process(
+        AsciiDocMarkup.parseOrThrow(source, page),
+        PageErrorReporter.Silent
+      ).body
+      val dumped: String = render(xml)
+      assert(dumped.contains("Sibling chapter."), dumped)
+      assert(dumped.contains("Generated table."), dumped)
+      assert(!dumped.contains("include::"), dumped)
+    finally
+      java.nio.file.Files.walk(dir).sorted(java.util.Comparator.reverseOrder()).forEach(java.nio.file.Files.delete)
+  }
