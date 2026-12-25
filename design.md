@@ -670,6 +670,11 @@ Scripts do not read `Messages.xml` and do not branch on the site language.
 The page has already chosen the sentence, and the script assigns that text with `textContent` or `setAttribute`.
 `search.js` replaces `{n}` only in the overflow sentence stored on `#site-search`.
 `graph.js` replaces `{n}` and `{e}` only in the status pattern stored on `#site-graph-status`.
+`graph.json` edges are directed.
+`graph.js` `buildElements` keeps an edge as `source->target:kind` up to `FORCE_MAX` (400) vertices and draws it as a bezier with an arrowhead.
+Above that the haystack style cannot carry an arrowhead, so an opposite pair of one kind is collapsed to one edge, as the layout is simplified.
+`GraphJson` already drops an edge with a missing endpoint; `buildElements` also skips one, because Cytoscape throws on it and blanks the whole graph.
+`GraphElementsSpec` runs `buildElements` in Node.
 The facsimile aside reads `data-missing` and `data-error` from its status element.
 `data-interface-lang` is not a second copy of the sentences.
 

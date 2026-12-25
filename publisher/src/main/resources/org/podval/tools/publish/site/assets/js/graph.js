@@ -1,3 +1,44 @@
+var FORCE_MAX = 400;
+var CONCENTRIC_AFTER = 2000;
+
+// Up to FORCE_MAX nodes the edges are directed, drawn with an arrowhead, and a pair of opposite edges stays two edges.
+// Above it the edges are haystack, which cannot carry an arrowhead, so opposite edges of one kind collapse into one.
+// An edge whose source or target is not a node would make Cytoscape throw and blank the graph: it is skipped.
+export function buildElements(data) {
+  var nodeData = data.nodes || [];
+  var directed = nodeData.length <= FORCE_MAX;
+  var ids = Object.create(null);
+  var nodes = nodeData.map(function (node) {
+    ids[node.id] = true;
+    return {
+      data: {
+        id: node.id,
+        label: node.title,
+        href: node.href,
+        target: node.target || "",
+        kind: node.kind
+      }
+    };
+  });
+  var seen = Object.create(null);
+  var edges = [];
+  var skipped = [];
+  (data.edges || []).forEach(function (edge) {
+    var a = edge.source;
+    var b = edge.target;
+    if (!ids[a] || !ids[b]) {
+      skipped.push(edge);
+      return;
+    }
+    var pair = directed ? a + "->" + b : [a, b].sort().join("~");
+    var id = pair + ":" + edge.kind;
+    if (seen[id]) return;
+    seen[id] = true;
+    edges.push({ data: { id: id, source: a, target: b, kind: edge.kind } });
+  });
+  return { nodes: nodes, edges: edges, skipped: skipped, directed: directed };
+}
+
 export function run(cytoscape) {
   var container = document.getElementById("site-graph");
   if (!container) return;
@@ -9,8 +50,6 @@ export function run(cytoscape) {
   var statusPattern = status ? (status.getAttribute("data-status") || "") : "";
   var largeNote = status ? (status.getAttribute("data-large") || "") : "";
   var plural = status ? (status.getAttribute("data-plural") || "") : "";
-  var FORCE_MAX = 400;
-  var CONCENTRIC_AFTER = 2000;
 
   // Spec: org.podval.metadata.Language.pluralCategory
   function pluralCategory(lang, n) {
@@ -71,21 +110,6 @@ export function run(cytoscape) {
     if (status) status.textContent = loadFailed;
   });
 
-  function displayEdges(edges) {
-    var seen = {};
-    var out = [];
-    (edges || []).forEach(function (edge) {
-      var a = edge.source;
-      var b = edge.target;
-      var pair = [a, b].sort().join("~");
-      var id = pair + ":" + edge.kind;
-      if (seen[id]) return;
-      seen[id] = true;
-      out.push({ data: { id: id, source: a, target: b, kind: edge.kind } });
-    });
-    return out;
-  }
-
   function layoutFor(n) {
     if (n > CONCENTRIC_AFTER) return { name: "concentric", animate: false };
     if (n > FORCE_MAX) return { name: "cose", animate: false, refresh: 0 };
@@ -93,19 +117,15 @@ export function run(cytoscape) {
   }
 
   function start(data) {
-    var nodes = (data.nodes || []).map(function (node) {
-      return {
-        data: {
-          id: node.id,
-          label: node.title,
-          href: node.href,
-          target: node.target || "",
-          kind: node.kind
-        }
-      };
-    });
-    var elements = nodes.concat(displayEdges(data.edges));
-    var n = nodes.length;
+    var built = buildElements(data);
+    if (built.skipped.length) {
+      console.warn(
+        "graph: skipped " + built.skipped.length + " edge(s) with a missing endpoint, e.g. " +
+        built.skipped.slice(0, 3).map(function (edge) { return edge.source + " -> " + edge.target; }).join("; ")
+      );
+    }
+    var elements = built.nodes.concat(built.edges);
+    var n = built.nodes.length;
     function cssColor(name) {
       var probe = document.createElement("span");
       probe.style.color = "var(" + name + ")";
@@ -123,7 +143,10 @@ export function run(cytoscape) {
           "background-color": cssColor("--graph-node-color")
         })
         .selector("edge")
-        .style({ "line-color": cssColor("--graph-edge-color") })
+        .style({
+          "line-color": cssColor("--graph-edge-color"),
+          "target-arrow-color": cssColor("--graph-edge-color")
+        })
         .update();
     }
 
@@ -148,7 +171,14 @@ export function run(cytoscape) {
         },
         {
           selector: "edge",
-          style: {
+          style: built.directed ? {
+            width: 1.5,
+            "line-color": cssColor("--graph-edge-color"),
+            "target-arrow-color": cssColor("--graph-edge-color"),
+            "target-arrow-shape": "triangle",
+            "arrow-scale": 0.8,
+            "curve-style": "bezier"
+          } : {
             width: 1.5,
             "line-color": cssColor("--graph-edge-color"),
             "curve-style": "haystack",
