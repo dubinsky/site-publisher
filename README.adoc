@@ -1056,7 +1056,7 @@ Collection **Страницы** links to `pb` ids in the transcription (`#p{n}`)
 
 A TEI `<date>` with `@when`, `@from`, `@to`, `@notBefore`, or `@notAfter` gets a hover table.
 `..` in any of those attributes is `InvalidDate`, and the element is left as authored.
-Each value is `YYYY`, `YYYY-MM`, or `YYYY-MM-DD`, with an optional leading `-` for a BCE year
+Each value is a year, `YYYY-MM`, or `YYYY-MM-DD`, with an optional leading `-` for a BCE year
 and an optional `T` time on a full day.
 Month and day are two digits.
 A timezone is `InvalidDate`.
