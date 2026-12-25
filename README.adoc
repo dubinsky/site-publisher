@@ -551,6 +551,11 @@ A Markdown link or HTML `<a href>` whose path ends in `.md` or `.markdown` is th
 and `../` are relative to the file that contains the link; a bare name that is not in that folder or at the site root is
 the shortest source path.
 
+A query string on an internal page link stays on the resolved URL, before the fragment:
+`+++[page](notes.html?v=1#alpha)+++` and `+++[[notes?v=1]]+++` become `/notes.html?v=1#alpha` and `/notes.html?v=1`.
+A page whose name contains `?` (`+++[[Why?]]+++`) is looked up as written first.
+A link that is only a query (`?v=1`) stays on the current page.
+
 [#entities]
 == Entities
 

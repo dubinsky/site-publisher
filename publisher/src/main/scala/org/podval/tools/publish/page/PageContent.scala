@@ -465,16 +465,18 @@ final class PageContent private(
       case Some(linkTo) =>
         if WikiLink.isTranscluded(element) then element
         else
-          val href: String = if !isChunked || !linkTo.isIntrapage || linkTo.fragment.isEmpty then linkTo.url else
-            source.page.asFullMarkupPage match
-              case None => linkTo.url
-              case Some(page) =>
-                val id: String = linkTo.fragment.get.id
-                val sectionId: Option[String] = ids.sectionOf(id)
-                UrlPath.encodeUrl(
-                  ChunkedMarkupPage.chunkName(toc, sectionId, page.chunkDepth),
-                  Some(id)
-                )
+          val href: String =
+            if !isChunked || !linkTo.isIntrapage || linkTo.fragment.isEmpty || linkTo.query.nonEmpty then linkTo.url
+            else
+              source.page.asFullMarkupPage match
+                case None => linkTo.url
+                case Some(page) =>
+                  val id: String = linkTo.fragment.get.id
+                  val sectionId: Option[String] = ids.sectionOf(id)
+                  UrlPath.encodeUrl(
+                    ChunkedMarkupPage.chunkName(toc, sectionId, page.chunkDepth),
+                    Some(id)
+                  )
 
           var result: Xml.Element = element.setHref(href)
           if !linkTo.isIntrapage then

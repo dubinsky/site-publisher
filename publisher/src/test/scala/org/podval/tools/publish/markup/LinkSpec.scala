@@ -305,10 +305,74 @@ final class LinkSpec extends AnyFunSuite:
       val page: String = TempSite.htmlRaw(target, "index.html")
       val image: String = tagContaining(page, """src="/a.png?v=1#fig"""")
       assert(image.contains("?v=1"), image)
-      assert(page.contains("""href="notes?v=1""""), page)
+      assert(page.contains("""href="/notes.html?v=1""""), page)
       assert(Path.fromHref("a.png?v=1").fileName == "a.png?v=1")
       assert(Path.fromHref("a.png?v=1").extension.isEmpty)
       assert(Path.fromHref("a.png").extension.contains("png"))
+  }
+
+  test("an internal page link keeps its query string") {
+    TempSite.withSite(Map(
+      "_site_config.yml" ->
+        """title: Page Query
+          |description: query stays on page links
+          |domain: link.test
+          |author: Test
+          |email: test@link.test
+          |""".stripMargin,
+      "notes.md" ->
+        """---
+          |title: Notes
+          |---
+          |Intro.
+          |
+          |## Alpha
+          |
+          |Leaf.
+          |""".stripMargin,
+      "Why?.md" ->
+        """---
+          |title: Why?
+          |---
+          |Because.
+          |""".stripMargin,
+      "index.md" ->
+        """---
+          |title: Home
+          |---
+          |[plain](notes?v=1)
+          |
+          |[html](notes.html?v=2)
+          |
+          |[source](notes.md?v=3)
+          |
+          |[frag](notes.html?v=4#Alpha)
+          |
+          |[[notes?v=5]]
+          |
+          |[[Why?]]
+          |
+          |[self](?v=6)
+          |
+          |[none](notes.html)
+          |""".stripMargin
+    )): (site, target) =>
+      val page: String = TempSite.htmlRaw(target, "index.html")
+      assert(page.contains("""href="/notes.html?v=1""""), page)
+      assert(page.contains("""href="/notes.html?v=2""""), page)
+      assert(page.contains("""href="/notes.html?v=3""""), page)
+      assert(page.contains("""href="/notes.html?v=4#Alpha""""), page)
+      assert(page.contains("""href="/notes.html?v=5""""), page)
+      assert(page.contains("""href="/Why%3F.html""""), page)
+      assert(page.contains("""href="/?v=6""""), page)
+      assert(page.contains("""href="/notes.html""""), page)
+      assert(!page.contains("unresolved-link"), page)
+      val home: Page = site.pages.pages.find(_.path.toString == "/index.html").get
+      val query: ResolvedLink = resolve("notes.html?v=2#Alpha", None, home).get
+      assert(query.query.contains("?v=2"))
+      assert(query.url == "/notes.html?v=2#Alpha")
+      assert(resolve("notes.html", None, home).get.query.isEmpty)
+      assert(resolve("missing?v=1", None, home).isEmpty)
   }
 
   test("only an internal link gets a generated id") {
