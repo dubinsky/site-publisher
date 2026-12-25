@@ -91,11 +91,7 @@ final class DirectoryPage(site: Site, path: Path) extends FullMarkupPage(site, p
   def storeChildren: Option[List[Page]] = storeChildrenVar
 
   // Recomputed: `containingDirectory` changes once selector hops are registered.
-  private def filesystemChildren: List[Page] = site
-    .pages
-    .pages
-    .filter(page => page != this && page.containingDirectory == path.path.init)
-    .filter(_.listedInDirectory)
+  private def filesystemChildren: List[Page] = site.pages.listedChildren(this)
 
   private def directories: List[Page] =
     PageOrder.byTitle(filesystemChildren.filter(_.isDirectory)).toList

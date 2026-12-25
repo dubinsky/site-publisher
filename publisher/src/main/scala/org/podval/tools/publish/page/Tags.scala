@@ -28,10 +28,15 @@ final class Tags(site: Site) extends SyntheticMarkupPage(site, Path("tags").html
     AuthoredHarvest.ownFrontMatter(markup).toList.flatMap(_.tags) ++
       AuthoredHarvest.inlineFrontMatter(markup).toList.flatMap(_.tags)
 
-  private def tagsAll: List[String] = markupPages
-    .flatMap(indexedTags)
-    .distinct
-    .sorted
+  private lazy val pagesByTag: Map[String, List[Page]] =
+    markupPages
+      .flatMap(markup => indexedTags(markup).distinct.map(tag => tag -> markup))
+      .groupMap(_._1)(_._2)
+      .view
+      .mapValues(pages => PageOrder.byTitle(pages).toList)
+      .toMap
+
+  private def tagsAll: List[String] = pagesByTag.keys.toList.sorted
 
   // Space-to-hyphen slug, then a numeric suffix when two tags share that slug.
   private lazy val tagIds: Map[String, String] =
@@ -45,7 +50,7 @@ final class Tags(site: Site) extends SyntheticMarkupPage(site, Path("tags").html
     tagIds.getOrElse(tag, IdGenerator.toId(tag))
 
   private def withTag(tag: String): List[Page] =
-    PageOrder.byTitle(markupPages.filter(indexedTags(_).contains(tag))).toList
+    pagesByTag.getOrElse(tag, Nil)
 
   def tagRef(tag: String): Xml.Element = a(
     className := "page-tag",

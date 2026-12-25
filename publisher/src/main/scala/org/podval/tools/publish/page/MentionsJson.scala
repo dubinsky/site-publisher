@@ -158,7 +158,7 @@ object MentionsJson:
       Seq(list.spec -> jsonPath(list.catalog, list.spec))
     case _ =>
       page.doc.flatMap(_.asEntityLists).toSeq.flatMap: lists =>
-        EntityLists.kept(lists.index, page.site.pages.pages).collect:
+        EntityLists.kept(lists.index, page.site).collect:
           case (spec, _) if spec.kind == EntityKind.Person =>
             spec -> jsonPath(page, spec)
 

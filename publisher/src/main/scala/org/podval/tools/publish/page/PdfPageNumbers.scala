@@ -11,7 +11,7 @@ import scala.util.control.NonFatal
 import java.io.{ByteArrayInputStream, File, IOException}
 import java.nio.charset.StandardCharsets
 import java.nio.file.{Files as NFiles, StandardCopyOption}
-import java.util.concurrent.TimeUnit
+import java.util.concurrent.{ConcurrentHashMap, TimeUnit}
 import java.util.Locale
 
 /**
@@ -108,8 +108,12 @@ object PdfPageNumbers:
     cssFamilies(style.fontFamily)
       .filterNot(family => genericFamilies.contains(family.toLowerCase(Locale.ROOT)))
 
+  private val fontFiles: ConcurrentHashMap[(String, Int, Boolean), Option[File]] =
+    ConcurrentHashMap()
+
   private def fontFileForOne(family: String, style: PdfFolioStyle): Option[File] =
-    fcMatch(family, style).orElse(scanFontDirs(family, style))
+    val key: (String, Int, Boolean) = (family, style.fontWeight, style.italic)
+    fontFiles.computeIfAbsent(key, _ => fcMatch(family, style).orElse(scanFontDirs(family, style)))
 
   private def loadedType0(document: PDDocument, style: PdfFolioStyle): Option[PDFont] =
     fontBytesFor(style).flatMap(bytes => loadType0(document, bytes)).filter(canEncodeDigits)

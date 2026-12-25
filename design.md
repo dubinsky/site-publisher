@@ -254,6 +254,10 @@ Per document:
 
 `Pages.load` and `Site.load` already run in one order: scan, bind, indexes, aliases, `throwIfErrors`, then pin,
 categories, backlinks, and transclusions.
+`PageRegistry` keeps `byPath`, `bySource`, and source-path segments. Directory children, collection originals,
+entity members, and facsimile viewers are maps rebuilt when the registry or selector hops change.
+Incoming backlinks, transclusion hosts, and category members are maps built after those harvests.
+`Git.modificationDate`, `PageSource.readRaw`, and PDF font files are cached for the generate.
 A later step can reach back because every `Page` holds `Site`.
 A phase value that render cannot add to would mean render takes an output and an index instead of `Page`.
 That is a second page model beside the one the renderers and tests already use, and the published files would be the

@@ -1,7 +1,6 @@
 package org.podval.tools.publish.page
 
 import org.podval.tools.publish.markup
-import org.podval.tools.publish.markup.WikiBlock
 import org.podval.xml.Xml
 
 enum Region derives CanEqual:
@@ -22,7 +21,7 @@ enum Region derives CanEqual:
           case Region.Block(id) => on.ids.sectionOf(id).isEmpty
           case _ => false
       case Region.Section(id) =>
-        val nested: Seq[String] = on.toc.flatten.find(_.id == id).toSeq.flatMap(_.flatten).map(_.id)
+        val nested: Seq[String] = on.toc.findSection(id).toSeq.flatMap(_.flatten).map(_.id)
         other match
           case Region.Section(otherId) => nested.contains(otherId)
           case Region.Block(blockId) =>
@@ -55,18 +54,4 @@ object Region:
         Some(Block(toId.id))
 
   def hostOf(anchor: Xml.Element, content: PageContent): Region =
-    val id: Option[String] = anchor.getId.filter(_.nonEmpty)
-    val found: Seq[Region] = content.xml.gatherWithContext(
-      gatherElement = (element, context) =>
-        Option.when(id.exists(element.getId.contains)):
-          context match
-            case Some(ctx) if WikiBlock.is(ctx) =>
-              Block(ctx.getId.getOrElse(element.getId.getOrElse("")))
-            case Some(ctx) if org.podval.tools.publish.markup.Section.is(ctx) =>
-              Section(ctx.getId.getOrElse(element.getId.getOrElse("")))
-            case _ =>
-              Preamble
-      ,
-      isContext = el => org.podval.tools.publish.markup.Section.is(el) || WikiBlock.is(el)
-    )
-    found.headOption.getOrElse(Preamble)
+    anchor.getId.filter(_.nonEmpty).fold(Preamble)(content.hostRegion)

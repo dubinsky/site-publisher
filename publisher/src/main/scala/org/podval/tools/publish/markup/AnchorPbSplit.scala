@@ -1,6 +1,7 @@
 package org.podval.tools.publish.markup
 
 import org.podval.xml.{Xml, XmlAttribute, XmlName}
+import scala.collection.mutable.ListBuffer
 
 /** Lift a descendant `a.pb` out of an anchor so the facsimile link is not nested. */
 private[markup] object AnchorPbSplit:
@@ -41,11 +42,17 @@ private[markup] object AnchorPbSplit:
       wrapRuns(element, coalesce(element.getChildren.flatMap(explode)))
 
   private def coalesce(pieces: Seq[Piece]): Seq[Piece] =
-    pieces.foldLeft(Seq.empty[Piece]):
-      case (init :+ Piece.Content(prev), Piece.Content(next)) =>
-        init :+ Piece.Content(prev ++ next)
-      case (acc, piece) =>
-        acc :+ piece
+    val acc: ListBuffer[Piece] = ListBuffer.empty
+    pieces.foreach:
+      case Piece.Content(next) =>
+        acc.lastOption match
+          case Some(Piece.Content(prev)) =>
+            acc.update(acc.length - 1, Piece.Content(prev ++ next))
+          case _ =>
+            acc += Piece.Content(next)
+      case piece =>
+        acc += piece
+    acc.toSeq
 
   private def wrapRuns(element: Xml.Element, pieces: Seq[Piece]): Seq[Piece] =
     rebuild(element, pieces, Piece.Break.apply, cloned => Piece.Content(Seq(cloned)))
@@ -59,14 +66,17 @@ private[markup] object AnchorPbSplit:
     storeBreak: Xml.Element => A,
     storeContent: Xml.Element => A
   ): Seq[A] =
-    pieces.foldLeft((true, Seq.empty[A])):
-      case ((keepIds, acc), Piece.Break(pb)) =>
-        (keepIds, acc :+ storeBreak(pb))
-      case ((keepIds, acc), Piece.Content(nodes)) if isBlank(nodes) =>
-        (keepIds, acc)
-      case ((keepIds, acc), Piece.Content(nodes)) =>
-        (false, acc :+ storeContent(cloneContent(element, nodes, keepIds)))
-    ._2
+    val acc: ListBuffer[A] = ListBuffer.empty
+    var keepIds: Boolean = true
+    pieces.foreach:
+      case Piece.Break(pb) =>
+        acc += storeBreak(pb)
+      case Piece.Content(nodes) if isBlank(nodes) =>
+        ()
+      case Piece.Content(nodes) =>
+        acc += storeContent(cloneContent(element, nodes, keepIds))
+        keepIds = false
+    acc.toSeq
 
   private def cloneContent(element: Xml.Element, children: Seq[Xml.Node], keepIds: Boolean): Xml.Element =
     val cloned: Xml.Element = element.setChildren(children)

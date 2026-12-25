@@ -2,20 +2,24 @@ package org.podval.tools.publish.site
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup.Messages
-import org.podval.tools.publish.page.{MarkupPage, NamedWindows, PageOrder, StoreIndexes}
+import org.podval.tools.publish.page.{MarkupPage, NamedWindows, Page, PageOrder, StoreIndexes}
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
+import scala.collection.mutable
 
 final class BackLinks:
-  private var backLinks: List[BackLink] = List.empty
+  private val backLinks: mutable.ListBuffer[BackLink] = mutable.ListBuffer.empty
+  private var byTarget: Option[Map[Page, List[BackLink]]] = None
 
-  def addBackLinks(backLink: Seq[BackLink]): Unit = backLinks = backLinks.appendedAll(backLink)
+  def addBackLinks(backLink: Seq[BackLink]): Unit =
+    backLinks ++= backLink
+    byTarget = None
 
-  def all: Seq[BackLink] = backLinks
+  def all: Seq[BackLink] = backLinks.toList
 
   def html(page: MarkupPage): Option[Xml.Element] =
-    val pageBackLinks: Seq[(MarkupPage, List[BackLink])] = backLinks
-      .filter(_.to.page == page)
+    val incoming: List[BackLink] = targetIndex.getOrElse(page, Nil)
+    val pageBackLinks: Seq[(MarkupPage, List[BackLink])] = incoming
       .filterNot(_.from == page)
       .groupBy(_.from)
       .toSeq
@@ -28,6 +32,12 @@ final class BackLinks:
         h3(Messages.text("pages.backlinks")),
         ul(groupedItems(page, pageBackLinks))
       ))
+
+  private def targetIndex: Map[Page, List[BackLink]] =
+    byTarget.getOrElse:
+      val built: Map[Page, List[BackLink]] = backLinks.toList.groupBy(_.to.page)
+      byTarget = Some(built)
+      built
 
   private def groupedItems(
     page: MarkupPage,

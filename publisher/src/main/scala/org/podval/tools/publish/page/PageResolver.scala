@@ -35,7 +35,7 @@ private[publish] final class PageResolver(
     registry.get(path).orElse(if path.extension.isEmpty then registry.get(path.html) else None)
 
   private def findWalk(path: Path, mode: PathMatch): Option[Page] =
-    registry.pages.flatMap(page => is(page, path, mode)).headOption
+    registry.pages.iterator.flatMap(page => is(page, path, mode)).nextOption()
 
   // `/short/child` is `child` under the page that permalink/alias `short` names, when that
   // page is a directory or a TEI `store`/`collection`. Exact `/short` is the target itself.
@@ -95,7 +95,7 @@ private[publish] final class PageResolver(
   private def findBySourceUnder(real: Page, remainder: Seq[String]): Option[Page] =
     real.sourcePath.flatMap: source =>
       val want: Seq[String] = source.indexedDirectory ++ remainder
-      registry.pages.find(_.sourcePath.exists(_.path == want))
+      registry.findBySourceSegments(want)
 
   private[publish] def findViaStoreTree(request: Path): Option[Page] =
     // A published sibling (`P.xml`, `P.pdf`) is that file. Only an extensionless URL or `.html` names the page.

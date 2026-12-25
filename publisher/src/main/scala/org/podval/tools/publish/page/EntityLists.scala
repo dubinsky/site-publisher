@@ -2,6 +2,7 @@ package org.podval.tools.publish.page
 
 import org.podval.tools.publish.markup.{EntityKind, EntityList, EntityListSpec, XmlRoot}
 import org.podval.tools.publish.path.Path
+import org.podval.tools.publish.site.Site
 import org.podval.xml.{Xml, XmlElement}
 
 /** Member lists for a TEI `entityLists` catalog, generated at render so the harvested
@@ -16,22 +17,21 @@ object EntityLists:
   def listPath(catalog: Page, spec: EntityList): Path =
     Path(prefix(catalog) :+ spec.id).html
 
-  def members(spec: EntityList, pages: Seq[Page]): Seq[Page] =
-    val matching: Seq[Page] =
-      pages.filter(page => page.entityKind.contains(spec.kind) && page.entityRole == spec.role)
+  def members(spec: EntityList, site: Site): Seq[Page] =
+    val matching: Seq[Page] = site.pages.entityMembers(spec.kind, spec.role)
     if matching.isEmpty then matching
-    else matching.sorted(using PageOrder.byName(matching.head.site, displayName))
+    else matching.sorted(using PageOrder.byName(site, displayName))
 
   private[page] def fileId(page: Page): String = PageOrder.fileId(page)
 
-  def kept(index: EntityListSpec.Decoded, pages: Seq[Page]): Seq[(EntityList, Seq[Page])] =
+  def kept(index: EntityListSpec.Decoded, site: Site): Seq[(EntityList, Seq[Page])] =
     index.lists.flatMap: spec =>
-      val mem: Seq[Page] = members(spec, pages)
+      val mem: Seq[Page] = members(spec, site)
       Option.when(mem.nonEmpty)(spec -> mem)
 
   /** Overall catalog: one non-empty list is that list; two or more is TOC only. */
   def generate(page: Page, index: EntityListSpec.Decoded): Xml.Element =
-    val keptLists: Seq[(EntityList, Seq[Page])] = kept(index, page.site.pages.pages)
+    val keptLists: Seq[(EntityList, Seq[Page])] = kept(index, page.site)
     keptLists match
       case Seq((spec, mem)) =>
         listXml(spec, mem)
@@ -45,7 +45,7 @@ object EntityLists:
     catalog: Page,
     index: EntityListSpec.Decoded
   ): List[EntityListPage] =
-    val keptLists: Seq[(EntityList, Seq[Page])] = kept(index, catalog.site.pages.pages)
+    val keptLists: Seq[(EntityList, Seq[Page])] = kept(index, catalog.site)
     if keptLists.length <= 1 then Nil
     else
       keptLists.toList.map: (spec, mem) =>

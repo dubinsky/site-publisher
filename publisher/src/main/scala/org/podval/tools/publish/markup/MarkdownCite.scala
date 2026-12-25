@@ -2,6 +2,7 @@ package org.podval.tools.publish.markup
 
 import org.podval.xml.{Xml, XmlElement}
 import scala.annotation.tailrec
+import scala.collection.mutable.ListBuffer
 
 object MarkdownCite:
   /** FlexMark turns `\@` into `@`. Keep the escaped `@` out of citation scanning. */
@@ -78,9 +79,14 @@ object MarkdownCite:
   private def isBibliographyFence(element: Xml.Element): Boolean =
     element.isElement(XmlElement.P) && element.getText.trim == ":::bibliography"
 
+  private[markup] def convert(result: Xml.Nodes, text: String): Xml.Nodes =
+    val acc: ListBuffer[Xml.Node] = ListBuffer.from(result)
+    convertInto(acc, text)
+    acc.toSeq
+
   @tailrec
-  def convert(result: Xml.Nodes, text: String): Xml.Nodes =
-    if text.isEmpty then result
+  private def convertInto(result: ListBuffer[Xml.Node], text: String): Unit =
+    if text.isEmpty then ()
     else
       val bracket: Int = text.indexOf("[@")
       val bracketSuppress: Int = text.indexOf("[-@")
@@ -95,7 +101,7 @@ object MarkdownCite:
         else if narrative == -1 || nextBracket <= narrative then
           (nextBracket, if text.startsWith("[-@", nextBracket) then Kind.Suppress else Kind.Parenthetical)
         else (narrative, Kind.Narrative)
-      if start == -1 then result ++ Seq(Xml.text(restoreEscapedAt(text)))
+      if start == -1 then result += Xml.text(restoreEscapedAt(text))
       else
         val before: String = restoreEscapedAt(text.substring(0, start))
         val (cite, after) = kind match
@@ -113,10 +119,9 @@ object MarkdownCite:
                 else Citation.Mode.Parenthetical
               val items: Seq[Citation.Item] = parseBracket(inner)
               (Citation.cite(mode, items), text.substring(close + 1))
-        convert(
-          result ++ Option.when(before.nonEmpty)(Xml.text(before)).toSeq ++ Seq(cite),
-          after
-        )
+        if before.nonEmpty then result += Xml.text(before)
+        result += cite
+        convertInto(result, after)
 
   private def restoreEscapedAt(text: String): String =
     text.replace(escapedAt, "@")

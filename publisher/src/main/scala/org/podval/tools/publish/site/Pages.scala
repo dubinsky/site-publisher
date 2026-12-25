@@ -5,7 +5,7 @@ import org.podval.store.{Store, Stores}
 import org.podval.tools.publish.markup.{EntityKind, EntityListSpec, FrontMatter, PageErrorKind, PageErrorReporter}
 import org.podval.tools.publish.page.{Alias, Alternates, DirectoryPage,
   EmbeddedAsset, EntityListPage, EntityLists, EntityListsContent, FacsimilePage, FacsimilePages, Feed,
-  GraphJson, GraphPage, NotFound, ResolvedLink, MapPage, MarkupPage, MentionsJson, Page, PageParticipation,
+  FullMarkupPage, GraphJson, GraphPage, NotFound, ResolvedLink, MapPage, MarkupPage, MentionsJson, Page, PageParticipation,
   PageRegistry, PageResolver, PageScanner, PageSource, PlaceMap, Robots,
   SearchJson, SearchPage, Sitemap, StoreBind, StoreIndexPage, StoreIndexes, StoreTree,
   YearIndexPage}
@@ -18,6 +18,8 @@ final class Pages(private[publish] val site: Site):
   private lazy val resolver: PageResolver = new PageResolver(site, registry, this, () => siteStoreVar)
   private lazy val scanner: PageScanner = new PageScanner(site, registry, this)
 
+  registry.setOnChange(() => invalidateIndexes())
+
   def pages: List[Page] = registry.pages
 
   def contains(path: Path): Boolean = registry.contains(path)
@@ -29,6 +31,108 @@ final class Pages(private[publish] val site: Site):
   private[publish] def removeWhere(drop: Page => Boolean): Unit = registry.removeWhere(drop)
 
   private[publish] def findBySource(sourcePath: Path): Option[Page] = registry.findBySource(sourcePath)
+
+  private var directoryChildrenVar: Option[Map[Seq[String], List[Page]]] = None
+  private var pathChildrenVar: Option[Map[Seq[String], List[Page]]] = None
+  private var originalsVar: Option[Map[(Seq[String], String), Page]] = None
+  private var entityMembersVar: Option[Map[(EntityKind, Option[String]), Seq[Page]]] = None
+  private var entityListsByPrefixVar: Option[Map[Seq[String], Map[String, EntityListPage]]] = None
+  private var rootStoresVar: Option[Seq[Page]] = None
+  private var fileNameIndexVar: Option[Map[(String, Option[String]), Seq[Page]]] = None
+
+  private def invalidateIndexes(): Unit =
+    directoryChildrenVar = None
+    pathChildrenVar = None
+    originalsVar = None
+    entityMembersVar = None
+    entityListsByPrefixVar = None
+    rootStoresVar = None
+    fileNameIndexVar = None
+
+  /** Directory listing children. `containingDirectory` is valid only after selector hops. */
+  private[publish] def listedChildren(directory: DirectoryPage): List[Page] =
+    val index: Map[Seq[String], List[Page]] = directoryChildrenVar.getOrElse:
+      val built: Map[Seq[String], List[Page]] = pages
+        .filter(page => page.listedInDirectory)
+        .groupBy(_.containingDirectory)
+        .view
+        .mapValues(_.toList)
+        .toMap
+      directoryChildrenVar = Some(built)
+      built
+    index.getOrElse(directory.path.path.init, Nil).filterNot(_ eq directory)
+
+  private def pathChildren: Map[Seq[String], List[Page]] =
+    pathChildrenVar.getOrElse:
+      val built: Map[Seq[String], List[Page]] = pages
+        .filterNot(_.isDirectory)
+        .groupBy(_.path.path.init)
+        .view
+        .mapValues(_.toList)
+        .toMap
+      pathChildrenVar = Some(built)
+      built
+
+  private[publish] def originalsUnder(directory: DirectoryPage): List[Page] =
+    pathChildren
+      .getOrElse(directory.path.path.init, Nil)
+      .filter(page => page.listedInDirectory || page.leafIndex)
+      .filterNot(_.isTranslation)
+      .filterNot(_.isReading)
+      .sortBy(_.baseName)
+
+  private[publish] def originalSibling(directory: DirectoryPage, base: String): Option[Page] =
+    val index: Map[(Seq[String], String), Page] = originalsVar.getOrElse:
+      val built: Map[(Seq[String], String), Page] = pages.foldLeft(Map.empty[(Seq[String], String), Page]):
+        (acc, sibling) =>
+          sibling match
+            case full: FullMarkupPage
+              if !full.isDirectory && !full.isTranslation && !full.isReading =>
+              val directory: Seq[String] = full.containingDirectory
+              if directory.isEmpty then acc
+              else
+                val key: (Seq[String], String) = (directory, full.baseName)
+                if acc.contains(key) then acc else acc.updated(key, full)
+            case _ => acc
+      originalsVar = Some(built)
+      built
+    index.get((directory.path.path.init, base))
+
+  private[publish] def entityMembers(kind: EntityKind, role: Option[String]): Seq[Page] =
+    val index: Map[(EntityKind, Option[String]), Seq[Page]] = entityMembersVar.getOrElse:
+      val grouped: Map[(EntityKind, Option[String]), Seq[Page]] = pages
+        .flatMap: page =>
+          page.entityKind.map(entityKind => (entityKind, page.entityRole) -> page)
+        .groupMap(_._1)(_._2)
+      entityMembersVar = Some(grouped)
+      grouped
+    index.getOrElse((kind, role), Seq.empty)
+
+  private[publish] def entityListPages(prefix: Seq[String]): Map[String, EntityListPage] =
+    val index: Map[Seq[String], Map[String, EntityListPage]] = entityListsByPrefixVar.getOrElse:
+      val built: Map[Seq[String], Map[String, EntityListPage]] = pages
+        .collect:
+          case list: EntityListPage => list
+        .groupBy(_.path.path.init)
+        .view
+        .mapValues(_.map(list => list.spec.id -> list).toMap)
+        .toMap
+      entityListsByPrefixVar = Some(built)
+      built
+    index.getOrElse(prefix, Map.empty)
+
+  private[publish] def rootStores: Seq[Page] =
+    rootStoresVar.getOrElse:
+      val built: Seq[Page] = pages.filter(StoreIndexes.isRootStore)
+      rootStoresVar = Some(built)
+      built
+
+  /** Authored sources whose path starts with `prefix`. Used by the unlisted-store check. */
+  private[publish] def sourcesStartingWith(prefix: Seq[String]): Seq[Path] =
+    pages.flatMap(_.sourcePath).filter(_.path.startsWith(prefix))
+
+  private[publish] def facsimileOf(document: Page): Option[FacsimilePage] =
+    registry.facsimileOf(document)
 
   private def aliasByPrefix: Map[Seq[String], Alias] = registry.aliasByPrefix
 
@@ -87,9 +191,7 @@ final class Pages(private[publish] val site: Site):
     val original: Page = FacsimilePages.original(page)
     get(FacsimilePages.path(original)) match
       case Some(viewer: FacsimilePage) => Some(viewer)
-      case _ =>
-        pages.collectFirst:
-          case viewer: FacsimilePage if viewer.document.path == original.path => viewer
+      case _ => facsimileOf(original)
 
   def load(): Unit =
     // Add embedded assets
@@ -229,6 +331,8 @@ final class Pages(private[publish] val site: Site):
 
   private[publish] def setSelectorHops(hops: Set[Seq[String]]): Unit =
     selectorHopsVar = hops
+    directoryChildrenVar = None
+    originalsVar = None
 
   private[publish] def isHopPage(page: Page): Boolean =
     page.isDirectory && page.source.isEmpty && selectorHopsVar.contains(page.path.path.init)
@@ -386,7 +490,7 @@ final class Pages(private[publish] val site: Site):
         addMentionsFiles(page, lists.index)
 
   private def addMentionsFiles(catalog: Page, index: EntityListSpec.Decoded): Unit =
-    EntityLists.kept(index, pages).foreach: (spec, members) =>
+    EntityLists.kept(index, site).foreach: (spec, members) =>
       if spec.kind == EntityKind.Person then
         val jsonPath: Path = EntityLists.listPath(catalog, spec).withExtension("json")
         get(jsonPath) match
@@ -402,7 +506,7 @@ final class Pages(private[publish] val site: Site):
   private def absorbInlineList(catalog: Page, lists: EntityListsContent): Unit =
     catalog match
       case markup: MarkupPage =>
-        EntityLists.kept(lists.index, pages) match
+        EntityLists.kept(lists.index, site) match
           case Seq((spec, _)) =>
             val path: Path = EntityLists.listPath(catalog, spec)
             get(path) match
@@ -415,7 +519,13 @@ final class Pages(private[publish] val site: Site):
       case _ =>
 
   def findByFileName(fileName: String, extension: Option[String]): Seq[Page] =
-    pages.filter(page => page.path.fileName == fileName && page.path.extension == extension)
+    val index: Map[(String, Option[String]), Seq[Page]] = fileNameIndexVar.getOrElse:
+      val built: Map[(String, Option[String]), Seq[Page]] = pages.groupBy(page =>
+        (page.path.fileName, page.path.extension)
+      )
+      fileNameIndexVar = Some(built)
+      built
+    index.getOrElse((fileName, extension), Seq.empty)
 
 object Pages:
   def standAloneExtensions: Seq[String] = FrontMatter.standAloneExtensions

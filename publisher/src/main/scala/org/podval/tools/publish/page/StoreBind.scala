@@ -93,15 +93,14 @@ private[publish] object StoreBind:
     // Not the indexed directory: `manual/index` does not prefix `manual/about.md`.
     val indexed: Seq[String] = sourcePath.path
     val listed: Set[Path] = store.resolvedPaths(sourcePath).toSet
-    allPages.foreach: extra =>
-      extra.sourcePath.foreach: extraSource =>
-        if isUnlisted(extraSource, sourcePath, indexed, listed) &&
-           !mayBeUnlisted(extraSource) then
-          page.site.error(
-            extraSource,
-            PageErrorKind.NotInStore,
-            s"not listed in store $sourcePath"
-          )
+    page.site.pages.sourcesStartingWith(indexed).foreach: extraSource =>
+      if isUnlisted(extraSource, sourcePath, indexed, listed) &&
+         !mayBeUnlisted(extraSource) then
+        page.site.error(
+          extraSource,
+          PageErrorKind.NotInStore,
+          s"not listed in store $sourcePath"
+        )
 
   /** A `+reg` reading is not an include. A translation still has to be named. */
   private[publish] def mayBeUnlisted(sourcePath: Path): Boolean =

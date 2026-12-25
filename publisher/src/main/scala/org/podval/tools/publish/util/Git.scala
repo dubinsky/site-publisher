@@ -12,6 +12,7 @@ import java.net.{URI, URLEncoder}
 import java.nio.charset.StandardCharsets
 import java.time.Instant
 import java.util.Locale
+import scala.collection.mutable
 
 /** Git metadata for the site source directory.
   *
@@ -20,6 +21,7 @@ import java.util.Locale
   */
 final class Git(sourceDirectory: File) extends AutoCloseable:
   private var openedVar: Option[Option[Git.Opened]] = None
+  private val modificationDates: mutable.HashMap[Path, Option[Instant]] = mutable.HashMap.empty
 
   private def opened: Option[Git.Opened] =
     openedVar.getOrElse:
@@ -30,10 +32,14 @@ final class Git(sourceDirectory: File) extends AutoCloseable:
   override def close(): Unit =
     openedVar.foreach(_.foreach(_.repo.close()))
     openedVar = None
+    modificationDates.clear()
 
   // Equivalent to running: git log -1 -- path/to/file
   // `filePath` is the site source path (`/index.md`). The log path is relative to the work tree.
-  def modificationDate(filePath: Path): Option[Instant] = opened.flatMap: opened =>
+  def modificationDate(filePath: Path): Option[Instant] =
+    modificationDates.getOrElseUpdate(filePath, readModificationDate(filePath))
+
+  private def readModificationDate(filePath: Path): Option[Instant] = opened.flatMap: opened =>
     // A shallow clone reports the grafted tip for every path, so lastmod would be identical.
     Option.when(!Git.shallow(opened.repo)):
       val relative: String = Git.repoRelative(opened.prefix, filePath.toString)
