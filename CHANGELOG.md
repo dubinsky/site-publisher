@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 - `ProsePrettyPrint` accepts `--include-drafts` (default false), so a directory walk can reflow `_drafts` as site pretty-print does.
 - A resolved internal page link keeps its query string (`notes.html?v=1#alpha` becomes `/notes.html?v=1#alpha`), as a rewritten asset URL does. A page name that contains `?` still resolves first.
+- The Markdown `%%comment%%` and `^[inline footnote]` scanners share one backslash-escape test.
 - A long AsciiDoc paragraph no longer overflows the stack in the prose scanner. Prose layout, `break="no"` joining, and place-map labels no longer rescan their input on every step. A generated link id is set only on an internal link, the one a backlink needs, so an external link keeps no `_generated_id`.
 - A link to an empty section path (`[[#]]`) is unresolved. Facsimile asides, the place map, chunk names, and linked-image figures carry their checked values instead of re-reading them with `.get`, `.head`, or `.last`.
 - `check-links` requests up to 8 URLs at once and 2 per host, retries a 408, 429, 5xx, timeout, or connection failure up to 3 times (honoring `Retry-After`), and lists a URL that keeps failing as `inconclusive external link`, which does not fail the build. A host name that does not resolve is still a broken link.
