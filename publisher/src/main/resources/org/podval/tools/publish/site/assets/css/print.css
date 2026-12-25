@@ -38,7 +38,8 @@
         display: none !important;
     }
 
-    th,
+    /* table th in base.css is more specific than th, and would keep the sticky offset in print. */
+    table th,
     tr.row[role=label] td.cell,
     thead td.entry {
         position: static;
