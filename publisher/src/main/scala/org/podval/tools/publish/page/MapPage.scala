@@ -22,4 +22,4 @@ final class MapPage(
   override protected def iconDefault: Icon = Icon("map", Icon.Regular)
 
   override protected def syntheticContent: Xml.Element =
-    PlaceMap.render(places).get
+    PlaceMap.render(site, places).getOrElse(Xml.element("figure").addClass("place-map"))

@@ -176,7 +176,7 @@ object StoreTree:
   private[publish] def storeName(page: Page): Option[StoreName] = page.store.map: content =>
     val raw: String = page.names.doFind(page.site.languageSpec).name
     val lexicon: String =
-      if content.pluralTerm.isDefined then page.site.languageSpec.language.get.sentenceCase(raw) else raw
+      if content.pluralTerm.isDefined then page.site.language.interface.sentenceCase(raw) else raw
     StoreName(lexicon, label(page, lexicon))
 
   private def nameList(page: Page): Seq[Name] =

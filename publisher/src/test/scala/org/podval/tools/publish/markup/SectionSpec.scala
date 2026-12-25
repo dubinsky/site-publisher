@@ -318,6 +318,11 @@ final class SectionSpec extends AnyFunSuite:
     assert(branched.resolveSection(Seq("A1")).map(_.id).contains("a1"))
   }
 
+  test("resolveSection with no names names no section") {
+    val toc: Toc = new Toc(Seq(Section("a", "A", Seq.empty)))
+    assert(toc.resolveSection(Seq.empty).isEmpty)
+  }
+
   test("resolveSection does not match the first section for an unknown name") {
     val toc: Toc = new Toc(Seq(Section("a", "A", Seq(Section("a1", "A1", Seq.empty)))))
     assert(toc.resolveSection(Seq("nope")).isEmpty)

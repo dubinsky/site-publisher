@@ -19,7 +19,7 @@ final class Toc(sections: Seq[Section]) extends Sections(sections):
       names = names,
       includeNested = true
     )
-      .map(Link.ToSection(_))
+      .flatMap(Link.ToSection.of)
 
   def getSection(id: String): Section = getById(id)
 

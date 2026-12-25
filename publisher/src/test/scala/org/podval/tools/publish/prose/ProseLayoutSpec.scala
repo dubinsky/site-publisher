@@ -137,3 +137,16 @@ final class ProseLayoutSpec extends AnyFunSuite:
     assert(heading == "Done. # Title here")
     assert(!heading.contains("\\"))
   }
+
+  test("an unclosed label opener in a long paragraph does not exhaust the stack") {
+    val tail: String = Seq.fill(60000)("word").mkString(" ")
+    val laid: String = lay(s"End. (open $tail")
+    assert(laid.startsWith("End. (open word"), laid.take(40))
+  }
+
+  test("a long box-drawing-free text has no box table") {
+    val text: String = Seq.fill(60000)("line").mkString("\n")
+    assert(!ProseLayout.hasBoxTable(text))
+    assert(ProseLayout.hasBoxTable(text + "\n\u250c\u2500\u2500\u2510"))
+  }
+

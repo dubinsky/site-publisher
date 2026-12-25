@@ -446,12 +446,8 @@ object Footnote:
     noteOccs: Seq[(String, String)],
     report: PageErrorReporter
   ): Assigned =
-    val treeById: Map[String, Seq[Option[Xml.Element]]] =
-      treeOccs.foldLeft(Map.empty[String, Seq[Option[Xml.Element]]]):
-        case (acc, (id, loc)) => acc.updated(id, acc.getOrElse(id, Seq.empty) :+ loc)
-    val notesById: Map[String, Seq[String]] =
-      noteOccs.foldLeft(Map.empty[String, Seq[String]]):
-        case (acc, (id, parent)) => acc.updated(id, acc.getOrElse(id, Seq.empty) :+ parent)
+    val treeById: Map[String, Seq[Option[Xml.Element]]] = treeOccs.groupMap(_._1)(_._2)
+    val notesById: Map[String, Seq[String]] = noteOccs.groupMap(_._1)(_._2)
     val ids: Seq[String] = (treeOccs.map(_._1) ++ noteOccs.map(_._1)).distinct
     val initial: Map[String, Kind] = ids.map: id =>
       val locs: Seq[Option[Xml.Element]] = treeById.getOrElse(id, Seq.empty)

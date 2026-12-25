@@ -4,6 +4,7 @@ import org.podval.tools.publish.js
 import org.podval.tools.publish.markup.{HtmlMarkup, Section, Toc}
 import org.podval.tools.publish.util.Icon
 import org.podval.xml.Xml
+import scala.annotation.tailrec
 import java.util.Locale
 
 // Note: TOC - no sectionId, isTerminal = false
@@ -91,9 +92,15 @@ object ChunkedMarkupPage:
     case None =>
       s"${DirectoryPage.fileName}.${HtmlMarkup.extension}"
     case Some(sectionId) =>
-      var section: Section = toc.getSection(sectionId)
-      while section.depth > chunkDepth - 1 do section = section.parent.get
+      val section: Section = chunkAncestor(toc.getSection(sectionId), chunkDepth)
       s"${fileStems(toc, chunkDepth)(section.id)}.${HtmlMarkup.extension}"
+
+  @tailrec
+  private def chunkAncestor(section: Section, chunkDepth: Int): Section =
+    if section.depth <= chunkDepth - 1 then section
+    else section.parent match
+      case Some(parent) => chunkAncestor(parent, chunkDepth)
+      case None => section
 
   private def chunkSections(toc: Toc, chunkDepth: Int): Seq[Section] =
     toc.flatten.filter(section => section.depth == chunkDepth - 2 || section.depth == chunkDepth - 1)

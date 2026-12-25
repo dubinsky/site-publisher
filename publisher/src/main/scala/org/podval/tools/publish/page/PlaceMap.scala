@@ -51,14 +51,14 @@ object PlaceMap:
           case GeoResult.Point(_) => true
           case GeoResult.Absent | GeoResult.Bad(_) => false
 
-  def render(members: Seq[Page]): Option[Xml.Element] =
-    val places: Seq[Place] = placesOf(members)
+  def render(site: Site, members: Seq[Page]): Option[Xml.Element] =
+    val places: Seq[Place] = placesOf(site, members)
     Option.when(places.nonEmpty):
-      given Language.Spec = members.head.site.languageSpec
-      figure(places, Base.load(members.head.site), members.head.site.terms)
+      given Language.Spec = site.languageSpec
+      figure(places, Base.load(site), site.terms)
 
-  private def placesOf(members: Seq[Page]): Seq[Place] =
-    val counts: Map[Page, Int] = caseCounts(members)
+  private def placesOf(site: Site, members: Seq[Page]): Seq[Place] =
+    val counts: Map[Page, Int] = caseCounts(site, members)
     members.flatMap: page =>
       page.doc.flatMap: content =>
         content.geo match
@@ -74,11 +74,11 @@ object PlaceMap:
           case GeoResult.Absent | GeoResult.Bad(_) =>
             None
 
-  private def caseCounts(members: Seq[Page]): Map[Page, Int] =
+  private def caseCounts(site: Site, members: Seq[Page]): Map[Page, Int] =
     if members.isEmpty then Map.empty
     else
       val wanted: Set[Page] = members.toSet
-      members.head.site.backLinks.all
+      site.backLinks.all
         .filter(link => wanted.contains(link.to.page))
         .groupMap(_.to.page)(identity)
         .view
@@ -253,8 +253,8 @@ object PlaceMap:
 
   private def labelTexts(dots: Seq[Dot], mapHeight: Double): Seq[Xml.Element] =
     val circleBoxes: Seq[(Dot, Box)] = dots.map(dot => dot -> Box(dot.x - dot.r, dot.y - dot.r, dot.r * 2, dot.r * 2))
-    val placed: Seq[(Dot, Box)] = dots.foldLeft(Seq.empty[(Dot, Box)]): (acc, dot) =>
-      val own: Box = circleBoxes.find(_._1 == dot).get._2
+    val placed: Seq[(Dot, Box)] = circleBoxes.foldLeft(Seq.empty[(Dot, Box)]): (acc, circle) =>
+      val (dot, own) = circle
       val others: Seq[Box] = circleBoxes.collect { case (other, box) if other != dot => box }
       labelCandidates(dot).find(box =>
         box.inside(width, mapHeight) &&
