@@ -157,7 +157,11 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
         )
       )
     val pdf: Option[Xml.Element] = Option.when(page.pdf)(
-      formatLink(UrlPath.encodePath(page.path.withExtension(PdfPage.extension).toString), Icon.pdf, "PDF")
+      formatLink(
+        UrlPath.encodePath(page.path.withExtension(PdfPage.extension).toString),
+        Icon.pdf,
+        Messages.text("format.pdf")
+      )
     )
     val facsimile: Option[Xml.Element] = Option.when(!formatIsFacsimile)(
       site.pages.facsimilePage(page).map: viewer =>
@@ -201,12 +205,13 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
   /** On the original only, after the language links. Not an autonym and not `hreflang`. */
   final def readingLinks: Seq[Xml.Element] =
     val page: MarkupPage = formatSourcePage.getOrElse(this)
+    given Language.Spec = site.languageSpec
     page.readingOf.toSeq.map: reading =>
       a(
         className := "nav-item reading",
         href := reading.publicHref(),
         NamedWindows.targetAttr(reading).map(name => target := name),
-        "[reg]"
+        Messages.text("format.reading")
       )
 
   private def formatLink(

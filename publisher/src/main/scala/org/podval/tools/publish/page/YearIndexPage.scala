@@ -25,22 +25,6 @@ final class YearIndexPage(
 
   private val DayHeadingMinimum: Int = 3
 
-  // Calendar month names are nominative. A Russian day line needs the genitive.
-  private val russianGenitive: Map[Int, String] = Map(
-    1 -> "января",
-    2 -> "февраля",
-    3 -> "марта",
-    4 -> "апреля",
-    5 -> "мая",
-    6 -> "июня",
-    7 -> "июля",
-    8 -> "августа",
-    9 -> "сентября",
-    10 -> "октября",
-    11 -> "ноября",
-    12 -> "декабря"
-  )
-
   override def titleDefault: String =
     given Language.Spec = site.languageSpec
     site.terms.pluralHeading("year")
@@ -151,9 +135,10 @@ final class YearIndexPage(
     s"$label · $count"
 
   private def dayHeading(month: Int, day: Int, count: Int): String =
+    given Language.Spec = site.languageSpec
     val when: String =
       if site.languageSpec == Language.Russian.toSpec then
-        s"$day ${russianGenitive.getOrElse(month, monthName(month))}"
+        s"$day ${Messages.text(s"years.monthGenitive.$month")}"
       else s"${monthName(month)} $day"
     counted(when, count)
 

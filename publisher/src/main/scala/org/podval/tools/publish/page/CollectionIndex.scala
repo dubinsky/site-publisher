@@ -249,4 +249,4 @@ object CollectionIndex:
 
   private def error(page: Page, message: String): Unit =
     page.sourcePath.foreach: sourcePath =>
-      page.site.error(sourcePath, PageErrorKind.FileName, message)
+      page.site.error(sourcePath, PageErrorKind.InvalidAttribute, message)

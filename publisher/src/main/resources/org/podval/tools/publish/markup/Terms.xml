@@ -145,6 +145,18 @@
     <name lang="en" n="Chunked HTML"/>
     <name lang="ru" n="По разделам"/>
   </term>
+  <term id="format.pdf">
+    <name lang="en" n="PDF"/>
+    <name lang="ru" n="ПДФ"/>
+  </term>
+  <term id="format.reading">
+    <name lang="en" n="[reg]"/>
+    <name lang="ru" n="[рег]"/>
+  </term>
+  <term id="pdf.open">
+    <name lang="en">Open PDF: {label}</name>
+    <name lang="ru">Открыть PDF: {label}</name>
+  </term>
   <term id="format.facsimileAlt">
     <name lang="en">facsimile for page {n}</name>
     <name lang="ru">факсимиле листа {n}</name>
@@ -297,6 +309,54 @@
     <name lang="en" n="No archive"/>
     <name lang="ru" n="Без архива"/>
   </term>
+  <term id="years.monthGenitive.1">
+    <name lang="en" n="January"/>
+    <name lang="ru" n="января"/>
+  </term>
+  <term id="years.monthGenitive.2">
+    <name lang="en" n="February"/>
+    <name lang="ru" n="февраля"/>
+  </term>
+  <term id="years.monthGenitive.3">
+    <name lang="en" n="March"/>
+    <name lang="ru" n="марта"/>
+  </term>
+  <term id="years.monthGenitive.4">
+    <name lang="en" n="April"/>
+    <name lang="ru" n="апреля"/>
+  </term>
+  <term id="years.monthGenitive.5">
+    <name lang="en" n="May"/>
+    <name lang="ru" n="мая"/>
+  </term>
+  <term id="years.monthGenitive.6">
+    <name lang="en" n="June"/>
+    <name lang="ru" n="июня"/>
+  </term>
+  <term id="years.monthGenitive.7">
+    <name lang="en" n="July"/>
+    <name lang="ru" n="июля"/>
+  </term>
+  <term id="years.monthGenitive.8">
+    <name lang="en" n="August"/>
+    <name lang="ru" n="августа"/>
+  </term>
+  <term id="years.monthGenitive.9">
+    <name lang="en" n="September"/>
+    <name lang="ru" n="сентября"/>
+  </term>
+  <term id="years.monthGenitive.10">
+    <name lang="en" n="October"/>
+    <name lang="ru" n="октября"/>
+  </term>
+  <term id="years.monthGenitive.11">
+    <name lang="en" n="November"/>
+    <name lang="ru" n="ноября"/>
+  </term>
+  <term id="years.monthGenitive.12">
+    <name lang="en" n="December"/>
+    <name lang="ru" n="декабря"/>
+  </term>
   <term id="map.page">
     <name lang="en" n="Map"/>
     <name lang="ru" n="Карта"/>
@@ -416,6 +476,10 @@
   <term id="pages.pagination">
     <name lang="en" n="Pagination"/>
     <name lang="ru" n="Страницы"/>
+  </term>
+  <term id="pages.pageN">
+    <name lang="en">{title} (page {n})</name>
+    <name lang="ru">{title} (стр. {n})</name>
   </term>
   <term id="pages.rss">
     <name lang="en" n="RSS feed"/>

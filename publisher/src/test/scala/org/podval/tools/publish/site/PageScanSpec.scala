@@ -215,7 +215,7 @@ final class PageScanSpec extends AnyFunSuite:
       assert(!page.contains("FROM-INTRUDER"), page)
   }
 
-  test("non-UTF-8 markup records malformed XML once and still writes the site") {
+  test("non-UTF-8 markup records not UTF-8 once and still writes the site") {
     val path: NioPath = NioFiles.createTempDirectory("site-publisher-bad-utf8")
     try
       val dir: File = path.toFile
@@ -244,10 +244,11 @@ final class PageScanSpec extends AnyFunSuite:
       assert(home.contains("Home stays."), home)
       assert(bad.contains("""class="page-header""""), bad)
       assert(!bad.contains("malformed Markdown"), bad)
-      assert(errors.contains("""id="malformed-xml""""), errors)
+      assert(errors.contains("""id="not-utf8""""), errors)
       assert(errors.contains("/bad.md"), errors)
-      val recorded: Int = errors.split("malformed XML \\(Markdown\\)", -1).length - 1
+      val recorded: Int = errors.split("not UTF-8 \\(Markdown\\)", -1).length - 1
       assert(recorded == 1, errors)
+      assert(!errors.contains("malformed XML (Markdown)"), errors)
     finally
       NioFiles.walk(path).sorted(java.util.Comparator.reverseOrder()).forEach(NioFiles.delete(_))
   }

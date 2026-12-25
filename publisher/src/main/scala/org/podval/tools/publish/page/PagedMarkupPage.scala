@@ -1,5 +1,7 @@
 package org.podval.tools.publish.page
 
+import org.podval.metadata.Language
+import org.podval.tools.publish.markup.Messages
 import org.podval.tools.publish.util.Icon
 import org.podval.xml.Xml
 
@@ -16,7 +18,9 @@ final class PagedMarkupPage(
 
   override def markupContent: Option[Xml.Element] = postsPage.markupContent
 
-  override def titleDefault: String = s"${postsPage.title} (page $batchIndex)"
+  override def titleDefault: String =
+    given Language.Spec = postsPage.site.languageSpec
+    Messages.text("pages.pageN", "title" -> postsPage.title, "n" -> batchIndex)
 
   override def hasSyntheticContent: Boolean = true
 

@@ -1,5 +1,6 @@
 package org.podval.tools.publish.markup
 
+import org.podval.metadata.Language
 import org.podval.tools.publish.util.{Files, Strings}
 import org.podval.xml.{CssClass, Xml, XmlAttribute, XmlElement}
 import java.util.Locale
@@ -39,6 +40,7 @@ object PdfEmbed:
   ): Xml.Element =
     val href: String = src
     val text: String = Option(label).map(_.trim).filter(_.nonEmpty).getOrElse(src)
+    given Language.Spec = errorReporter.languageSpec
     val objectElement: Xml.Element = Xml
       .element("object")
       .set("data", href)
@@ -81,8 +83,8 @@ object PdfEmbed:
     val height: Option[String] = element.get("height")
     make(src, label, height, errorReporter)
 
-  private def openLink(href: String, label: String): Xml.Element =
-    Xml.element(XmlElement.A).set(XmlAttribute.Href, href).setText(s"Open PDF: $label")
+  private def openLink(href: String, label: String)(using Language.Spec): Xml.Element =
+    Xml.element(XmlElement.A).set(XmlAttribute.Href, href).setText(Messages.text("pdf.open", "label" -> label))
 
   private def parseParams(fragment: Option[String]): Map[String, String] =
     fragment.toList
