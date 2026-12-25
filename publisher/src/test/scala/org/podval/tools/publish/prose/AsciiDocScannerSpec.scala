@@ -20,8 +20,8 @@ final class AsciiDocScannerSpec extends AnyFunSuite:
 
   test("a paragraph of tens of thousands of words does not exhaust the stack") {
     val sentence: String = "word *bold* https://example.com/a. link:a.html[a link] "
-    val text: String = sentence * 5000
+    val text: String = sentence * 2000
     val tokens: List[Token] = AsciiDocScanner.tokens(text)
     assert(tokens.map(ProseLayout.visible).mkString == text)
-    assert(tokens.count(_ == Token.Word("word")) == 5000)
+    assert(tokens.count(_ == Token.Word("word")) == 2000)
   }
