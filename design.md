@@ -716,6 +716,9 @@ The cascade that stores the code is in Alternates.
 The document language stays on the content.
 The interface is the site language: `dir` and `data-interface-lang` on `<html>`.
 The renderer stamps `dir` from `LanguageCode.direction` wherever a content `lang` can change direction.
+`LanguageCode.direction` reads the authored token: a script subtag wins, otherwise the default script of `ar`, `ota`,
+`fa`, `he`, `yi`, `arc`, `ur`, `ps`, `sd`, `ug`, `dv`, `syr`, and `jrb`.
+`scriptFamily` still follows the document script, so `ar-Latn` stays in the Arabic blocks.
 CSS `[dir]` sets `direction` and `text-align: start`. Alignment inherits.
 `html[dir="ltr"]` and `html[dir="rtl"]` set both properties.
 Their specificity is higher than `[dir]`, so the chrome stays with the interface even when the document language would
@@ -1418,6 +1421,8 @@ Any other fence language stays code.
 `query` is the page-level Search language, parsed by `SearchQuery`.
 `search.js` carries the same grammar for the box on `/search`.
 A shared query table drives both `SearchQuerySpec` and a Node check of `parseQuery` and `matchRecord`.
+A word keeps combining marks while it is split, and the match key then drops those marks.
+Highlight offsets stay on the stored diplomatic string.
 A hit is a page.
 `line:`, `section:`, `block:`, a property query, and a regular expression stay ordinary words.
 A blank fence is no matches (`p.query-empty`).

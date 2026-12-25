@@ -1,5 +1,6 @@
 package org.podval.tools.publish.prose
 
+import java.text.BreakIterator
 import java.util.Locale
 
 /** Column wrap and optional sentence breaks. Dialects supply tokens and `leadIn`. */
@@ -114,7 +115,13 @@ object ProseLayout:
     case Token.Hard(marker) => marker
     case Token.Isolated(text) => text
 
-  def columns(text: String): Int = text.codePointCount(0, text.length)
+  /** Grapheme clusters. Combining marks stay on their letter and do not add a column. */
+  def columns(text: String): Int =
+    if text.isEmpty then 0
+    else
+      val iterator: BreakIterator = BreakIterator.getCharacterInstance(Locale.ROOT)
+      iterator.setText(text)
+      Iterator.iterate(iterator.next())(_ => iterator.next()).takeWhile(_ != BreakIterator.DONE).size
 
   def withGlue(tokens: List[Token], left: String, right: String): List[Token] =
     def rec(rest: List[Token], seenContent: Boolean): List[Token] = rest match

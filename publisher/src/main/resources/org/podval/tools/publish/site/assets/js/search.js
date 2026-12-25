@@ -125,7 +125,7 @@ export function run() {
     var hit = null;
     var i = 0;
     while (i < spans.length) {
-      if (tokens.indexOf(spans[i].raw.toLowerCase()) >= 0) { hit = spans[i]; break; }
+      if (tokens.indexOf(matchKey(spans[i].raw)) >= 0) { hit = spans[i]; break; }
       i += 1;
     }
     if (!hit) {
@@ -165,13 +165,19 @@ export function run() {
 }
 
 function tokenSpans(text) {
-  return Array.from(text.matchAll(/[\p{L}\p{N}]+/gu), function (match) {
+  return Array.from(text.matchAll(/[\p{L}\p{N}\p{M}]+/gu), function (match) {
     return { start: match.index, end: match.index + match[0].length, raw: match[0] };
   });
 }
 
+function matchKey(text) {
+  return String(text || "").toLowerCase().replace(/\p{M}/gu, "");
+}
+
 function tokenList(text) {
-  return String(text || "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(function (part) { return part; });
+  return String(text || "").toLowerCase().split(/[^\p{L}\p{N}\p{M}]+/u)
+    .map(matchKey)
+    .filter(function (part) { return part; });
 }
 
 // Grammar matches SearchQuery.scala. Operators stick to the colon: `task-todo:call`.
@@ -403,18 +409,18 @@ function matchNode(node, record, mode) {
 
 function wordHit(text, mode) {
   if (mode.kind === "text") return !!text && mode.tokens.indexOf(text) >= 0;
-  if (mode.kind === "substr") return mode.haystack.indexOf(String(text).toLowerCase()) >= 0;
+  if (mode.kind === "substr") return mode.haystack.indexOf(matchKey(text)) >= 0;
   return tagHit(mode.tags, text);
 }
 
 function phraseHit(node, mode) {
   if (mode.kind === "text") return node.tokens.length > 0 && contiguous(mode.tokens, node.tokens);
-  if (mode.kind === "substr") return mode.haystack.indexOf(String(node.raw).toLowerCase()) >= 0;
+  if (mode.kind === "substr") return mode.haystack.indexOf(matchKey(node.raw)) >= 0;
   return tagHit(mode.tags, node.raw);
 }
 
 function substrHit(text, mode) {
-  var needle = String(text).toLowerCase();
+  var needle = matchKey(text);
   if (!needle) return false;
   if (mode.kind === "substr") return mode.haystack.indexOf(needle) >= 0;
   if (mode.kind === "tag") return tagHit(mode.tags, text);
@@ -423,10 +429,10 @@ function substrHit(text, mode) {
 
 function inHit(node, record) {
   if (node.field === "file") {
-    return matchNode(node.node, record, { kind: "substr", haystack: String(record.file || "").toLowerCase() });
+    return matchNode(node.node, record, { kind: "substr", haystack: matchKey(record.file || "") });
   }
   if (node.field === "path") {
-    return matchNode(node.node, record, { kind: "substr", haystack: String(record.source || "").toLowerCase() });
+    return matchNode(node.node, record, { kind: "substr", haystack: matchKey(record.source || "") });
   }
   if (node.field === "tag") {
     return matchNode(node.node, record, { kind: "tag", tags: (record.tags || []).map(normalizeTag) });
@@ -454,7 +460,7 @@ function tagHit(tags, query) {
 }
 
 function normalizeTag(tag) {
-  var trimmed = String(tag || "").trim().toLowerCase();
+  var trimmed = matchKey(String(tag || "").trim());
   if (trimmed.charAt(0) === "#") return trimmed.substring(1);
   return trimmed;
 }

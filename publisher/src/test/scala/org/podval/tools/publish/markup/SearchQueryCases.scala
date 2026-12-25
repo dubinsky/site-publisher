@@ -44,6 +44,8 @@ object SearchQueryCases:
   val openCall: Page = Page("page", tasks = Seq("call the office" -> false, "file the form" -> true))
   val doneOnly: Page = Page("page", tasks = Seq("file the form" -> true))
   val split: Page = Page("page", tasks = Seq("call mom" -> false, "email dad" -> false))
+  val pointed: String = "\u05E9\u05B8\u05C1\u05DC\u05D5\u05B9\u05DD"
+  val plain: String = "\u05E9\u05DC\u05D5\u05DD"
 
   val matches: Seq[Match] = Seq(
     Match("meeting work", both, accepts = true),
@@ -79,13 +81,18 @@ object SearchQueryCases:
     Match("path:\"Daily notes/2022-07\"", Page("x", sourcePath = "/Daily notes/2022-07/a.md"), accepts = true),
     Match("path:\"Daily notes/2022-07\"", Page("x", sourcePath = "/notes/a.md"), accepts = false),
     Match("line:mix", Page("line mix flour"), accepts = true),
-    Match("line:mix", Page("mix"), accepts = false)
+    Match("line:mix", Page("mix"), accepts = false),
+    Match(plain, Page(pointed), accepts = true),
+    Match(pointed, Page(plain), accepts = true),
+    Match(pointed, Page(pointed), accepts = true),
+    Match(plain, Page("\u05E9\u05DC\u05DD"), accepts = false)
   )
 
   val parses: Seq[Parse] = Seq(
     Parse("task-todo:call", ok = true, words = Seq("call")),
     Parse("meeting -work", ok = true, words = Seq("meeting")),
     Parse("[aliases:Name]", ok = true, words = Seq("aliases", "name")),
+    Parse(pointed, ok = true, words = Seq(plain)),
     Parse("\"star wars\"", ok = true, words = Seq("star", "wars")),
     Parse("\"star", ok = false),
     Parse("meeting (work", ok = false),

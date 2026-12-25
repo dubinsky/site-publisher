@@ -56,6 +56,9 @@ final class SiteLanguageSpec extends AnyFunSuite:
       Locale.forLanguageTag("ar-Latn-EG"))
     check(Some("fa"), Some(LanguageCode.Raw("fa")), Language.English, "fa", "rtl", Locale.forLanguageTag("fa"))
     check(Some("ota"), Some(LanguageCode.Raw("ota")), Language.English, "ota", "rtl", Locale.forLanguageTag("ota"))
+    check(Some("arc"), Some(LanguageCode.Raw("arc")), Language.English, "arc", "rtl", Locale.forLanguageTag("arc"))
+    check(Some("he-Latn"), Some(LanguageCode.Known(Language.Hebrew, "he-Latn")), Language.Hebrew, "he", "ltr",
+      Locale.forLanguageTag("he"))
     assert(site(Some("ru")).interface.toSpec == Language.Russian.toSpec)
     assert(site(Some("ar")).interface.toSpec == Language.English.toSpec)
     assert(!site(Some("en-US")).locale.equals(Locale.forLanguageTag("en-US")))

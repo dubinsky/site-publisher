@@ -23,3 +23,8 @@ final class SearchQuerySpec extends AnyFunSuite:
         case Left(_) =>
           assert(!row.ok, row.query)
   }
+
+  test("combining marks stay in the word and the match key drops them") {
+    assert(SearchQuery.tokens(SearchQueryCases.pointed) == Seq(SearchQueryCases.plain))
+    assert(SearchQuery.tokens(SearchQueryCases.plain) == Seq(SearchQueryCases.plain))
+  }
