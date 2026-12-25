@@ -929,6 +929,7 @@ and for everything else.
 `data-interface-lang` is still the interface language, which is English when the site token is unknown.
 The root rules `html[dir="ltr"]` and `html[dir="rtl"]` set both `direction` and `text-align`, so a Hebrew document does
 not right-align the Russian chrome.
+Hebrew and Yiddish runs (`lang` `he` or `yi`) are set at `1.1em` so Noto Serif Hebrew matches the surrounding size.
 An `xml:lang` on a content element is also an HTML `lang` on that element.
 `<code lang>` is the highlight language (`tei-lang`), not HTML `lang`.
 When the document language and the interface language differ, the site header, the page or store header, the facsimile
@@ -1166,6 +1167,7 @@ A TEI `<l>` is a block line.
 When the line has `@n` or `@lineno`, the publisher draws that value in the start margin.
 `@lineno` wins when both are present.
 The number follows text direction, so an RTL line keeps the number on the start side.
+On a narrow screen a wrapped line keeps a hanging indent, so the continuation reads as the same manuscript line.
 
 [#tei-choice]
 == TEI `choice`
@@ -1182,6 +1184,7 @@ There is no new element.
 `orig` and `reg` stay those names.
 The existing CSS draws `` (`` before the second child and `)` after it, so the line reads Wilen with `ch` superscript,
 then `` (Wilenskich)``.
+A `rend` token `superscript` raises the text and sets it smaller, including a long phrase.
 The expansion is italic.
 The parentheses stay roman.
 `supplied` stays in square brackets, and `corr` keeps the editorial background.
@@ -1762,6 +1765,8 @@ HTML:: the IR shape (already a task list; no conversion):
 == Footnotes
 
 Hovering a footnote number shows the note; the numbered list is at the end of the (chunk of the) page.
+The tip stays inside the viewport.
+A jump to a note, or back to its marker, highlights that target.
 That hover carries the note's `xml:lang` and direction.
 A note without one carries the site language and direction when the document language differs, so a Russian note on a
 Hebrew page keeps its period at the end of the line.

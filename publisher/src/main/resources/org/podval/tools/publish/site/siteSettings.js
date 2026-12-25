@@ -151,7 +151,56 @@
       if (settings) settings.removeAttribute("open");
       setNavOpen(false);
     });
+
+    clampVisibleTips();
   }
+
+  var tipSelector = ".glossary-tip, .footnote-tip, .citation-tip, .date-tip, .gap-tip, .unclear-tip, .hand-tip, .pb-tip";
+  var choiceTipSelector = "choice > expan, choice > corr, choice > reg";
+
+  function visibleTips() {
+    var tips = [];
+    document.querySelectorAll(tipSelector + ", " + choiceTipSelector).forEach(function (tip) {
+      if (getComputedStyle(tip).display === "none") return;
+      if (getComputedStyle(tip).position !== "absolute") return;
+      tips.push(tip);
+    });
+    return tips;
+  }
+
+  function resetTip(tip) {
+    tip.style.left = "";
+    tip.style.right = "";
+  }
+
+  function clampTip(tip) {
+    resetTip(tip);
+    var pad = 12;
+    var rect = tip.getBoundingClientRect();
+    var dx = 0;
+    if (rect.right > window.innerWidth - pad) dx -= rect.right - (window.innerWidth - pad);
+    if (rect.left + dx < pad) dx += pad - (rect.left + dx);
+    if (dx !== 0) tip.style.left = dx + "px";
+  }
+
+  function clampVisibleTips() {
+    visibleTips().forEach(clampTip);
+  }
+
+  function scheduleClamp() {
+    requestAnimationFrame(clampVisibleTips);
+  }
+
+  document.addEventListener("pointerover", scheduleClamp);
+  document.addEventListener("focusin", scheduleClamp);
+  document.addEventListener("pointerout", function () {
+    requestAnimationFrame(function () {
+      document.querySelectorAll(tipSelector + ", " + choiceTipSelector).forEach(function (tip) {
+        if (getComputedStyle(tip).display === "none") resetTip(tip);
+      });
+    });
+  });
+  window.addEventListener("resize", scheduleClamp);
 
   window.addEventListener("beforeprint", expandPrintDetails);
   window.addEventListener("afterprint", restorePrintDetails);

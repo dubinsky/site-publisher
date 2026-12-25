@@ -371,13 +371,29 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     assert(prose.contains("font-style: italic"), prose)
     assert(prose.contains("[data-apparatus=\"del\"]"), prose)
     assert(prose.contains("text-decoration: line-through"), prose)
+    assert(prose.contains(".footnote:target"), prose)
+    assert(prose.contains("a.footnote-link:target"), prose)
+    assert(prose.contains("max-width: min(24em, calc(100vw - 1.5rem))"), prose)
+    val chrome: String = html("assets/css/chrome.css")
+    assert(chrome.contains("border-top: 2px solid var(--border-color-03)"), chrome)
+    assert(chrome.contains("flex-direction: row"), chrome)
+    assert(chrome.contains("flex-wrap: nowrap"), chrome)
+    assert(chrome.contains("flex: 1 1 0"), chrome)
+    assert(!chrome.contains("border-top: 5px solid"), chrome)
+    val tokens: String = html("assets/css/tokens.css")
+    assert(tokens.contains("--header-bar: 2.75rem"), tokens)
+    assert(tokens.contains("--header-height: var(--header-bar)"), tokens)
     assert(!prose.contains("content: \"(\""), prose)
     val tei: String = html("assets/css/tei.css")
     assert(tei.contains("l[lineno]"), tei)
     assert(tei.contains("l[n]"), tei)
     assert(tei.contains("inset-inline-start: 0"), tei)
     assert(tei.contains("padding-inline-start: 2.5em"), tei)
+    assert(tei.contains("text-indent: -1.25em"), tei)
+    assert(tei.contains("hi[rend~=\"superscript\"]"), tei)
+    assert(tei.contains("font-size: smaller"), tei)
     assert(!tei.contains("left: 2em"), tei)
+    assert(!tei.contains("hi[rend=\"superscript\"]"), tei)
     val pbAt: Int = tei.indexOf("a.pb {")
     assert(pbAt >= 0, tei)
     val pbBlock: String = tei.substring(pbAt, tei.indexOf("}", pbAt))
@@ -471,8 +487,10 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
 
   test("in-page jumps clear the sticky header") {
     val base: String = html("assets/css/base.css")
-    assert(base.contains("scroll-margin-top: calc(var(--header-height) + 6px + 0.75rem)"), base)
-    assert(base.contains("top: calc(var(--header-height) + 6px)"), base)
+    assert(base.contains("scroll-margin-top: calc(var(--header-height) + 3px + 0.75rem)"), base)
+    assert(base.contains("top: calc(var(--header-height) + 3px)"), base)
+    assert(base.contains("font-size: 1.1em"), base)
+    assert(!base.contains("scroll-margin-top: calc(var(--header-height) + 6px + 0.75rem)"), base)
     assert(base.contains("max-width: 800px"), base)
     val narrowAt: Int = base.indexOf("@media screen and (max-width: 800px)")
     assert(narrowAt >= 0, base)
@@ -508,9 +526,9 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     assert(css.contains("object-fit: contain"), css)
     assert(css.contains("box-sizing: border-box"), css)
     assert(css.contains("position: sticky"), css)
-    assert(css.contains("top: calc(var(--header-height) + 6px)"), css)
+    assert(css.contains("top: calc(var(--header-height) + 3px)"), css)
     assert(
-      css.contains("height: calc(100dvh - var(--header-height) - 6px - var(--spacing-unit) - var(--space-3))"),
+      css.contains("height: calc(100dvh - var(--header-height) - 3px - var(--spacing-unit) - var(--space-3))"),
       css
     )
     assert(css.contains("max-width: var(--content-width)"), css)
@@ -524,7 +542,7 @@ final class SiteSpec extends AnyFunSuite, BeforeAndAfterAll:
     assert(css.contains("align-self: auto"), css)
     assert(css.contains("a.pb[data-facsimile-blank]"), css)
     assert(
-      css.contains("min-height: calc(100dvh - var(--header-height) - 6px - var(--spacing-unit) - var(--space-3))"),
+      css.contains("min-height: calc(100dvh - var(--header-height) - 3px - var(--spacing-unit) - var(--space-3))"),
       css
     )
     assert(css.contains("aside.transclusion a.pb[data-facsimile-blank]"), css)

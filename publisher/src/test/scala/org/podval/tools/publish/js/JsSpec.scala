@@ -70,6 +70,9 @@ final class JsSpec extends AnyFunSuite:
     assert(script.contains("afterprint"))
     assert(script.contains("expandPrintDetails"))
     assert(script.contains("restorePrintDetails"))
+    assert(script.contains("clampVisibleTips"))
+    assert(script.contains("getBoundingClientRect"))
+    assert(script.contains(".footnote-tip"))
     val printPath: String = "/org/podval/tools/publish/page/print-details.js"
     val printStream = getClass.getResourceAsStream(printPath)
     assert(printStream != null, s"missing classpath resource $printPath")

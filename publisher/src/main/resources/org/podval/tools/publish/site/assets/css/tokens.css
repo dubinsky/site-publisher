@@ -34,8 +34,9 @@
     --spacing-unit-two-thirds: var(--space-4);
 
     --content-width: 800px;
-    --header-bar: 3.5rem;
-    --header-height: calc(var(--header-bar) + 1.8rem + var(--space-2));
+    --header-bar: 2.75rem;
+    /* Two-row desktop: --step-2 title at line-height 1.2, --space-1 gap, then the bar. */
+    --header-height: calc(var(--header-bar) + 1.5rem + var(--space-1));
 
     /* Breakpoints are literals in @media (600px, 800px). var() is not valid there. */
 
@@ -99,6 +100,13 @@
     --graph-node-color: var(--link-base-color);
     --graph-label-color: #2a2a2a;
     --graph-edge-color: #c8c8c8;
+}
+
+/* Phone header is one row: title beside the tools, so the closed bar is the height. */
+@media screen and (max-width: 600px) {
+    :root {
+        --header-height: var(--header-bar);
+    }
 }
 
 /* Screen only: print and PDF keep the :root palette (folio color is read in print media). */

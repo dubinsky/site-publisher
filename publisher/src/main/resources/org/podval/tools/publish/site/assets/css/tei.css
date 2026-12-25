@@ -24,6 +24,8 @@ add {
 
 add[place=above] {
     vertical-align: super;
+    font-size: smaller;
+    line-height: 0;
 }
 
 add[place=inline]:before {
@@ -36,6 +38,8 @@ add[place=inline]:after {
 
 add[place=below] {
     vertical-align: sub;
+    font-size: smaller;
+    line-height: 0;
 }
 
 /* `em` is HTML emphasis. `emph` is TEI emphasis. `hi` is emphasis only with a rend. */
@@ -66,9 +70,10 @@ hi[rend~="big"] {
     font-size: larger;
 }
 
-emph[rend="superscript"],
-hi[rend="superscript"] {
+emph[rend~="superscript"],
+hi[rend~="superscript"] {
     vertical-align: super;
+    font-size: smaller;
     line-height: 0;
 }
 
@@ -125,7 +130,7 @@ html.abbr-expand-off choice > reg {
     z-index: 10;
     box-sizing: border-box;
     min-width: 8em;
-    max-width: min(24em, 80vw);
+    max-width: min(24em, calc(100vw - 1.5rem));
     padding: 0.4em 0.6em;
     border: 1px solid var(--border-color-01);
     background-color: var(--background-color);
@@ -269,6 +274,20 @@ l[n]:not([lineno]):before {
     content: attr(n);
 }
 
+/* Wrapped manuscript lines keep the line break. Continuations hang so they read as the same line. */
+@media screen and (max-width: 600px) {
+    .page-body l {
+        padding-inline-start: 1.25em;
+        text-indent: -1.25em;
+    }
+
+    .page-body l[lineno],
+    .page-body l[n] {
+        padding-inline-start: calc(2.5em + 1.25em);
+        text-indent: -1.25em;
+    }
+}
+
 /* A rule drawn above this block. After the verse-paragraph margin reset. */
 [rend~="rule-above"] {
     border-top: 1px solid currentColor;
@@ -372,7 +391,7 @@ a.pb .pb-name {
     z-index: 10;
     box-sizing: border-box;
     width: max-content;
-    max-width: min(24em, 80vw);
+    max-width: min(24em, calc(100vw - 1.5rem));
     padding: 0.4em 0.6em;
     border: 1px solid var(--border-color-01);
     background-color: var(--background-color);
