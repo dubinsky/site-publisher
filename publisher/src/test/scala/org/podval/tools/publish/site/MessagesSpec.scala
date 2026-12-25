@@ -19,7 +19,7 @@ final class MessagesSpec extends AnyFunSuite:
     "doc.description", "doc.date", "doc.who", "doc.to", "doc.transcriber", "doc.translation",
     "collection.counts", "collection.missingEmpty", "collection.missingText", "collection.untranscribed",
     "pb.missing", "pb.missingNamed", "pb.missingEmpty", "pb.facsimile", "pb.facsimileNamed", "pb.scanFailed",
-    "search.all", "search.typeQuery", "search.none", "search.loadFailed", "search.overflow",
+    "search.all", "search.typeQuery", "search.none", "search.loadFailed", "search.count", "search.overflow",
     "search.kind.collection",
     "index.title", "tree.title",
     "years.undated", "years.noMonth", "years.noArchive",
@@ -63,7 +63,9 @@ final class MessagesSpec extends AnyFunSuite:
     assert(Messages.text("settings.in-text")(using Language.Russian.toSpec) == "В тексте")
     assert(Messages.text("settings.glossary")(using Language.Russian.toSpec) == "Определения терминов и ссылки на литературу")
     assert(Messages.text("settings.editorial")(using Language.Russian.toSpec) == "Раскрытия сокращений и исправления")
-    assert(Messages.text("search.overflow", "n" -> 12) == "100 of 12")
+    assert(Messages.text("search.overflow", "n" -> 12) == "Results: 12. Showing the first 100.")
+    assert(Messages.text("search.count", "n" -> 7) == "Results: 7")
+    assert(Messages.text("search.count", "n" -> 7)(using Language.Russian.toSpec) == "Результатов: 7")
     assert(Messages.text("map.km", "km" -> "3", "unused" -> "x") == "3 km")
     assert(Messages.text("search.kind.collection") == "collection")
     assert(Messages.text("toc.title") == "Table of Contents")

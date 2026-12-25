@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Google Fonts load from `<link rel="preconnect">` and `<link rel="stylesheet">` in the page head instead of a CSS `@import` in `tokens.css`, so font discovery no longer waits for the `style.css` import chain.
 - The graph keeps edge direction: up to 400 vertices each edge has an arrowhead and opposite links stay two edges; above that, edges have no arrowhead and opposite edges of one kind are drawn as one. An edge in `graph.json` that names a missing vertex is skipped and logged instead of blanking the graph.
 - Where the facsimile pane is not shown (under 1312px, a translation, or the pane turned off), the document header has a labelled facsimile button that opens the viewer, and the page-break mark is at least 24px tall.
+- The search page has a heading and always shows the number of results. Each hit starts with its link, then the date and kind, then the snippet. The filters are styled (`search.css`). `search.js` null-checks the status element everywhere, and the language filter hides records with no language like the year and archive filters do.
 - `ProsePrettyPrint` accepts `--include-drafts` (default false), so a directory walk can reflow `_drafts` as site pretty-print does.
 - A resolved internal page link keeps its query string (`notes.html?v=1#alpha` becomes `/notes.html?v=1#alpha`), as a rewritten asset URL does. A page name that contains `?` still resolves first.
 - The Markdown `%%comment%%` and `^[inline footnote]` scanners share one backslash-escape test.

@@ -281,9 +281,13 @@
     <name lang="en">Could not load search.json.</name>
     <name lang="ru">Не удалось загрузить search.json.</name>
   </term>
+  <term id="search.count">
+    <name lang="en" n="Results: {n}"/>
+    <name lang="ru" n="Результатов: {n}"/>
+  </term>
   <term id="search.overflow">
-    <name lang="en" n="100 of {n}"/>
-    <name lang="ru" n="100 из {n}"/>
+    <name lang="en" n="Results: {n}. Showing the first 100."/>
+    <name lang="ru" n="Результатов: {n}. Показаны первые 100."/>
   </term>
   <term id="search.kind.collection">
     <name lang="en" n="collection"/>

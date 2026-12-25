@@ -253,6 +253,11 @@ final class SearchSpec extends AnyFunSuite:
       SearchKind.values.foreach: kind =>
         assert(page.contains(s"data-kind-${kind.token}"), page)
       assert(page.contains("""id="site-search-status""""), page)
+      assert(page.contains("""<h1 class="page-title""""), page)
+      assert(page.contains("""href="/assets/css/search.css""""), page)
+      assert(page.contains("""data-count=""""), page)
+      assert(page.contains("""aria-live="polite""""), page)
+      assert(File(target, "assets/css/search.css").isFile)
       assert(!page.contains("site-search-notice"), page)
       assert(!page.contains("site-search-needs-js"), page)
       assert(!page.contains("стемминг"), page)
@@ -302,6 +307,10 @@ final class SearchSpec extends AnyFunSuite:
       assert(script.contains("""replace(/\p{M}/gu, "")"""), script)
       assert(!script.contains("toLocaleLowerCase"), script)
       assert(!script.contains("innerHTML"), script)
+      assert(script.contains("function setStatus"), script)
+      assert(script.split("status.textContent", -1).length == 2, script)
+      assert(script.contains("if (lang && record.lang !== lang) return false;"), script)
+      assert(script.indexOf("site-search-title") < script.indexOf("site-search-snippet"), script)
 
       val name: String = record(json, "/people/Zalman.html")
       assert(name.contains(""""kind":"name""""), name)

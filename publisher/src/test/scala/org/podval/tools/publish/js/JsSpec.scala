@@ -44,7 +44,8 @@ final class JsSpec extends AnyFunSuite:
       Search.scriptPath,
       Cytoscape.scriptPath,
       GraphCss.stylesheet.get,
-      FacsimileCss.stylesheet.get
+      FacsimileCss.stylesheet.get,
+      SearchCss.stylesheet.get
     ).foreach(path => assert(published.contains(path), path))
     (EmbeddedAsset.importedStyleSheets :+ "style").foreach: name =>
       assert(published.contains(s"/assets/css/$name.css"), name)

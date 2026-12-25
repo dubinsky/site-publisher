@@ -112,6 +112,7 @@ Sheets are `tokens.css`, `base.css`, `chrome.css`, `facsimile-aside.css`, `prose
 `graph.css` is linked only on the graph page.
 Google Fonts are `<link>`s in `<head>` (`GoogleFonts.links`: two `preconnect`s, then the stylesheet), ahead of `style.css`.
 No sheet `@import`s a font, so font discovery does not wait for the `style.css` chain.
+`search.css` is linked only on the search page.
 `tei.css` stays on every page: a transclusion copies TEI elements into the host, and the host is often Markdown.
 
 Code lives in `site-publisher`.
@@ -668,7 +669,8 @@ An extra supplied value is ignored.
 
 Scripts do not read `Messages.xml` and do not branch on the site language.
 The page has already chosen the sentence, and the script assigns that text with `textContent` or `setAttribute`.
-`search.js` replaces `{n}` only in the overflow sentence stored on `#site-search`.
+`search.js` replaces `{n}` only in the count and overflow sentences stored on `#site-search` (`data-count`, `data-overflow`).
+The count sentence is number-neutral ("Results: {n}"), so the script needs no plural table.
 `graph.js` replaces `{n}` and `{e}` only in the status pattern stored on `#site-graph-status`.
 `graph.json` edges are directed.
 `graph.js` `buildElements` keeps an edge as `source->target:kind` up to `FORCE_MAX` (400) vertices and draws it as a bezier with an arrowhead.
