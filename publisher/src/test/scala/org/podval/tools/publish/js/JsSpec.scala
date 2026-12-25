@@ -46,7 +46,7 @@ final class JsSpec extends AnyFunSuite:
       GraphCss.stylesheet.get,
       FacsimileCss.stylesheet.get
     ).foreach(path => assert(published.contains(path), path))
-    List("base", "chrome", "prose", "tei", "print", "style", "facsimile-aside").foreach: name =>
+    (EmbeddedAsset.importedStyleSheets :+ "style").foreach: name =>
       assert(published.contains(s"/assets/css/$name.css"), name)
   }
 

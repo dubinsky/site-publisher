@@ -15,9 +15,11 @@ import java.util.concurrent.{ConcurrentHashMap, TimeUnit}
 import java.util.Locale
 
 /**
- * Outer-edge folios after Chromium print. Odd (recto) on the right, even (verso)
- * on the left. Numbers are physical 1-based Arabic, the same sequence
- * `PdfNamedDestinations.pageByName` feeds `applyTocPageNumbers`.
+ * Outer-edge folios after Chromium print. In a left-to-right book, odd (recto)
+ * is on the right and even (verso) is on the left. A right-to-left document
+ * mirrors that, so the outer edge stays the binding edge. Numbers are physical
+ * 1-based Arabic, the same sequence `PdfNamedDestinations.pageByName` feeds
+ * `applyTocPageNumbers`.
  *
  * Traditional book practice would instead: pick a first-body-page index; stamp
  * lowercase roman on shown front-matter pages and leave title / colophon /
@@ -29,7 +31,7 @@ import java.util.Locale
  * Note: written by Grok ;)
  */
 object PdfPageNumbers:
-  def stampOuterEdge(pdf: File, pageSize: PdfPageSize, style: PdfFolioStyle): Unit =
+  def stampOuterEdge(pdf: File, pageSize: PdfPageSize, style: PdfFolioStyle, rtl: Boolean = false): Unit =
     val tmp: File = File.createTempFile("site-publisher-folios-", ".pdf", pdf.getParentFile)
     try
       val document: PDDocument = Loader.loadPDF(pdf)
@@ -37,7 +39,7 @@ object PdfPageNumbers:
         val pages: PDPageTree = document.getPages
         if pages.getCount > 0 then
           val font: PDFont = fontFor(document, pages.get(0), style)
-          for i <- 0 until pages.getCount do stampPage(document, pages.get(i), i + 1, pageSize, style, font)
+          for i <- 0 until pages.getCount do stampPage(document, pages.get(i), i + 1, pageSize, style, font, rtl)
         document.save(tmp)
       finally
         document.close()
@@ -51,13 +53,15 @@ object PdfPageNumbers:
     number: Int,
     pageSize: PdfPageSize,
     style: PdfFolioStyle,
-    font: PDFont
+    font: PDFont,
+    rtl: Boolean
   ): Unit =
     val box = page.getCropBox
     val text: String = number.toString
     val textWidth: Float = font.getStringWidth(text) / 1000f * style.fontSizePt
+    val evenOnLeft: Boolean = (number % 2 == 0) != rtl
     val x: Float =
-      if number % 2 == 0
+      if evenOnLeft
       then box.getLowerLeftX + pageSize.sideInset
       else box.getLowerLeftX + box.getWidth - pageSize.sideInset - textWidth
     val y: Float = box.getLowerLeftY + pageSize.baselineFromBottom

@@ -68,7 +68,7 @@
 }
 
 .header-search .icon-span {
-    padding-right: 0;
+    padding-inline-end: 0;
     font-size: 0.8rem;
     line-height: 1;
 }
@@ -79,7 +79,8 @@
     min-width: 0;
     height: 100%;
     margin: 0;
-    padding: 0 0.4rem 0 0;
+    padding-block: 0;
+    padding-inline: 0 0.4rem;
     border: 0;
     border-radius: 0;
     background: transparent;
@@ -218,7 +219,7 @@
 .site-settings-menu {
     display: none;
     position: absolute;
-    right: 0;
+    inset-inline-end: 0;
     top: 100%;
     z-index: 2;
     box-sizing: border-box;
@@ -226,12 +227,12 @@
     max-width: min(24rem, calc(100vw - 1.5rem));
     max-height: calc(100dvh - var(--header-height) - 1rem);
     overflow: auto;
-    padding: var(--spacing-unit-half);
+    padding: var(--space-4);
     background-color: var(--background-color);
     border: 1px solid var(--border-color-01);
     border-radius: 5px;
     line-height: var(--base-line-height);
-    text-align: left;
+    text-align: start;
 }
 
 .site-settings[open] > .site-settings-menu {
@@ -401,14 +402,13 @@
     }
 
     .site-nav a.page-format-tei {
-        padding-left: calc(var(--space-3) + 1.25em + 0.4em);
+        padding-inline-start: calc(var(--space-3) + 1.25em + 0.4em);
     }
 
     .site-settings-menu {
         position: fixed;
-        top: calc(var(--header-height) + 3px);
-        right: 0.75rem;
-        left: 0.75rem;
+        top: var(--sticky-offset);
+        inset-inline: 0.75rem;
         width: auto;
         max-width: none;
     }
@@ -426,13 +426,13 @@
     .site-nav .icon-span {
         flex: 0 0 1.25em;
         width: 1.25em;
-        padding-right: 0.4em;
+        padding-inline-end: 0.4em;
         text-align: center;
     }
 }
 
 .page-content {
-    padding: var(--spacing-unit) 0;
+    padding: var(--space-6) 0;
     flex: 1 0 auto;
 }
 
@@ -442,7 +442,7 @@ html.wide .page-content > .wrapper {
 }
 
 .page-header {
-    margin-bottom: var(--spacing-unit);
+    margin-bottom: var(--space-6);
     padding-bottom: var(--space-4);
     border-bottom: 1px solid var(--border-color-01);
 }
@@ -470,7 +470,7 @@ html.wide .page-content > .wrapper {
 }
 
 .page-body {
-    margin-bottom: var(--spacing-unit);
+    margin-bottom: var(--space-6);
 }
 
 /* Prose pages that already have a TOC. Not collection indexes (`html.wide` is the table width). */
@@ -500,8 +500,8 @@ html.wide .page-content > .wrapper {
         /* `1 / -1` stops at the explicit grid. These rows are implicit, so span past them. */
         grid-row: 1 / span 999;
         position: sticky;
-        top: calc(var(--header-height) + 3px + 0.75rem);
-        max-height: calc(100dvh - var(--header-height) - 3px - 1.5rem);
+        top: calc(var(--sticky-offset) + 0.75rem);
+        max-height: calc(100dvh - var(--sticky-offset) - 1.5rem);
         overflow: auto;
         align-self: start;
     }
@@ -517,7 +517,7 @@ html.wide .page-content > .wrapper {
     align-items: center;
     justify-content: space-between;
     gap: 0.6rem;
-    margin-bottom: var(--spacing-unit-half);
+    margin-bottom: var(--space-4);
 }
 
 .post-list-heading {
@@ -534,7 +534,7 @@ html.wide .page-content > .wrapper {
     color: inherit;
 }
 .posts-feed .icon-span {
-    padding-right: 0;
+    padding-inline-end: 0;
 }
 .posts-feed .grey {
     color: inherit;
@@ -545,11 +545,11 @@ html.wide .page-content > .wrapper {
 }
 
 .post-list {
-    margin-left: 0;
+    margin-inline-start: 0;
     list-style: none;
 
     > li {
-        margin-bottom: var(--spacing-unit);
+        margin-bottom: var(--space-6);
     }
 }
 
@@ -570,17 +570,17 @@ html.wide .page-content > .wrapper {
 .tree-index ul {
     list-style-type: none;
     margin-bottom: var(--space-4);
-    margin-left: 0;
+    margin-inline-start: 0;
 }
 
 .tree-index ul li {
-    margin-left: var(--space-4);
+    margin-inline-start: var(--space-4);
 }
 
 .year-index ul {
     list-style-type: none;
-    margin-left: 0;
-    padding-left: 0;
+    margin-inline-start: 0;
+    padding-inline-start: 0;
 }
 
 .year-index summary {
@@ -670,7 +670,8 @@ html.wide .page-content > .wrapper {
 }
 
 .document-links {
-    margin: 0 0 0 auto;
+    margin-block: 0;
+    margin-inline: auto 0;
     font-size: var(--small-font-size);
     line-height: var(--base-line-height);
 }
@@ -699,7 +700,7 @@ html.wide .page-content > .wrapper {
 .document-links a.source-link .icon-span {
     font-size: 1em;
     color: inherit;
-    padding-right: 0;
+    padding-inline-end: 0;
 }
 
 button.citation-copy {
@@ -954,7 +955,7 @@ nav.pagination {
     justify-content: center;
     align-items: center;
     gap: var(--space-2) var(--space-3);
-    margin: var(--spacing-unit) 0;
+    margin: var(--space-6) 0;
 }
 
 nav.pagination a,

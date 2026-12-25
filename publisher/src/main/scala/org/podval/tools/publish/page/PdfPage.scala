@@ -50,7 +50,12 @@ final class PdfPage(
         )
         page.pdf(PdfPage.pdfOptions(targetFile))
         // Physical 1-based Arabic, same values as the TOC leaders just applied.
-        PdfPageNumbers.stampOuterEdge(targetFile, PdfPage.pageSize, PdfFolioStyle.forPage(page))
+        PdfPageNumbers.stampOuterEdge(
+          targetFile,
+          PdfPage.pageSize,
+          PdfFolioStyle.forPage(page),
+          rtl = markupPage.languageCode.direction == "rtl"
+        )
       finally
         probe.delete()
     finally

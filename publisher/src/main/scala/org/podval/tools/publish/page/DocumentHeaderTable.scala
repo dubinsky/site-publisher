@@ -12,7 +12,8 @@ object DocumentHeaderTable:
     page.doc.flatMap(_.documentHeader).filter(meta => !meta.isEmpty && StoreTree.isCollectionDocument(page)).flatMap: meta =>
       val description: Xml.Element =
         val cell: Xml.Element = valueTd(convertedNodes(page, meta.description.fold(Seq.empty[Xml.Node])(_.getChildren)))
-        meta.description.flatMap(xmlLang).fold(cell)(code => cell.set(XmlAttribute.Lang, code.authored))
+        meta.description.flatMap(xmlLang).fold(cell): code =>
+          cell.set(XmlAttribute.Lang, code.authored).set("dir", code.direction)
       val rows: Seq[Xml.Element] = Seq(
         headerRow(Messages.text("doc.description"), description),
         headerRow(Messages.text("doc.date"), keptCell(page, dateCell(Some(meta)))),
@@ -57,7 +58,8 @@ object DocumentHeaderTable:
         case _ => None
     if !containsLang(value) then withUnmarkedDocumentLang(page, cell, value)
     else langs.flatten.distinct match
-      case Seq(code) if langs.forall(_.isDefined) => cell.set(XmlAttribute.Lang, code.authored)
+      case Seq(code) if langs.forall(_.isDefined) =>
+        cell.set(XmlAttribute.Lang, code.authored).set("dir", code.direction)
       case _ => cell.setChildren(value.map: node =>
         node.asElement match
           case Some(el) if !el.isNamed("span") => withContentDir(el)

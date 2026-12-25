@@ -2,7 +2,7 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.{Language, Name, TermCatalog}
 import org.podval.store.Selector
-import org.podval.tools.publish.markup.{Messages, PageErrorReporter, TeiMarkup}
+import org.podval.tools.publish.markup.{LanguageCode, Messages, PageErrorReporter, TeiMarkup}
 import org.podval.tools.publish.util.{Date, Icon}
 import org.podval.xml.{Xml, XmlAttribute, XmlElement}
 import org.podval.xml.dsl.{*, given}
@@ -257,11 +257,11 @@ object PageHeader:
     else
       val wrapper: Xml.Element =
         if block then Xml.element(XmlElement.Div) else Xml.element(XmlElement.Span)
-      Seq(wrapper.set(XmlAttribute.Lang, page.lang).setChildren(nodes))
+      Seq(wrapper.set(XmlAttribute.Lang, page.lang).set("dir", page.languageCode.direction).setChildren(nodes))
 
   private def withDocumentLangIfBare(page: MarkupPage, element: Xml.Element): Xml.Element =
     if page.languagesDiffer && element.getNonEmpty(XmlAttribute.Lang).isEmpty
-    then element.set(XmlAttribute.Lang, page.lang)
+    then page.withDocumentLang(element)
     else element
 
   def resolvedFragment(page: Page, xml: Xml.Element): Xml.Element =
@@ -273,7 +273,9 @@ object PageHeader:
 
   private def storeNameXml(name: Name, text: String): Xml.Element =
     var result: Xml.Element = Xml.element(XmlElement.Span).addClass("store-name").setText(text)
-    name.languageSpec.language.foreach(lang => result = result.set(XmlAttribute.Lang, lang.name))
+    name.languageSpec.language.foreach: lang =>
+      val code: LanguageCode = LanguageCode.catalog(lang)
+      result = result.set(XmlAttribute.Lang, lang.name).set("dir", code.direction)
     result
 
   /** Crumbs on the left. GitHub and Cite on the right. */

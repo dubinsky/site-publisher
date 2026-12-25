@@ -927,6 +927,8 @@ The primary subtag stops at `-` or `_` and is lowercased, so it is `rtl` for pri
 It is `ltr` when primary `ar` or `ota` has a whole `Latn` subtag in any case, with or without a following region,
 and for everything else.
 `data-interface-lang` is still the interface language, which is English when the site token is unknown.
+The renderer stamps `dir` on content whose language can change direction.
+CSS `[dir]` sets `direction` and `text-align: start`.
 The root rules `html[dir="ltr"]` and `html[dir="rtl"]` set both `direction` and `text-align`, so a Hebrew document does
 not right-align the Russian chrome.
 Hebrew and Yiddish runs (`lang` `he` or `yi`) are set at `1.1em` so Noto Serif Hebrew matches the surrounding size.

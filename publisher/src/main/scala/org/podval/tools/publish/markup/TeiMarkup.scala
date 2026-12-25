@@ -276,9 +276,11 @@ object TeiMarkup extends Markup(
       .orElse(tei2Html.get(element, XmlAttribute.Target))
 
   // After Xml2Html. Only `xml:lang` becomes HTML `lang`. Bare `lang` is already `tei-lang`.
+  // `dir` follows `LanguageCode.direction` of that authored token, so CSS can key off `[dir]`.
   private def copyContentLang(element: Xml.Element): Xml.Element =
-    element.getNonEmpty(XmlAttribute.XmlLang).fold(element): code =>
-      element.set(XmlAttribute.Lang, code)
+    element.getNonEmpty(XmlAttribute.XmlLang).fold(element): token =>
+      LanguageCode.parse(Some(token)).fold(element.set(XmlAttribute.Lang, token)): code =>
+        element.set(XmlAttribute.Lang, token).set("dir", code.direction)
 
   // After Xml2Html so `a.pb` / icon `class` is not prefixed to `tei-class`.
   // `TeiGap.convert` is in this pass for the same reason (`span.gap-tip`).
