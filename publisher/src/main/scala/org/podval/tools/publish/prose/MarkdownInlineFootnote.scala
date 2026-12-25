@@ -80,7 +80,7 @@ object MarkdownInlineFootnote extends Parser.ParserExtension with HtmlRenderer.H
     var closed: Int = -1
     while index < length && closed < 0 do
       val ch: Char = input.charAt(index)
-      if ch == '\\' && index + 1 < length && escapable(input.charAt(index + 1)) then
+      if ch == '\\' && index + 1 < length && MarkdownEscapes.escapable(input.charAt(index + 1)) then
         index += 2
       else if ch == '`' then
         val after: Int = skipCodeSpan(input, index)
@@ -121,6 +121,3 @@ object MarkdownInlineFootnote extends Parser.ParserExtension with HtmlRenderer.H
           index += 1
         if run == ticks then found = true
     if found then index else -1
-
-  private def escapable(ch: Char): Boolean =
-    (ch >= '!' && ch <= '/') || (ch >= ':' && ch <= '@') || (ch >= '[' && ch <= '`') || (ch >= '{' && ch <= '~')

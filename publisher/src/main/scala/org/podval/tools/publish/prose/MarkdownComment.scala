@@ -529,13 +529,10 @@ object MarkdownComment extends Parser.ParserExtension with HtmlRenderer.HtmlRend
         if i >= input.length then None
         else
           val ch: Char = input.charAt(i)
-          if ch == '\\' && i + 1 < input.length && escapable(input.charAt(i + 1)) then go(i + 2)
+          if ch == '\\' && i + 1 < input.length && MarkdownEscapes.escapable(input.charAt(i + 1)) then go(i + 2)
           else if ch == '%' && i + 1 < input.length && input.charAt(i + 1) == '%' then Some(i + 2)
           else go(i + 1)
       go(from)
-
-    private def escapable(ch: Char): Boolean =
-      (ch >= '!' && ch <= '/') || (ch >= ':' && ch <= '@') || (ch >= '[' && ch <= '`') || (ch >= '{' && ch <= '~')
 
   private class Renderer extends NodeRenderer:
     override def getNodeRenderingHandlers: java.util.Set[NodeRenderingHandler[?]] =
