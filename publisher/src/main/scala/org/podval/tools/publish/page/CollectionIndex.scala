@@ -70,14 +70,14 @@ object CollectionIndex:
   private def documentRow(store: CollectionContent, document: Page, cols: Seq[Column]): Xml.Element =
     val header: Option[DocumentHeader] = document.doc.flatMap(_.documentHeader)
     val values: Seq[Xml.Nodes] = Seq(
-      convertedNodes(document, header.flatMap(_.description).fold(Seq.empty)(_.getChildren)),
-      convertedNodes(document, DocumentHeaderTable.dateCell(header)),
-      convertedNodes(document, DocumentHeaderTable.joinedInner(header.toSeq.flatMap(_.authors))),
-      convertedNodes(document, header.flatMap(_.addressee).toSeq.map(el => el: Xml.Node)),
+      DocumentHeaderTable.convertedNodes(document, header.flatMap(_.description).fold(Seq.empty)(_.getChildren)),
+      DocumentHeaderTable.convertedNodes(document, DocumentHeaderTable.dateCell(header)),
+      DocumentHeaderTable.convertedNodes(document, DocumentHeaderTable.joinedInner(header.toSeq.flatMap(_.authors))),
+      DocumentHeaderTable.convertedNodes(document, header.flatMap(_.addressee).toSeq.map(el => el: Xml.Node)),
       languageCell(document),
       Seq(documentLink(document, document.baseName)),
       pagesCell(document, header, store.pageType),
-      convertedNodes(document, DocumentHeaderTable.joinedInner(header.toSeq.flatMap(_.transcribers)))
+      DocumentHeaderTable.convertedNodes(document, DocumentHeaderTable.joinedInner(header.toSeq.flatMap(_.transcribers)))
     )
     val cells: Seq[Xml.Element] = cols.zip(values).map((column, nodes) => cell(column, nodes))
     Xml.element(XmlElement.Tr).setChildren(cells.map(el => el: Xml.Node))
@@ -93,10 +93,7 @@ object CollectionIndex:
 
   /** One name is that node. More than one is separated by `<br/>`, with no space text node. */
   private def broken(nodes: Seq[Xml.Node]): Xml.Nodes =
-    nodes match
-      case Seq() => Seq.empty
-      case head +: tail =>
-        head +: tail.flatMap(node => Seq(Xml.element(XmlElement.Br): Xml.Node, node))
+    NodeJoin.nodes(nodes, Xml.element(XmlElement.Br))
 
   private def pagesCell(document: Page, header: Option[DocumentHeader], pageType: PageType): Xml.Nodes =
     val groups: Seq[Xml.Nodes] = header.toSeq.flatMap(_.pbs).flatMap: pb =>
@@ -109,10 +106,7 @@ object CollectionIndex:
             document
           ): Xml.Node
         )
-    groups match
-      case Seq() => Seq.empty
-      case Seq(one) => one
-      case many => many.reduce((left, right) => left ++ Seq(Xml.text(" ")) ++ right)
+    NodeJoin.groups(groups, Xml.text(" "))
 
   /** Document total and one closed disclosure per non-zero leaf count, on one line above the table. */
   private def counts(site: Site, store: CollectionContent, originals: Seq[Page])(using Language.Spec): Seq[Xml.Node] =
@@ -165,14 +159,12 @@ object CollectionIndex:
     )
 
   private def spaced(nodes: Seq[Xml.Element]): Xml.Nodes =
-    nodes match
-      case Seq() => Seq.empty
-      case head +: tail => (head: Xml.Node) +: tail.flatMap(node => Seq(Xml.text(" "), node: Xml.Node))
+    NodeJoin.nodes(nodes.map(node => node: Xml.Node), Xml.text(" "))
 
   private def titleRow(page: Page, title: Option[Xml.Element])(using Language.Spec): Option[Xml.Element] =
     title.map: xml =>
       val inner: Xml.Element = Xml.element(XmlElement.Span).addClass("part-title")
-        .setChildren(convertedNodes(page, xml.getChildren))
+        .setChildren(DocumentHeaderTable.convertedNodes(page, xml.getChildren))
       Xml.element(XmlElement.Tr).setChildren(Seq(
         Xml.element(XmlElement.Td)
           .set("colspan", columns(page.site.terms).length.toString)
@@ -190,10 +182,6 @@ object CollectionIndex:
 
   private def langLink(translation: Page, code: String): Xml.Element =
     documentLink(translation, code)
-
-  private def convertedNodes(page: Page, nodes: Xml.Nodes): Xml.Nodes =
-    if nodes.isEmpty then Seq.empty
-    else PageHeader.resolvedFragment(page, Xml.element(XmlElement.Span).setChildren(nodes)).getChildren
 
   private def splitParts(
     page: Page,

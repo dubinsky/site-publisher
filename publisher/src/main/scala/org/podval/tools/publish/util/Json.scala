@@ -1,5 +1,11 @@
 package org.podval.tools.publish.util
 
+/** Compact JSON strings for published data files.
+  *
+  * Escapes `"`, `\`, `\b`, `\f`, `\n`, `\r`, `\t`, `<`, `>`, `&`, and other controls.
+  * `org.podval.tools.publish.js.Js.quote` is a JavaScript literal: it also escapes `'`,
+  * U+2028, and U+2029, and it writes backspace and form feed as `\u0008` and `\u000c`.
+  */
 object Json:
   def string(s: String): String =
     val escaped: String = s.flatMap:

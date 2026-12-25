@@ -50,13 +50,15 @@ object Highlights:
     val name: String = language.toLowerCase(Locale.ROOT)
     Option.when(!unsupported.contains(name))(aliases.getOrElse(name, name))
 
-  // No CDN grammar (or handled by another library).
-  private val unsupported: Set[String] = Set(
-    "liquid",   // not in highlight.js
+  /** Languages this page does not send to highlight.js. `MarkupPage` subtracts this set. */
+  val notHighlighted: Set[String] = Set(
     LanguageClass.mermaid,  // rendered by Pele, not highlight.js
     LanguageClass.query,    // replaced with search results
     LanguageClass.tasks     // replaced with a task list
   )
+
+  // No CDN grammar (or handled by another library).
+  private val unsupported: Set[String] = notHighlighted + "liquid" // not in highlight.js
 
   private val aliases: Map[String, String] = Map(
     "html" -> "xml",

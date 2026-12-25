@@ -1,10 +1,6 @@
 package org.podval.tools.publish.page
 
-enum SearchKind derives CanEqual:
-  case Document, Name, Note, Collection
+import org.podval.tools.publish.util.NamedToken
 
-  def token: String = this match
-    case Document => "document"
-    case Name => "name"
-    case Note => "note"
-    case Collection => "collection"
+enum SearchKind extends NamedToken derives CanEqual:
+  case Document, Name, Note, Collection

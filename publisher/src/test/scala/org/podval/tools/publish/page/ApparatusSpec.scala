@@ -16,6 +16,6 @@ final class ApparatusSpec extends AnyFunSuite:
     assert(stream != null, s"missing classpath resource $path")
     val script: String =
       Using.resource(stream)(in => new String(in.readAllBytes(), StandardCharsets.UTF_8))
-    assert(script.contains("""getAttribute("data-apparatus-names")"""))
+    assert(script.contains("""words("data-apparatus-names")"""))
     assert("""apparatusNames\s*=""".r.findFirstIn(script).isEmpty)
   }

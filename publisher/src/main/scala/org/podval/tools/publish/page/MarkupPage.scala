@@ -244,7 +244,7 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
     given Language.Spec = site.languageSpec
     val languages: Set[String] = markupContent.fold(Set.empty)(getLanguages(_).toSet)
     val languagesToHighlight: Set[String] =
-      languages -- Set(LanguageClass.mermaid, LanguageClass.query, LanguageClass.tasks)
+      languages -- js.Highlights.notHighlighted
 
     val articleBody: Seq[Xml.Element] = Seq(markupContent, syntheticContent).flatten.map(stampProse)
     val companion: Option[Xml.Element] = facsimileAside

@@ -3,24 +3,16 @@ package org.podval.tools.publish.page
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup.{Apparatus, Messages}
 import org.podval.tools.publish.site.{ReaderFeatures, Site}
-import org.podval.tools.publish.util.Icon
+import org.podval.tools.publish.util.{Icon, NamedToken}
 import org.podval.xml.Xml
 import org.podval.xml.dsl
 import org.podval.xml.dsl.{*, given}
 
-private[publish] enum ColorScheme derives CanEqual:
+private[publish] enum ColorScheme extends NamedToken derives CanEqual:
   case System, Light, Dark
-  def token: String = this match
-    case System => "system"
-    case Light => "light"
-    case Dark => "dark"
 
-private[publish] enum ApparatusMode derives CanEqual:
+private[publish] enum ApparatusMode extends NamedToken derives CanEqual:
   case Distinct, Plain, Hidden
-  def token: String = this match
-    case Distinct => "distinct"
-    case Plain => "plain"
-    case Hidden => "hidden"
 
 object SiteChrome:
   private val glossaryExpand: String = "glossary-expand"

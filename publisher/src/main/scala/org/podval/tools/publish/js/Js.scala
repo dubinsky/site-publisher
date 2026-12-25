@@ -7,6 +7,8 @@ package org.podval.tools.publish.js
   * went through `quote`. Those two passes stay separate.
   *
   * Escape set matches zio-blocks-html 0.0.51 `Escape.jsString`.
+  * `org.podval.tools.publish.util.Json.string` is JSON text: it writes `\b` and `\f`, and
+  * it leaves `'`, U+2028, and U+2029 unescaped.
   */
 object Js:
   def quote(s: String): String = "\"" + escape(s) + "\""

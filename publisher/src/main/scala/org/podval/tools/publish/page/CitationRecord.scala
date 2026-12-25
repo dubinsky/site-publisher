@@ -61,7 +61,7 @@ private[publish] object CitationRecord:
     * A note is the YAML author. A name page has none. */
   private[page] def citationAuthors(page: Page): Seq[String] =
     teiHeader(page) match
-      case Some(header) => header.authors.flatMap(nonEmptyText)
+      case Some(header) => header.authors.flatMap(PageHeader.nonEmptyText)
       case None if page.doc.exists(_.asMarkup.isDefined) =>
         page match
           case markup: MarkupPage => markup.author.map(_.trim).filter(_.nonEmpty).toSeq
@@ -95,6 +95,3 @@ private[publish] object CitationRecord:
   /** The page URL is a separate clause. This is the address of the named thing. */
   private def withUrl(name: String, url: Option[String]): String =
     url.filter(_.nonEmpty).fold(name)(link => s"$name ($link)")
-
-  private def nonEmptyText(element: Xml.Element): Option[String] =
-    Option(element.getText).map(_.trim).filter(_.nonEmpty)

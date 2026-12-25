@@ -180,10 +180,7 @@ object PageHeader:
     * A nameless store whose file name is a selector id does not.
     * `current` is the document itself: not a link, `aria-current="page"`. */
   private def ancestorPath(pages: Seq[Page], current: Option[String])(using Language.Spec): Option[Xml.Element] =
-    val linked: Seq[Xml.Node] = pages match
-      case Seq() => Seq.empty
-      case head +: tail =>
-        ancestorCrumb(head) +: tail.flatMap(page => Seq(pathSep: Xml.Node, ancestorCrumb(page)))
+    val linked: Seq[Xml.Node] = NodeJoin.nodes(pages.map(ancestorCrumb), pathSep)
     val crumbs: Seq[Xml.Node] = current match
       case None => linked
       case Some(label) =>
@@ -299,10 +296,7 @@ object PageHeader:
     else Seq(p(className := "document-links", intersperse(items)))
 
   private def intersperse(links: Seq[Xml.Element]): Seq[Xml.Node] =
-    links match
-      case Seq() => Seq.empty
-      case head +: tail =>
-        Seq(head) ++ tail.flatMap(link => Seq(span(className := "bullet-divider", "·"): Xml.Node, link))
+    NodeJoin.nodes(links.map(link => link: Xml.Node), span(className := "bullet-divider", "·"))
 
   private def sourceLink(page: Page): Option[Xml.Element] =
     page.sourcePath.flatMap(page.site.git.blobUrl).map: url =>
@@ -336,7 +330,7 @@ object PageHeader:
     else if sentence.nonEmpty then sentence
     else file.getOrElse("")
 
-  private def nonEmptyText(element: Xml.Element): Option[String] =
+  private[page] def nonEmptyText(element: Xml.Element): Option[String] =
     Option(element.getText).map(_.trim).filter(_.nonEmpty)
 
   private[page] def plainText(elements: Seq[Xml.Element]): String =

@@ -148,12 +148,8 @@ object DocumentHeaderTable:
   private val nameJoin: String = ", "
 
   private[page] def joinedInner(elements: Seq[Xml.Element]): Xml.Nodes =
-    val inners: Seq[Xml.Nodes] = elements.map(discardedChildren)
-    inners match
-      case Seq() => Seq.empty
-      case Seq(one) => one
-      case many => many.reduce((left, right) => left ++ Seq(Xml.text(nameJoin)) ++ right)
+    NodeJoin.groups(elements.map(discardedChildren), Xml.text(nameJoin))
 
-  private def convertedNodes(page: Page, nodes: Xml.Nodes): Xml.Nodes =
+  private[page] def convertedNodes(page: Page, nodes: Xml.Nodes): Xml.Nodes =
     if nodes.isEmpty then Seq.empty
     else PageHeader.resolvedFragment(page, Xml.element(XmlElement.Span).setChildren(nodes)).getChildren

@@ -44,8 +44,12 @@ abstract class FullMarkupPage(site: Site, path: Path) extends MarkupPage(site, p
           alias.rememberPostDate(found.localDate)
           Some(alias)
 
-  final def tocDepth: Int = frontMatter.tocDepth.getOrElse(2)
+  final def tocDepth: Int = frontMatter.tocDepth.getOrElse(FullMarkupPage.defaultTocDepth)
   final def hasToc: Boolean = chunk || frontMatter.tocDepth.isDefined
   final def chunk: Boolean = frontMatter.chunk
   final def chunkDepth: Int = frontMatter.chunkDepth
   final def pdf: Boolean = frontMatter.pdf
+
+object FullMarkupPage:
+  val defaultTocDepth: Int = 2
+  val defaultChunkDepth: Int = 2
