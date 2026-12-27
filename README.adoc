@@ -479,12 +479,12 @@ A digit-only suffix (`255.2`) and a suffix that is not a published type (`v1.2b`
 == Math
 
 MathJax loads on every HTML page.
-`$...$` is inline math.
+`$...$` is inline math when the opening `$` is not followed by whitespace and the closing `$` is not preceded by whitespace or followed by a digit.
 `$$...$$` is display math.
+Inline `$...$` inside `code`, `pre`, `script`, `style`, and `textarea` is left untouched.
 
-A dollar sign before a number is still a delimiter.
-When two of those share one run of text, MathJax typesets the words between them.
-Write the amount as `<span>$290</span>` so the dollar sign stays text.
+Prose dollar amounts such as `$5 and $10` or `($4.15)` stay plain text.
+Escape a literal dollar sign next to math as `\$`.
 
 [#categories]
 == Categories

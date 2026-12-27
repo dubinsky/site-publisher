@@ -3,12 +3,12 @@ package org.podval.tools.publish.js
 object MathJax extends JSLibrary:
   val version: String = "4.1.3"
 
-  // Config must be on `window.MathJax` before the library boots, or `$...$` is ignored.
+  // Config must be on `window.MathJax` before the library boots.
   override def inlineBeforeImports: Boolean = true
 
   override def imports: List[String] = List(s"tex-mml-chtml.js")
 
   override val inlineJs: Some[String] =
-    Some("MathJax = { tex: { inlineMath: {'[+]': [['$', '$']]} } };")
+    Some("MathJax = { tex: { processEscapes: true } };")
 
   override def cdn: String = s"${JSLibrary.cloudFlare}mathjax/$version"

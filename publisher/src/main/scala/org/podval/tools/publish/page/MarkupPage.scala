@@ -2,7 +2,7 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.js
-import org.podval.tools.publish.markup.{Apparatus, CategoryTarget, LanguageClass, LanguageCode, Messages,
+import org.podval.tools.publish.markup.{Apparatus, CategoryTarget, InlineMath, LanguageClass, LanguageCode, Messages,
   TeiHtmlXmlWriterConfig}
 import org.podval.tools.publish.path.{Path, UrlPath}
 import org.podval.tools.publish.site.{Seo, Site}
@@ -243,7 +243,8 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
     val languagesToHighlight: Set[String] =
       languages -- js.Highlights.notHighlighted
 
-    val articleBody: Seq[Xml.Element] = Seq(markupContent, syntheticContent).flatten.map(stampProse)
+    val articleBody: Seq[Xml.Element] =
+      Seq(markupContent, syntheticContent).flatten.map(stampProse).map(InlineMath.convert)
     val companion: Option[Xml.Element] = facsimileAside
     // `className :=` replaces, so wide and facsimile share one string with the aside.
     val htmlClass: String = Seq(

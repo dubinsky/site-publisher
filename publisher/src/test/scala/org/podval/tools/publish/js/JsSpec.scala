@@ -7,10 +7,12 @@ import scala.util.Using
 import java.nio.charset.StandardCharsets
 
 final class JsSpec extends AnyFunSuite:
-  test("MathJax adds single-dollar inline delimiters") {
+  test("MathJax keeps processEscapes and does not enable single-dollar inline delimiters") {
     val config: String = MathJax.inlineJs.get
-    assert(config.contains("[['$', '$']]"), config)
-    assert(!config.contains("$$"), config)
+    assert(config.contains("processEscapes: true"), config)
+    assert(!config.contains("inlineMath"), config)
+    assert(!config.contains("$"), config)
+    assert(MathJax.inlineBeforeImports)
   }
 
   test("join keeps one slash for an empty CDN, a trailing slash, a leading slash, and both") {
