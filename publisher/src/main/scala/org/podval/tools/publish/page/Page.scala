@@ -259,7 +259,7 @@ abstract class Page(
     val link: Xml.Element = pageAnchor(
       label = None,
       extraClass = Some("nav-item"),
-      icon = Some(icon.html(ariaHidden = true))
+      icon = Some(icon.html)
     ).set("title", label).set("aria-label", label)
     link.setChildren(link.getChildren :+ Xml.element(XmlElement.Span).addClass("nav-label").setText(label))
 

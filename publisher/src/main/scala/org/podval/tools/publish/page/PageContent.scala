@@ -3,8 +3,8 @@ package org.podval.tools.publish.page
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup
 import org.podval.tools.publish.markup.{Bibliography, BibliographyItem, Citation, DocumentHeader, EntityKind, Footnote,
-  FrontMatter, GeneratedIds, Glossary, Ids, LanguageCode, PageErrorKind, PageErrorReporter, Pb, Section, Tip, Toc,
-  Transclusion, WikiBlock, WikiBlocks, WikiLink}
+  FrontMatter, GeneratedIds, Glossary, Ids, LanguageCode, PageErrorKind, PageErrorReporter, Pb, Section, TableScroll,
+  Tip, Toc, Transclusion, Video, WikiBlock, WikiBlocks, WikiLink}
 import org.podval.tools.publish.path.UrlPath
 import org.podval.tools.publish.util.IdGenerator
 import org.podval.xml.{Xml, XmlElement}
@@ -313,7 +313,8 @@ final class PageContent private(
       occurrences = Footnote.Occurrences()
     )
 
-    val rendered: Xml.Element = insertToc(withLinks, sectionId, isChunked)
+    val rendered: Xml.Element =
+      Video.addPrintFallbacks(TableScroll.wrap(insertToc(withLinks, sectionId, isChunked), isLayoutTable))
     // Citeproc entry links exist only on this tree. Chunks repeat a slice of it.
     if !isChunked then source.page.site.externalLinks.check(rendered, source)
     rendered

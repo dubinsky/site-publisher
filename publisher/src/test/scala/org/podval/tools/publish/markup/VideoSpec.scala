@@ -229,3 +229,27 @@ final class VideoSpec extends AnyFunSuite:
     ).body
     assert(embeds(db).head.get("title").contains("Встроенное видео (YouTube)"), render(db))
   }
+
+  test("addPrintFallbacks emits sibling p.video-link with watch URLs and reuses title or label") {
+    val root: Xml.Element = HtmlIr.normalize(
+      parse(
+        """<div>
+          |  <video src="media/clip.mp4" aria-label="Demo clip"></video>
+          |  <iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" title="My YouTube talk"></iframe>
+          |  <iframe src="https://player.vimeo.com/video/123456"></iframe>
+          |</div>""".stripMargin
+      )
+    )
+    val once: Xml.Element = Video.addPrintFallbacks(root)
+    val twice: Xml.Element = Video.addPrintFallbacks(once)
+    val links: Seq[Xml.Element] = twice.childElements.filter(_.has(Video.LinkClass))
+    assert(links.size == 3, render(twice))
+    val anchors: Seq[(Option[String], String)] = links.map: p =>
+      val a: Xml.Element = p.childElements.head
+      (a.get("href"), a.getText)
+    assert(anchors == Seq(
+      (Some("media/clip.mp4"), "Open video: Demo clip"),
+      (Some("https://www.youtube.com/watch?v=dQw4w9WgXcQ"), "Open video: My YouTube talk"),
+      (Some("https://vimeo.com/123456"), "Open video: Embedded Vimeo video")
+    ), anchors)
+  }

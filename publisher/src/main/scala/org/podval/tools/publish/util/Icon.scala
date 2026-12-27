@@ -5,16 +5,12 @@ import org.podval.xml.dsl.{*, given}
 import zio.blocks.schema.yaml.{Yaml, YamlCodec}
 
 final class Icon(val name: String, val style: Icon.Style):
-  // Nullary, so `.html` stays an element. A default parameter eta-expands to `Boolean => Element`.
-  def html: Xml.Element = html(ariaHidden = false)
-
-  /** Set when the accessible name is on the parent. The RSS icon is not hidden. */
-  def html(ariaHidden: Boolean): Xml.Element =
+  def html: Xml.Element =
     span(
       className += "icon-span",
       className += style.classNames,
       className += s"fa-$name"
-    ).set("aria-hidden", Option.when(ariaHidden)("true"))
+    ).set("aria-hidden", "true")
 
 object Icon:
   val file = Icon("file", Regular)

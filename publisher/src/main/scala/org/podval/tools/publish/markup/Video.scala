@@ -12,6 +12,7 @@ import java.util.Locale
 object Video:
   object Class extends CssClass("video")
   object EmbedClass extends CssClass("video-embed")
+  object LinkClass extends CssClass("video-link")
 
   def is(element: Xml.Element): Boolean =
     element.isElement(XmlElement.Video) && element.has(Class)
@@ -151,6 +152,61 @@ object Video:
 
   private def vimeoId(raw: String): Boolean =
     raw.nonEmpty && raw.forall(_.isDigit)
+
+  def watchUrl(url: String): String =
+    val trimmed: String = url.trim
+    if trimmed.isEmpty then trimmed
+    else
+      try
+        val uri: URI = URI(trimmed)
+        val host: String = Option(uri.getHost).map(_.toLowerCase(Locale.ROOT)).getOrElse("")
+        val path: Seq[String] =
+          Option(uri.getRawPath).getOrElse("").split('/').toSeq.filter(_.nonEmpty).map(decode)
+        if isHost(host, "youtube.com") || isHost(host, "youtube-nocookie.com") then
+          path match
+            case kind +: id +: _ if kind.equalsIgnoreCase("embed") && youtubeId(id) =>
+              s"https://www.youtube.com/watch?v=$id"
+            case _ => trimmed
+        else if isHost(host, "player.vimeo.com") then
+          path match
+            case kind +: id +: _ if kind.equalsIgnoreCase("video") && vimeoId(id) =>
+              s"https://vimeo.com/$id"
+            case _ => trimmed
+        else trimmed
+      catch
+        case _: java.net.URISyntaxException => trimmed
+        case _: IllegalArgumentException => trimmed
+
+  def printLink(href: String, label: String): Xml.Element =
+    Xml.element(XmlElement.P).add(LinkClass).setChildren(Seq(openLink(href, label)))
+
+  def addPrintFallbacks(root: Xml.Element): Xml.Element =
+    val children: Seq[Xml.Node] = root.getChildren
+    val out: scala.collection.mutable.Buffer[Xml.Node] = scala.collection.mutable.Buffer.empty
+    var i: Int = 0
+    while i < children.length do
+      val node: Xml.Node = children(i)
+      node.asElement match
+        case Some(child) =>
+          val transformed: Xml.Element = addPrintFallbacks(child)
+          out += transformed
+          val nextIsLink: Boolean =
+            children.drop(i + 1).dropWhile(_.isWhitespace).headOption
+              .flatMap(_.asElement).exists(_.has(LinkClass))
+          if !nextIsLink then
+            if is(transformed) then
+              transformed.getNonEmpty(XmlAttribute.Src).foreach: src =>
+                val label: String = transformed.getNonEmpty("aria-label").getOrElse(Files.lastSegment(src))
+                out += printLink(src, label)
+            else if isEmbed(transformed) then
+              transformed.getNonEmpty(XmlAttribute.Src).foreach: src =>
+                val href: String = watchUrl(src)
+                val label: String = transformed.getNonEmpty(XmlAttribute.Title).getOrElse(href)
+                out += printLink(href, label)
+        case None =>
+          out += node
+      i += 1
+    root.setChildren(out.toSeq)
 
   private def openLink(href: String, label: String): Xml.Element =
     Xml.element(XmlElement.A).set(XmlAttribute.Href, href).setText(s"Open video: $label")

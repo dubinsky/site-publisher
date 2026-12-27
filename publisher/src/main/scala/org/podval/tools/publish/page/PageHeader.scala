@@ -315,7 +315,7 @@ object PageHeader:
             className := "facsimile-cue",
             href := viewer.publicHref(),
             attr("target") := NamedWindows.targetAttr(viewer).getOrElse(FacsimilePages.facsimileTarget),
-            Icon.images.html(ariaHidden = true),
+            Icon.images.html,
             span(className := "facsimile-cue-label", label)
           )
 
@@ -331,7 +331,7 @@ object PageHeader:
         href := url,
         titleAttr := tip,
         aria("label") := tip,
-        Icon.brand("github").html(ariaHidden = true)
+        Icon.brand("github").html
       )
 
   private def copyButton(page: MarkupPage): Xml.Element =
