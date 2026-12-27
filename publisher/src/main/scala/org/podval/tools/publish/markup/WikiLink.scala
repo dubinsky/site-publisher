@@ -134,10 +134,12 @@ object WikiLink:
       case Some(extension) if Media.isImage(extension) =>
         // Note: FlexMark inlines image links for the ![]() references, so I do not get to do it -
         // and it does not process image sizes...
+        val alt: String =
+          target.title.filterNot(looksLikeSize).getOrElse(Files.lastSegment(target.path))
         Some(Xml
           .element(XmlElement.Img)
           .set(XmlAttribute.Src, target.path)
-          .set(XmlAttribute.Alt, s"Image: ${target.path}")
+          .set(XmlAttribute.Alt, alt)
           .set("width", target.pixels.map(_.width.toString))
           .set("height", target.pixels.flatMap(_.height).map(_.toString))
         )

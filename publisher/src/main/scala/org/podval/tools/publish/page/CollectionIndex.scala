@@ -4,6 +4,7 @@ import org.podval.metadata.{Language, TermCatalog}
 import org.podval.tools.publish.markup.{CollectionPart, DocumentHeader, Messages, PageErrorKind,
   PageErrorReporter, PageType, Pb, TeiMarkup}
 import org.podval.tools.publish.site.Site
+import org.podval.tools.publish.util.IdGenerator
 import org.podval.xml.{CssClass, Xml, XmlElement}
 
 /** Collection directory index: collector `table.collection-index`, generated at render.
@@ -37,9 +38,10 @@ object CollectionIndex:
         Xml.element(XmlElement.Th).addClass(column.cssClass).set("scope", "col").setText(column.heading): Xml.Node
       )
     ))
+    val tipIds: IdGenerator = IdGenerator("_frag_tip")
     val body: Xml.Element = Xml.element("tbody").setChildren(
       parts.flatMap((title, documents) =>
-        titleRow(page, title).toSeq ++ documents.map(documentRow(store, _, cols))
+        titleRow(page, title, tipIds).toSeq ++ documents.map(documentRow(store, _, cols, tipIds))
       ).map(el => el: Xml.Node)
     )
     val table: Xml.Element =
@@ -67,17 +69,17 @@ object CollectionIndex:
         directory.storeChildren.getOrElse(originalsUnder(directory))
       case _ => Seq.empty
 
-  private def documentRow(store: CollectionContent, document: Page, cols: Seq[Column]): Xml.Element =
+  private def documentRow(store: CollectionContent, document: Page, cols: Seq[Column], tipIds: IdGenerator): Xml.Element =
     val header: Option[DocumentHeader] = document.doc.flatMap(_.documentHeader)
     val values: Seq[Xml.Nodes] = Seq(
-      DocumentHeaderTable.convertedNodes(document, header.flatMap(_.description).fold(Seq.empty)(_.getChildren)),
-      DocumentHeaderTable.convertedNodes(document, DocumentHeaderTable.dateCell(header)),
-      DocumentHeaderTable.convertedNodes(document, DocumentHeaderTable.joinedInner(header.toSeq.flatMap(_.authors))),
-      DocumentHeaderTable.convertedNodes(document, header.flatMap(_.addressee).toSeq.map(el => el: Xml.Node)),
+      DocumentHeaderTable.convertedNodes(document, header.flatMap(_.description).fold(Seq.empty)(_.getChildren), tipIds),
+      DocumentHeaderTable.convertedNodes(document, DocumentHeaderTable.dateCell(header), tipIds),
+      DocumentHeaderTable.convertedNodes(document, DocumentHeaderTable.joinedInner(header.toSeq.flatMap(_.authors)), tipIds),
+      DocumentHeaderTable.convertedNodes(document, header.flatMap(_.addressee).toSeq.map(el => el: Xml.Node), tipIds),
       languageCell(document),
       Seq(documentLink(document, document.baseName)),
       pagesCell(document, header, store.pageType),
-      DocumentHeaderTable.convertedNodes(document, DocumentHeaderTable.joinedInner(header.toSeq.flatMap(_.transcribers)))
+      DocumentHeaderTable.convertedNodes(document, DocumentHeaderTable.joinedInner(header.toSeq.flatMap(_.transcribers)), tipIds)
     )
     val cells: Seq[Xml.Element] = cols.zip(values).map((column, nodes) => cell(column, nodes))
     Xml.element(XmlElement.Tr).setChildren(cells.map(el => el: Xml.Node))
@@ -161,10 +163,10 @@ object CollectionIndex:
   private def spaced(nodes: Seq[Xml.Element]): Xml.Nodes =
     NodeJoin.nodes(nodes.map(node => node: Xml.Node), Xml.text(" "))
 
-  private def titleRow(page: Page, title: Option[Xml.Element])(using Language.Spec): Option[Xml.Element] =
+  private def titleRow(page: Page, title: Option[Xml.Element], tipIds: IdGenerator)(using Language.Spec): Option[Xml.Element] =
     title.map: xml =>
       val inner: Xml.Element = Xml.element(XmlElement.Span).addClass("part-title")
-        .setChildren(DocumentHeaderTable.convertedNodes(page, xml.getChildren))
+        .setChildren(DocumentHeaderTable.convertedNodes(page, xml.getChildren, tipIds))
       Xml.element(XmlElement.Tr).setChildren(Seq(
         Xml.element(XmlElement.Td)
           .set("colspan", columns(page.site.terms).length.toString)

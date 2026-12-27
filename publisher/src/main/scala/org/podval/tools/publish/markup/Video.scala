@@ -1,5 +1,6 @@
 package org.podval.tools.publish.markup
 
+import org.podval.metadata.Language
 import org.podval.tools.publish.util.Files
 import org.podval.xml.{CssClass, Xml, XmlAttribute, XmlElement}
 import java.net.{URI, URLDecoder}
@@ -78,7 +79,35 @@ object Video:
         case _: java.net.URISyntaxException => None
         case _: IllegalArgumentException => None
 
-  def normalize(element: Xml.Element): Xml.Element =
+  def provider(url: String): Option[String] =
+    val trimmed: String = url.trim
+    if trimmed.isEmpty then None
+    else
+      try
+        val lower: String = trimmed.toLowerCase(Locale.ROOT)
+        val absolute: String =
+          if lower.startsWith("https://") || lower.startsWith("http://") then trimmed
+          else if trimmed.startsWith("//") then s"https:$trimmed"
+          else s"https://$trimmed"
+        val host: String = Option(URI(absolute).getHost).map(_.toLowerCase(Locale.ROOT)).getOrElse("")
+        if isHost(host, "youtube.com") || isHost(host, "youtu.be") || isHost(host, "youtube-nocookie.com") then
+          Some("YouTube")
+        else if isHost(host, "vimeo.com") || isHost(host, "player.vimeo.com") then
+          Some("Vimeo")
+        else None
+      catch
+        case _: java.net.URISyntaxException => None
+        case _: IllegalArgumentException => None
+
+  def defaultTitle(src: String)(using Language.Spec): String =
+    provider(src) match
+      case Some(name) => Messages.text("video.embeddedProvider", "provider" -> name)
+      case None => Messages.text("video.embedded")
+
+  def normalize(
+    element: Xml.Element,
+    errorReporter: PageErrorReporter = PageErrorReporter.Silent
+  ): Xml.Element =
     if element.isElement(XmlElement.Video) then normalizeLocal(element)
     else if element.isElement(XmlElement.Iframe) then
       element.get(XmlAttribute.Src).flatMap(embedSrc) match
@@ -86,7 +115,12 @@ object Video:
           val withSrc: Xml.Element =
             if element.get(XmlAttribute.Src).contains(src) then element
             else element.set(XmlAttribute.Src, src)
-          if isEmbed(withSrc) then withSrc else withSrc.add(EmbedClass)
+          val withClass: Xml.Element =
+            if isEmbed(withSrc) then withSrc else withSrc.add(EmbedClass)
+          if withClass.getNonEmpty(XmlAttribute.Title).isDefined then withClass
+          else
+            given Language.Spec = errorReporter.languageSpec
+            withClass.set(XmlAttribute.Title, defaultTitle(src))
         case None => element
     else element
 

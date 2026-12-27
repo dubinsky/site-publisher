@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- Embedded video iframes receive a localized default `title` when none is authored, wiki image embeds use a non-size label or file name instead of `"Image: <path>"`, TEI `<gap>` and `<unclear>` localize common `reason`/`cert`/`unit` tokens (including `implied` and `torn`) and include `quantity`/`unit` on `<gap>`, and tips without link ids (gap, unclear, hand, date) receive unique generated `id`, `role="tooltip"`, and matching `aria-describedby` attributes across fragments, transclusions, and copied footnote bodies.
 - DocBook tables resolve CALS `colspec`/`spanspec` spans into `colspan` (reporting unknown names as invalid attributes), empty `xref` links use target titles before falling back to raw ids, and `glossary` preserves `glossdiv` titles and separate lists. TEI `row[@role=label]` and `cell[@role=label]` emit `<th scope="col|row">` (CSS selectors extended), and `<graphic>` sets `alt` from `<desc>`, `<figure><figDesc>` (when `<head>` is the caption), or `""`.
 - Inline `$…$` math is rewritten server-side to `\(…\)` using Pandoc's delimiter rule (skipping `code`, `pre`, `script`, `style`, `textarea`, and `$$…$$`), and MathJax no longer enables single-dollar inline delimiters so prose dollar amounts like `$5 and $10` or `($4.15)` stay plain text.
 

@@ -4,6 +4,7 @@ import org.podval.metadata.Language
 import org.podval.tools.publish.markup.Messages
 import org.podval.tools.publish.path.Path
 import org.podval.tools.publish.site.Site
+import org.podval.tools.publish.util.IdGenerator
 import org.podval.xml.Xml
 import org.podval.xml.dsl.{*, given}
 
@@ -34,7 +35,8 @@ object StoreIndexes:
     treeIndex(root, Nil)
 
   def flat(root: Page): Xml.Element =
-    ul(collectionsUnder(root).map(flatItem(root, _)))
+    val tipIds: IdGenerator = IdGenerator("_index_tip")
+    ul(collectionsUnder(root).map(flatItem(root, _, tipIds)))
 
   private def treeIndex(storePage: Page, stack: List[Page]): Xml.Element =
     val selectorLabel: String =
@@ -65,7 +67,7 @@ object StoreIndexes:
   private def treeLabel(page: Page): String =
     StoreTree.storeName(page).map(_.label).getOrElse(page.listTitle)
 
-  private def flatItem(root: Page, collection: Page): Xml.Element =
+  private def flatItem(root: Page, collection: Page, tipIds: IdGenerator): Xml.Element =
     val header: String = pathHeaderHorizontal(collection, root)
     val title: String =
       ArchivePath.collectionVisibleTitle(collection).getOrElse(collection.listTitle)
@@ -78,7 +80,7 @@ object StoreIndexes:
     // Collector always emits `<abstract>`, even empty; tei.css `margin-top/bottom: 1em` is the
     // blank line between items on `/`.
     val description: Xml.Element = collection.store.flatMap(_.description).fold(Xml.element("abstract")): xml =>
-      PageHeader.resolvedFragment(collection, xml)
+      PageHeader.resolvedFragment(collection, xml, tipIds)
     li(link, description)
 
   def pathHeaderHorizontal(page: Page, root: Page): String =

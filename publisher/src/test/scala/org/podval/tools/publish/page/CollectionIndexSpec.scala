@@ -241,7 +241,12 @@ final class CollectionIndexSpec extends AnyFunSuite:
     )): (_, target) =>
       val index: String = html(target, "col/index.html")
       assert(index.contains("""class="date-ref""""), index)
-      assert(index.contains("""<span class="date-tip">"""), index)
+      assert(index.contains("""class="date-tip""""), index)
+      assert(index.contains("""role="tooltip""""), index)
+      val fragTipIds: Seq[String] =
+        """id="(_frag_tip\d+)"""".r.findAllMatchIn(index).map(_.group(1)).toSeq
+      assert(fragTipIds.size >= 3, s"expected distinct date tips on index rows: $fragTipIds")
+      assert(fragTipIds.distinct.size == fragTipIds.size, s"duplicate tip ids on index page: $fragTipIds")
       assert(!index.contains("""tei-class="date-tip""""), index)
       assert(index.contains("1798-08-11"), index)
       assert(index.contains("Юлианский"), index)

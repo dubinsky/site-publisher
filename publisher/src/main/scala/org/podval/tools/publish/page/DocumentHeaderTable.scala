@@ -2,6 +2,7 @@ package org.podval.tools.publish.page
 
 import org.podval.metadata.Language
 import org.podval.tools.publish.markup.{DocumentHeader, LanguageCode, Messages}
+import org.podval.tools.publish.util.IdGenerator
 import org.podval.xml.{CssClass, Xml, XmlAttribute, XmlElement}
 
 object DocumentHeaderTable:
@@ -9,18 +10,19 @@ object DocumentHeaderTable:
 
   private[page] def of(page: MarkupPage): Option[Xml.Element] =
     given Language.Spec = page.site.languageSpec
+    val tipIds: IdGenerator = IdGenerator("_header_tip")
     page.doc.flatMap(_.documentHeader).filter(meta => !meta.isEmpty && StoreTree.isCollectionDocument(page)).flatMap: meta =>
       val description: Xml.Element =
-        val cell: Xml.Element = valueTd(convertedNodes(page, meta.description.fold(Seq.empty[Xml.Node])(_.getChildren)))
+        val cell: Xml.Element = valueTd(convertedNodes(page, meta.description.fold(Seq.empty[Xml.Node])(_.getChildren), tipIds))
         meta.description.flatMap(xmlLang).fold(cell): code =>
           cell.set(XmlAttribute.Lang, code.authored).set("dir", code.direction)
       val rows: Seq[Xml.Element] = Seq(
         headerRow(Messages.text("doc.description"), description),
-        headerRow(Messages.text("doc.date"), keptCell(page, dateCell(Some(meta)))),
-        headerRow(Messages.text("doc.who"), whoCell(page, meta.authors)),
-        headerRow(Messages.text("doc.to"), addresseeCell(page, meta.addressee)),
-        headerRow(Messages.text("doc.transcriber"), keptCell(page, joinedInner(meta.transcribers))),
-        headerRow(Messages.text("doc.translation"), keptCell(page, joinedInner(meta.translators)))
+        headerRow(Messages.text("doc.date"), keptCell(page, dateCell(Some(meta)), tipIds)),
+        headerRow(Messages.text("doc.who"), whoCell(page, meta.authors, tipIds)),
+        headerRow(Messages.text("doc.to"), addresseeCell(page, meta.addressee, tipIds)),
+        headerRow(Messages.text("doc.transcriber"), keptCell(page, joinedInner(meta.transcribers), tipIds)),
+        headerRow(Messages.text("doc.translation"), keptCell(page, joinedInner(meta.translators), tipIds))
       ).flatten
       Option.when(rows.nonEmpty)(
         Xml.element(XmlElement.Table).add(DocumentHeaderClass).setChildren(rows)
@@ -39,11 +41,11 @@ object DocumentHeaderTable:
     Xml.element(XmlElement.Td).addClass("value").setChildren(nodes)
 
   /** Editorial cell. A kept `date`, or a span that replaced a discarded wrapper, is inline, so it needs `dir`. */
-  private def keptCell(page: Page, nodes: Xml.Nodes): Xml.Element =
-    valueTd(dirWhereKept(convertedNodes(page, nodes)))
+  private def keptCell(page: Page, nodes: Xml.Nodes, tipIds: IdGenerator): Xml.Element =
+    valueTd(dirWhereKept(convertedNodes(page, nodes, tipIds)))
 
-  private def whoCell(page: MarkupPage, authors: Seq[Xml.Element]): Xml.Element =
-    val value: Xml.Nodes = dirWhereKept(convertedNodes(page, joinedInner(authors)))
+  private def whoCell(page: MarkupPage, authors: Seq[Xml.Element], tipIds: IdGenerator): Xml.Element =
+    val value: Xml.Nodes = dirWhereKept(convertedNodes(page, joinedInner(authors), tipIds))
     val cell: Xml.Element = valueTd(value)
     // A text-only author is not an element. Groups are the `", "` joins, not the element list.
     def groups(nodes: Xml.Nodes): Seq[Xml.Nodes] =
@@ -66,8 +68,8 @@ object DocumentHeaderTable:
           case _ => node
       )
 
-  private def addresseeCell(page: MarkupPage, addressee: Option[Xml.Element]): Xml.Element =
-    val value: Xml.Nodes = convertedNodes(page, addressee.toSeq.map(el => el: Xml.Node))
+  private def addresseeCell(page: MarkupPage, addressee: Option[Xml.Element], tipIds: IdGenerator): Xml.Element =
+    val value: Xml.Nodes = convertedNodes(page, addressee.toSeq.map(el => el: Xml.Node), tipIds)
     val cell: Xml.Element = valueTd(value)
     value.flatMap(_.asElement) match
       case Seq(el) =>
@@ -152,6 +154,6 @@ object DocumentHeaderTable:
   private[page] def joinedInner(elements: Seq[Xml.Element]): Xml.Nodes =
     NodeJoin.groups(elements.map(discardedChildren), Xml.text(nameJoin))
 
-  private[page] def convertedNodes(page: Page, nodes: Xml.Nodes): Xml.Nodes =
+  private[page] def convertedNodes(page: Page, nodes: Xml.Nodes, tipIds: IdGenerator): Xml.Nodes =
     if nodes.isEmpty then Seq.empty
-    else PageHeader.resolvedFragment(page, Xml.element(XmlElement.Span).setChildren(nodes)).getChildren
+    else PageHeader.resolvedFragment(page, Xml.element(XmlElement.Span).setChildren(nodes), tipIds).getChildren

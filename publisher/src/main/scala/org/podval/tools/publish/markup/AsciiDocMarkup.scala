@@ -111,7 +111,7 @@ object AsciiDocMarkup extends Markup(
       result = convertSidebar(result)
       result = convertQuote(result)
       result = convertImageBlock(result)
-      result = convertVideoBlock(result)
+      result = convertVideoBlock(result, spec)
       result
     )
     cleaned = Footnote.unwrapLeftovers(
@@ -296,7 +296,7 @@ object AsciiDocMarkup extends Markup(
       extra.foldLeft(Figure.make(caption, body).setId(element.getId))(_.addClass(_))
 
   // Asciidoctor: <div class="videoblock"> optional div.title, then video or youtube/vimeo iframe.
-  private def convertVideoBlock(element: Xml.Element): Xml.Element =
+  private def convertVideoBlock(element: Xml.Element, spec: Language.Spec): Xml.Element =
     if !element.isElement(XmlElement.Div) || !element.hasClass("videoblock") then element
     else
       val children: Xml.Nodes = element.getChildren.filterNot(_.isWhitespace)
@@ -304,8 +304,12 @@ object AsciiDocMarkup extends Markup(
       val title: Option[String] = blockTitle(titleEl)
       val inner: Option[Xml.Element] = rest.flatMap(_.asElement).find: child =>
         child.isElement(XmlElement.Video) || child.isElement(XmlElement.Iframe)
+      val report: PageErrorReporter = new PageErrorReporter:
+        override def error(kind: PageErrorKind, message: String, cause: Option[Throwable] = None): Unit = ()
+        override def languageSpec: Language.Spec = spec
       inner.fold(element): media =>
-        val normalized: Xml.Element = Video.normalize(media).setId(element.getId.filter(_ => title.isEmpty))
+        val normalized: Xml.Element =
+          Video.normalize(media, report).setId(element.getId.filter(_ => title.isEmpty))
         title.fold(normalized)(caption => Figure.make(Some(caption), Seq(normalized)).setId(element.getId))
 
   private def isQuoteAttribution(node: Xml.Node): Boolean =

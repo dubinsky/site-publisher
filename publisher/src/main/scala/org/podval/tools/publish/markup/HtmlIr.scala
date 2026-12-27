@@ -23,5 +23,6 @@ object HtmlIr:
             )
           ),
           errorReporter
-        )
+        ),
+        errorReporter
       )

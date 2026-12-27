@@ -24,6 +24,21 @@ final class WikiLinkSpec extends AnyFunSuite:
     assert(img.get(XmlAttribute.Src).contains("pixel.svg"), dumped)
     assert(img.get("width").isEmpty, dumped)
     assert(img.get("height").isEmpty, dumped)
+    assert(img.get(XmlAttribute.Alt).contains("pixel.svg"), dumped)
+  }
+
+  test("wiki image alt uses non-size label or basename without Image prefix") {
+    val labeled: Xml.Element = embedImage("dir/photo.png", Some("Architecture diagram"))
+    assert(labeled.get(XmlAttribute.Alt).contains("Architecture diagram"), render(labeled))
+
+    val sized: Xml.Element = embedImage("dir/photo.png", Some("320x240"))
+    assert(sized.get(XmlAttribute.Alt).contains("photo.png"), render(sized))
+
+    val zero: Xml.Element = embedImage("dir/photo.png", Some("0"))
+    assert(zero.get(XmlAttribute.Alt).contains("photo.png"), render(zero))
+
+    val bare: Xml.Element = embedImage("dir/photo.png", None)
+    assert(bare.get(XmlAttribute.Alt).contains("photo.png"), render(bare))
   }
 
   test("embed image |WIDTH sets img width") {

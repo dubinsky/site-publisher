@@ -196,3 +196,36 @@ final class VideoSpec extends AnyFunSuite:
     assert(dumped.contains("youtube.com/embed"), dumped)
     assert(videos(xml).isEmpty, dumped)
   }
+
+  test("embedded video iframe gets localized default title or keeps authored title") {
+    val yt: Xml.Element = HtmlIr.normalize(
+      parse("""<div><iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ"></iframe></div>""")
+    )
+    assert(embeds(yt).head.get("title").contains("Embedded YouTube video"), render(yt))
+
+    val vimeo: Xml.Element = HtmlIr.normalize(
+      parse("""<div><iframe src="https://vimeo.com/123456"></iframe></div>""")
+    )
+    assert(embeds(vimeo).head.get("title").contains("Embedded Vimeo video"), render(vimeo))
+
+    val authored: Xml.Element = HtmlIr.normalize(
+      parse("""<div><iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" title="My talk"></iframe></div>""")
+    )
+    assert(embeds(authored).head.get("title").contains("My talk"), render(authored))
+
+    val ruReporter: PageErrorReporter = new PageErrorReporter:
+      override def error(kind: PageErrorKind, message: String, cause: Option[Throwable] = None): Unit = ()
+      override def languageSpec: org.podval.metadata.Language.Spec =
+        org.podval.metadata.Language.Russian.toSpec
+    val ru: Xml.Element = HtmlIr.normalize(
+      parse("""<div><iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ"></iframe></div>"""),
+      ruReporter
+    )
+    assert(embeds(ru).head.get("title").contains("Встроенное видео (YouTube)"), render(ru))
+
+    val db: Xml.Element = DocBookMarkup.process(
+      parse("""<article><mediaobject><videoobject><videodata fileref="https://www.youtube.com/embed/dQw4w9WgXcQ"/></videoobject></mediaobject></article>"""),
+      ruReporter
+    ).body
+    assert(embeds(db).head.get("title").contains("Встроенное видео (YouTube)"), render(db))
+  }

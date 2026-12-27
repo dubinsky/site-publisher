@@ -47,6 +47,7 @@ object TeiMarkup extends Markup(
     errorReporter: PageErrorReporter
   ): Markup.Processed =
     val footnoteCorrelationIds: IdGenerator = IdGenerator("")
+    val tipIds: IdGenerator = IdGenerator("_tip")
     DialectConvert.process(
       xml,
       documentTitle,
@@ -66,6 +67,7 @@ object TeiMarkup extends Markup(
               parent,
               inHeader = false,
               footnoteCorrelationIds,
+              tipIds,
               headerBiblIds,
               biblIds,
               hands,
@@ -88,6 +90,7 @@ object TeiMarkup extends Markup(
     parent: Option[Xml.Element],
     inHeader: Boolean,
     footnoteCorrelationIds: IdGenerator,
+    tipIds: IdGenerator,
     headerBiblIds: Set[String],
     biblIds: Set[String],
     hands: Map[String, TeiHand.Hand],
@@ -108,6 +111,7 @@ object TeiMarkup extends Markup(
           Some(converted),
           headerHere,
           footnoteCorrelationIds,
+          tipIds,
           headerBiblIds,
           biblIds,
           hands,
@@ -127,7 +131,7 @@ object TeiMarkup extends Markup(
         convertQuote,
         convertFigure,
         el => convertPb(el, blankPages, errorReporter),
-        el => convertDateGapUnclearHand(el, hands, errorReporter, reportedHands)
+        el => convertDateGapUnclearHand(el, hands, errorReporter, reportedHands, tipIds)
       ),
       convertCode,
       AnchorPbSplit.lift
@@ -223,29 +227,35 @@ object TeiMarkup extends Markup(
   /** Xml2Html + TEI specials for a store header fragment (`title`, `abstract`).
     * Date, gap, unclear, and hand tips are a second walk: the first re-enters the tip span and would
     * rename `class` to `tei-class`. */
-  private[publish] def convertFragment(xml: Xml.Element, errorReporter: PageErrorReporter): Xml.Element =
+  private[publish] def convertFragment(
+    xml: Xml.Element,
+    errorReporter: PageErrorReporter,
+    tipIds: IdGenerator = IdGenerator("_frag_tip")
+  ): Xml.Element =
     val hands: Map[String, TeiHand.Hand] = TeiHand.collect(xml)
     val reportedHands: mutable.Set[String] = mutable.Set.empty
     val converted: Xml.Element = DialectWalk.transform(xml): element =>
       copyContentLang(convertSpecial(tei2Html.convert(element), errorReporter))
     DialectWalk.transform(converted): element =>
-      convertDateGapUnclearHand(element, hands, errorReporter, reportedHands)
+      convertDateGapUnclearHand(element, hands, errorReporter, reportedHands, tipIds)
 
   private def convertDateGapUnclearHand(
     element: Xml.Element,
     hands: Map[String, TeiHand.Hand],
     errorReporter: PageErrorReporter,
-    reportedHands: mutable.Set[String]
+    reportedHands: mutable.Set[String],
+    tipIds: IdGenerator
   ): Xml.Element =
     TeiHand.convert(
       TeiUnclear.convert(
         TeiGap.convert(
-          TeiDate.convert(element, errorReporter),
-          errorReporter
+          TeiDate.convert(element, errorReporter, Some(tipIds)),
+          errorReporter,
+          Some(tipIds)
         ),
-        hands, errorReporter, reportedHands
+        hands, errorReporter, reportedHands, Some(tipIds)
       ),
-      hands, errorReporter, reportedHands
+      hands, errorReporter, reportedHands, Some(tipIds)
     )
 
   /** Convert `note place="end"`, `place="foot"`, and `place="bottom"` in an already-assembled fragment tree

@@ -1,5 +1,6 @@
 package org.podval.tools.publish.markup
 
+import org.podval.tools.publish.util.IdGenerator
 import org.podval.xml.{Xml, XmlAttribute}
 import scala.collection.mutable
 
@@ -27,7 +28,8 @@ object TeiHand:
     element: Xml.Element,
     hands: Map[String, Hand],
     errorReporter: PageErrorReporter,
-    reported: mutable.Set[String]
+    reported: mutable.Set[String],
+    tipIds: Option[IdGenerator] = None
   ): Xml.Element =
     if element.get(Converted).isDefined then element
     else element.getNonEmpty("hand").fold(element): pointer =>
@@ -40,7 +42,8 @@ object TeiHand:
           else tip.attachTip(
             withMedium.set(Converted, "true"),
             Seq(Xml.text(hand.text)),
-            errorReporter.interfaceChrome
+            errorReporter.interfaceChrome,
+            tipIds
           )
         case Some(_) =>
           element

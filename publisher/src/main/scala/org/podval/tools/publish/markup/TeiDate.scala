@@ -4,6 +4,7 @@ import org.opentorah.calendar.Calendar
 import org.opentorah.calendar.jewish.Jewish
 import org.opentorah.calendar.roman.{Gregorian, Julian}
 import org.podval.metadata.Language
+import org.podval.tools.publish.util.IdGenerator
 import org.podval.xml.{Xml, XmlAttribute, XmlElement}
 import java.util.Locale
 
@@ -51,7 +52,11 @@ object TeiDate:
     "notAfter" -> Role.NotAfter
   )
 
-  def convert(element: Xml.Element, errorReporter: PageErrorReporter): Xml.Element =
+  def convert(
+    element: Xml.Element,
+    errorReporter: PageErrorReporter,
+    tipIds: Option[IdGenerator] = None
+  ): Xml.Element =
     // The wrapped `<date>` is visited again as a child of `span.date-ref`.
     if !element.isNamed("date") || element.get(Converted).isDefined then element
     else
@@ -91,11 +96,11 @@ object TeiDate:
                         Hover(Messages.text("date.from"), "when", raw, precision, last = false),
                         Hover(Messages.text("date.to"), "when", raw, precision, last = true)
                       )
-                  hoverTable(element, hovers, errorReporter, value.sourceJulian)
+                  hoverTable(element, hovers, errorReporter, value.sourceJulian, tipIds)
                 case Temporal.Range(start, end) =>
                   val hovers: Seq[Hover] = (start.toSeq ++ end.toSeq).map(endHover)
                   if hovers.isEmpty then element
-                  else hoverTable(element, hovers, errorReporter, value.sourceJulian)
+                  else hoverTable(element, hovers, errorReporter, value.sourceJulian, tipIds)
 
   private def reject(
     element: Xml.Element,
@@ -150,8 +155,13 @@ object TeiDate:
       case _ => Seq.empty
     whenError ++ fromError ++ toError
 
-  private def wrap(date: Xml.Element, table: Xml.Element, reporter: PageErrorReporter): Xml.Element =
-    tip.attachTip(date.set(Converted, "true"), Seq(table), reporter.interfaceChrome)
+  private def wrap(
+    date: Xml.Element,
+    table: Xml.Element,
+    reporter: PageErrorReporter,
+    tipIds: Option[IdGenerator]
+  ): Xml.Element =
+    tip.attachTip(date.set(Converted, "true"), Seq(table), reporter.interfaceChrome, tipIds)
 
   private def temporal(element: Xml.Element): Temporal =
     val values: Map[String, String] = temporalValues(element)
@@ -202,7 +212,8 @@ object TeiDate:
     element: Xml.Element,
     hovers: Seq[Hover],
     errorReporter: PageErrorReporter,
-    sourceJulian: Boolean
+    sourceJulian: Boolean,
+    tipIds: Option[IdGenerator]
   )(using Language.Spec): Xml.Element =
     loadColumns(hovers, sourceJulian) match
       case Left(messages) =>
@@ -213,7 +224,7 @@ object TeiDate:
           julian = if sourceJulian then Some(columns.map(_.julian.get)) else None,
           gregorian = columns.map(_.gregorian),
           jewish = columns.map(_.jewish)
-        ), errorReporter)
+        ), errorReporter, tipIds)
 
   private def loadColumns(
     hovers: Seq[Hover],

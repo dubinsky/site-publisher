@@ -557,4 +557,92 @@
     <name lang="en" n="Caution"/>
     <name lang="ru" n="Осторожно"/>
   </term>
+  <term id="video.embedded">
+    <name lang="en">Embedded video</name>
+    <name lang="ru">Встроенное видео</name>
+  </term>
+  <term id="video.embeddedProvider">
+    <name lang="en">Embedded {provider} video</name>
+    <name lang="ru">Встроенное видео ({provider})</name>
+  </term>
+  <term id="tei.reason.illegible">
+    <name lang="en">illegible</name>
+    <name lang="ru">неразборчиво</name>
+  </term>
+  <term id="tei.reason.lost">
+    <name lang="en">lost</name>
+    <name lang="ru">утрачено</name>
+  </term>
+  <term id="tei.reason.damage">
+    <name lang="en">damaged</name>
+    <name lang="ru">повреждено</name>
+  </term>
+  <term id="tei.reason.omitted">
+    <name lang="en">omitted</name>
+    <name lang="ru">опущено</name>
+  </term>
+  <term id="tei.reason.unclear">
+    <name lang="en">unclear</name>
+    <name lang="ru">неясно</name>
+  </term>
+  <term id="tei.reason.faded">
+    <name lang="en">faded</name>
+    <name lang="ru">выцвело</name>
+  </term>
+  <term id="tei.reason.cancelled">
+    <name lang="en">cancelled</name>
+    <name lang="ru">зачёркнуто</name>
+  </term>
+  <term id="tei.reason.deleted">
+    <name lang="en">deleted</name>
+    <name lang="ru">удалено</name>
+  </term>
+  <term id="tei.reason.editorial">
+    <name lang="en">editorial</name>
+    <name lang="ru">редакционное</name>
+  </term>
+  <term id="tei.reason.sampling">
+    <name lang="en">sampling</name>
+    <name lang="ru">выборка</name>
+  </term>
+  <term id="tei.reason.implied">
+    <name lang="en">implied</name>
+    <name lang="ru">подразумевается</name>
+  </term>
+  <term id="tei.reason.torn">
+    <name lang="en">torn</name>
+    <name lang="ru">оторвано</name>
+  </term>
+  <term id="tei.cert.high">
+    <name lang="en">high</name>
+    <name lang="ru">высокая</name>
+  </term>
+  <term id="tei.cert.medium">
+    <name lang="en">medium</name>
+    <name lang="ru">средняя</name>
+  </term>
+  <term id="tei.cert.low">
+    <name lang="en">low</name>
+    <name lang="ru">низкая</name>
+  </term>
+  <term id="tei.cert.unknown">
+    <name lang="en">unknown</name>
+    <name lang="ru">неизвестна</name>
+  </term>
+  <term id="tei.unit.char">
+    <name lang="en" n="character" plural="characters"/>
+    <name lang="ru" n="символ" few="символа" many="символов"/>
+  </term>
+  <term id="tei.unit.word">
+    <name lang="en" n="word" plural="words"/>
+    <name lang="ru" n="слово" few="слова" many="слов"/>
+  </term>
+  <term id="tei.unit.line">
+    <name lang="en" n="line" plural="lines"/>
+    <name lang="ru" n="строка" few="строки" many="строк"/>
+  </term>
+  <term id="tei.unit.page">
+    <name lang="en" n="page" plural="pages"/>
+    <name lang="ru" n="страница" few="страницы" many="страниц"/>
+  </term>
 </Terms>

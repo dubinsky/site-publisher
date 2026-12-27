@@ -113,7 +113,7 @@ object DocBookMarkup extends Markup(
         convertAside,
         convertQuote,
         convertFigure,
-        convertVideo,
+        el => convertVideo(el, errorReporter),
         convertCalloutList,
         convertBibliography,
         convertCitation,
@@ -485,7 +485,7 @@ object DocBookMarkup extends Markup(
         node.asElement.exists(el => isDbTitle(el) || el.isNamed("caption"))
       )
 
-  private def convertVideo(element: Xml.Element): Xml.Element =
+  private def convertVideo(element: Xml.Element, errorReporter: PageErrorReporter): Xml.Element =
     if !element.isNamed("videodata") then element
     else
       val src: Option[String] =
@@ -493,7 +493,12 @@ object DocBookMarkup extends Markup(
       src.fold(element): href =>
         Video.embedSrc(href) match
           case Some(embed) =>
-            Xml.element("iframe").add(Video.EmbedClass).set(XmlAttribute.Src, embed)
+            given Language.Spec = errorReporter.languageSpec
+            val title: String = element.getNonEmpty(XmlAttribute.Title).getOrElse(Video.defaultTitle(embed))
+            Xml.element("iframe")
+              .add(Video.EmbedClass)
+              .set(XmlAttribute.Src, embed)
+              .set(XmlAttribute.Title, title)
           case None =>
             val label: String = Files.lastSegment(href)
             Video.make(href, label).setId(element.xmlId)

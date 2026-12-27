@@ -512,7 +512,9 @@ final class TeiMarkupSpec extends AnyFunSuite:
     ))
     java.nio.file.Files.writeString(java.nio.file.Path.of("/tmp/tei-date-dump.html"), dumped)
     assert(dumped.contains("""class="date-ref""""), dumped)
-    assert(dumped.contains("""<span class="date-tip">"""), dumped)
+    assert(dumped.contains("""class="date-tip""""), dumped)
+    assert(dumped.contains("""role="tooltip""""), dumped)
+    assert(dumped.contains("""aria-describedby="""), dumped)
     assert(!dumped.contains("""tei-class="date-tip""""), dumped)
     assert(dumped.contains("11 августа"), dumped)
     assert(dumped.contains("1798 August 11"), dumped)
@@ -525,7 +527,8 @@ final class TeiMarkupSpec extends AnyFunSuite:
         |  <text><body><p>On <date notBefore="1800-11-15" notAfter="1800-11-16">15 или 16 ноября 1800</date>.</p></body></text>
         |</TEI>""".stripMargin
     ))
-    assert(dumped.contains("""<span class="date-tip">"""), dumped)
+    assert(dumped.contains("""class="date-tip""""), dumped)
+    assert(dumped.contains("""role="tooltip""""), dumped)
     assert(!dumped.contains("""tei-class="date-tip""""), dumped)
     assert(dumped.contains("15 или 16 ноября 1800"), dumped)
     assert(dumped.contains(">Not before<"), dumped)
@@ -1490,6 +1493,50 @@ final class TeiMarkupSpec extends AnyFunSuite:
     assert(dumped.contains("<gap></gap>"), dumped)
   }
 
+  test("gap localizes reason and formats quantity and unit") {
+    val ruReporter: PageErrorReporter = new PageErrorReporter:
+      override def error(kind: PageErrorKind, message: String, cause: Option[Throwable] = None): Unit = ()
+      override def languageSpec: org.podval.metadata.Language.Spec =
+        org.podval.metadata.Language.Russian.toSpec
+    val en: Xml.Element = TeiGap.convert(
+      parse("""<gap reason="illegible" quantity="3" unit="chars"/>"""),
+      PageErrorReporter.Silent
+    )
+    assert(en.childElements(1).getText == "illegible, 3 characters", render(en))
+
+    val ru: Xml.Element = TeiGap.convert(
+      parse("""<gap reason="illegible" quantity="3" unit="chars"/>"""),
+      ruReporter
+    )
+    assert(ru.childElements(1).getText == "неразборчиво, 3 символа", render(ru))
+
+    val fallback: Xml.Element = TeiGap.convert(
+      parse("""<gap reason="waterstain" quantity="2" unit="cm"/>"""),
+      ruReporter
+    )
+    assert(fallback.childElements(1).getText == "waterstain, 2 cm", render(fallback))
+
+    val unclearRu: Xml.Element = TeiUnclear.convert(
+      parse("""<unclear cert="medium" reason="faded">word</unclear>"""),
+      Map.empty,
+      ruReporter,
+      mutable.Set.empty
+    )
+    assert(unclearRu.childElements(1).getText == "средняя — выцвело", render(unclearRu))
+
+    val impliedRu: Xml.Element = TeiGap.convert(
+      parse("""<gap reason="implied"/>"""),
+      ruReporter
+    )
+    assert(impliedRu.childElements(1).getText == "подразумевается", render(impliedRu))
+
+    val tornRu: Xml.Element = TeiGap.convert(
+      parse("""<gap reason="torn"/>"""),
+      ruReporter
+    )
+    assert(tornRu.childElements(1).getText == "оторвано", render(tornRu))
+  }
+
   test("gap tip wrap is not repeated on a second convert") {
     val once: Xml.Element = TeiGap.convert(parse("""<gap reason="illegible"/>"""), PageErrorReporter.Silent)
     val twice: Xml.Element = TeiGap.convert(once, PageErrorReporter.Silent)
@@ -1521,7 +1568,8 @@ final class TeiMarkupSpec extends AnyFunSuite:
     assert(dumped.contains("""class="hand-ref""""), dumped)
     assert(dumped.contains("""class="hand-tip""""), dumped)
     assert(!dumped.contains("""tei-class="hand-tip""""), dumped)
-    assert(!dumped.contains("aria-describedby"), dumped)
+    assert(tip.get(org.podval.xml.XmlAttribute.Role).contains("tooltip"), dumped)
+    assert(fw.get("aria-describedby") == tip.getId && tip.getId.isDefined, dumped)
   }
 
   test("nested ink writing and a pencil strike nest hand tips") {
@@ -1673,7 +1721,7 @@ final class TeiMarkupSpec extends AnyFunSuite:
     assert(unclear.get("data-cert").contains("medium"), dumped)
     assert(unclear.get("cert").contains("Medium"), dumped)
     val tips: Seq[Xml.Element] = xml.gather(el => Option.when(el.has(TeiUnclear.tip.TipClass))(el)).toSeq
-    assert(tips.map(_.getText) == Seq("Medium"), dumped)
+    assert(tips.map(_.getText) == Seq("medium"), dumped)
   }
 
   test("unclear cert and reason share one tip") {

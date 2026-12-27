@@ -3,7 +3,7 @@ package org.podval.tools.publish.page
 import org.podval.metadata.{Language, Name, TermCatalog}
 import org.podval.store.Selector
 import org.podval.tools.publish.markup.{LanguageCode, Messages, PageErrorReporter, TeiMarkup}
-import org.podval.tools.publish.util.{Date, Icon}
+import org.podval.tools.publish.util.{Date, Icon, IdGenerator}
 import org.podval.xml.{Xml, XmlAttribute, XmlElement}
 import org.podval.xml.dsl.{*, given}
 import java.util.Locale
@@ -143,12 +143,13 @@ object PageHeader:
   private def collectorHeaderXml(page: MarkupPage, rendered: MarkupPage): Xml.Element =
     given Language.Spec = page.site.languageSpec
     val untitledDocument: Boolean = StoreTree.isCollectionDocument(page) && !hasBibliographicTitle(page)
-    val head: Seq[Xml.Node] = if untitledDocument then Seq.empty else Seq(currentHead(page))
+    val tipIds: IdGenerator = IdGenerator("_page_header_tip")
+    val head: Seq[Xml.Node] = if untitledDocument then Seq.empty else Seq(currentHead(page, tipIds))
     val index: Option[StoreContent] = page.store
     val description: Xml.Nodes = index.flatMap(_.description).toSeq.map: xml =>
-      withDocumentLangIfBare(page, resolvedFragment(page, xml))
+      withDocumentLangIfBare(page, resolvedFragment(page, xml, tipIds))
     val body: Xml.Nodes = index.flatMap(_.body).fold(Seq.empty[Xml.Node]): bodyEl =>
-      documentLangGroup(page, resolvedFragment(page, bodyEl).getChildren, block = true)
+      documentLangGroup(page, resolvedFragment(page, bodyEl, tipIds).getChildren, block = true)
     val byLabel: Xml.Nodes =
       // `By("name")` on a list page is the member hop. The heading is the list title.
       if page.isEntityList then Seq.empty
@@ -207,7 +208,7 @@ object PageHeader:
       page
     )
 
-  private def currentHead(page: MarkupPage): Xml.Element =
+  private def currentHead(page: MarkupPage, tipIds: IdGenerator): Xml.Element =
     page.storeProseTitle match
       case Some(text) =>
         Xml.element("l").setChildren(
@@ -221,7 +222,7 @@ object PageHeader:
             storeNameXml(found, item.lexicon)
         val name: Xml.Nodes = nameFromTree.fold(Seq(Xml.text(ArchivePath.pageDisplayName(page))))(n => Seq(n))
         val titleNodes: Xml.Nodes =
-          if named.exists(item => item.label == item.lexicon) then Seq.empty else storeTitleInner(page)
+          if named.exists(item => item.label == item.lexicon) then Seq.empty else storeTitleInner(page, tipIds)
         headingLine(
           selector = ArchivePath.selectorName(page),
           name = name,
@@ -246,10 +247,10 @@ object PageHeader:
   def selectorDisplayName(selector: Selector, spec: Language.Spec): String =
     selector.toLanguageString(using spec)
 
-  private def storeTitleInner(page: MarkupPage): Xml.Nodes =
+  private def storeTitleInner(page: MarkupPage, tipIds: IdGenerator): Xml.Nodes =
     page.store.flatMap(_.title).fold(Seq.empty[Xml.Node]): title =>
       // `getChildren` drops `lang` that `copyContentLang` set on the title element.
-      documentLangGroup(page, resolvedFragment(page, title).getChildren, block = false)
+      documentLangGroup(page, resolvedFragment(page, title, tipIds).getChildren, block = false)
 
   /** One element, so the selector word on `l.store-current` stays the interface language. */
   private def documentLangGroup(page: MarkupPage, nodes: Xml.Nodes, block: Boolean): Xml.Nodes =
@@ -264,10 +265,15 @@ object PageHeader:
     then page.withDocumentLang(element)
     else element
 
-  def resolvedFragment(page: Page, xml: Xml.Element): Xml.Element =
+  def resolvedFragment(
+    page: Page,
+    xml: Xml.Element,
+    tipIds: IdGenerator = IdGenerator("_frag_tip")
+  ): Xml.Element =
     val converted: Xml.Element = TeiMarkup.convertFragment(
       xml,
-      page.source.getOrElse(PageErrorReporter.Silent)
+      page.source.getOrElse(PageErrorReporter.Silent),
+      tipIds
     )
     page.content.fold(converted)(_.resolveConverted(converted))
 
