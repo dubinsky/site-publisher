@@ -289,6 +289,7 @@ table {
 
     th,
     tr.row[role=label] td.cell,
+    tr.row[role=label] th.cell,
     thead td.entry {
         font-weight: bold;
         position: sticky;
@@ -308,6 +309,7 @@ table {
            would push the titles down over the first body rows. */
         th,
         tr.row[role=label] td.cell,
+        tr.row[role=label] th.cell,
         thead td.entry {
             top: 0;
         }

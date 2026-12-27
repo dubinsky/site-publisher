@@ -44,11 +44,12 @@ object DocBookMarkup extends Markup(
     given Language.Spec = errorReporter.languageSpec
     val footnoteCorrelationIds: IdGenerator = IdGenerator("")
     val coNumbers: IdGenerator = IdGenerator("")
+    val targetTitles: Map[String, String] = collectTargetTitles(xml)
     DialectConvert.process(
       xml,
       documentTitle,
       element =>
-        DialectWalk.transform(element)(el => convertSpecial(db2Html.convert(el), renameSections = true, errorReporter)),
+        DialectWalk.transform(element)(el => convertSpecial(db2Html.convert(el), renameSections = true, errorReporter, targetTitles)),
       stripDocumentTitle,
       identity,
       stripped =>
@@ -64,6 +65,7 @@ object DocBookMarkup extends Markup(
               coNumbers,
               footnoteIds,
               biblIds,
+              targetTitles,
               errorReporter
             ),
           stopAtCode = false
@@ -79,10 +81,11 @@ object DocBookMarkup extends Markup(
     coNumbers: IdGenerator,
     footnoteIds: Set[String],
     biblIds: Set[String],
+    targetTitles: Map[String, String],
     errorReporter: PageErrorReporter
   )(using Language.Spec): Xml.Rewrite =
     val renameSections: Boolean = !isRoot || !element.getName.localNameIn(rootElements)
-    val converted: Xml.Element = convertSpecial(db2Html.convert(element), renameSections, errorReporter)
+    val converted: Xml.Element = convertSpecial(db2Html.convert(element), renameSections, errorReporter, targetTitles)
     DialectRewrite.walk(
       converted,
       parent,
@@ -95,6 +98,7 @@ object DocBookMarkup extends Markup(
           coNumbers,
           footnoteIds,
           biblIds,
+          targetTitles,
           errorReporter
         ),
       ready =>
@@ -127,12 +131,26 @@ object DocBookMarkup extends Markup(
   private def isDbTitle(element: Xml.Element): Boolean =
     db2Html.is(element, XmlElement.Title)
 
-  private def documentTitle(root: Xml.Element): Option[Xml.Element] =
-    val children: Seq[Xml.Element] = root.childElements
+  private def collectTargetTitles(root: Xml.Element): Map[String, String] =
+    DialectWalk.gather(root): el =>
+      for
+        id <- el.xmlId.filter(_.nonEmpty)
+        title <- elementTitle(el)
+        text = title.getText.replaceAll("\\s+", " ").trim
+        if text.nonEmpty
+      yield id -> text
+    .foldLeft(Map.empty[String, String]): (acc, pair) =>
+      if acc.contains(pair._1) then acc else acc.updated(pair._1, pair._2)
+
+  private def elementTitle(element: Xml.Element): Option[Xml.Element] =
+    val children: Seq[Xml.Element] = element.childElements
     children.find(isDbTitle).orElse:
       children.filter(el => el.getName.localNameIn(infoElements))
         .flatMap(_.childElements.find(isDbTitle))
         .headOption
+
+  private def documentTitle(root: Xml.Element): Option[Xml.Element] =
+    elementTitle(root)
 
   private def stripDocumentTitle(root: Xml.Element, title: Xml.Element): Xml.Element =
     if root.getChildren.exists(_ eq title) then
@@ -150,9 +168,14 @@ object DocBookMarkup extends Markup(
   private def convertSpecial(
     element: Xml.Element,
     renameSections: Boolean,
-    errorReporter: PageErrorReporter
+    errorReporter: PageErrorReporter,
+    targetTitles: Map[String, String]
   ): Xml.Element =
-    val el: Xml.Element = element.setChildren(flattenWrappers(element.getChildren))
+    val spanned: Xml.Element =
+      if element.isNamed("table") || element.isNamed("informaltable") then
+        applyCalsSpans(element, errorReporter)
+      else element
+    val el: Xml.Element = spanned.setChildren(flattenWrappers(spanned.getChildren))
     el.getName.qName match
       case "para" | "simpara" =>
         el.renameKeepingClass("p")
@@ -174,7 +197,7 @@ object DocBookMarkup extends Markup(
         val linked: Xml.Element = copyLinkHref(el)
         val tagged: Xml.Element =
           if name == "link" then linked.rename("a") else linked.renameKeepingClass("a")
-        fillEmptyLink(tagged)
+        fillEmptyLink(tagged, isXref = name == "xref", targetTitles)
 
       case "imagedata" =>
         el.copyAttribute("fileref", "src").renameKeepingClass("img")
@@ -229,13 +252,113 @@ object DocBookMarkup extends Markup(
   private def asHrefFragment(value: String): String =
     if value.startsWith("#") then value else s"#$value"
 
-  private def fillEmptyLink(element: Xml.Element): Xml.Element =
+  private def fillEmptyLink(
+    element: Xml.Element,
+    isXref: Boolean,
+    targetTitles: Map[String, String]
+  ): Xml.Element =
     if !element.isA || !element.getChildren.forall(_.isWhitespace) then element
     else
+      val id: Option[String] = element.getHref.flatMap(Link.sameDocumentId)
       val label: Option[String] =
         element.getNonEmpty("xreflabel")
-          .orElse(element.getHref.flatMap(Link.sameDocumentId))
+          .orElse(if isXref then id.flatMap(targetTitles.get) else None)
+          .orElse(id)
       label.fold(element)(element.setText)
+
+  private def applyCalsSpans(table: Xml.Element, errorReporter: PageErrorReporter): Xml.Element =
+    val hasTgroup: Boolean = table.childElements.exists(_.isNamed("tgroup"))
+    if !hasTgroup then applyCalsSpansInScope(table, errorReporter)
+    else
+      table.setChildren(table.getChildren.map: node =>
+        node.asElement match
+          case Some(child) if child.isNamed("tgroup") => applyCalsSpansInScope(child, errorReporter)
+          case _ => node
+      )
+
+  private def applyCalsSpansInScope(scope: Xml.Element, errorReporter: PageErrorReporter): Xml.Element =
+    var nextCol: Int = 1
+    var colIndex: Map[String, Int] = Map.empty
+    scope.childElements.filter(_.isNamed("colspec")).foreach: colspec =>
+      val num: Int = colspec.getNonEmpty("colnum").flatMap(_.toIntOption).filter(_ > 0).getOrElse(nextCol)
+      colspec.getNonEmpty("colname").foreach: name =>
+        colIndex = colIndex.updated(name, num)
+      nextCol = num + 1
+
+    var spans: Map[String, (Int, Int)] = Map.empty
+    scope.childElements.filter(_.isNamed("spanspec")).foreach: spanspec =>
+      (spanspec.getNonEmpty("spanname"), spanspec.getNonEmpty("namest"), spanspec.getNonEmpty("nameend")) match
+        case (Some(spanName), Some(startName), Some(endName)) =>
+          (colIndex.get(startName), colIndex.get(endName)) match
+            case (Some(start), Some(end)) if end >= start =>
+              spans = spans.updated(spanName, (start, end))
+            case (None, _) =>
+              errorReporter.error(PageErrorKind.InvalidAttribute, s"unknown @namest '$startName' in spanspec '$spanName'")
+            case (_, None) =>
+              errorReporter.error(PageErrorKind.InvalidAttribute, s"unknown @nameend '$endName' in spanspec '$spanName'")
+            case (Some(start), Some(end)) =>
+              errorReporter.error(PageErrorKind.InvalidAttribute, s"reversed span '$spanName' ($start..$end)")
+        case _ =>
+
+    if colIndex.isEmpty && spans.isEmpty &&
+      !scope.gather(el => Option.when(
+        el.isNamed("entry") && (el.getNonEmpty("spanname").isDefined || el.getNonEmpty("namest").isDefined || el.getNonEmpty("nameend").isDefined)
+      )(el)).nonEmpty
+    then scope
+    else
+      def rewriteChildren(el: Xml.Element): Xml.Element =
+        el.setChildren(el.getChildren.map: node =>
+          node.asElement match
+            case Some(child) if child.isNamed("table") || child.isNamed("informaltable") || child.isNamed("tgroup") =>
+              child
+            case Some(child) if child.isNamed("entry") =>
+              rewriteChildren(applyEntryColspan(child, colIndex, spans, errorReporter))
+            case Some(child) =>
+              rewriteChildren(child)
+            case None =>
+              node
+        )
+      rewriteChildren(scope)
+
+  private def applyEntryColspan(
+    entry: Xml.Element,
+    colIndex: Map[String, Int],
+    spans: Map[String, (Int, Int)],
+    errorReporter: PageErrorReporter
+  ): Xml.Element =
+    val resolved: Option[(Int, Int)] =
+      entry.getNonEmpty("spanname") match
+        case Some(spanName) =>
+          spans.get(spanName) match
+            case found @ Some(_) => found
+            case None =>
+              errorReporter.error(PageErrorKind.InvalidAttribute, s"unknown @spanname '$spanName'")
+              None
+        case None =>
+          (entry.getNonEmpty("namest"), entry.getNonEmpty("nameend")) match
+            case (Some(startName), Some(endName)) =>
+              (colIndex.get(startName), colIndex.get(endName)) match
+                case (Some(start), Some(end)) if end >= start => Some((start, end))
+                case (None, _) =>
+                  errorReporter.error(PageErrorKind.InvalidAttribute, s"unknown @namest '$startName'")
+                  None
+                case (_, None) =>
+                  errorReporter.error(PageErrorKind.InvalidAttribute, s"unknown @nameend '$endName'")
+                  None
+                case (Some(start), Some(end)) =>
+                  errorReporter.error(PageErrorKind.InvalidAttribute, s"reversed column span '$startName'..'$endName'")
+                  None
+            case (Some(startName), None) =>
+              errorReporter.error(PageErrorKind.InvalidAttribute, s"@namest '$startName' without @nameend")
+              None
+            case (None, Some(endName)) =>
+              errorReporter.error(PageErrorKind.InvalidAttribute, s"@nameend '$endName' without @namest")
+              None
+            case (None, None) =>
+              None
+    resolved match
+      case Some((start, end)) if end > start => entry.set("colspan", (end - start + 1).toString)
+      case _ => entry
 
   private def copyMorerows(element: Xml.Element, errorReporter: PageErrorReporter): Xml.Element =
     element.getNonEmpty("morerows") match
@@ -275,12 +398,35 @@ object DocBookMarkup extends Markup(
   private def convertGlossary(element: Xml.Element): Xml.Element =
     if !(element.isNamed("glosslist") || element.isNamed("glossary")) || Glossary.isList(element) then
       element
-    else
+    else if !element.childElements.exists(_.isNamed("glossdiv")) then
       val titles: Xml.Nodes = element.getChildren.filter(node => node.asElement.exists(isDbTitle))
       val entries: Seq[Xml.Element] = DialectWalk.gather(element): el =>
         Option.when(el.isNamed("glossentry"))(convertGlossEntry(el))
       val dl: Xml.Element = Xml.element(XmlElement.Dl).add(Glossary.ListClass).setChildren(entries)
       if titles.isEmpty then dl else Xml.element(XmlElement.Div).setChildren(titles ++ Seq(dl))
+    else
+      Xml.element(XmlElement.Div).setId(element.xmlId).setChildren(convertGlossaryChildren(element.getChildren))
+
+  private def convertGlossaryChildren(nodes: Xml.Nodes): Xml.Nodes =
+    val out: scala.collection.mutable.Buffer[Xml.Node] = scala.collection.mutable.Buffer.empty
+    val pendingEntries: scala.collection.mutable.Buffer[Xml.Element] = scala.collection.mutable.Buffer.empty
+    def flushEntries(): Unit =
+      if pendingEntries.nonEmpty then
+        out += Xml.element(XmlElement.Dl).add(Glossary.ListClass).setChildren(pendingEntries.toSeq)
+        pendingEntries.clear()
+    nodes.foreach: node =>
+      node.asElement match
+        case Some(el) if el.isNamed("glossentry") =>
+          pendingEntries += convertGlossEntry(el)
+        case Some(el) if el.isNamed("glossdiv") =>
+          flushEntries()
+          out += Xml.element(XmlElement.Div).setId(el.xmlId).setChildren(convertGlossaryChildren(el.getChildren))
+        case Some(el) if isDbTitle(el) =>
+          flushEntries()
+          out += el
+        case _ =>
+    flushEntries()
+    out.toSeq
 
   private def convertGlossEntry(entry: Xml.Element): Xml.Element =
     val term: Option[Xml.Element] = entry.childNamed("glossterm")

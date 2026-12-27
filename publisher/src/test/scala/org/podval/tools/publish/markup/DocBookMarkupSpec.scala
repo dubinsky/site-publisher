@@ -519,3 +519,99 @@ final class DocBookMarkupSpec extends AnyFunSuite:
     assert(stubItems.exists(item => item.key == "knuth79" && item.locator.contains("p. 12")), dumped)
     assert(xml.gather(el => Option.when(Citation.isPlaceholder(el))(el)).size == 1, dumped)
   }
+
+  test("CALS colspec and spanspec produce entry colspan on table and informaltable") {
+    val xml: Xml.Element = process(
+      """<article>
+        |  <table>
+        |    <tgroup cols="3">
+        |      <colspec colnum="1" colname="c1"/>
+        |      <colspec colnum="2" colname="c2"/>
+        |      <colspec colnum="3" colname="c3"/>
+        |      <spanspec spanname="s12" namest="c1" nameend="c2"/>
+        |      <tbody>
+        |        <row><entry namest="c2" nameend="c3">Two</entry><entry>One</entry></row>
+        |        <row><entry spanname="s12">Span</entry><entry>Last</entry></row>
+        |      </tbody>
+        |    </tgroup>
+        |  </table>
+        |  <informaltable>
+        |    <tgroup cols="2">
+        |      <colspec colname="a"/>
+        |      <colspec colname="b"/>
+        |      <tbody>
+        |        <row><entry namest="a" nameend="b">All</entry></row>
+        |      </tbody>
+        |    </tgroup>
+        |  </informaltable>
+        |</article>""".stripMargin
+    )
+    val cells: Seq[Xml.Element] = xml.gather(el => Option.when(el.isElement(XmlElement.Td))(el)).toSeq
+    val byText: Map[String, Xml.Element] = cells.map(c => c.getText.trim -> c).toMap
+    assert(byText("Two").get("colspan").contains("2"), render(xml))
+    assert(byText("One").get("colspan").isEmpty, render(xml))
+    assert(byText("Span").get("colspan").contains("2"), render(xml))
+    assert(byText("All").get("colspan").contains("2"), render(xml))
+  }
+
+  test("unknown CALS column name reports InvalidAttribute") {
+    final class Reporter extends PageErrorReporter:
+      var errors: Seq[(PageErrorKind, String)] = Seq.empty
+      override def error(
+        kind: PageErrorKind,
+        message: String,
+        cause: Option[Throwable] = None
+      ): Unit =
+        errors = errors :+ (kind -> message)
+    val reporter: Reporter = Reporter()
+    DocBookMarkup.process(
+      parse(
+        """<table><tgroup cols="2">
+          |  <colspec colname="c1"/>
+          |  <tbody><row><entry namest="c1" nameend="missing">Bad</entry></row></tbody>
+          |</tgroup></table>""".stripMargin
+      ),
+      reporter
+    )
+    assert(reporter.errors.exists(_._1 == PageErrorKind.InvalidAttribute), reporter.errors)
+  }
+
+  test("empty xref uses target title before raw id, and xreflabel still wins") {
+    val xml: Xml.Element = process(
+      """<article xml:id="top">
+        |  <title>Top Title</title>
+        |  <section xml:id="sec1">
+        |    <title>Intro Section</title>
+        |    <para>See <xref linkend="top"/>, <xref linkend="sec1"/>,
+        |      <xref linkend="sec1" xreflabel="Custom"/>,
+        |      <xref linkend="unknown"/>, and <link linkend="sec1"/>.</para>
+        |  </section>
+        |</article>""".stripMargin
+    )
+    val links: Seq[Xml.Element] = xml.gather(el => Option.when(el.isA)(el)).toSeq
+    val texts: Seq[String] = links.map(_.getText.trim)
+    assert(texts == Seq("Top Title", "Intro Section", "Custom", "unknown", "sec1"), texts)
+  }
+
+  test("glossary preserves glossdiv titles and separate glossary lists") {
+    val xml: Xml.Element = process(
+      """<glossary>
+        |  <title>Terms</title>
+        |  <glossdiv>
+        |    <title>A</title>
+        |    <glossentry xml:id="alpha"><glossterm>Alpha</glossterm><glossdef><para>First</para></glossdef></glossentry>
+        |  </glossdiv>
+        |  <glossdiv>
+        |    <title>B</title>
+        |    <glossentry xml:id="beta"><glossterm>Beta</glossterm><glossdef><para>Second</para></glossdef></glossentry>
+        |  </glossdiv>
+        |</glossary>""".stripMargin
+    )
+    val dumped: String = render(xml)
+    val lists: Seq[Xml.Element] = xml.gather(el => Option.when(Glossary.isList(el))(el)).toSeq
+    assert(lists.size == 2, dumped)
+    assert(dumped.contains(">A<"), dumped)
+    assert(dumped.contains(">B<"), dumped)
+    val defs: Map[String, Xml.Nodes] = Glossary.definitions(xml)
+    assert(defs.keySet == Set("alpha", "beta"), defs.keySet)
+  }

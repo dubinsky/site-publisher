@@ -95,7 +95,8 @@ object TeiMarkup extends Markup(
     errorReporter: PageErrorReporter,
     blankPages: Set[String]
   ): Xml.Rewrite =
-    val converted: Xml.Element = copyContentLang(convertSpecial(tei2Html.convert(element), errorReporter))
+    val inLabelRow: Boolean = parent.exists(p => p.isElement(XmlElement.Tr) && isLabelRole(p))
+    val converted: Xml.Element = copyContentLang(convertSpecial(tei2Html.convert(element), errorReporter, inLabelRow))
     // `teiHeader` endnotes are rendered later, on the document-header cells, not as article footnotes.
     val headerHere: Boolean = inHeader || element.isNamed("teiHeader")
     DialectRewrite.walk(
@@ -171,16 +172,35 @@ object TeiMarkup extends Markup(
     DialectWalk.transform(xml): element =>
       Section.markHeaded(element, tei2Html.is(_, XmlElement.Head))
 
-  private def convertSpecial(element: Xml.Element, errorReporter: PageErrorReporter): Xml.Element =
+  private def isLabelRole(element: Xml.Element): Boolean =
+    element.get(XmlAttribute.Role).exists(_.trim.equalsIgnoreCase("label"))
+
+  private def convertSpecial(
+    element: Xml.Element,
+    errorReporter: PageErrorReporter,
+    inLabelRow: Boolean = false
+  ): Xml.Element =
     element.getName.qName match
       case "row" =>
         element.renameKeepingClass("tr")
 
       case "cell" =>
-        copyRows(element.copyAttribute("cols", "colspan"), errorReporter).renameKeepingClass("td")
+        val withSpans: Xml.Element = copyRows(element.copyAttribute("cols", "colspan"), errorReporter)
+        val isLabel: Boolean = inLabelRow || isLabelRole(element)
+        if !isLabel then withSpans.renameKeepingClass("td")
+        else
+          val scope: String = if inLabelRow then "col" else "row"
+          val withScope: Xml.Element =
+            if withSpans.get("scope").isDefined then withSpans else withSpans.set("scope", scope)
+          withScope.renameKeepingClass("th")
 
       case "graphic" =>
-        element.copyAttribute("url", "src").renameKeepingClass("img")
+        val (descText: Option[String], children: Xml.Nodes) = extractGraphicDesc(element.getChildren)
+        val withSrc: Xml.Element = element.setChildren(children).copyAttribute("url", "src")
+        val withAlt: Xml.Element =
+          if withSrc.get(XmlAttribute.Alt).isDefined then withSrc
+          else withSrc.set(XmlAttribute.Alt, descText.getOrElse(""))
+        withAlt.renameKeepingClass("img")
 
       case "ref" | "ptr" =>
         teiHref(element).fold(element.renameKeepingClass("a"))(value =>
@@ -305,15 +325,42 @@ object TeiMarkup extends Markup(
           pageType = pageType
         )
 
+  private def extractGraphicDesc(nodes: Xml.Nodes): (Option[String], Xml.Nodes) =
+    val (descs, rest) = nodes.partition(node => node.asElement.exists(_.isNamed("desc")))
+    val text: String = descs.map(_.getText).mkString(" ").replaceAll("\\s+", " ").trim
+    (Option.when(text.nonEmpty)(text), rest)
+
   // Figure in TEI: <figure> with <graphic url> (already <img>) and optional <head>/<figDesc>.
   // Convert after Xml2Html so Figure IR classes are not prefixed to tei-class.
   private def convertFigure(element: Xml.Element): Xml.Element =
     Figure.convert(element, _.isElement(XmlElement.Figure)): element =>
-      Figure.fromCaptions(element, children =>
-        val heads: Xml.Nodes = children.filter(isTeiCaption)
-        val descs: Xml.Nodes = children.filter(isFigDesc)
-        if heads.nonEmpty then heads else descs
+      val children: Xml.Nodes = element.getChildren.filterNot(_.isWhitespace)
+      val heads: Xml.Nodes = children.filter(isTeiCaption)
+      val descs: Xml.Nodes = children.filter(isFigDesc)
+      val figDescAlt: Option[String] =
+        if heads.isEmpty then None
+        else
+          val text: String = descs.map(_.getText).mkString(" ").replaceAll("\\s+", " ").trim
+          Option.when(text.nonEmpty)(text)
+      val built: Xml.Element = Figure.fromCaptions(element, _ => if heads.nonEmpty then heads else descs)
+      figDescAlt match
+        case None => built
+        case Some(alt) => applyFallbackImgAlt(built, alt)
+
+  private def applyFallbackImgAlt(figure: Xml.Element, alt: String): Xml.Element =
+    var used: Boolean = false
+    def rewrite(el: Xml.Element): Xml.Element =
+      el.setChildren(el.getChildren.map: node =>
+        node.asElement match
+          case Some(img) if img.isElement(XmlElement.Img) && img.getNonEmpty(XmlAttribute.Alt).isEmpty =>
+            used = true
+            img.set(XmlAttribute.Alt, alt)
+          case Some(child) => rewrite(child)
+          case None => node
       )
+    val updated: Xml.Element = rewrite(figure)
+    if !used then figure
+    else updated.setChildren(updated.getChildren.filterNot(isFigDesc))
 
   private def isTeiCaption(node: Xml.Node): Boolean =
     node.asElement.exists(tei2Html.is(_, XmlElement.Head))

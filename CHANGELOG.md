@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- DocBook tables resolve CALS `colspec`/`spanspec` spans into `colspan` (reporting unknown names as invalid attributes), empty `xref` links use target titles before falling back to raw ids, and `glossary` preserves `glossdiv` titles and separate lists. TEI `row[@role=label]` and `cell[@role=label]` emit `<th scope="col|row">` (CSS selectors extended), and `<graphic>` sets `alt` from `<desc>`, `<figure><figDesc>` (when `<head>` is the caption), or `""`.
 - Inline `$…$` math is rewritten server-side to `\(…\)` using Pandoc's delimiter rule (skipping `code`, `pre`, `script`, `style`, `textarea`, and `$$…$$`), and MathJax no longer enables single-dollar inline delimiters so prose dollar amounts like `$5 and $10` or `($4.15)` stay plain text.
 
 - Google Fonts load from `<link rel="preconnect">` and `<link rel="stylesheet">` in the page head instead of a CSS `@import` in `tokens.css`, so font discovery no longer waits for the `style.css` import chain.

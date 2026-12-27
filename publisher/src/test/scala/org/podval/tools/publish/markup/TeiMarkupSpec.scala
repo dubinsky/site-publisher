@@ -1870,5 +1870,45 @@ final class TeiMarkupSpec extends AnyFunSuite:
     assert(names.forall(_.getHref.contains("Нохим_Ицкович")), dumped)
   }
 
+  test("TEI label row cells and label cells become th with proper scope") {
+    val xml: Xml.Element = process(
+      """<table>
+        |  <row role="label"><cell>H1</cell><cell>H2</cell></row>
+        |  <row><cell role="label">R1</cell><cell>V1</cell></row>
+        |</table>""".stripMargin
+    )
+    val ths: Seq[Xml.Element] = xml.gather(el => Option.when(el.isElement(XmlElement.Th))(el)).toSeq
+    val tds: Seq[Xml.Element] = xml.gather(el => Option.when(el.isElement(XmlElement.Td))(el)).toSeq
+    val thMap: Map[String, Option[String]] = ths.map(el => el.getText.trim -> el.get("scope")).toMap
+    assert(thMap == Map("H1" -> Some("col"), "H2" -> Some("col"), "R1" -> Some("row")), render(xml))
+    assert(tds.map(_.getText.trim) == Seq("V1"), render(xml))
+  }
+
+  test("TEI graphic alt comes from desc, figure figDesc when head is caption, or empty string") {
+    val xml: Xml.Element = process(
+      """<TEI><text><body>
+        |  <graphic url="a.png"><desc>Diagram A</desc></graphic>
+        |  <figure>
+        |    <head>Caption B</head>
+        |    <figDesc>Description B</figDesc>
+        |    <graphic url="b.png"/>
+        |  </figure>
+        |  <figure>
+        |    <figDesc>Caption C</figDesc>
+        |    <graphic url="c.png"/>
+        |  </figure>
+        |  <graphic url="d.png"/>
+        |</body></text></TEI>""".stripMargin
+    )
+    val imgs: Map[String, Option[String]] =
+      xml.gather(el => Option.when(el.isElement(XmlElement.Img))(el.get("src").get -> el.get("alt"))).toMap
+    assert(imgs == Map(
+      "a.png" -> Some("Diagram A"),
+      "b.png" -> Some("Description B"),
+      "c.png" -> Some(""),
+      "d.png" -> Some("")
+    ), render(xml))
+  }
+
   private def hasDescendantA(element: Xml.Element): Boolean =
     element.childElements.exists(child => child.isA || hasDescendantA(child))
