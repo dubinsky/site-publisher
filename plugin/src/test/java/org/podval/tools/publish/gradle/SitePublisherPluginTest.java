@@ -224,6 +224,36 @@ final class SitePublisherPluginTest {
     );
   }
 
+  @Test
+  void productionDefaultsFromEnvironmentAndTracksConfigurationCache() throws IOException {
+    writeProject(
+      """
+      plugins {
+        id 'org.podval.tools.site-publisher'
+      }
+      tasks.register('printProduction') {
+        def prod = site.production
+        doLast {
+          println "SITE_PRODUCTION=${prod.get()}"
+        }
+      }
+      """
+    );
+    java.util.Map<String, String> envFalse = new java.util.HashMap<>(System.getenv());
+    envFalse.remove("SITE_PUBLISHER_PRODUCTION");
+    BuildResult first = runner("printProduction", "--configuration-cache").withEnvironment(envFalse).build();
+    assertTrue(first.getOutput().contains("SITE_PRODUCTION=false"), first.getOutput());
+
+    BuildResult cached = runner("printProduction", "--configuration-cache").withEnvironment(envFalse).build();
+    assertTrue(cached.getOutput().contains("Reusing configuration cache."), cached.getOutput());
+    assertTrue(cached.getOutput().contains("SITE_PRODUCTION=false"), cached.getOutput());
+
+    java.util.Map<String, String> envTrue = new java.util.HashMap<>(envFalse);
+    envTrue.put("SITE_PUBLISHER_PRODUCTION", "TRUE");
+    BuildResult prod = runner("printProduction", "--configuration-cache").withEnvironment(envTrue).build();
+    assertTrue(prod.getOutput().contains("SITE_PRODUCTION=true"), prod.getOutput());
+  }
+
   private void writeProject(String buildGradle) throws IOException {
     Files.writeString(
       projectDir.resolve("settings.gradle"),
