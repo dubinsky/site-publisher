@@ -12,11 +12,6 @@ final class LinkContext private(
 )
 
 object LinkContext:
-  // Note: Obsidian expands the context to the source level, which is good for searching - but doesn't look great
-  // when there are non-wiki links in there;
-  // I am going with just text, so the non-wiki links are not going to be visible...
-  // Note: I can widen the context by going after grandparent etc. if it is too short - but Obsidian does not seem to do it...
-  
   def apply(
     toFrom: ResolvedLink,
     element: Xml.Element,

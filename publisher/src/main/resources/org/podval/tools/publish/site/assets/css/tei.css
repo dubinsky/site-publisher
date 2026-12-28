@@ -207,7 +207,7 @@ gap {
     color: var(--danger);
 }
 
-gap[reason]:not([reason=""]):empty:before {
+gap:empty:before {
     content: "[…]";
 }
 
@@ -417,6 +417,10 @@ TEI tei-title {
 
 TEI tei-title[level=a] {
     quotes: "\201c" "\201d" "\2018" "\2019";
+}
+
+TEI tei-title[level=a]:lang(ru) {
+    quotes: "\00ab" "\00bb" "\201e" "\201c";
 }
 
 TEI tei-title[level=a]:before {
