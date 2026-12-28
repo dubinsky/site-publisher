@@ -69,7 +69,7 @@ object MarkdownCite:
         if isBibliographyFence(element)
         then Citation.listPlaceholder
         else element.convertText(convert(Seq.empty, _))
-      converted.setChildren(converted.getChildren.map(child =>
+      converted.updateChildren(_.map(child =>
         child.asElement.fold(child)(convertElement)
       ))
 

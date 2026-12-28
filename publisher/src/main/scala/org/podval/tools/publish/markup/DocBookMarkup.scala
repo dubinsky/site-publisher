@@ -154,12 +154,12 @@ object DocBookMarkup extends Markup(
 
   private def stripDocumentTitle(root: Xml.Element, title: Xml.Element): Xml.Element =
     if root.getChildren.exists(_ eq title) then
-      root.setChildren(root.getChildren.filterNot(_ eq title))
+      root.updateChildren(_.filterNot(_ eq title))
     else
-      root.setChildren(root.getChildren.flatMapNodes: node =>
+      root.updateChildren(_.flatMapNodes: node =>
         node.asElement.filter(el => el.getName.localNameIn(infoElements)) match
           case Some(info) if info.getChildren.exists(_ eq title) =>
-            val stripped: Xml.Element = info.setChildren(info.getChildren.filterNot(_ eq title))
+            val stripped: Xml.Element = info.updateChildren(_.filterNot(_ eq title))
             if stripped.getChildren.forall(_.isWhitespace) then Seq.empty else Seq(stripped)
           case _ =>
             Seq(node)
@@ -270,7 +270,7 @@ object DocBookMarkup extends Markup(
     val hasTgroup: Boolean = table.childElements.exists(_.isNamed("tgroup"))
     if !hasTgroup then applyCalsSpansInScope(table, errorReporter)
     else
-      table.setChildren(table.getChildren.map: node =>
+      table.updateChildren(_.map: node =>
         node.asElement match
           case Some(child) if child.isNamed("tgroup") => applyCalsSpansInScope(child, errorReporter)
           case _ => node
@@ -307,7 +307,7 @@ object DocBookMarkup extends Markup(
     then scope
     else
       def rewriteChildren(el: Xml.Element): Xml.Element =
-        el.setChildren(el.getChildren.map: node =>
+        el.updateChildren(_.map: node =>
           node.asElement match
             case Some(child) if child.isNamed("table") || child.isNamed("informaltable") || child.isNamed("tgroup") =>
               child

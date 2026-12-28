@@ -180,7 +180,7 @@ object Footnote:
   /** Replace leftover containers (caller says which) with the IR bodies inside them. */
   def unwrapLeftovers(xml: Xml.Element, isContainer: Xml.Element => Boolean): Xml.Element =
     xml.transform(element =>
-      element.setChildren(element.getChildren.convertElements(leftover =>
+      element.updateChildren(_.convertElements(leftover =>
         Option.when(isContainer(leftover))(
           leftover.elements(isBody)
         )
@@ -744,7 +744,7 @@ object Footnote:
       withId = attachTip,
       occurrence = occurrence
     )
-    resolved.setChildren(resolved.getChildren.map: child =>
+    resolved.updateChildren(_.map: child =>
       child.asElement.fold(child): el =>
         resolveTree(
           el,

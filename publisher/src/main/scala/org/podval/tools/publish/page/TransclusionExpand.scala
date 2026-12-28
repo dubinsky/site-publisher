@@ -347,7 +347,7 @@ object TransclusionExpand:
 
   private def stripForCopy(xml: Xml.Element): Xml.Element =
     xml.transform: element =>
-      element.setChildren(element.getChildren.filterNot: node =>
+      element.updateChildren(_.filterNot: node =>
         node.asElement.exists: child =>
           child.has(Toc.PlaceholderClass) || Citation.isPlaceholder(child)
       )
@@ -462,7 +462,7 @@ object TransclusionExpand:
     else
       val self: Xml.Element = f(xml)
       if !descendInto(self) then self
-      else self.setChildren(self.getChildren.map: node =>
+      else self.updateChildren(_.map: node =>
         node.asElement match
           case Some(child) if isChrome(child) => child
           case Some(child) => mapDirect(child, descendInto)(f)

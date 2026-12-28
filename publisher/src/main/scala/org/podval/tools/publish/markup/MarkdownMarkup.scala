@@ -103,7 +103,7 @@ object MarkdownMarkup extends Markup(
   private def replaceLiteralNbsp(xml: Xml.Element): Xml.Element =
     if xml.isElement(XmlElement.Pre) || xml.isElement(XmlElement.Code) then xml
     else
-      xml.setChildren(xml.getChildren.map: node =>
+      xml.updateChildren(_.map: node =>
         node.asElement.map(replaceLiteralNbsp).getOrElse:
           node.asText.fold(node): text =>
             Xml.text(text.replace("&nbsp;", "\u00a0"))
@@ -318,7 +318,7 @@ object MarkdownMarkup extends Markup(
   // First match wins (`insertToc` also replaces only the first placeholder).
   private def convertTocPlaceholders(root: Xml.Element): Xml.Element =
     var found: Boolean = false
-    root.setChildren(root.getChildren.map: node =>
+    root.updateChildren(_.map: node =>
       if found then node
       else node.asElement.filter(isTocSource).map: _ =>
         found = true

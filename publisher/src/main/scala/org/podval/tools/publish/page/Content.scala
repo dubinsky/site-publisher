@@ -301,7 +301,7 @@ final class DocumentContent(
   override def selectedXml(selected: Xml.Element, page: Page): Xml.Element =
     if !StoreTree.isCollectionDocument(page) then selected
     else if !selected.isNamed("TEI") then selected
-    else selected.setChildren(selected.getChildren.filterNot(node =>
+    else selected.updateChildren(_.filterNot(node =>
       node.asElement.exists(_.isNamed("teiHeader"))
     ))
 
