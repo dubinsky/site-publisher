@@ -85,8 +85,7 @@ object AsciiDocMarkup extends Markup(
     var cleaned: Xml.Element = xml.transform((element: Xml.Element) =>
       var result: Xml.Element = element
 
-      val classes: Seq[String] = result.getClasses
-      if classes.nonEmpty then result = result.setClasses(classes.filterNot(spuriousClasses.contains))
+      result = result.removeClasses(spuriousClasses)
       if result.isElement(XmlElement.Span) then
         val kinds: Seq[Apparatus] = result.getClasses.flatMap(Apparatus.fromToken)
         if kinds.size == 1 then result = result.set("data-apparatus", kinds.head.token)
@@ -98,7 +97,7 @@ object AsciiDocMarkup extends Markup(
       if asciidoctorGlossaryClasses.forall(result.hasClass) then
         children = convertGlossaryLists(children)
         result = result
-          .setClasses(result.getClasses.filterNot(asciidoctorGlossaryClasses.contains))
+          .removeClasses(asciidoctorGlossaryClasses)
           .add(Glossary.ListClass)
       children = convertCalloutMarks(children)
 
@@ -361,7 +360,7 @@ object AsciiDocMarkup extends Markup(
         node.asElement.filter(_.isElement(XmlElement.Li)).fold(node)(convertChecklistItem(_, acceptMarkers))
       var list: Xml.Element = element.setChildren(children)
       if acceptMarkers then
-        list = list.setClasses(list.getClasses.filterNot(_ == "checklist"))
+        list = list.removeClass("checklist")
       TaskList.asList(list)
 
   private def convertChecklistItem(li: Xml.Element, acceptMarkers: Boolean): Xml.Element =

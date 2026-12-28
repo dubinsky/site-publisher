@@ -322,7 +322,7 @@ object TransclusionExpand:
     if reportErrors then host.source.error(kind, message)
     var result: Xml.Element = anchor.add(UnresolvedClass)
     if loop then result = result.add(LoopClass)
-    result.setClasses(result.getClasses.filterNot(_ == Link.InternalLinkClass.name))
+    result.remove(Link.InternalLinkClass)
 
   private def regionXml(
     content: PageContent,

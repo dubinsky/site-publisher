@@ -258,7 +258,7 @@ object MarkdownMarkup extends Markup(
 
   private def convertDl(dl: Xml.Element): Xml.Element =
     dl.setChildren(DescriptionList.groupItems(dl.getChildren, Glossary.ItemClass, takeTermId))
-      .setClasses(dl.getClasses.filterNot(_ == "glossary"))
+      .removeClass("glossary")
       .add(Glossary.ListClass)
 
   private def takeTermId(dt: Xml.Element): (Option[String], Xml.Element) =
