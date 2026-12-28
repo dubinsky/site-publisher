@@ -9,7 +9,7 @@ object Aside:
   private object TitleClass extends CssClass("aside-title")
 
   def is(element: Xml.Element): Boolean =
-    element.isElement(XmlElement.Aside) && element.has(Class)
+    element.isElement(XmlElement.Aside, Class)
 
   def isTitle(element: Xml.Element): Boolean = element.has(TitleClass)
 

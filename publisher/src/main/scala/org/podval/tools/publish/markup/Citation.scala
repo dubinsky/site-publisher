@@ -33,7 +33,7 @@ object Citation:
   )
 
   def isCite(element: Xml.Element): Boolean = element.has(CiteClass)
-  def isList(element: Xml.Element): Boolean = element.isElement(XmlElement.Div) && element.has(ListClass)
+  def isList(element: Xml.Element): Boolean = element.isElement(XmlElement.Div, ListClass)
   /** Empty `div.bibliography` for citeproc to fill. Native lists are `ul` / `listBibl`, not this. */
   def isPlaceholder(element: Xml.Element): Boolean =
     isList(element) && element.getChildren.forall(_.isWhitespace)

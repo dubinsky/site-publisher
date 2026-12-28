@@ -11,7 +11,7 @@ object Callout:
   def isMark(element: Xml.Element): Boolean = element.has(MarkClass)
 
   def isList(element: Xml.Element): Boolean =
-    element.isElement(XmlElement.Ol) && element.has(ListClass)
+    element.isElement(XmlElement.Ol, ListClass)
 
   def marker(number: String): Xml.Element =
     Xml

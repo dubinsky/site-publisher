@@ -18,7 +18,7 @@ object PdfEmbed:
   private val heightPx = raw"(\d+)[pP][xX]".r
 
   def is(element: Xml.Element): Boolean =
-    element.isElement(XmlElement.Div) && element.has(Class)
+    element.isElement(XmlElement.Div, Class)
 
   def fromRef(
     target: WikiLink.Target,

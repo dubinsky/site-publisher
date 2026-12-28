@@ -10,12 +10,12 @@ object Quote:
   object AttributionClass extends CssClass("quote-attribution")
 
   def is(element: Xml.Element): Boolean =
-    element.isElement(XmlElement.Blockquote) && element.has(Class)
+    element.isElement(XmlElement.Blockquote, Class)
 
   def isTitle(element: Xml.Element): Boolean = element.has(TitleClass)
 
   def isAttribution(element: Xml.Element): Boolean =
-    element.isElement(XmlElement.Footer) && element.has(AttributionClass)
+    element.isElement(XmlElement.Footer, AttributionClass)
 
   def convert(
     element: Xml.Element,
