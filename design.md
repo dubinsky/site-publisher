@@ -308,9 +308,9 @@ A markup note keeps the ordinary page header (`header.page-header`, `h1.page-tit
 is an ancestor.
 The gate is `Content.asMarkup` (`MarkupContent`): Markdown, AsciiDoc, DocBook, and HTML.
 It is not a store attribute, a file extension, or a path such as `/manual`.
-A store, a collection, an entity list, an entity, and a TEI document keep `header.store-header` and `l.store-current`.
+A store, a collection, an entity list, an entity, and a TEI document keep `header.store-header` and `h1.store-current`
+(or `h1.store-path-current` on untitled collection documents).
 `collectorAncestors` stays the store chain, so breadcrumbs and `StoreIndexes.isRootStore` do not change.
-`l.store-current` stays an `<l>`.
 A non-directory markup note keeps the GitHub link, because `SimpleMarkupPage.hasSyntheticContent` is false and
 `showsUtilities` stays true.
 A markup directory index under a store loses that link: `DirectoryPage.hasSyntheticContent` is true unless the index is
@@ -371,7 +371,7 @@ AsciiDoc uses that process.
 Empty strings are skipped.
 `Page.title` stays the catalog title, so list labels, the archive tree, collection citation, and search hit titles do
 not pick up the prologue.
-When the sidecar has a title, `l.store-current` is only that text, through `documentLangGroup`.
+When the sidecar has a title, `h1.store-current` is only that text, through `documentLangGroup`.
 There is no selector word, no store name, and no TEI title on that line.
 A sidecar with no title keeps the catalog line.
 The paragraphs still render.
@@ -751,16 +751,20 @@ rewrite again.
 
 A store title is wrapped after `getChildren` because that call drops the title element.
 `copyContentLang` may have set `lang` on the element, and the children no longer carry it.
-`l.store-current` also holds the selector word.
-A `lang` on the `l` would mark that word as the document language.
+`h1.store-current` also holds the selector word.
+A `lang` on the `h1` would mark that word as the document language.
 The title children get their own wrapper.
 The body is the same shape: `getChildren` of the converted body, then one wrapper.
 
 A collection document has no `h1.page-title`.
-The heading line is `l.store-current`: the selector word (`selectorDisplayName`, already the interface language) plus
-the file stem.
+When titled, the heading line is `h1.store-current`: the selector word (`selectorDisplayName`, already the interface
+language) plus the file stem.
 `titleStmt/title` is not rendered there.
-`hasBibliographicTitle` only chooses whether that line is shown or the crumb replaces it.
+When `hasBibliographicTitle` is false, the current breadcrumb step becomes `h1.store-path-current` (styled inline, no
+extra line).
+`Seo.documentTitle` appends the visible archive breadcrumb path to `<title>` for collector collection documents and their
+facsimile viewers (`PageHeader.isCollector && StoreTree.isCollectionDocument`) without changing `og:title` or
+`citation_title`.
 Editorial rows do not carry the document language on `td.value`.
 Unmarked Кто and Кому still do when the names have no `xml:lang` and are written in the document script.
 A name in another script inherits the store header.
@@ -1191,7 +1195,7 @@ The file is ignored by the `_*` rule and is not published.
 The page is omitted when no place has a coordinate.
 
 A markup file at a list path is prose on that `EntityListPage` (`takeProse` accepts only `MarkupContent`).
-An `h1` replaces that page's `<title>` and `l.store-current`.
+An `h1` replaces that page's `<title>` and `h1.store-current`.
 The catalog TOC and `StoreTree.nameList` stay the list `<head>`.
 `Pages.resolve` keeps a fragment when the target content is empty, or the page is a `YearIndexPage` or an
 `EntityListPage`, or `EntityLists.kept` for that catalog has length 1.
@@ -1219,12 +1223,12 @@ TEI `store` / `collection` as `dir.xml` beside `dir/` is `StoreContent` (same as
 `part`s and `pageType`).
 Header chrome is `PageHeader.collectorPageHeader` (`header.store-header`).
 Ancestors are one `nav.store-path` of links separated by `/`, not a stack of `<l>` lines.
-This node stays `<l class="store-current">` when it is a store or collection, or a document with a real title.
+This node is `<h1 class="store-current">` when it is a store or collection, or a document with a real title.
 A real title is a nonempty extracted title: TEI `titleStmt/title`, or a nonempty markup or front-matter title.
 The file name, and `Page.title`'s filename fallback, are not a title.
 Описание stays in the table and is not an `h1`.
-A collection document with no real title omits `l.store-current`.
-Its crumb (`документ 071`) is the last item of `nav.store-path`, not a link, with `aria-current="page"`.
+A collection document with no real title omits `h1.store-current`.
+Its crumb (`документ 071`) is the last item of `nav.store-path`, rendered as `<h1 class="store-path-current" aria-current="page">` (not a link, styled inline).
 When the site has exactly one root store (`StoreIndexes.isRootStore`), that store is omitted from descendant path text (`visibleAncestors`,
 and the archive-path strings that drop that root).
 This does not rewrite `/collections` or `/years`, and it does not depend on those names.

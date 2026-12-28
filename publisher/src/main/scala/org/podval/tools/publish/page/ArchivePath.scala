@@ -9,17 +9,17 @@ object ArchivePath:
   private[page] val join: String = " / "
 
   /** Drop the ancestor that is the site's only root store. A second root puts the crumb back. */
-  private[page] def visibleAncestors(page: Page): Seq[Page] =
+  private[publish] def visibleAncestors(page: Page): Seq[Page] =
     val ancestors: Seq[Page] = StoreTree.ancestors(page)
     page.site.pages.rootStores match
       case Seq(root) => ancestors.filterNot(_.path == root.path)
       case _ => ancestors
 
   /** Same words as a breadcrumb step, joined the way the bar separates steps. */
-  private[page] def joinCrumbs(pages: Seq[Page]): String =
+  private[publish] def joinCrumbs(pages: Seq[Page]): String =
     pages.map(crumbLabel).filter(_.nonEmpty).mkString(join)
 
-  private[page] def crumbLabel(page: Page): String =
+  private[publish] def crumbLabel(page: Page): String =
     val spec: Language.Spec = page.site.languageSpec
     val raw: String = page.names.doFind(spec).name
     val short: String = pageDisplayName(page)

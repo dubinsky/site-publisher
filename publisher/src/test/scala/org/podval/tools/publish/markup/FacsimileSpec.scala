@@ -276,6 +276,10 @@ final class FacsimileSpec extends AnyFunSuite:
       assert(!cue.contains("bullet-divider"), cue)
       assert(cue.indexOf("facsimile-cue") < cue.indexOf("citation-copy"), cue)
       assert(!documentLinks(viewer).contains("facsimile-cue"), viewer)
+      assert(transcription.contains("""<h1 class="store-path-current""""), transcription)
+      assert(viewer.contains("""<h1 class="store-path-current""""), viewer)
+      assert(transcription.contains("<title>документ 000 — 1 | Facsimile Fixture</title>"), transcription)
+      assert(viewer.contains("факсимиле | "), viewer)
   }
 
   test("collection Страницы numbers go to the transcription") {

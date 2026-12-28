@@ -104,6 +104,8 @@ final class CollectionIndexSpec extends AnyFunSuite:
       assert(index.contains("""class="collection-index""""), index)
       assert(index.contains("<thead>"), index)
       assert(index.contains("""scope="col""""), index)
+      assert(index.contains("""class="store-current">"""), index)
+      assert(index.contains("""<h1 class="store-current">"""), index)
       assert(index.contains("""data-label="Документ""""), index)
       assert(index.contains("Описание"), index)
       assert(index.contains("Дата"), index)

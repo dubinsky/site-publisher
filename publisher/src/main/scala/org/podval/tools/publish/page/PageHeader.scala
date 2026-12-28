@@ -49,7 +49,7 @@ object PageHeader:
   private[publish] def showsCitation(rendered: MarkupPage): Boolean =
     !isConfiguredHome(rendered) && citationSubject(rendered).isDefined
 
-  private def isCollector(page: Page): Boolean =
+  private[publish] def isCollector(page: Page): Boolean =
     page.store.isDefined ||
       page.isEntityList ||
       (StoreTree.ancestors(page).nonEmpty && !page.doc.exists(_.isMarkupProse))
@@ -187,7 +187,7 @@ object PageHeader:
       case None => linked
       case Some(label) =>
         val node: Xml.Element =
-          span(className := "store-path-current", aria("current") := "page", label)
+          h1(className := "store-path-current", aria("current") := "page", label)
         if linked.isEmpty then Seq(node) else linked ++ Seq(pathSep, node)
     Option.when(crumbs.nonEmpty)(nav(className := "store-path", aria("label") := Messages.text("nav.path"), crumbs))
 
@@ -212,7 +212,7 @@ object PageHeader:
   private def currentHead(page: MarkupPage, tipIds: IdGenerator): Xml.Element =
     page.storeProseTitle match
       case Some(text) =>
-        Xml.element("l").setChildren(
+        Xml.element("h1").setChildren(
           documentLangGroup(page, Seq(Xml.text(text)), block = false)
         ).addClass("store-current")
       case None =>
@@ -230,7 +230,7 @@ object PageHeader:
           title = titleNodes,
           spec = page.site.languageSpec,
           terms = page.site.terms
-        ).addClass("store-current")
+        ).rename("h1").addClass("store-current")
 
   private def headingLine(
     selector: Option[String],
@@ -253,7 +253,7 @@ object PageHeader:
       // `getChildren` drops `lang` that `copyContentLang` set on the title element.
       documentLangGroup(page, resolvedFragment(page, title, tipIds).getChildren, block = false)
 
-  /** One element, so the selector word on `l.store-current` stays the interface language. */
+  /** One element, so the selector word on `h1.store-current` stays the interface language. */
   private def documentLangGroup(page: MarkupPage, nodes: Xml.Nodes, block: Boolean): Xml.Nodes =
     if !page.languagesDiffer || nodes.isEmpty then nodes
     else

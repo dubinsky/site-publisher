@@ -669,6 +669,12 @@ html.wide .page-content > .wrapper {
     color: var(--brand-color);
 }
 
+.store-path-current {
+    display: inline;
+    margin: 0;
+    font: inherit;
+}
+
 .document-links {
     display: inline-flex;
     flex-wrap: wrap;
@@ -732,7 +738,8 @@ button.citation-copy {
     cursor: pointer;
 }
 
-.store-header l.store-current {
+.store-header .store-current {
+    margin: 0;
     font-size: var(--step-3);
     font-weight: 700;
     line-height: 1.25;

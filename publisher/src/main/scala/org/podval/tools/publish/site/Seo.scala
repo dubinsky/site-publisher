@@ -1,8 +1,8 @@
 package org.podval.tools.publish.site
 
 import org.podval.metadata.Language
-import org.podval.tools.publish.markup.LanguageCode
-import org.podval.tools.publish.page.{CitationRecord, MarkupPage, Page, PageHeader}
+import org.podval.tools.publish.markup.{LanguageCode, Messages}
+import org.podval.tools.publish.page.{ArchivePath, CitationRecord, FacsimilePage, MarkupPage, Page, PageHeader, StoreTree}
 import org.podval.tools.publish.path.{Path, UrlPath}
 import org.podval.tools.publish.util.Json
 import org.podval.xml.Xml
@@ -99,7 +99,27 @@ object Seo:
   private def documentTitle(page: Page, display: String): String =
     val siteTitle: String = page.site.config.title
     if isHome(page) || display == siteTitle then siteTitle
-    else s"$display | $siteTitle"
+    else
+      val enriched: String = page match
+        case fac: FacsimilePage =>
+          given Language.Spec = page.site.languageSpec
+          val docLabel: String = collectionDocumentLabel(fac.document, fac.document.displayTitle)
+          Messages.text("format.facsimileTitle", "title" -> docLabel)
+        case _ =>
+          collectionDocumentLabel(page, display)
+      s"$enriched | $siteTitle"
+
+  private def collectionDocumentLabel(page: Page, fallback: String): String =
+    if !PageHeader.isCollector(page) || !StoreTree.isCollectionDocument(page) then fallback
+    else
+      val ancestors: String = ArchivePath.joinCrumbs(ArchivePath.visibleAncestors(page))
+      if ancestors.isEmpty then fallback
+      else
+        val label: String =
+          if fallback == page.titleFromPath || fallback == page.path.fileName
+          then ArchivePath.crumbLabel(page)
+          else fallback
+        s"$label — $ancestors"
 
   private def description(page: Page): String =
     page.description.getOrElse(page.site.config.description)
