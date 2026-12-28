@@ -174,7 +174,8 @@ object PageHeader:
           body ++
           byLabel
       ),
-      page.source.getOrElse(PageErrorReporter.Silent)
+      page.source.getOrElse(PageErrorReporter.Silent),
+      idPrefix = "_header"
     ))
 
   /** One wrapping line. A store with `ref` and `plural="yes"` uses the sentence-cased lexicon plural.

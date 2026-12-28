@@ -185,7 +185,7 @@ final class CollectionIndexSpec extends AnyFunSuite:
 
   test("abstract endnotes become numbered footnotes, not inline text") {
     withSite(): (_, target) =>
-      def noteNotInline(page: String): Unit =
+      def noteNotInline(page: String, expectedId: String): Unit =
         val footnotesAt: Int = page.indexOf("""class="footnotes"""")
         assert(footnotesAt >= 0, page)
         assert(page.contains("""class="footnote-link""""), page)
@@ -193,11 +193,11 @@ final class CollectionIndexSpec extends AnyFunSuite:
         assert(page.substring(footnotesAt).contains("when exactly"), page.substring(footnotesAt))
         assert(!page.contains("table-with-notes"), page)
         assert(!page.contains("table-footnotes"), page)
-        assert(page.contains("""id="_footnote_1""""), page)
+        assert(page.contains(s"""id="$expectedId""""), page)
         val tableAt: Int = page.indexOf("collection-index")
         assert(tableAt < 0 || footnotesAt > tableAt, page)
-      noteNotInline(html(target, "col/index.html"))
-      noteNotInline(html(target, "col/000.html"))
+      noteNotInline(html(target, "col/index.html"), "_footnote_1")
+      noteNotInline(html(target, "col/000.html"), "_header_footnote_1")
   }
 
   test("translations are language links, not table rows") {

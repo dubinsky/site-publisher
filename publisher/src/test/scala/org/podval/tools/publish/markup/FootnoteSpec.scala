@@ -675,6 +675,20 @@ final class FootnoteSpec extends AnyFunSuite:
     assert(tableAt >= 0 && footnotesAt > tableAt, dumped)
   }
 
+  test("finishFootnotes idPrefix namespaces link, tooltip, and body ids") {
+    val xml: Xml.Element = XmlParser.parseXmlOrThrow(
+      """<header>text<note place="end">header note</note></header>"""
+    )
+    val finished: Xml.Element = TeiMarkup.finishFootnotes(xml, PageErrorReporter.Silent, idPrefix = "_header")
+    val dumped: String = render(finished)
+    assert(dumped.contains("""id="_header_footnote_src_1""""), dumped)
+    assert(dumped.contains("""aria-describedby="_header_footnote_src_1-tip""""), dumped)
+    assert(dumped.contains("""id="_header_footnote_src_1-tip""""), dumped)
+    assert(dumped.contains("""id="_header_footnote_1""""), dumped)
+    assert(dumped.contains("""href="#_header_footnote_1""""), dumped)
+    assert(dumped.contains("""href="#_header_footnote_src_1""""), dumped)
+  }
+
   test("localTables true predicate keeps chrome notes document-scoped and letters a layout table") {
     val chrome: Xml.Element = cellTable(Chunk(Footnote.link("chrome"))).add(CollectionIndex.TableClass)
     val header: Xml.Element = cellTable(Chunk(Footnote.link("header"))).add(DocumentHeaderTable.DocumentHeaderClass)

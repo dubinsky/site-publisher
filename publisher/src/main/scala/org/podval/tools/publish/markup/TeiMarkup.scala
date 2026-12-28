@@ -260,14 +260,18 @@ object TeiMarkup extends Markup(
 
   /** Convert `note place="end"`, `place="foot"`, and `place="bottom"` in an already-assembled fragment tree
     * (one id sequence), then harvest, number, and append the lists. `place="bottom"` is the source series. */
-  private[publish] def finishFootnotes(xml: Xml.Element, report: PageErrorReporter): Xml.Element =
+  private[publish] def finishFootnotes(
+    xml: Xml.Element,
+    report: PageErrorReporter,
+    idPrefix: String = ""
+  ): Xml.Element =
     val footnoteCorrelationIds: IdGenerator = IdGenerator("")
     val converted: Xml.Element = DialectWalk.rewrite(xml): (element, parent) =>
       if Footnote.inVerbatim(parent) then Xml.Rewrite.Keep(element)
       else convertFootnote(element, footnoteCorrelationIds) match
         case Some(nodes) => Xml.Rewrite.Replace(nodes)
         case None => Xml.Rewrite.Keep(element)
-    Footnote.finish(converted, report, localTables = false)
+    Footnote.finish(converted, report, localTables = false, idPrefix = idPrefix)
 
   private def convertStoreChrome(element: Xml.Element): Xml.Element =
     XmlRoot.of(element.getName.localName) match

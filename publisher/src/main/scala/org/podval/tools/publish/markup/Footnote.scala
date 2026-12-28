@@ -83,7 +83,8 @@ object Footnote:
     number: Int,
     scope: FootnoteScope,
     nodes: Xml.Nodes,
-    parentBodyId: Option[String] = None
+    parentBodyId: Option[String] = None,
+    idPrefix: String = ""
   ): Footnote =
     Footnote(
       correlationId,
@@ -93,7 +94,8 @@ object Footnote:
       parentBodyId,
       footnote.authoredMarker,
       footnote.series,
-      footnote.contentLang
+      footnote.contentLang,
+      idPrefix
     )
 
   def letterLabel(index0: Int): String =
@@ -194,7 +196,8 @@ object Footnote:
     xml: Xml.Element,
     report: PageErrorReporter,
     localTables: Boolean = false,
-    isLayoutTable: Xml.Element => Boolean = everyTable
+    isLayoutTable: Xml.Element => Boolean = everyTable,
+    idPrefix: String = ""
   ): Xml.Element =
     val (combined: Map[String, Footnote], stripped: Xml.Element) = harvest(xml)
     if combined.isEmpty && linkIds(stripped).isEmpty then xml
@@ -205,7 +208,8 @@ object Footnote:
         combined,
         report,
         localTables,
-        isLayoutTable = isLayoutTable
+        isLayoutTable = isLayoutTable,
+        idPrefix = idPrefix
       )
       val withBodies: Xml.Element = appendReferenced(
         stripped,
@@ -265,7 +269,8 @@ object Footnote:
     hostTree: Option[Xml.Element] = None,
     hostFootnotes: Map[String, Footnote] = Map.empty,
     emitLeftovers: Boolean = true,
-    isLayoutTable: Xml.Element => Boolean = everyTable
+    isLayoutTable: Xml.Element => Boolean = everyTable,
+    idPrefix: String = ""
   ): (Map[String, Footnote], Seq[(Xml.Element, Seq[String])]) =
     val hostAssigned: Assigned =
       hostTree.fold(Assigned.empty): tree =>
@@ -289,7 +294,8 @@ object Footnote:
       cycleIds,
       hostTreeIds = hostTree.fold(Set.empty[String])(linkIds(_).toSet),
       emitLeftovers = emitLeftovers,
-      tableGroups = treeAssigned.tableGroups
+      tableGroups = treeAssigned.tableGroups,
+      idPrefix = idPrefix
     )
     (emitted, treeAssigned.tableGroups)
 
@@ -537,7 +543,8 @@ object Footnote:
     cycleIds: Set[String],
     hostTreeIds: Set[String],
     emitLeftovers: Boolean,
-    tableGroups: Seq[(Xml.Element, Seq[String])]
+    tableGroups: Seq[(Xml.Element, Seq[String])],
+    idPrefix: String
   ): Map[String, Footnote] =
     val treeDocumentIds: Seq[String] =
       linkIds(tree).distinct.filter(id => kinds.get(id).contains(Kind.Document))
@@ -564,13 +571,13 @@ object Footnote:
       (treeDocumentIds ++ fromBodies ++ leftoverCycle ++ leftoverDocument).distinct
     val documentEmitted: Seq[(String, Footnote)] =
       numberBySeries(documentIds, combined): (id, footnote, n) =>
-        remapped(footnote, id, n, FootnoteScope.Document, footnote.nodes)
+        remapped(footnote, id, n, FootnoteScope.Document, footnote.nodes, idPrefix = idPrefix)
     val tableEmitted: Seq[(String, Footnote)] =
       tableGroups.zipWithIndex.flatMap: (group, index) =>
         val ids: Seq[String] = group._2
         val k: Int = index + 1
         numberBySeries(ids, combined): (id, footnote, n) =>
-          remapped(footnote, id, n, FootnoteScope.Table(k), footnote.nodes)
+          remapped(footnote, id, n, FootnoteScope.Table(k), footnote.nodes, idPrefix = idPrefix)
     val parents: Map[String, Footnote] = (documentEmitted ++ tableEmitted).toMap
     val nestedEmitted: Seq[(String, Footnote)] =
       parents.toSeq.flatMap: (parentId, parent) =>
@@ -581,7 +588,8 @@ object Footnote:
             n,
             FootnoteScope.Nested(parentId),
             footnote.nodes,
-            Some(parent.bodyId)
+            Some(parent.bodyId),
+            idPrefix = idPrefix
           )
     (documentEmitted ++ tableEmitted ++ nestedEmitted).toMap
 
@@ -756,7 +764,8 @@ final class Footnote(
   parentBodyId: Option[String] = None,
   marker: Option[String] = None,
   val series: FootnoteSeries = FootnoteSeries.End,
-  val contentLang: Option[LanguageCode] = None
+  val contentLang: Option[LanguageCode] = None,
+  val idPrefix: String = ""
 ):
   // Blank is absent. `remapped` copies this so chunks and transclusion keep it.
   private val authoredMarker: Option[String] = marker.map(_.trim).filter(_.nonEmpty)
@@ -773,14 +782,14 @@ final class Footnote(
 
   private def linkIdFor(occurrence: Int): String =
     val base: String = scope match
-      case FootnoteScope.Document => s"${series.stem}_src_$number"
-      case FootnoteScope.Table(k) => s"_table_${k}_${series.table}_src_$seriesLabel"
+      case FootnoteScope.Document => s"$idPrefix${series.stem}_src_$number"
+      case FootnoteScope.Table(k) => s"${idPrefix}_table_${k}_${series.table}_src_$seriesLabel"
       case FootnoteScope.Nested(_) => s"${parentBodyId.getOrElse("")}_${series.nested}_src_$seriesLabel"
     if occurrence <= 1 then base else s"${base}_$occurrence"
 
   private[markup] def bodyId: String = scope match
-    case FootnoteScope.Document => s"${series.stem}_$number"
-    case FootnoteScope.Table(k) => s"_table_${k}_${series.table}_$seriesLabel"
+    case FootnoteScope.Document => s"$idPrefix${series.stem}_$number"
+    case FootnoteScope.Table(k) => s"${idPrefix}_table_${k}_${series.table}_$seriesLabel"
     case FootnoteScope.Nested(_) => s"${parentBodyId.getOrElse("")}_${series.nested}_$seriesLabel"
 
   private def scopeName: Option[String] = scope match
