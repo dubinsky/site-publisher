@@ -11,7 +11,7 @@ object Strike:
     else if element.isElement(XmlElement.S) then element.rename("del")
     else if isLineThroughWrapper(element) then
       element
-        .setClasses(element.getClasses.filterNot(_ == "line-through"))
+        .removeClass("line-through")
         .rename("del")
     else element
 
