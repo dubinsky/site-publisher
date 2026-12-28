@@ -47,7 +47,7 @@ object Section:
       if found then mark(div.setChildren(children)) else div
 
   def is(element: Xml.Element): Boolean =
-    element.isElement(XmlElement.Div) && element.has(SectionClass)
+    element.isElement(XmlElement.Div, SectionClass)
 
   def heading(section: Xml.Element): Option[Xml.Element] =
     section.childElements.find(_.has(HeadingClass))

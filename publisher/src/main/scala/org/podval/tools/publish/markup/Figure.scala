@@ -9,10 +9,10 @@ object Figure:
   object CaptionClass extends CssClass("figure-caption")
 
   def is(element: Xml.Element): Boolean =
-    element.isElement(XmlElement.Figure) && element.has(Class)
+    element.isElement(XmlElement.Figure, Class)
 
   def isCaption(element: Xml.Element): Boolean =
-    element.isElement(XmlElement.Figcaption) && element.has(CaptionClass)
+    element.isElement(XmlElement.Figcaption, CaptionClass)
 
   def convert(
     element: Xml.Element,

@@ -15,10 +15,10 @@ object Video:
   object LinkClass extends CssClass("video-link")
 
   def is(element: Xml.Element): Boolean =
-    element.isElement(XmlElement.Video) && element.has(Class)
+    element.isElement(XmlElement.Video, Class)
 
   def isEmbed(element: Xml.Element): Boolean =
-    element.isElement(XmlElement.Iframe) && element.has(EmbedClass)
+    element.isElement(XmlElement.Iframe, EmbedClass)
 
   def make(src: String, label: String): Xml.Element =
     val href: String = src
