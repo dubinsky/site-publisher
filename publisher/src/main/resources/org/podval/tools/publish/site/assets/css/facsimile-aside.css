@@ -95,8 +95,7 @@ img.facsimile-aside-img:not([src]) {
 
     /* The pane shows the scan, so the words that point at the viewer are not needed. Narrower, and with the pane
        turned off, they stay. */
-    html.facsimile-aside:not(.facsimile-aside-off) .document-links a.facsimile-cue,
-    html.facsimile-aside:not(.facsimile-aside-off) .document-links a.facsimile-cue + .bullet-divider {
+    html.facsimile-aside:not(.facsimile-aside-off) .document-links a.facsimile-cue {
         display: none;
     }
 }

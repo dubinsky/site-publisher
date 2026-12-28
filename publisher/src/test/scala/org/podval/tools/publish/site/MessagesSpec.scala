@@ -36,7 +36,13 @@ final class MessagesSpec extends AnyFunSuite:
     "pages.pagination", "pages.pageN", "pages.rss", "pages.sitemap", "pages.notFound", "pages.notFoundBody",
     "date.calendar", "date.date", "date.from", "date.to", "date.notBefore", "date.notAfter",
     "date.julian", "date.gregorian", "date.jewish",
-    "admonition.note", "admonition.tip", "admonition.warning", "admonition.important", "admonition.caution"
+    "admonition.note", "admonition.tip", "admonition.warning", "admonition.important", "admonition.caution",
+    "video.embedded", "video.embeddedProvider",
+    "tei.reason.illegible", "tei.reason.lost", "tei.reason.damage", "tei.reason.omitted", "tei.reason.unclear",
+    "tei.reason.faded", "tei.reason.cancelled", "tei.reason.deleted", "tei.reason.editorial", "tei.reason.sampling",
+    "tei.reason.implied", "tei.reason.torn",
+    "tei.cert.high", "tei.cert.medium", "tei.cert.low", "tei.cert.unknown",
+    "tei.unit.char", "tei.unit.word", "tei.unit.line", "tei.unit.page"
   )
 
   test("every message has English first, then Russian, and no Hebrew"):

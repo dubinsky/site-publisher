@@ -670,6 +670,10 @@ html.wide .page-content > .wrapper {
 }
 
 .document-links {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
     margin-block: 0;
     margin-inline: auto 0;
     font-size: var(--small-font-size);
@@ -683,24 +687,12 @@ html.wide .page-content > .wrapper {
 }
 
 .document-links a:hover,
-.document-links a:focus-visible {
+.document-links a:focus-visible,
+.document-links button.citation-copy:hover,
+.document-links button.citation-copy:focus-visible {
     color: var(--link-base-color);
     text-decoration: underline;
     text-underline-offset: 0.15em;
-}
-
-.document-links a.source-link {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 1.5rem;
-    min-height: 1.5rem;
-}
-
-.document-links a.source-link .icon-span {
-    font-size: 1em;
-    color: inherit;
-    padding-inline-end: 0;
 }
 
 .document-links a.facsimile-cue {
@@ -708,27 +700,35 @@ html.wide .page-content > .wrapper {
     align-items: center;
     gap: 0.35em;
     min-height: 1.5rem;
-    padding: 0.25em 0.5em;
-    border: 1px solid var(--border-color-01);
-    border-radius: 0.25em;
 }
 
-.document-links a.facsimile-cue .icon-span {
+.document-links a.source-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    min-height: 1.5rem;
+}
+
+.document-links a.source-link .icon-span,
+.document-links a.facsimile-cue .icon-span,
+button.citation-copy .icon-span {
     font-size: 1em;
     color: inherit;
     padding-inline-end: 0;
 }
 
 button.citation-copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
     margin: 0;
+    padding: 0;
     min-height: 1.5rem;
-    padding: 0.25em 0.5em;
     font: inherit;
     font-size: var(--small-font-size);
     color: var(--text-color);
     background: transparent;
-    border: 1px solid var(--border-color-01);
-    border-radius: 0.25em;
+    border: 0;
     cursor: pointer;
 }
 

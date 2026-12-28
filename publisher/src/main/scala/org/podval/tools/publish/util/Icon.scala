@@ -34,6 +34,7 @@ object Icon:
   val arrowLeft = Icon("arrow-left", Solid)
   val arrowRight = Icon("arrow-right", Solid)
   val arrowRightLong = Icon("arrow-right-long", Solid)
+  val quoteRight = Icon("quote-right", Solid)
   val rss = Icon("rss", Solid)
   def brand(name: String) = Icon(name, Brands)
 

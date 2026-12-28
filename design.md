@@ -687,7 +687,9 @@ Supported: [Markdown](https://dub.podval.org/notes/Publishing/Markdown.html), [A
 Site CSS (including `tei.css`) ships on every HTML page so a transcluded fragment still has its dialect’s look.
 We might later load less by calculating which dialects are actually present on the page.
 MathJax ships on every HTML page.
-`InlineMath` runs when `MarkupPage` assembles `articleBody` and rewrites Pandoc-style inline `$…$` spans in text nodes to `\(…\)`, skipping `code`, `pre`, `script`, `style`, and `textarea` and leaving `$$…$$` display math untouched.
+`InlineMath` runs when `MarkupPage` assembles `articleBody` and rewrites Pandoc-style inline `$…$` spans in text nodes
+to `\(…\)`, skipping `code`, `pre`, `script`, `style`, and `textarea`
+and leaving `$$…$$` display math untouched.
 The MathJax config omits the `$` inline delimiter and keeps `processEscapes: true`.
 See [Transclusion](#transclusion).
 

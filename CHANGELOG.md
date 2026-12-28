@@ -7,13 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- Document utility links (`.document-links`) are now unboxed icon+label controls separated by flex gap (no middots) in the order `Facsimile`, `Cite` (with `quote-right` icon), `GitHub` (with visible `GitHub` label).
 - Document-header footnotes emitted by `PageHeader.collectorHeaderXml` use the `_header` id prefix so their link, tooltip, and body ids do not collide with document-body footnotes on the same page.
-
 - Layout tables are wrapped in `div.table-scroll` (skipping collection indexes, document headers, pre-wrapped tables, and tables inside tips) so mobile scrolling preserves table semantics, `Icon.html` sets `aria-hidden="true"` by default (removing the `html(ariaHidden)` overload), and local videos and video embeds emit a print-only sibling `p.video-link` using watch URLs for YouTube and Vimeo.
 - Embedded video iframes receive a localized default `title` when none is authored, wiki image embeds use a non-size label or file name instead of `"Image: <path>"`, TEI `<gap>` and `<unclear>` localize common `reason`/`cert`/`unit` tokens (including `implied` and `torn`) and include `quantity`/`unit` on `<gap>`, and tips without link ids (gap, unclear, hand, date) receive unique generated `id`, `role="tooltip"`, and matching `aria-describedby` attributes across fragments, transclusions, and copied footnote bodies.
 - DocBook tables resolve CALS `colspec`/`spanspec` spans into `colspan` (reporting unknown names as invalid attributes), empty `xref` links use target titles before falling back to raw ids, and `glossary` preserves `glossdiv` titles and separate lists. TEI `row[@role=label]` and `cell[@role=label]` emit `<th scope="col|row">` (CSS selectors extended), and `<graphic>` sets `alt` from `<desc>`, `<figure><figDesc>` (when `<head>` is the caption), or `""`.
 - Inline `$…$` math is rewritten server-side to `\(…\)` using Pandoc's delimiter rule (skipping `code`, `pre`, `script`, `style`, `textarea`, and `$$…$$`), and MathJax no longer enables single-dollar inline delimiters so prose dollar amounts like `$5 and $10` or `($4.15)` stay plain text.
-
 - Google Fonts load from `<link rel="preconnect">` and `<link rel="stylesheet">` in the page head instead of a CSS `@import` in `tokens.css`, so font discovery no longer waits for the `style.css` import chain.
 - The graph keeps edge direction: up to 400 vertices each edge has an arrowhead and opposite links stay two edges; above that, edges have no arrowhead and opposite edges of one kind are drawn as one. An edge in `graph.json` that names a missing vertex is skipped and logged instead of blanking the graph.
 - Where the facsimile pane is not shown (under 1312px, a translation, or the pane turned off), the document header has a labelled facsimile button that opens the viewer, and the page-break mark is at least 24px tall.

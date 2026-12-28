@@ -273,6 +273,8 @@ final class FacsimileSpec extends AnyFunSuite:
       assert(cue.contains("""<a class="facsimile-cue" href="/col/000/facsimile.html" target="facsimile""""), cue)
       assert(cue.contains("""class="facsimile-cue-label">Факсимиле</span>"""), cue)
       assert(cue.contains("fa-images"), cue)
+      assert(!cue.contains("bullet-divider"), cue)
+      assert(cue.indexOf("facsimile-cue") < cue.indexOf("citation-copy"), cue)
       assert(!documentLinks(viewer).contains("facsimile-cue"), viewer)
   }
 

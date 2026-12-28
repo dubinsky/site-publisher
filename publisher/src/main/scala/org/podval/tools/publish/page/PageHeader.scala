@@ -293,16 +293,16 @@ object PageHeader:
   private def showsUtilities(page: MarkupPage): Boolean =
     page.doc.exists(_.publishesTei) || isCollector(page) || !page.hasSyntheticContent
 
-  /** GitHub, then Cite when this row carries it. The citation text is not shown. */
+  /** Facsimile cue, Cite, then GitHub when this row carries them. The citation text is not shown. */
   private def documentLinks(page: MarkupPage, rendered: MarkupPage): Seq[Xml.Node] =
     val github: Option[Xml.Element] =
       if showsUtilities(page) then sourceLink(page) else None
     val cite: Seq[Xml.Element] =
       if showsCitation(rendered) && showsUtilities(page) then Seq(copyButton(page))
       else Seq.empty
-    val items: Seq[Xml.Element] = facsimileCue(page, rendered).toSeq ++ github.toSeq ++ cite
+    val items: Seq[Xml.Element] = facsimileCue(page, rendered).toSeq ++ cite ++ github.toSeq
     if items.isEmpty then Seq.empty
-    else Seq(p(className := "document-links", intersperse(items)))
+    else Seq(p(className := "document-links", items))
 
   /** The viewer, in words. Below the aside breakpoint there is no pane, and the page-break marks and the
     * collapsed menu icon are small. The viewer itself does not offer a link to itself. */
@@ -320,9 +320,6 @@ object PageHeader:
             span(className := "facsimile-cue-label", label)
           )
 
-  private def intersperse(links: Seq[Xml.Element]): Seq[Xml.Node] =
-    NodeJoin.nodes(links.map(link => link: Xml.Node), span(className := "bullet-divider", "·"))
-
   private def sourceLink(page: Page): Option[Xml.Element] =
     page.sourcePath.flatMap(page.site.git.blobUrl).map: url =>
       given Language.Spec = page.site.languageSpec
@@ -332,7 +329,8 @@ object PageHeader:
         href := url,
         titleAttr := tip,
         aria("label") := tip,
-        Icon.brand("github").html
+        Icon.brand("github").html,
+        span(className := "source-link-label", "GitHub")
       )
 
   private def copyButton(page: MarkupPage): Xml.Element =
@@ -342,7 +340,8 @@ object PageHeader:
       `type` := "button",
       titleAttr := Messages.text("meta.citeTip"),
       attr("data-citation") := clipboardCitation(page),
-      Messages.text("meta.cite")
+      Icon.quoteRight.html,
+      span(className := "citation-copy-label", Messages.text("meta.cite"))
     )
 
   /** Clipboard text. Not rendered. No access date.
