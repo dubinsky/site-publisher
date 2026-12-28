@@ -214,7 +214,8 @@ export function run(cytoscape) {
     cy.on("tap", "node", function (evt) {
       var d = evt.target.data();
       if (!d.href) return;
-      if (d.target) window.open(d.href, d.target);
+      if (d.target === "_blank") window.open(d.href, d.target, "noopener");
+      else if (d.target) window.open(d.href, d.target);
       else location.assign(d.href);
     });
 

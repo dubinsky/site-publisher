@@ -187,10 +187,12 @@ object PlaceMap:
 
   private def drawing(dots: Seq[Dot], frame: Frame, lines: Seq[Base.Line])(using Language.Spec): Xml.Element =
     val height: Double = frame.mapHeight + band
-    val clip: Xml.Element = Xml.element("clipPath").set("id", "place-map-frame").setChildren(Seq(
+    val clipSeed: Int = (dots.map(d => (d.place.href, d.place.lat, d.place.lon)), fmt(frame.mapHeight)).hashCode
+    val clipId: String = s"place-map-frame-${java.lang.Integer.toUnsignedString(clipSeed, 16)}"
+    val clip: Xml.Element = Xml.element("clipPath").set("id", clipId).setChildren(Seq(
       Xml.element("rect").set("width", fmt(width)).set("height", fmt(frame.mapHeight))
     ))
-    val clipped: Xml.Element = Xml.element("g").set("clip-path", "url(#place-map-frame)").setChildren(
+    val clipped: Xml.Element = Xml.element("g").set("clip-path", s"url(#$clipId)").setChildren(
       Seq(frameRect(frame), graticule(frame)) ++ basePaths(frame, lines) ++ Seq(dotsOf(dots))
     )
     val labels: Xml.Element = Xml.element("g").addClass("place-map-labels")

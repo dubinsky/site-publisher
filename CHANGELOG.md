@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- `PlaceMap` generates a deterministic per-map `clipPath` id (`place-map-frame-<hash>`) instead of a hard-coded id, and `graph.js` passes `"noopener"` when `d.target === "_blank"` without breaking named-window reuse.
+
 - Document utility links (`.document-links`) are now unboxed icon+label controls separated by flex gap (no middots) in the order `Facsimile`, `Cite` (with `quote-right` icon), `GitHub` (with visible `GitHub` label).
 - Document-header footnotes emitted by `PageHeader.collectorHeaderXml` use the `_header` id prefix so their link, tooltip, and body ids do not collide with document-body footnotes on the same page.
 - Layout tables are wrapped in `div.table-scroll` (skipping collection indexes, document headers, pre-wrapped tables, and tables inside tips) so mobile scrolling preserves table semantics, `Icon.html` sets `aria-hidden="true"` by default (removing the `html(ariaHidden)` overload), and local videos and video embeds emit a print-only sibling `p.video-link` using watch URLs for YouTube and Vimeo.
