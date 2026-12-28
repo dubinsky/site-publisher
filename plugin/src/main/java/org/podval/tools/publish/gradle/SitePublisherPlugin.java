@@ -46,7 +46,11 @@ public final class SitePublisherPlugin implements Plugin<Project> {
     extension.getTreatErrorsAsWarnings().convention(false);
     extension.getLogLevel().convention(SiteLayout.DEFAULT_LOG_LEVEL);
     extension.getIncludeDrafts().convention(false);
-    extension.getProduction().convention(false);
+    extension.getProduction().convention(
+      project.getProviders().environmentVariable("SITE_PUBLISHER_PRODUCTION")
+        .map(value -> value.equalsIgnoreCase("true"))
+        .orElse(false)
+    );
     extension.getPrettyPrintWidth().convention(SiteLayout.DEFAULT_PRETTY_PRINT_WIDTH);
     extension.getPrettyPrintSentencePerLine().convention(SiteLayout.DEFAULT_SENTENCE_PER_LINE);
 
