@@ -1,5 +1,4 @@
 import org.gradle.api.tasks.scala.ScalaCompile
-import org.gradle.jvm.toolchain.JavaLanguageVersion
 
 plugins {
   id 'application'
@@ -21,14 +20,6 @@ sourceSets.main.java.srcDir '../layout/src/main/java'
 
 podvalPublish {
   name = 'Podval Site Publisher'
-  inceptionYear = '2026'
-  orgName = 'Podval Group'
-  orgUrl = 'https://www.podval.org'
-  developerId = 'dub'
-  developerName = 'Leonid Dubinsky'
-  developerEmail = 'dub@podval.org'
-  developerUrl = 'https://dub.podval.org'
-  developerTimezone = '-5'
 }
 
 String zioBlocksVersion = '0.0.58'
