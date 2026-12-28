@@ -77,5 +77,5 @@ object Tip:
               if nestedIds.contains(trimmed) then prefix + trimmed else trimmed
             .mkString(" ")
             if rewritten != value then updated = updated.set("aria-describedby", rewritten)
-          updated.setChildren(updated.getChildren.map(rewrite))
+          updated.updateChildren(_.map(rewrite))
       nodes.map(rewrite)

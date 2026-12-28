@@ -8,7 +8,7 @@ object GeneratedIds:
   def uniquify(xml: Xml.Element, report: PageErrorReporter): Xml.Element =
     val used: scala.collection.mutable.Set[String] = scala.collection.mutable.Set.empty
     def loop(element: Xml.Element): Xml.Element =
-      val withChildren: Xml.Element = element.setChildren(element.getChildren.map: node =>
+      val withChildren: Xml.Element = element.updateChildren(_.map: node =>
         node.asElement.fold(node)(loop)
       )
       withChildren.getId.filter(_.nonEmpty) match

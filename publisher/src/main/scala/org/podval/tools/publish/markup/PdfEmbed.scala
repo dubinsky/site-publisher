@@ -58,7 +58,7 @@ object PdfEmbed:
   ): Xml.Element =
     if is(element) then element
     else
-      element.setChildren(element.getChildren.map: node =>
+      element.updateChildren(_.map: node =>
         node.asElement.filter(isPdfObject) match
           case Some(obj) => fromObject(obj, errorReporter)
           case None => node

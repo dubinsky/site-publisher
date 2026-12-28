@@ -14,7 +14,7 @@ object TableScroll:
       if PlainText.isTip(element) then element
       else
         val alreadyScroll: Boolean = inScroll || element.has(Class)
-        val rewritten: Xml.Element = element.setChildren(element.getChildren.flatMap: node =>
+        val rewritten: Xml.Element = element.updateChildren(_.flatMap: node =>
           node.asElement match
             case Some(child) if PlainText.isTip(child) =>
               Seq(child)

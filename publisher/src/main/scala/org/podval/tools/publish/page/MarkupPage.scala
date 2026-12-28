@@ -52,7 +52,7 @@ abstract class MarkupPage(site: Site, path: Path) extends Page(site, path) with 
 
   /** `lang` on `text` only. Footnote lists are siblings of `text` and must not inherit it. */
   private def stampBareText(tei: Xml.Element, owner: MarkupPage): Xml.Element =
-    tei.setChildren(tei.getChildren.map: node =>
+    tei.updateChildren(_.map: node =>
       node.asElement match
         case Some(text) if text.isNamed("text") && text.getNonEmpty(XmlAttribute.Lang).isEmpty =>
           owner.withDocumentLang(text)

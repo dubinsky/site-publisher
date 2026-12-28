@@ -87,7 +87,7 @@ object Section:
       val header: Option[Xml.Element] = heading(element)
       (id, header) match
         case (Some(id), Some(header)) if !permalinksAttached(header) =>
-          element.setChildren(element.getChildren.map: node =>
+          element.updateChildren(_.map: node =>
             if node.asElement.contains(header) then addLinks(header, id) else node
           )
         case _ =>

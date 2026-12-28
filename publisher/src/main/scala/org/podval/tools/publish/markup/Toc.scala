@@ -50,7 +50,7 @@ final class Toc(sections: Seq[Section]) extends Sections(sections):
       case None =>
         element
       case Some(stopAtId) =>
-        element.setChildren(element.getChildren.takeWhile(
+        element.updateChildren(_.takeWhile(
           _.asElement.fold(true)(!_.getId.contains(stopAtId))
         ))
 

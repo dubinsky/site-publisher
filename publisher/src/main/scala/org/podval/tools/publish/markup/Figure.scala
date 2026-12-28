@@ -48,7 +48,7 @@ object Figure:
   def normalize(element: Xml.Element): Xml.Element =
     if element.isElement(XmlElement.Figure) then
       val withClass: Xml.Element = if is(element) then element else element.add(Class)
-      withClass.setChildren(withClass.getChildren.map(normalizeCaptionNode))
+      withClass.updateChildren(_.map(normalizeCaptionNode))
     else if element.isElement(XmlElement.P) then
       wrapStandaloneImage(element).getOrElse(element)
     else element
@@ -70,7 +70,7 @@ object Figure:
       val (caption: Option[String], stripped: Xml.Element) = takeTitle(img)
       val body: Xml.Element =
         if only eq img then stripped
-        else only.setChildren(only.getChildren.map: node =>
+        else only.updateChildren(_.map: node =>
           if node.asElement.contains(img) then stripped else node
         )
       make(caption, Seq(body))

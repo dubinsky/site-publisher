@@ -40,6 +40,6 @@ private[markup] object DialectRewrite:
         rewriteChild(element) match
           case Xml.Rewrite.Emit(nodes) => nodes
           case Xml.Rewrite.Keep(result) =>
-            Seq(result.setChildren(result.getChildren.flatMapNodes(accept(_, Some(result), rewriteChild))))
+            Seq(result.updateChildren(_.flatMapNodes(accept(_, Some(result), rewriteChild))))
           case Xml.Rewrite.Replace(nodes) =>
             nodes.flatMapNodes(accept(_, parent, rewriteChild))

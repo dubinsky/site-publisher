@@ -164,7 +164,7 @@ object TeiMarkup extends Markup(
     StoreIndex.selectTitle(candidates)
 
   private def stripTitle(root: Xml.Element, title: Xml.Element): Xml.Element =
-    root.setChildren(root.getChildren.flatMapNodes: node =>
+    root.updateChildren(_.flatMapNodes: node =>
       if node eq title then Seq.empty
       else node.asElement.match
         case Some(el) => Seq(stripTitle(el, title))
@@ -364,7 +364,7 @@ object TeiMarkup extends Markup(
   private def applyFallbackImgAlt(figure: Xml.Element, alt: String): Xml.Element =
     var used: Boolean = false
     def rewrite(el: Xml.Element): Xml.Element =
-      el.setChildren(el.getChildren.map: node =>
+      el.updateChildren(_.map: node =>
         node.asElement match
           case Some(img) if img.isElement(XmlElement.Img) && img.getNonEmpty(XmlAttribute.Alt).isEmpty =>
             used = true
@@ -374,7 +374,7 @@ object TeiMarkup extends Markup(
       )
     val updated: Xml.Element = rewrite(figure)
     if !used then figure
-    else updated.setChildren(updated.getChildren.filterNot(isFigDesc))
+    else updated.updateChildren(_.filterNot(isFigDesc))
 
   private def isTeiCaption(node: Xml.Node): Boolean =
     node.asElement.exists(tei2Html.is(_, XmlElement.Head))
@@ -447,7 +447,7 @@ object TeiMarkup extends Markup(
   private def convertEntityList(element: Xml.Element): Xml.Element =
     val withId: Xml.Element =
       element.getNonEmpty("n").fold(element)(element.setId)
-    withId.setChildren(withId.getChildren.map: node =>
+    withId.updateChildren(_.map: node =>
       node.asElement match
         case Some(el) if isTeiTitle(el) => el.rename(tei2Html.elementName(XmlElement.Head))
         case _ => node

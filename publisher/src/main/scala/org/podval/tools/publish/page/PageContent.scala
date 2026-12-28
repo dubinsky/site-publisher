@@ -432,7 +432,7 @@ final class PageContent private(
       result = FacsimilePages.resolveLink(result, source.page, isChunked)
 
     val isRef: Boolean = tips.exists(_.isRef(result))
-    result.setChildren(result.getChildren.map(child =>
+    result.updateChildren(_.map(child =>
       child.asElement.fold(child): child =>
         if isRef && !tips.exists(_.isTip(child)) && !inThisCopy
         then child

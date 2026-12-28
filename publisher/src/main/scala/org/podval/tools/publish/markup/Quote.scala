@@ -48,7 +48,7 @@ object Quote:
     if !element.isElement(XmlElement.Blockquote) then element
     else
       val withClass: Xml.Element = if is(element) then element else element.add(Class)
-      withClass.setChildren(withClass.getChildren.map: node =>
+      withClass.updateChildren(_.map: node =>
         node.asElement.filter(el => el.isElement(XmlElement.Footer) && !el.has(AttributionClass)) match
           case Some(footer) => footer.add(AttributionClass)
           case None => node
