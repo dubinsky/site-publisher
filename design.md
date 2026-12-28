@@ -1535,7 +1535,12 @@ That walk re-enters the tip span it creates.
 
 TEI `<gap reason>` uses the same tip family (`span.gap-ref` / `span.gap-tip`) after the Xml2Html pass so `class` is not
 rewritten to `tei-class`.
-No `@reason` → no wrap.
+No `@reason` and no `@quantity` → no wrap.
+Common `@reason`, `@cert`, and `@unit` tokens are localized through `TeiTerms` / `Terms.xml`, falling back to the raw value.
+Every `Tip.attachTip` assigns `id`, `role="tooltip"`, and `aria-describedby` (generating a page-scoped id when the wrapped
+element has none); fragment renders pass a shared `IdGenerator` per container (`PageHeader`, `DocumentHeaderTable`,
+`CollectionIndex`, `StoreIndexes`), and `Tip.prefixNestedTipIds` namespaces copied nested tips inside footnote, glossary,
+and citation tip bodies so ids stay unique on the page.
 
 ### TEI apparatus
 
@@ -1816,11 +1821,13 @@ Nested `section` / `sect1`–`sect5` / `simplesect` / `chapter` / `appendix` / `
 `Section.mark`; a claimed root is not renamed (so a `chapter` file stays `<chapter>`).
 Document title is the root or `info`/`articleinfo`/…
 `title`, stripped from the body (HTML `h1` analog).
-CALS `tgroup` is unwrapped; `row`/`entry` become `tr`/`td` (class `entry` kept).
+CALS `tgroup` is unwrapped after resolving `colspec` and `spanspec` column spans into `colspan` on `table` and `informaltable`
+(unknown column or span names report `invalid attribute`); `row`/`entry` become `tr`/`td` (class `entry` kept).
+Empty `xref` links resolve to the target element's title (gathered before `stripDocumentTitle`) before falling back to the raw id.
 No DocBook XSLT and no `org.podval.docbook` package.
 
 IR converters run in a second pass so IR `class` is not prefixed to `db-class`: `footnote` / `footnoteref`, `glosslist`
-/ `glossary`, `variablelist` (plain `dl`), `bibliography` / `citation` / `biblioref`, `programlisting` / `code` /
+/ `glossary` (`glossdiv` titles are kept with separate `dl.glossary` lists), `variablelist` (plain `dl`), `bibliography` / `citation` / `biblioref`, `programlisting` / `code` /
 `literal`, `co` / `calloutlist`, `note`/`tip`/`warning`/`caution`/`important`, `sidebar`, `blockquote`/`epigraph`,
 `emphasis` roles (`bold`, `strikethrough`), `figure` / `imagedata`, `videodata`.
 No task lists, wiki links, or PDF embeds.
@@ -1839,6 +1846,8 @@ Harvest gathers every body, strips inner bodies from parent `nodes` (inner stubs
 tree.
 `PageContent.renderAuthored` remaps after transclusion; `appendReferenced` wraps table-local lists then appends document
 `div.footnotes` as the last child of the selected tree.
+`PageHeader.collectorHeaderXml` calls `TeiMarkup.finishFootnotes` with `idPrefix = "_header"` so header footnote link,
+tooltip, and body ids do not collide with body footnotes on the same page.
 Stubs become numbered `<a>`s.
 
 Obsidian `^[…]` is `MarkdownInlineFootnote`, a FlexMark inline extension on `^` followed by `[`.
@@ -2043,8 +2052,12 @@ AsciiDoc leftovers (`div.imageblock`; `div.content` already unwrapped; optional 
 `AsciiDocMarkup.cleanup`.
 Markdown/HTML: a `<p>` whose only child is `<img>` (or a lone linked `<img>`) becomes a figure in `HtmlIr.normalize`;
 `title` on the image is the caption and is removed from the `<img>`.
-TEI: `<graphic url>` becomes `<img src>` in the first pass; `<figure>` with `<head>`/`<figDesc>` converts in the second
-pass so IR `class` is not prefixed.
+TEI: `<graphic url>` becomes `<img src>` in the first pass with `alt` from `<desc>` (else `""`); `<figure>` with `<head>`/`<figDesc>` converts in the second
+pass so IR `class` is not prefixed, reusing `<figDesc>` as `alt` when `<head>` is the caption.
+TEI `row[@role=label]` and `cell[@role=label]` emit `<th scope="col|row">`.
+`TableScroll.wrap` wraps layout tables (excluding collection indexes, document headers, already-wrapped tables, and tables
+inside tips) in `div.table-scroll` so mobile horizontal scrolling preserves table semantics without affecting desktop sticky headers.
+`Icon.html` sets `aria-hidden="true"` by default.
 Wiki `![[image]]` embeds stay `<img>` (resolved after convert); Obsidian `|WIDTH` or `|WIDTHxHEIGHT` become `width`/`height`.
 Markdown `![alt|W](url)` and `![alt|WxH](url)` are a pass in `MarkdownMarkup` over every FlexMark `<img>`, including an
 image inside a link.
@@ -2075,9 +2088,9 @@ No `<iframe>` / `<embed>`.
 ### Video
 
 IR: local file is `<video class="video" controls>` with an inner fallback `<a>`; YouTube/Vimeo is
-`<iframe class="video-embed">` (`src` kept).
+`<iframe class="video-embed">` (`src` kept; localized default `title` when none is authored).
 Not harvested.
-Print CSS hides both.
+Print CSS hides both and shows the sibling `p.video-link` emitted by `Video.addPrintFallbacks` (using watch URLs for YouTube and Vimeo).
 
 AsciiDoc leftovers (`div.videoblock`; optional `div.title`; inner `video` or player `iframe`) convert in
 `AsciiDocMarkup.cleanup`.
