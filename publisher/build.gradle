@@ -6,7 +6,7 @@ plugins {
   id 'scala'
   id 'org.podval.conventions'
   id 'org.podval.conventions.publish'
-  id 'org.podval.tools.scala' version '2.5.0'
+  id 'org.podval.tools.scala' version '2.6.0'
 }
 
 scalaBackend {
@@ -53,9 +53,9 @@ dependencies {
   implementation 'org.eclipse.jgit:org.eclipse.jgit:8.0.0.202612020050-r'
   implementation 'org.slf4j:slf4j-api:2.0.20'
   implementation 'ch.qos.logback:logback-classic:1.6.10'
-  implementation 'de.undercouch:citeproc-java:3.5.3'
-  implementation 'org.citationstyles:styles:26.11'
-  implementation 'org.citationstyles:locales:26.11'
+  implementation 'de.undercouch:citeproc-java:3.6.0'
+  implementation 'org.citationstyles:styles:26.12'
+  implementation 'org.citationstyles:locales:26.12'
   testImplementation 'org.scalatest:scalatest_3:3.2.20'
 }
 
