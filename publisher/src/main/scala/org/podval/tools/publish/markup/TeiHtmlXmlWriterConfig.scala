@@ -8,17 +8,8 @@ import org.podval.xml.{HtmlXmlWriterConfig, XmlWriterConfig}
  * letter written against an abbreviation stays against it. Those names stay out of
  * `HtmlXmlWriterConfig`: that config is HTML only.
  */
-object TeiHtmlXmlWriterConfig extends XmlWriterConfig(
-  preformat = HtmlXmlWriterConfig.preformat,
-  rawText = HtmlXmlWriterConfig.rawText,
-  stack = HtmlXmlWriterConfig.stack,
+val TeiHtmlXmlWriterConfig: XmlWriterConfig = HtmlXmlWriterConfig.copy(
   unStack = HtmlXmlWriterConfig.unStack ++ Set(
     "choice", "expan", "sic", "corr", "orig", "reg"
-  ),
-  nest = HtmlXmlWriterConfig.nest,
-  break = HtmlXmlWriterConfig.break,
-  cling = HtmlXmlWriterConfig.cling,
-  selfClose = HtmlXmlWriterConfig.selfClose,
-  selfCloseEmpty = HtmlXmlWriterConfig.selfCloseEmpty,
-  stick = HtmlXmlWriterConfig.stick
+  )
 )
