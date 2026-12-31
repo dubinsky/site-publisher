@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+- HTML parse uses jsoup 1.24.1 instead of TagSoup 1.2.1.
+
 - Collector pages now emit an `<h1>` (`.store-current` when titled, or the current breadcrumb `.store-path-current` on untitled collection documents and their facsimile viewers) with no visual change, and `<title>` includes the archive breadcrumb path on collection documents and their facsimile viewers.
 
 - Cleaned up stale Obsidian comments in `LinkContext`, switched `body` `min-height` to `100dvh`, rendered `[…]` for any empty TEI `<gap>` (with or without `@reason`), and scoped Russian guillemets for `TEI tei-title[level=a]:lang(ru)`.
