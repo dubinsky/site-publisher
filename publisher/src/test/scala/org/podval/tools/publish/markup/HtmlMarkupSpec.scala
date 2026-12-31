@@ -23,6 +23,17 @@ final class HtmlMarkupSpec extends AnyFunSuite:
     assert(xml.childElements.map(_.getName.localName) == Seq("head", "body"))
   }
 
+  test("parse keeps an HTML5 table body") {
+    val xml: Xml.Element = HtmlMarkup.parseOrThrow(
+      "<table><tr><td>a</td></tr></table>",
+      File("t.html")
+    )
+    assert(xml.isElement(XmlElement.Div))
+    val table: Xml.Element = xml.childElements.head
+    assert(table.isNamed("table"))
+    assert(table.childElements.map(_.getName.localName) == Seq("tbody"))
+  }
+
   test("nestSections wraps headings and transplants id off the header") {
     val xml: Xml.Element = XmlParser.parseXmlOrThrow(
       """<div><h2 id="colophon">Colophon</h2><p>body</p></div>"""
