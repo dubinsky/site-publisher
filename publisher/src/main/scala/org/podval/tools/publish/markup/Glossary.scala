@@ -44,7 +44,7 @@ object Glossary:
       yield id -> nodes
     ).toMap
 
-  // Direct `dd`, or TagSoup's wrapper `<dl>` around `dt`/`dd` inside a `div`.
+  // Direct `dd`, or a wrapper `<dl>` around `dt`/`dd` inside a `div`.
   private def definitionNodes(item: Xml.Element): Option[Xml.Nodes] =
     def dds(element: Xml.Element): Seq[Xml.Element] =
       element.childElements.toSeq.flatMap: child =>

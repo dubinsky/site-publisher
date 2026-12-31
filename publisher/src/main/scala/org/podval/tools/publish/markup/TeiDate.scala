@@ -112,7 +112,7 @@ object TeiDate:
 
   private def temporalValues(element: Xml.Element): Map[String, String] =
     Map.from(temporalNames.flatMap: name =>
-      // TagSoup lower-cases attribute names (`notBefore` → `notbefore`).
+      // HTML parse lower-cases attribute names (`notBefore` → `notbefore`).
       element.getNonEmpty(name).orElse(element.getNonEmpty(name.toLowerCase(Locale.ROOT))).map(value => name -> value)
     )
 

@@ -98,7 +98,7 @@ object MarkdownMarkup extends Markup(
       convertAdmonition(convertTaskList(element.setChildren(convertDescriptionLists(children))))
     )
 
-  // FlexMark writes `&nbsp;` where it means U+00A0. TagSoup decodes that in `pre`.
+  // FlexMark writes `&nbsp;` where it means U+00A0. HTML parse decodes that in `pre`.
   // Code keeps the six characters.
   private def replaceLiteralNbsp(xml: Xml.Element): Xml.Element =
     if xml.isElement(XmlElement.Pre) || xml.isElement(XmlElement.Code) then xml
