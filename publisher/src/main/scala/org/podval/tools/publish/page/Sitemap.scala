@@ -19,22 +19,23 @@ object Sitemap:
   )
 
 final class Sitemap(site: Site) extends SyntheticXmlAsset(site, Sitemap.path):
+  private given XmlNs = XmlNs(
+    Some("http://www.sitemaps.org/schemas/sitemap/0.9"),
+    Map("xsi" -> "http://www.w3.org/2001/XMLSchema-instance")
+  )
+
   override protected def iconDefault: Icon = Icon("map", Icon.Regular)
 
   override def xmlContent: Xml.Element =
-    val xsi: String = "http://www.w3.org/2001/XMLSchema-instance"
     val location: String =
       "http://www.sitemaps.org/schemas/sitemap/0.9 http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd"
-    val sitemapNs: String = "http://www.sitemaps.org/schemas/sitemap/0.9"
-    val sitemap: XmlNs = XmlNs(Some(sitemapNs), Map("xsi" -> xsi))
     element(
-      sitemap,
       "urlset",
       attr("xsi:schemaLocation") := location,
-      urls(sitemap)
+      urls
     )
 
-  private def urls(sitemap: XmlNs): List[Xml.Element] = site
+  private def urls: List[Xml.Element] = site
     .pages
     .pages
     .filter(_.path.extension.contains(HtmlMarkup.extension))
@@ -44,11 +45,11 @@ final class Sitemap(site: Site) extends SyntheticXmlAsset(site, Sitemap.path):
     .filterNot(_.path.toString == "/404.html")
     .filterNot(_.noindex)
     .map: page =>
-      val loc: Xml.Element = element(sitemap, "loc", Seo.canonical(page))
+      val loc: Xml.Element = element("loc", Seo.canonical(page))
       // Date format: 2009-08-07T14:30:00-04:00
       val lastmod: Option[Xml.Element] = page.updatedAt.map: date =>
-        element(sitemap, "lastmod", date.toString)
-      element(sitemap, "url", Seq(loc) ++ lastmod.toSeq)
+        element("lastmod", date.toString)
+      element("url", Seq(loc) ++ lastmod.toSeq)
 
   /** `/assets/index.html` and HTML nested under it. `/assets.html` is a different page. */
   private def underAssets(page: Page): Boolean =
