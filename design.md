@@ -2189,7 +2189,7 @@ It does not call `Pages.load` or `Markup.process`.
 
 The XML writer suppresses an `xmlns` that is already bound to the same URI.
 It emits `xmlns=""` when an unprefixed child has no URI under a default namespace.
-Sitemap and Feed create those children in the same `XmlNs` as the root, so the published files do not gain `xmlns=""`.
+Sitemap and Feed put that `XmlNs` in scope as a given, so the published files do not gain `xmlns=""`.
 The HTML writer never emits `xmlns*`.
 `selfCloseEmpty` on the TEI and DocBook configs writes an empty element as `<e/>`.
 
