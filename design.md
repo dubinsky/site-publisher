@@ -1626,7 +1626,7 @@ Header order is the stamped `fileDesc`, then the other header children (`encodin
 then `revisionDesc`.
 `fileDesc` drops an existing `publicationStmt` and `sourceDesc` and inserts the stamped pair after `titleStmt`.
 `profileDesc` replaces `langUsage` and `calendarDesc` and keeps `abstract`, `creation`, and `correspDesc`.
-New elements use the TEI root's namespace, so a later writer does not emit `xmlns=""`.
+New elements copy the TEI root name's namespace, including prefix, so a later XML writer does not emit `xmlns=""`.
 
 `publicationStmt` is `publisher/ptr@target` set to `https://` plus `domain` plus `/`, plus `availability@status=free`
 and `licence@target` (British spelling) from the nested `license` (`name`, `link`, and a `p` for `holder` when set).
@@ -2187,9 +2187,10 @@ The walk uses `Ignore` and `parseXmlDocument`.
 It does not call `Pages.load` or `Markup.process`.
 `process` renames elements toward HTML.
 
-The writer suppresses an `xmlns` that is already bound to the same URI.
-It does not invent `xmlns=""` for a name with no URI, so a constructed Atom `entry` and sitemap `url` stay in the parent
-namespace.
+The XML writer suppresses an `xmlns` that is already bound to the same URI.
+It emits `xmlns=""` when an unprefixed child has no URI under a default namespace.
+Sitemap and Feed create those children in the same `XmlNs` as the root, so the published files do not gain `xmlns=""`.
+The HTML writer never emits `xmlns*`.
 `selfCloseEmpty` on the TEI and DocBook configs writes an empty element as `<e/>`.
 
 `XmlWriterConfig.plus` is removed.
