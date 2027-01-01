@@ -67,7 +67,7 @@ final class Feed(site: Site) extends SyntheticXmlAsset(site, Feed.path):
 
     val entries: List[Xml.Element] = posts.map(entry)
     element("feed", prologue, entries)
-  
+
   private def entry(page: Page): Xml.Element =
     val url: String = absoluteUrl(page.publishedPath)
     val publishedAt: OffsetDateTime =
@@ -108,7 +108,7 @@ final class Feed(site: Site) extends SyntheticXmlAsset(site, Feed.path):
           case _ => None
         ).toSeq
     )
-  
+
   private def author(page: Page): String = page match
     case markup: MarkupPage => markup.author.getOrElse(site.config.author)
     case _ => site.config.author
